@@ -226,8 +226,8 @@ fun LocalScreen(
 
     // Close in-folder search before navigating up to the parent folder
     BackHandler(enabled = currentFolder != null && isFolderSearching) {
-        isFolderSearching = false
-        folderSearchQuery = ""
+        viewModel.setFolderSearching(false)
+        viewModel.setFolderSearchQuery("")
     }
 
     // #144: back exits multi-select first — exactly one step — and only
