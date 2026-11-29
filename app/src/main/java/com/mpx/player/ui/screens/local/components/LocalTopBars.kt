@@ -135,6 +135,7 @@ fun LocalFolderTopBar(
     isFolderSearching: Boolean,
     folderSearchQuery: String,
     filteredFolderVideos: List<VideoFile>,
+    isFolderLoading: Boolean = false,
     onBackToParent: () -> Unit,
     onFolderSearchQueryChange: (String) -> Unit,
     onStartFolderSearching: () -> Unit,
@@ -202,8 +203,12 @@ fun LocalFolderTopBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val count = filteredFolderVideos.size
-                    val sizeStr = if (folderSearchQuery.isBlank()) {
+                    val count = if (isFolderLoading && folderSearchQuery.isBlank()) {
+                        folder.videoCount
+                    } else {
+                        filteredFolderVideos.size
+                    }
+                    val sizeStr = if (isFolderLoading && folderSearchQuery.isBlank()) {
                         formatSize(folder.totalSizeBytes)
                     } else {
                         formatSize(filteredFolderVideos.sumOf { it.sizeBytes })
