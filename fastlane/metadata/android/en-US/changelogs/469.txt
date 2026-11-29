@@ -1,0 +1,1 @@
+Added audio focus volume ducking, prevented failed-video reload on rotation/PiP, guarded locked/preparing media keys, normalized OEM brightness scales, improved 48dp touch targets & sleep chip cancel UX, hid video rows during audio playback, added Zoom 1x Reset, wrapped subtitle color chips, and added TV D-pad focus highlights across sheet pages.

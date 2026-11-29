@@ -4,6 +4,14 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.69
+
+- Added audio focus volume ducking (`AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK`) instead of hard-pausing on short notification chimes, and prevented `attachSurface()` from silently retrying failed videos on rotation/PiP
+- Guarded hardware media/D-pad seek and stop keys when locked or preparing, and normalized OEM brightness scales (> 255) to prevent 100% brightness jumps
+- Improved player touch targets (48dp strip actions and stepper buttons), separated the sleep chip cancel button from the chip click target, precomputed frame-0 seek preview width, and derived active states for subtitles, speed, and aspect actions
+- Hid audio-only center artwork under active center gesture HUDs, switched side-seek icons dynamically when step ≠ 10s, and surfaced error feedback when playlist creation fails
+- Wrapped subtitle color chips in `FlowRow`, hid video/subtitle sheet rows during audio-only playback, added a `1×` Reset button on the Zoom page, and added TV D-pad focus highlights across Speed, Zoom, Sleep, and Subtitle Settings sheet pages
+
 ## v0.4.68
 
 - Fixed playback state reset on load/stop (preventing dead preparing watchdog and wiped resume positions after EOF) and reset cached video dimensions across same-resolution queue transitions
