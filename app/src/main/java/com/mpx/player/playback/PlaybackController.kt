@@ -20,6 +20,7 @@ interface PlaybackController {
     fun skipBackward(deltaMs: Long = 10_000L)
     fun skipNext()
     fun skipPrevious()
+    fun playLiveQueueItem(index: Int) = Unit
     fun setSpeed(speed: Float)
     fun setAspectRatio(mode: AspectRatioMode)
     fun setVideoZoom(zoom: Float)
