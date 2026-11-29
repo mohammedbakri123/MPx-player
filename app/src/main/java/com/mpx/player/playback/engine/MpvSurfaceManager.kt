@@ -43,6 +43,7 @@ internal class MpvSurfaceManager(
      * Whether libmpv's "vo" is currently "null" (issue #161).
      * Synchronized under [surfaceLock].
      */
+    @Volatile
     internal var voIsNull: Boolean = false
 
     internal val hasSurface: Boolean
@@ -95,8 +96,11 @@ internal class MpvSurfaceManager(
      * Sets vo=null, force-window=no, and detaches the surface before returning so that
      * libmpv terminates its native rendering window handle before surfaceDestroyed returns.
      */
-    fun detachSurface() {
+    fun detachSurface(surface: Surface? = null) {
         synchronized(surfaceLock) {
+            if (surface != null && currentSurface != null && currentSurface !== surface) {
+                return
+            }
             currentSurface = null
             voIsNull = true
             try {
@@ -115,10 +119,13 @@ internal class MpvSurfaceManager(
      */
     fun onSurfaceChanged(width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
-        try {
-            port.setPropertyString("android-surface-size", "${width}x${height}")
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed reporting android-surface-size", e)
+        synchronized(surfaceLock) {
+            if (currentSurface == null) return
+            try {
+                port.setPropertyString("android-surface-size", "${width}x${height}")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed reporting android-surface-size", e)
+            }
         }
         restoreVoIfNull("surfaceChanged")
     }

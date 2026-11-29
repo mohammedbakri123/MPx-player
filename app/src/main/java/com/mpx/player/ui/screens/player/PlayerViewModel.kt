@@ -124,6 +124,7 @@ class PlayerViewModel(
     override fun stop() = playback.stop()
     override fun attachSurface(surface: Surface) = playback.attachSurface(surface)
     override fun detachSurface() = playback.detachSurface()
+    override fun detachSurface(surface: Surface) = playback.detachSurface(surface)
     override fun surfaceChanged(width: Int, height: Int) = playback.surfaceChanged(width, height)
     override fun applySubtitleSettings(settings: AppSettings) = playback.applySubtitleSettings(settings)
     override fun applyPlaybackTweaks(settings: AppSettings) = playback.applyPlaybackTweaks(settings)

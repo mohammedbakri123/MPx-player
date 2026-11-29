@@ -435,6 +435,13 @@ class PlaybackCoordinator(
         engine.detachSurface()
     }
 
+    override fun detachSurface(surface: Surface) {
+        if (activeSurface === surface) {
+            activeSurface = null
+        }
+        engine.detachSurface(surface)
+    }
+
     /**
      * Applies subtitle style settings to the mpv engine, which renders
      * subtitles itself. Delegates to [subtitleManager]; behaviour is

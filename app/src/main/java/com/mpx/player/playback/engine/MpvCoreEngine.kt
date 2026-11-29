@@ -826,8 +826,8 @@ internal class MpvCoreEngine(
      * native rendering window handle before surfaceDestroyed returns.
      * Background audio continues playing with vo=null.
      */
-    internal fun detachSurface() {
-        surfaceManager.detachSurface()
+    internal fun detachSurface(surface: Surface? = null) {
+        surfaceManager.detachSurface(surface)
     }
 
 
