@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.player.components
 
+import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -196,19 +197,23 @@ fun PlayerTopBarActionButton(
     active: Boolean,
     onClick: () -> Unit,
 ) {
-    FloatingIsland(
-        shape = CircleShape,
-        consumeTouches = false,
+    Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(
+                if (active) MpxTheme.colors.primary.copy(alpha = 0.22f)
+                else androidx.compose.ui.graphics.Color.Transparent,
+            )
             .mpxFocusHighlight(CircleShape)
             .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(21.dp),
         )
     }
 }
