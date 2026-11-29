@@ -57,7 +57,7 @@ fun resolvePlayerKeyCommand(
             return if (isKeyDown && repeatCount == 0) PlayerKeyCommand.PAUSE else PlayerKeyCommand.CONSUME_NO_OP
 
         KeyEvent.KEYCODE_MEDIA_STOP ->
-            return if (isKeyDown && repeatCount == 0) PlayerKeyCommand.STOP_AND_CLOSE else PlayerKeyCommand.CONSUME_NO_OP
+            return if (isKeyDown && repeatCount == 0 && !isLocked) PlayerKeyCommand.STOP_AND_CLOSE else PlayerKeyCommand.CONSUME_NO_OP
 
         KeyEvent.KEYCODE_MEDIA_NEXT ->
             return if (isKeyDown && repeatCount == 0) PlayerKeyCommand.SKIP_NEXT else PlayerKeyCommand.CONSUME_NO_OP
@@ -175,6 +175,7 @@ internal fun triggerSideSeek(
     val seekSeconds = viewModel.settings.value.doubleTapSeekSeconds
     val stepDeltaMs = seekSeconds * 1000L * if (direction == SideSeekDirection.BACKWARD) -1L else 1L
     val liveState = viewModel.playbackState.value
+    if (liveState.currentItem == null || liveState.isPreparing) return
     val liveDuration = if (liveState.durationMs > 0L) liveState.durationMs else fallbackDurationMs
     val isSameSideChain = chained && gestureState.sideSeekDirection == direction
 
