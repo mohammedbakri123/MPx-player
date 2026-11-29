@@ -27,9 +27,10 @@ import kotlin.math.abs
  * before this fix (keyed by bare ids) become orphans that are never looked
  * up again and are harmless.
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PlaybackResumeManager(
     private val persistenceRepository: MediaPersistenceRepository? = null,
-    private val coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+    private val coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.IO.limitedParallelism(1) + SupervisorJob()),
 ) {
     companion object {
         /**

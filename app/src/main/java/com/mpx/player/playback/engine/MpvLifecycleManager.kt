@@ -117,6 +117,8 @@ internal class MpvLifecycleManager(
         port.observeProperty("pause", MpvPort.PropertyFormat.FLAG)
         port.observeProperty("idle-active", MpvPort.PropertyFormat.FLAG)
         port.observeProperty("eof-reached", MpvPort.PropertyFormat.FLAG)
+        port.observeProperty("seeking", MpvPort.PropertyFormat.FLAG)
+        port.observeProperty("paused-for-cache", MpvPort.PropertyFormat.FLAG)
         port.observeProperty("speed", MpvPort.PropertyFormat.DOUBLE)
         port.observeProperty("hwdec-current", MpvPort.PropertyFormat.STRING)
         port.observeProperty("video-codec", MpvPort.PropertyFormat.STRING)
