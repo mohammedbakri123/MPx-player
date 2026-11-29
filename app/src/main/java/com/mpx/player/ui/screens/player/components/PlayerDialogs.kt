@@ -121,7 +121,7 @@ fun PlayerDialogs(
                         CreatePlaylistOutcome.Failed -> {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.action_retry),
+                                context.getString(R.string.playlist_create_failed),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }
