@@ -109,6 +109,7 @@ class PlayerViewModel(
     override fun skipBackward(deltaMs: Long) = playback.skipBackward(deltaMs)
     override fun skipNext() = playback.skipNext()
     override fun skipPrevious() = playback.skipPrevious()
+    override fun playLiveQueueItem(index: Int) = playback.playLiveQueueItem(index)
     override fun setSpeed(speed: Float) = playback.setSpeed(speed)
     override fun setAspectRatio(mode: AspectRatioMode) = playback.setAspectRatio(mode)
     override fun setVideoZoom(zoom: Float) = playback.setVideoZoom(zoom)

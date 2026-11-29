@@ -551,7 +551,7 @@ class PlaybackCoordinator(
      * Plays the item at [index] in the LIVE queue (issue #203).
      * Delegates to [playbackQueue]; behaviour is unchanged.
      */
-    fun playLiveQueueItem(index: Int) {
+    override fun playLiveQueueItem(index: Int) {
         val granted = audioFocusManager.requestAudioFocus()
         if (!granted) return
         pausedForTransientFocus = false

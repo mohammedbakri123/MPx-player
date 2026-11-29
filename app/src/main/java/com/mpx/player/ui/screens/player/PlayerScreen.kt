@@ -134,9 +134,14 @@ fun PlayerScreen(
     val isLandscapeOrientation by viewModel.isLandscapeOrientation.collectAsState()
     val targetOrientation by viewModel.targetOrientation.collectAsState()
 
-    LaunchedEffect(targetOrientation, isInPipMode, activity, isTv) {
+    val isAudioMode = state.currentItem?.isVideo == false && !isInPipMode
+    LaunchedEffect(targetOrientation, isInPipMode, isAudioMode, activity, isTv) {
         if (!isTv && !isInPipMode) {
-            activity?.requestedOrientation = targetOrientation
+            activity?.requestedOrientation = if (isAudioMode) {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            } else {
+                targetOrientation
+            }
         }
     }
 
@@ -610,6 +615,18 @@ fun PlayerScreen(
                 onToggleControls = { controlsVisible = !controlsVisible },
             ),
     ) {
+        val audioItem = state.currentItem?.takeIf { !it.isVideo && !isInPipMode }
+        if (audioItem != null) {
+            MusicPlayerView(
+                state = state,
+                item = audioItem,
+                viewModel = viewModel,
+                isFavourite = isFavourite,
+                onToggleFavourite = { viewModel.toggleFavourite() },
+                onOpenSheet = { page -> playbackSheetPage = page },
+                onClose = onClose,
+            )
+        } else {
         // Video Surface
         PlayerVideoSurface(
             viewModel = viewModel,
@@ -738,8 +755,10 @@ fun PlayerScreen(
             )
         }
 
+        }
+
         // Tutorial overlay (inside root Box so onPreviewKeyEvent intercepts tutorial keys)
-        if (showTutorial && !isInPipMode) {
+        if (showTutorial && !isInPipMode && !isAudioMode) {
             PlayerTutorialOverlay(
                 step = tutorialStep,
                 onStepChange = { tutorialStep = it },
