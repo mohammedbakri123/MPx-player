@@ -195,6 +195,9 @@ fun LocalScreen(
     LaunchedEffect(showSearchPage) {
         onSearchPageChanged(showSearchPage)
     }
+    DisposableEffect(Unit) {
+        onDispose { onSearchPageChanged(false) }
+    }
 
     // Re-resolve the restored folder against the freshly scanned list, so
     // the header counts are never a stale snapshot from before navigation.
@@ -276,8 +279,8 @@ fun LocalScreen(
     val filteredVideos = sortedVideos
     val rootEmpty = if (appSettings.fileView) filteredVideos.isEmpty() else filteredFolders.isEmpty()
 
-    LaunchedEffect(isLoading, isFolderLoading) {
-        if (!isLoading && !isFolderLoading) isRefreshing = false
+    LaunchedEffect(isRefreshing, isLoading, isFolderLoading) {
+        if (isRefreshing && !isLoading && !isFolderLoading) isRefreshing = false
     }
 
     Scaffold(
@@ -425,9 +428,13 @@ fun LocalScreen(
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = {
-                isRefreshing = true
-                val folder = currentFolder
-                if (folder != null) actions.refreshFolderVideos(folder.id) else actions.refreshFolders(appSettings.showAllFolders)
+                if (!hasPermission || showSearchPage) {
+                    isRefreshing = false
+                } else {
+                    isRefreshing = true
+                    val folder = currentFolder
+                    if (folder != null) actions.refreshFolderVideos(folder.id) else actions.refreshFolders(appSettings.showAllFolders)
+                }
             },
             modifier = Modifier
                 .fillMaxSize()

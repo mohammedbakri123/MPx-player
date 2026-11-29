@@ -250,7 +250,7 @@ fun LocalSearchScreen(
                             }
                             items(
                                 items = matchedFolders,
-                                key = { it.id.ifBlank { it.path } },
+                                key = { "folder:${it.id.ifBlank { it.path }}" },
                                 contentType = { "search_folder_row" },
                             ) { folder ->
                                 FolderItemRow(
@@ -290,7 +290,7 @@ fun LocalSearchScreen(
                             }
                             items(
                                 items = matchedVideos,
-                                key = { it.id.ifBlank { it.path } },
+                                key = { "video:${it.id.ifBlank { it.path }}" },
                                 contentType = { "search_video_row" },
                             ) { video ->
                                 VideoItemRow(

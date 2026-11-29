@@ -323,20 +323,23 @@ class LocalViewModel(
         // screen's IO block used to read its captured settings.
         val settingsSnapshot = settings.value
         foldersLoadJob = viewModelScope.launch {
-            val scanned = withContext(ioDispatcher) {
-                media.getMediaFolders(showAll)
+            try {
+                val scanned = withContext(ioDispatcher) {
+                    media.getMediaFolders(showAll)
+                }
+                val scannedVideos = withContext(ioDispatcher) {
+                    media.getAllVideos(showAll)
+                }
+                val (visibleFolders, visibleVideos) = applyFolderBlacklist(
+                    scanned,
+                    scannedVideos,
+                    settingsSnapshot.blacklistedFolders,
+                )
+                _folders.value = visibleFolders
+                _allVideos.value = visibleVideos
+            } finally {
+                _isLoading.value = false
             }
-            val scannedVideos = withContext(ioDispatcher) {
-                media.getAllVideos(showAll)
-            }
-            val (visibleFolders, visibleVideos) = applyFolderBlacklist(
-                scanned,
-                scannedVideos,
-                settingsSnapshot.blacklistedFolders,
-            )
-            _folders.value = visibleFolders
-            _allVideos.value = visibleVideos
-            _isLoading.value = false
             drainPendingRefresh()
         }
     }
@@ -368,13 +371,18 @@ class LocalViewModel(
         loadingFolderId = folderId
         _isFolderLoading.value = true
         folderVideosJob = viewModelScope.launch {
-            val vids = withContext(ioDispatcher) {
-                media.getVideosInFolder(folderId)
+            try {
+                val vids = withContext(ioDispatcher) {
+                    media.getVideosInFolder(folderId)
+                }
+                if (loadingFolderId == folderId) {
+                    _folderVideos.value = vids
+                }
+            } finally {
+                if (loadingFolderId == folderId) {
+                    _isFolderLoading.value = false
+                }
             }
-            if (loadingFolderId == folderId) {
-                _folderVideos.value = vids
-            }
-            _isFolderLoading.value = false
         }
     }
 

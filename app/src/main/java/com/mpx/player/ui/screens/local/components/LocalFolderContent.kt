@@ -109,7 +109,7 @@ fun LocalFolderContent(
                     ) {
                         items(
                             items = currentSubfolders,
-                            key = { it.id.ifBlank { it.path } },
+                            key = { "folder:${it.id.ifBlank { it.path }}" },
                             contentType = { "folder_subfolder_row" },
                         ) { subfolder ->
                             FolderItemRow(
@@ -131,7 +131,7 @@ fun LocalFolderContent(
                         }
                         itemsIndexed(
                             items = filteredFolderVideos,
-                            key = { _, video -> video.id.ifBlank { video.path } },
+                            key = { _, video -> "video:${video.id.ifBlank { video.path }}" },
                             contentType = { _, _ -> "video_item_row" },
                         ) { index, video ->
                             VideoItemRow(
@@ -180,7 +180,7 @@ fun LocalFolderContent(
                     ) {
                         items(
                             items = currentSubfolders,
-                            key = { it.id.ifBlank { it.path } },
+                            key = { "folder:${it.id.ifBlank { it.path }}" },
                             contentType = { "folder_subfolder_row" },
                             span = { GridItemSpan(maxLineSpan) },
                         ) { subfolder ->
@@ -198,7 +198,7 @@ fun LocalFolderContent(
                         }
                         itemsIndexed(
                             items = filteredFolderVideos,
-                            key = { _, video -> video.id.ifBlank { video.path } },
+                            key = { _, video -> "video:${video.id.ifBlank { video.path }}" },
                             contentType = { _, _ -> "video_item_grid" },
                         ) { index, video ->
                             VideoItemGridCard(
