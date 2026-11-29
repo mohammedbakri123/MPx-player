@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +30,13 @@ import java.util.Locale
 
 @Composable
 internal fun PlaybackSheetMediaInfoPage(
+    mediaKey: String? = null,
     getMediaInfo: () -> MediaInfo?,
 ) {
     var mediaInfo by remember { mutableStateOf<MediaInfo?>(null) }
     var loaded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(mediaKey) {
         mediaInfo = getMediaInfo()
         loaded = true
     }
@@ -242,6 +244,7 @@ internal fun MediaInfoRow(
             color = MpxTheme.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 200.dp),
         )
     }
 }
@@ -308,7 +311,7 @@ internal fun formatSampleRate(sampleRate: Int?, unknown: String): String {
             String.format(Locale.US, "%.1f kHz", sampleRate / 1000.0)
         }
     } else {
-        "$sampleRate kHz"
+        "$sampleRate Hz"
     }
 }
 

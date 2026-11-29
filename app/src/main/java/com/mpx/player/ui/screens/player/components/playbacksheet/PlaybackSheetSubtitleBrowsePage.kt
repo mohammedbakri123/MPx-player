@@ -1,5 +1,9 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.DisposableEffect
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -74,9 +78,19 @@ internal fun PlaybackSheetSubtitleBrowsePage(
     var currentDir by remember(state.currentItem?.id) { mutableStateOf(startDir) }
     var entries by remember { mutableStateOf<List<SubtitleSiblingFinder.BrowserEntry>?>(null) }
     var loading by remember { mutableStateOf(true) }
-    val hasAccess = remember { SubtitleSiblingFinder.hasAllFilesAccess(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasAccess by remember { mutableStateOf(SubtitleSiblingFinder.hasAllFilesAccess(context)) }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasAccess = SubtitleSiblingFinder.hasAllFilesAccess(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
-    LaunchedEffect(currentDir) {
+    LaunchedEffect(currentDir, hasAccess) {
         val dir = currentDir
         loading = true
         entries = withContext(Dispatchers.IO) {
