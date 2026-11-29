@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -218,6 +219,7 @@ fun AudioTrackGridCard(
     showDuration: Boolean = true,
     showThumbnails: Boolean = true,
     isSelected: Boolean = false,
+    isNowPlaying: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
     onOptionsClick: (() -> Unit)? = null,
@@ -233,8 +235,11 @@ fun AudioTrackGridCard(
         shape = MpxShapes.large,
         // #144: a selected card tints with the identity-blue accent.
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MpxTheme.colors.primary.copy(alpha = 0.12f)
-            else MpxTheme.colors.surfaceVariant
+            containerColor = when {
+                isSelected -> MpxTheme.colors.primary.copy(alpha = 0.14f)
+                isNowPlaying -> MpxTheme.colors.primary.copy(alpha = 0.10f)
+                else -> MpxTheme.colors.surfaceVariant
+            }
         ),
     ) {
         Column(
@@ -243,24 +248,34 @@ fun AudioTrackGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp)
-                    .clip(MpxShapes.small)
-                    .background(MpxTheme.colors.surfaceVariant),
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MpxTheme.colors.black.copy(alpha = 0.3f)),
                 contentAlignment = Alignment.Center,
             ) {
                 AsyncAudioTrackThumbnail(
                     track = track,
                     modifier = Modifier.fillMaxSize(),
-                    iconSize = 36.dp,
+                    iconSize = 42.dp,
                     showThumbnails = showThumbnails,
                 )
 
-                // #315: durationMs 0 means unknown — no badge, not "0:00".
-                if (showDuration && track.durationMs > 0) {
-                    VideoDurationBadge(
-                        duration = formatDuration(track.durationMs),
-                        modifier = Modifier.align(Alignment.BottomEnd),
-                    )
+                if (isNowPlaying && !isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .size(28.dp)
+                            .background(MpxTheme.colors.primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.GraphicEq,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
 
                 if (isSelected) {
@@ -287,8 +302,10 @@ fun AudioTrackGridCard(
 
             Text(
                 text = track.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MpxTheme.colors.textPrimary,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = if (isNowPlaying) FontWeight.Bold else FontWeight.Medium,
+                ),
+                color = if (isNowPlaying) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
                 maxLines = if (showFullName) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -296,8 +313,15 @@ fun AudioTrackGridCard(
             Spacer(Modifier.height(2.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val gridMeta = buildString {
+                    append(track.artist)
+                    if (showDuration && track.durationMs > 0) {
+                        append(" • ")
+                        append(formatDuration(track.durationMs))
+                    }
+                }
                 Text(
-                    text = "${track.artist} • ${track.album}",
+                    text = gridMeta,
                     style = MaterialTheme.typography.bodySmall,
                     color = MpxTheme.colors.textSecondary,
                     fontSize = 11.sp,
