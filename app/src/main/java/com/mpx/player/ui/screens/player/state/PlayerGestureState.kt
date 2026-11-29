@@ -134,7 +134,14 @@ fun getScreenBrightness(context: Context, activity: Activity?): Float {
                 Settings.System.SCREEN_BRIGHTNESS,
                 128,
             )
-            (systemBrightness / 255f).coerceIn(0f, 1f)
+            val maxBrightness = when {
+                systemBrightness <= 255 -> 255f
+                systemBrightness <= 1023 -> 1023f
+                systemBrightness <= 2047 -> 2047f
+                systemBrightness <= 4095 -> 4095f
+                else -> 16383f
+            }
+            (systemBrightness / maxBrightness).coerceIn(0f, 1f)
         } catch (_: Exception) {
             0.5f
         }
