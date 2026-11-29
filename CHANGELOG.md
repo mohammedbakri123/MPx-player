@@ -4,6 +4,11 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.73
+
+- Added a dedicated Material 3 Expressive Music Player (`MusicPlayerView`) for audio playback with an ambient gradient backdrop, large rounded album artwork card with spring play/pause scale physics, persistent music-first controls, `WavySeekBar`, Shuffle/Repeat + morphing Play/Pause hero button, and a bottom Expressive pill bar for Up Next Queue, Equalizer, Sleep Timer, and Speed
+- Overhauled the Music Library with an Expressive pill tab strip, prominent Play All / Shuffle All action pills, hoisted Tracks scroll states, cleaner 52dp rounded album artwork rows (moving duration inline instead of stamping a video badge on the cover), and live Now Playing row highlights with an equalizer badge
+
 ## v0.4.72
 
 - Added Material 3 Expressive animated wavy seek bar (`WavySeekBar`) with buffered progress, chapter ticks, vertical pill thumb, and spring-animated morphing Play/Pause hero button (circle ↔ squircle) over a clean bottom gradient scrim
