@@ -4,6 +4,12 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.74
+
+- Fixed high battery consumption during playback: stopped 1 Hz `PlaybackService` notification and `MediaSession` rebuilds (Android extrapolates lockscreen seek progress automatically), enabled mobile-friendly mpv defaults (`profile=fast`, `hdr-compute-peak=no`, `hwdec-codecs=all`, `32MiB`/`16MiB` demuxer cache caps), disabled video decoding (`vid=no`) while backgrounded with surface detached, switched `time-pos` and `demuxer-cache-time` observers from 60 Hz `DOUBLE` to 1 Hz `INT64`, slowed `PositionTracker` to 1 s and periodic Room resume writes to 15 s, and scoped `MusicScreen` playback collection to only track URI changes
+- Silently disabled unsupported decoder modes per video instead of popping up a fallback warning banner, and changed the top player `HW`/`HW+`/`SW` pill to open the Decoder selector sheet directly
+- Refined `WavySeekBar` with a smoother Material 3 Expressive wave curve, crisp circular chapter dots that follow the wave and clear the thumb, and automatic animation pause when backgrounded or in Battery Saver mode
+
 ## v0.4.73
 
 - Added a dedicated Material 3 Expressive Music Player (`MusicPlayerView`) for audio playback with an ambient gradient backdrop, large rounded album artwork card with spring play/pause scale physics, persistent music-first controls, `WavySeekBar`, Shuffle/Repeat + morphing Play/Pause hero button, and a bottom Expressive pill bar for Up Next Queue, Equalizer, Sleep Timer, and Speed

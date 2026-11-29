@@ -1,0 +1,3 @@
+- Major battery & power improvements: stopped 1 Hz notification/MediaSession rebuilds, enabled mobile mpv defaults (profile=fast, hwdec-codecs=all, 32 MiB cache cap), disabled background video decoding (vid=no), reduced mpv JNI observer traffic from 60 Hz to 1 Hz, and cut Compose recomposition churn
+- Silently disabled unsupported decoders per video (no more fallback warning banner) and made the top decoder pill open the Decoder selector sheet
+- Refined the wavy seek bar with a smoother wave, crisp circular chapter dots, and Battery Saver / background pause
