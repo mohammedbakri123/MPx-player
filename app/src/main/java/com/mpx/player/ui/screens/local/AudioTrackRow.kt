@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.local
 
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
