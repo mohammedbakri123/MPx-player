@@ -1,0 +1,1 @@
+Fixed 3-button navigation bar overlapping the bottom dock and eliminated double status/nav bar padding across tabs; fixed MiniPlayer insets & exit animation, RTL tab swipes/slides, multi-select and duplicate-key crashes on Home, in-folder search bar & back handling, folder scroll retention, and 48dp touch targets.

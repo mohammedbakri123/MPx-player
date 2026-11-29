@@ -4,6 +4,15 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.70
+
+- Fixed 3-button system navigation bar overlapping the bottom dock (`MpxBottomBar` now applies `navigationBars` + `displayCutout` bottom/horizontal insets) and `MpxNavigationRail` safe-drawing insets on TV
+- Fixed double status-bar and 3-button nav-bar padding across `Local`, `Music`, and `Me` tabs by consuming outer `Scaffold` insets and zeroing inner tab `Scaffold` `contentWindowInsets`
+- Fixed `MiniPlayer` horizontal cutout/nav-bar insets (plus bottom inset on TV) and smooth slide-out exit animation, RTL tab swipe/slide directions, `enableEdgeToEdge()` recomposition churn, `showDock` allowlist, `launchSingleTop` on Player/Settings, and `lastTabRoute` sync on Back navigation
+- Fixed `NoSuchElementException` crash in `LocalActions.playSelection()`, duplicate `LazyColumn`/`LazyVerticalGrid` keys across folders and videos, stuck pull-to-refresh on permission denied, and `loadFolderVideos()` race flashing empty state
+- Fixed in-folder search `BackHandler`, crushed `LocalFolderTopBar` search field with auto-focus, orphaned selection state when exiting search, Quick-Play FAB visibility on empty/no-permission states, and folder scroll retention across returns from the player
+- Fixed File View sort popup controls, slider rounding, RTL expand chevron direction, misleading Cancel button, 48dp touch targets on favourite/selection/sort rows, and `VideoItemRow` metadata overflow
+
 ## v0.4.69
 
 - Added audio focus volume ducking (`AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK`) instead of hard-pausing on short notification chimes, and prevented `attachSurface()` from silently retrying failed videos on rotation/PiP
