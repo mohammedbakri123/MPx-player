@@ -245,6 +245,9 @@ internal class MpvCoreEngine(
     private var seekInFlight: Boolean = false
 
     @Volatile
+    private var loadFailedForCurrentItem: Boolean = false
+
+    @Volatile
     internal var activeMediaId: String? = null
 
     @Volatile
@@ -749,6 +752,7 @@ internal class MpvCoreEngine(
                     val isRealFailure = !isBenignStop
                     if (!isRealFailure) return
                     fallbackReloadPending = false
+                    loadFailedForCurrentItem = true
                     val lastLog = synchronized(lastErrorLogs) { lastErrorLogs.lastOrNull() }
                     val detail = listOfNotNull(
                         reason?.let { "reason=$it" },
@@ -791,8 +795,9 @@ internal class MpvCoreEngine(
     internal fun attachSurface(surface: Surface) {
         if (isReleased) return
         val queue = getCurrentQueue()
+        val index = getCurrentMediaIndex()
         val willLoad = pendingLoad != null ||
-            (mpvInitialized && !isReleased && !fileLoadedForCurrentItem && queue.isNotEmpty())
+            (mpvInitialized && !isReleased && !loadIssued && !fileLoadedForCurrentItem && !loadFailedForCurrentItem && queue.isNotEmpty() && index in queue.indices)
         surfaceManager.attachSurface(surface, willLoad)
         // Flush a load deferred for lack of surface (see load()). This is the
         // only path by which a video loadfile now runs: with a real surface
@@ -825,8 +830,7 @@ internal class MpvCoreEngine(
         // current file never produced FILE_LOADED, retry it now that a
         // surface exists. No-op when the file already loaded (rotation, etc.)
         // or when a load is already in flight (Issue D-6).
-        val index = getCurrentMediaIndex()
-        if (mpvInitialized && !isReleased && !loadIssued && !fileLoadedForCurrentItem && queue.isNotEmpty() && index in queue.indices) {
+        if (mpvInitialized && !isReleased && !loadIssued && !fileLoadedForCurrentItem && !loadFailedForCurrentItem && queue.isNotEmpty() && index in queue.indices) {
             load(queue, index, cachedPositionMs)
             // Issue #246: same gate as the deferred flush above.
             if (playRequested) play()
@@ -904,6 +908,7 @@ internal class MpvCoreEngine(
         host.onLoadStarted()
         pendingSeekMs = null
         seekInFlight = false
+        loadFailedForCurrentItem = false
         loadIssued = false
         lastMpvEvent = "none"
         val gen = ++loadGeneration
@@ -1147,6 +1152,15 @@ internal class MpvCoreEngine(
     }
 
 
+    internal fun setVolume(percent: Int) {
+        if (!mpvInitialized || isReleased) return
+        try {
+            port.setPropertyDouble("volume", percent.coerceIn(0, 100).toDouble())
+        } catch (e: Exception) {
+            Log.w(TAG, "Error setting volume to $percent", e)
+        }
+    }
+
     internal fun setSpeed(speed: Float) {
         if (isReleased) return
         try {
@@ -1186,6 +1200,7 @@ internal class MpvCoreEngine(
         // is dropped so it cannot step a later load down a stage.
         fileLoadedForCurrentItem = false
         seekInFlight = false
+        loadFailedForCurrentItem = false
         loadIssued = false
         cachedPositionMs = 0L
         cachedDurationMs = 0L

@@ -504,6 +504,7 @@ class MpvPlayerEngine(
     override fun seekTo(index: Int, positionMs: Long) = core.seekTo(index, positionMs)
 
     override fun setSpeed(speed: Float) = core.setSpeed(speed)
+    override fun setVolume(percent: Int) = core.setVolume(percent)
 
     override fun getLoadStage(): MpvLoadStage? = core.getLoadStage()
 
