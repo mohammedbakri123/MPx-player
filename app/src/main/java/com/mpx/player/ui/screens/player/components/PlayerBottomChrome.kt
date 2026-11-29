@@ -1,5 +1,9 @@
 package com.mpx.player.ui.screens.player.components
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
 import android.graphics.Bitmap
 import android.view.KeyEvent as AndroidKeyEvent
 import android.widget.Toast
@@ -128,8 +132,17 @@ fun PlayerBottomChrome(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.52f),
+                        Color.Black.copy(alpha = 0.82f),
+                    ),
+                ),
+            )
             .navigationBarsPadding()
-            .padding(bottom = if (isLandscapeOrientation) 24.dp else 16.dp),
+            .padding(top = 28.dp, bottom = if (isLandscapeOrientation) 20.dp else 14.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
@@ -246,10 +259,9 @@ fun PlayerBottomChrome(
                 Spacer(Modifier.height(8.dp))
             }
 
-            // Transport Dock Pill
-            FloatingIsland(
-                shape = RoundedCornerShape(24.dp),
-                modifier = dockModifier,
+            // Expressive airy bottom transport cluster (gradient scrim replaces boxy dock)
+            Box(
+                modifier = dockModifier.consumeUnconsumedPointerEvents(),
             ) {
                 Column(
                     modifier = Modifier
@@ -258,7 +270,7 @@ fun PlayerBottomChrome(
                             dockLeftInRootPx = coords.positionInRoot().x
                             dockWidthPx = coords.size.width.toFloat()
                         }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     // Top row: current time, slider, total time
                     Row(
@@ -287,77 +299,56 @@ fun PlayerBottomChrome(
                         // touch handling): the Slider already seeks on
                         // tap, so tapping near a tick seeks there.
                         // Chapters at 0 or past the end carry no marker.
-                        Box(
+                        val bufferedFrac = if (currentDuration > 0L) {
+                            (state.bufferedPositionMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
+                        } else 0f
+                        val chapterFracs = if (state.chapters.isNotEmpty() && currentDuration > 0L) {
+                            state.chapters.map { it.timeMs.toFloat() / currentDuration.toFloat() }
+                        } else emptyList()
+
+                        WavySeekBar(
+                            value = sliderProgress,
+                            onValueChange = onSliderChange,
+                            onValueChangeFinished = onSliderChangeFinished,
+                            isPlaying = state.isPlaying,
+                            isScrubbing = isScrubbingSlider,
+                            activeColor = MpxTheme.colors.primary,
+                            inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.28f),
+                            bufferedFraction = bufferedFrac,
+                            chapterFractions = chapterFracs,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 6.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Slider(
-                                value = sliderProgress,
-                                onValueChange = onSliderChange,
-                                onValueChangeFinished = onSliderChangeFinished,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .mpxFocusHighlight(MpxShapes.large)
-                                    .then(
-                                        if (onDpadSeek != null) {
-                                            Modifier.onPreviewKeyEvent { keyEvent ->
-                                                val native = keyEvent.nativeKeyEvent
-                                                when (native.keyCode) {
-                                                    AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
-                                                        if (native.action == AndroidKeyEvent.ACTION_DOWN) {
-                                                            onDpadSeek(SideSeekDirection.BACKWARD)
-                                                        }
-                                                        true
+                                .padding(horizontal = 4.dp)
+                                .mpxFocusHighlight(MpxShapes.large)
+                                .then(
+                                    if (onDpadSeek != null) {
+                                        Modifier.onPreviewKeyEvent { keyEvent ->
+                                            val native = keyEvent.nativeKeyEvent
+                                            when (native.keyCode) {
+                                                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
+                                                    if (native.action == AndroidKeyEvent.ACTION_DOWN) {
+                                                        onDpadSeek(SideSeekDirection.BACKWARD)
                                                     }
-                                                    AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
-                                                        if (native.action == AndroidKeyEvent.ACTION_DOWN) {
-                                                            onDpadSeek(SideSeekDirection.FORWARD)
-                                                        }
-                                                        true
-                                                    }
-                                                    else -> false
+                                                    true
                                                 }
+                                                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                                    if (native.action == AndroidKeyEvent.ACTION_DOWN) {
+                                                        onDpadSeek(SideSeekDirection.FORWARD)
+                                                    }
+                                                    true
+                                                }
+                                                else -> false
                                             }
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
-                                    .onGloballyPositioned { coords ->
-                                        sliderLeftInRootPx = coords.positionInRoot().x
-                                        sliderWidthPx = coords.size.width.toFloat()
-                                    },
-                                colors = SliderDefaults.colors(
-                                    thumbColor = MpxTheme.colors.primary,
-                                    activeTrackColor = MpxTheme.colors.primary,
-                                    inactiveTrackColor = MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                                ),
-                            )
-                            if (state.chapters.isNotEmpty() && currentDuration > 0L) {
-                                BoxWithConstraints(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
-                                ) {
-                                    val trackWidth = maxWidth
-                                    state.chapters.forEach { chapter ->
-                                        val fraction = chapter.timeMs.toFloat() / currentDuration.toFloat()
-                                        if (fraction > 0f && fraction < 1f) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .align(Alignment.CenterStart)
-                                                    .offset(x = trackWidth * fraction - 1.dp)
-                                                    .width(2.dp)
-                                                    .height(12.dp)
-                                                    .background(
-                                                        color = MpxTheme.colors.textPrimary.copy(alpha = 0.9f),
-                                                        shape = RoundedCornerShape(1.dp),
-                                                    ),
-                                            )
                                         }
-                                    }
-                                }
-                            }
-                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .onGloballyPositioned { coords ->
+                                    sliderLeftInRootPx = coords.positionInRoot().x
+                                    sliderWidthPx = coords.size.width.toFloat()
+                                },
+                        )
 
                         Text(
                             text = formatTimeMs(currentDuration),
@@ -409,10 +400,19 @@ fun PlayerBottomChrome(
                             )
                         }
 
-                        // Hero Play/Pause: 48dp circle, white 12% background + 1dp white 15% border, 30dp icon
+                        // Material 3 Expressive morphing Play/Pause hero button
+                        val playPauseCorner by animateDpAsState(
+                            targetValue = if (state.isPlaying) 16.dp else 28.dp,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                            label = "playPauseShape",
+                        )
+                        val playPauseShape = RoundedCornerShape(playPauseCorner)
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(56.dp)
                                 .then(
                                     if (playPauseFocusRequester != null) {
                                         Modifier.focusRequester(playPauseFocusRequester)
@@ -420,18 +420,17 @@ fun PlayerBottomChrome(
                                         Modifier
                                     },
                                 )
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.12f))
-                                .border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape)
-                                .mpxFocusHighlight(CircleShape)
+                                .clip(playPauseShape)
+                                .background(MpxTheme.colors.primary.copy(alpha = 0.92f))
+                                .mpxFocusHighlight(playPauseShape)
                                 .clickable { viewModel.togglePlayPause() },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                 contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
-                                tint = MpxTheme.colors.textPrimary,
-                                modifier = Modifier.size(30.dp),
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp),
                             )
                         }
 
