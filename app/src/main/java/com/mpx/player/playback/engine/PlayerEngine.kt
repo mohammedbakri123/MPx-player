@@ -222,6 +222,7 @@ interface PlayerEngine {
      * Sets playback speed multiplier (e.g. 1.0f, 1.25f, 2.0f).
      */
     fun setSpeed(speed: Float)
+    fun setVolume(percent: Int) = Unit
 
     /**
      * Selects a track by [type] and [id].
