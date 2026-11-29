@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.music.components.tabs
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,6 +38,9 @@ fun TracksTabContent(
     // Issue #321: the favourite heart state + toggle for track rows
     // and grid cards (audio had no heart in either layout).
     favourites: List<FavouriteItem> = emptyList(),
+    playingTrackUri: String? = null,
+    listState: LazyListState = rememberLazyListState(),
+    gridState: LazyGridState = rememberLazyGridState(),
     onToggleTrackFavourite: (AudioTrack) -> Unit = {},
     onToggleTrackSelection: (AudioTrack) -> Unit = {},
     onTrackClick: (Int) -> Unit,
@@ -47,12 +52,11 @@ fun TracksTabContent(
     // list scan on every row composition while scrolling.
     val favouriteUris = remember(favourites) { favourites.map { it.mediaUri }.toSet() }
     if (viewMode == ViewMode.LIST) {
-        val listState = rememberLazyListState()
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 80.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 itemsIndexed(
                     items = tracks,
@@ -68,6 +72,7 @@ fun TracksTabContent(
                         onToggleFavourite = { onToggleTrackFavourite(track) },
                         showThumbnails = showThumbnails,
                         isSelected = isSelected,
+                        isNowPlaying = playingTrackUri != null && playingTrackUri == track.path,
                         onLongClick = { onToggleTrackSelection(track) },
                         onOptionsClick = { onTrackOptionsClick(track) },
                         onClick = {
@@ -84,14 +89,13 @@ fun TracksTabContent(
             }
         }
     } else {
-        val gridState = rememberLazyGridState()
         val isTv = LocalIsTv.current
         Box(modifier = Modifier.fillMaxSize()) {
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Fixed(if (isTv) 4 else 2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 80.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

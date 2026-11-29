@@ -68,6 +68,7 @@ fun AudioTrackRow(
     showDuration: Boolean = true,
     showThumbnails: Boolean = true,
     isSelected: Boolean = false,
+    isNowPlaying: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
     onOptionsClick: (() -> Unit)? = null,
@@ -79,19 +80,22 @@ fun AudioTrackRow(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                if (isSelected) MpxTheme.colors.primary.copy(alpha = 0.12f)
-                else Color.Transparent
+                when {
+                    isSelected -> MpxTheme.colors.primary.copy(alpha = 0.16f)
+                    isNowPlaying -> MpxTheme.colors.primary.copy(alpha = 0.10f)
+                    else -> Color.Transparent
+                }
             )
             .mpxFocusHighlight(MpxShapes.small)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = MpxSpaceL, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Square cover thumb with duration badge and selected check.
+        // Clean 52dp rounded album artwork (no video duration badge obscuring the cover)
         Box(
             modifier = Modifier
-                .size(MpxTouchTarget)
-                .clip(MpxShapes.small)
+                .size(52.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(MpxTheme.colors.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -118,16 +122,20 @@ fun AudioTrackRow(
                         modifier = Modifier.size(12.dp),
                     )
                 }
-            }
-
-            // #315: durationMs 0 means unknown (MediaStore reports 0 for it,
-            // and a genuinely 0-length file has nothing worth showing) —
-            // no badge, not "0:00". durationMs is 0 for unknown duration.
-            if (showDuration && track.durationMs > 0) {
-                VideoDurationBadge(
-                    duration = formatDuration(track.durationMs),
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                )
+            } else if (isNowPlaying) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.48f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.GraphicEq,
+                        contentDescription = null,
+                        tint = MpxTheme.colors.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
 
@@ -140,16 +148,19 @@ fun AudioTrackRow(
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = if (isNowPlaying) FontWeight.Bold else FontWeight.SemiBold,
                     fontSize = 15.sp,
                 ),
-                color = MpxTheme.colors.textPrimary,
+                color = if (isNowPlaying) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
                 maxLines = if (showFullName) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
+            val durationSuffix = if (showDuration && track.durationMs > 0) {
+                " • ${formatDuration(track.durationMs)}"
+            } else ""
             Text(
-                text = "${track.artist} • ${track.album}",
+                text = "${track.artist} • ${track.album}$durationSuffix",
                 style = MaterialTheme.typography.bodySmall,
                 color = MpxTheme.colors.textSecondary,
                 maxLines = 1,
