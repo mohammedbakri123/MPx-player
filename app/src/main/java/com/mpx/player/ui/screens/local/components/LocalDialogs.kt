@@ -264,6 +264,9 @@ fun LocalDialogs(
         } else {
             LocalSortPopup(
                 isFolderScope = false,
+                showTreeMode = !appSettings.fileView,
+                showFolderGridColumns = !appSettings.fileView,
+                showFieldCountChip = !appSettings.fileView,
                 currentSort = sortField,
                 onSortChange = { newSort ->
                     viewModel.setRootSortField(newSort)

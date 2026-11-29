@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.local
 
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -404,7 +406,7 @@ fun LocalSortPopup(
                         )
                         MpxSlider(
                             value = folderGridColumns.toFloat(),
-                            onValueChange = { onFolderGridColumnsChange(it.toInt()) },
+                            onValueChange = { onFolderGridColumnsChange(it.roundToInt()) },
                             valueRange = 1f..4f,
                             steps = 2,
                             modifier = Modifier.fillMaxWidth(),
@@ -425,7 +427,7 @@ fun LocalSortPopup(
                         )
                         MpxSlider(
                             value = videoGridColumns.toFloat(),
-                            onValueChange = { onVideoGridColumnsChange(it.toInt()) },
+                            onValueChange = { onVideoGridColumnsChange(it.roundToInt()) },
                             valueRange = 1f..4f,
                             steps = 2,
                             modifier = Modifier.fillMaxWidth(),
@@ -447,6 +449,7 @@ fun LocalSortPopup(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .mpxFocusHighlight(MpxShapes.small)
                             .clickable { fieldsExpanded = !fieldsExpanded }
                             .padding(vertical = 4.dp),
@@ -483,10 +486,13 @@ fun LocalSortPopup(
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            imageVector = if (fieldsExpanded) {
+                                Icons.Filled.KeyboardArrowDown
+                            } else {
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight
+                            },
                             contentDescription = null,
                             tint = MpxTheme.colors.textSecondary,
-                            modifier = Modifier.rotate(if (fieldsExpanded) 90f else 0f),
                         )
                     }
 
@@ -545,6 +551,7 @@ fun LocalSortPopup(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .mpxFocusHighlight(MpxShapes.small)
                             .clickable {
                                 onDismiss()
@@ -589,14 +596,7 @@ fun LocalSortPopup(
                 Text(stringResource(R.string.action_done))
             }
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.mpxFocusHighlight(MpxShapes.medium),
-            ) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+
     )
 }
 

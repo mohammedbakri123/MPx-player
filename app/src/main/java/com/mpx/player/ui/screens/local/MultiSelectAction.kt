@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.local
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +35,7 @@ fun MultiSelectAction(
 ) {
     Column(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .mpxFocusHighlight(MpxShapes.small)
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),

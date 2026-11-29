@@ -203,6 +203,7 @@ fun VideoItemRow(
                             color = MpxTheme.colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     }
                     metaParts.forEachIndexed { idx, part ->
@@ -228,7 +229,7 @@ fun VideoItemRow(
             IconButton(
                 onClick = onToggleFavourite,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .mpxFocusHighlight(CircleShape),
             ) {
                 Icon(
