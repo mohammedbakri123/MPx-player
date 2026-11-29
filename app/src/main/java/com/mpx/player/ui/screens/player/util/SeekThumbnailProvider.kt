@@ -116,11 +116,17 @@ class SeekThumbnailProvider(
     private val retrieverMutex = Mutex()
     private val frameCache = LruCache<Long, Bitmap>(SeekThumbnailDefaults.CACHE_ENTRY_COUNT)
 
+    private val releaseScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
     private var retriever: MediaMetadataRetriever? = null
+    @Volatile
     private var openFailed = false
+    @Volatile
     private var closed = false
     private var activeJob: Job? = null
     private var lastRequestedBucketMs: Long = Long.MIN_VALUE
+    private var pendingBucketMs: Long = Long.MIN_VALUE
+    private var pendingTargetSize: Pair<Int, Int> = 0 to 0
 
     private val _previewBitmap = MutableStateFlow<Bitmap?>(null)
     val previewBitmap: StateFlow<Bitmap?> = _previewBitmap.asStateFlow()
@@ -144,31 +150,39 @@ class SeekThumbnailProvider(
 
         if (bucketMs == lastRequestedBucketMs && activeJob?.isActive == true) return
         lastRequestedBucketMs = bucketMs
-        val isInitialFrame = _previewBitmap.value == null
-        val (targetW, targetH) = computeThumbnailTargetSize(videoWidth, videoHeight)
+        pendingBucketMs = bucketMs
+        pendingTargetSize = computeThumbnailTargetSize(videoWidth, videoHeight)
+        if (activeJob?.isActive == true) return
 
-        activeJob?.cancel()
+        val isInitialFrame = _previewBitmap.value == null
         activeJob = scope.launch {
             if (!isInitialFrame) {
                 delay(SeekThumbnailDefaults.DRAG_DEBOUNCE_MS)
             }
-            val bitmap = withContext(Dispatchers.IO) {
-                retrieverMutex.withLock {
-                    coroutineContext.ensureActive()
-                    if (closed || openFailed) return@withLock null
-                    synchronized(frameCache) { frameCache.get(bucketMs) }?.let { return@withLock it }
+            while (!closed && !openFailed) {
+                val targetBucket = pendingBucketMs
+                if (targetBucket == Long.MIN_VALUE) break
+                val (targetW, targetH) = pendingTargetSize
+                val bitmap = withContext(Dispatchers.IO) {
+                    retrieverMutex.withLock {
+                        coroutineContext.ensureActive()
+                        if (closed || openFailed) return@withLock null
+                        synchronized(frameCache) { frameCache.get(targetBucket) }?.let { return@withLock it }
 
-                    val activeRetriever = ensureRetrieverLocked() ?: return@withLock null
-                    val extracted = extractFrame(activeRetriever, bucketMs * 1000L, targetW, targetH)
-                    if (extracted != null) {
-                        synchronized(frameCache) { frameCache.put(bucketMs, extracted) }
+                        val activeRetriever = ensureRetrieverLocked() ?: return@withLock null
+                        val extracted = extractFrame(activeRetriever, targetBucket * 1000L, targetW, targetH)
+                        if (extracted != null) {
+                            synchronized(frameCache) { frameCache.put(targetBucket, extracted) }
+                        }
+                        extracted
                     }
-                    extracted
                 }
-            }
-            coroutineContext.ensureActive()
-            if (bitmap != null && !closed && lastRequestedBucketMs != Long.MIN_VALUE) {
-                _previewBitmap.value = bitmap
+                coroutineContext.ensureActive()
+                if (bitmap != null && !closed && lastRequestedBucketMs != Long.MIN_VALUE) {
+                    _previewBitmap.value = bitmap
+                }
+                if (pendingBucketMs == targetBucket) break
+                delay(SeekThumbnailDefaults.DRAG_DEBOUNCE_MS)
             }
         }
     }
@@ -177,6 +191,7 @@ class SeekThumbnailProvider(
         activeJob?.cancel()
         activeJob = null
         lastRequestedBucketMs = Long.MIN_VALUE
+        pendingBucketMs = Long.MIN_VALUE
         _previewBitmap.value = null
     }
 
@@ -185,15 +200,16 @@ class SeekThumbnailProvider(
         activeJob?.cancel()
         activeJob = null
         lastRequestedBucketMs = Long.MIN_VALUE
+        pendingBucketMs = Long.MIN_VALUE
         _previewBitmap.value = null
         synchronized(frameCache) {
             frameCache.evictAll()
         }
-        val toRelease = retriever
-        retriever = null
-        if (toRelease != null) {
-            scope.launch(Dispatchers.IO) {
-                retrieverMutex.withLock {
+        releaseScope.launch {
+            retrieverMutex.withLock {
+                val toRelease = retriever
+                retriever = null
+                if (toRelease != null) {
                     safeRelease(toRelease)
                 }
             }
@@ -206,9 +222,9 @@ class SeekThumbnailProvider(
 
         val instance = MediaMetadataRetriever()
         val opened = openSource(instance)
-        if (!opened) {
+        if (!opened || closed) {
             safeRelease(instance)
-            openFailed = true
+            if (!opened) openFailed = true
             return null
         }
         retriever = instance
