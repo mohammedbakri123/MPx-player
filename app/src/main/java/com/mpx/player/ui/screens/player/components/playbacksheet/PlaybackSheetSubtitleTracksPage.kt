@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -111,19 +112,19 @@ internal fun PlaybackSheetSubtitleTracksPage(
                 ) {
                     RadioButton(
                         selected = track.isSelected,
-                        onClick = {
-                            playbackController.selectSubtitleTrack(track.groupIndex, track.trackIndex)
-                            onDismiss()
-                        },
+                        onClick = null,
                         colors = RadioButtonDefaults.colors(selectedColor = MpxTheme.colors.primary),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = track.label,
                                 color = MpxTheme.colors.textPrimary,
                                 fontWeight = if (track.isSelected) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             if (track.isExternal) {
                                 Spacer(Modifier.width(6.dp))

@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.player
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -132,34 +134,40 @@ fun PlayerPlaybackSheet(
         PlaybackSheetPage.SubtitleSettings -> R.string.playback_sheet_subtitle_settings
         PlaybackSheetPage.MediaInfo -> R.string.media_info_title
     }
+    val navigateBack: () -> Unit = {
+        when (sheetState.page) {
+            PlaybackSheetPage.SubtitleBrowse -> sheetState.onPageChange(PlaybackSheetPage.SubtitleTracks)
+            PlaybackSheetPage.Main -> dismiss()
+            else -> sheetState.onPageChange(PlaybackSheetPage.Main)
+        }
+    }
+    BackHandler(enabled = sheetState.page != PlaybackSheetPage.Main, onBack = navigateBack)
+
+    val scrollState = rememberScrollState()
+    LaunchedEffect(sheetState.page) {
+        scrollState.scrollTo(0)
+    }
+
     MpxBottomSheet(
         onDismiss = dismiss,
         sheetState = sheetState.sheetState,
     ) {
-        // Issue #362: cap the sheet at 560dp and center it. In
-        // landscape the uncapped fillMaxWidth stretched edge to edge;
-        // in portrait on a phone the width is already under 560dp, so
-        // nothing changes there, and wide tablets get the same centered
-        // column. The content keeps its vertical scroll.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
                 .align(Alignment.CenterHorizontally)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            // Header: back to the main sheet from any sub-sheet, title,
-            // close. Back is exactly one step: sub-sheet -> main sheet,
-            // main sheet -> dismissed.
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (sheetState.page != PlaybackSheetPage.Main) {
                     IconButton(
-                        onClick = { sheetState.onPageChange(PlaybackSheetPage.Main) },
+                        onClick = navigateBack,
                         modifier = Modifier.mpxFocusHighlight(CircleShape),
                     ) {
                         Icon(
@@ -257,6 +265,7 @@ fun PlayerPlaybackSheet(
                     onSettingsChanged = sheetState.onSettingsChanged,
                 )
                 PlaybackSheetPage.MediaInfo -> PlaybackSheetMediaInfoPage(
+                    mediaKey = "${sheetState.state.currentItem?.id}|${sheetState.state.activeDecoderName}",
                     getMediaInfo = sheetState.getMediaInfo,
                 )
             }
