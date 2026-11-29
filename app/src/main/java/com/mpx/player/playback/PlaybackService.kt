@@ -21,7 +21,7 @@ import com.mpx.player.R
 import com.mpx.player.data.settings.SharedPrefsAppSettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -43,7 +43,7 @@ import org.koin.core.component.inject
  */
 class PlaybackService : Service(), KoinComponent {
 
-    private val serviceJob = Job()
+    private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
 
     private val playbackCoordinator: PlaybackCoordinator by inject()
@@ -165,8 +165,12 @@ class PlaybackService : Service(), KoinComponent {
             }
             ACTION_START -> {
                 if (playbackCoordinator.isBackgroundPlayEnabled()) {
-                    updateSessionAndNotification(playbackCoordinator.playbackState.value)
+                    updateSessionAndNotification(
+                        playbackCoordinator.playbackState.value,
+                        forceForegroundIfStarting = true,
+                    )
                 } else {
+                    ensureForegroundBeforeStop()
                     stopForegroundInternal(removeNotification = true)
                     stopSelf()
                 }
@@ -175,8 +179,34 @@ class PlaybackService : Service(), KoinComponent {
         return START_NOT_STICKY
     }
 
-    private fun updateSessionAndNotification(state: PlaybackState) {
+    private fun ensureForegroundBeforeStop() {
+        if (isForegroundActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        try {
+            val minimal = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("MPx Player")
+                .setSilent(true)
+                .build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    minimal,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, minimal)
+            }
+            isForegroundActive = true
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun updateSessionAndNotification(
+        state: PlaybackState,
+        forceForegroundIfStarting: Boolean = false,
+    ) {
         if (!playbackCoordinator.isBackgroundPlayEnabled()) {
+            if (forceForegroundIfStarting) ensureForegroundBeforeStop()
             stopForegroundInternal(removeNotification = true)
             stopSelf()
             return
@@ -184,6 +214,7 @@ class PlaybackService : Service(), KoinComponent {
 
         val currentItem = state.currentItem
         if (currentItem == null) {
+            if (forceForegroundIfStarting) ensureForegroundBeforeStop()
             if (!state.isPlaying) {
                 stopForegroundInternal(removeNotification = true)
                 stopSelf()
@@ -205,7 +236,7 @@ class PlaybackService : Service(), KoinComponent {
             durationMs = state.durationMs,
             positionBucketMs = state.currentPositionMs / 1_000L,
         )
-        if (snapshot == lastNotificationSnapshot) return
+        if (snapshot == lastNotificationSnapshot && !(forceForegroundIfStarting && !isForegroundActive)) return
         lastNotificationSnapshot = snapshot
 
         // 1. Update MediaSession PlaybackState
@@ -340,7 +371,7 @@ class PlaybackService : Service(), KoinComponent {
 
         val notification = notificationBuilder.build()
 
-        if (state.isPlaying) {
+        if (state.isPlaying || (forceForegroundIfStarting && !isForegroundActive)) {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     startForeground(
@@ -452,10 +483,7 @@ class PlaybackService : Service(), KoinComponent {
 
         fun stop(context: Context) {
             try {
-                val intent = Intent(context, PlaybackService::class.java).apply {
-                    action = ACTION_STOP
-                }
-                context.startService(intent)
+                context.stopService(Intent(context, PlaybackService::class.java))
             } catch (_: Exception) {
             }
         }

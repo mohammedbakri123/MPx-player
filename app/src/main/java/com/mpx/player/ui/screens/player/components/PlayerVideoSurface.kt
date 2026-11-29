@@ -38,7 +38,7 @@ fun PlayerVideoSurface(
                     override fun surfaceDestroyed(holder: SurfaceHolder) {
                         // SYNCHRONOUS barrier:
                         // Set vo=null and detach before surfaceDestroyed returns.
-                        viewModel.detachSurface()
+                        viewModel.detachSurface(holder.surface)
                     }
                 })
             }

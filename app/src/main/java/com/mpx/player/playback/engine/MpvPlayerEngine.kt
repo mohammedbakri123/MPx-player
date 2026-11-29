@@ -352,6 +352,7 @@ class MpvPlayerEngine(
      * explicitly, so leaving ORIGINAL re-enables scaling.
      */
     override fun setAspectRatio(mode: AspectRatioMode) {
+        if (!mpvInitialized || isReleased) return
         try {
             val wasZoom = currentAspectRatio == AspectRatioMode.ZOOM
             if (mode == AspectRatioMode.ZOOM && !wasZoom) {
@@ -487,6 +488,7 @@ class MpvPlayerEngine(
     override fun onSurfaceChanged(width: Int, height: Int) = core.onSurfaceChanged(width, height)
 
     override fun detachSurface() = core.detachSurface()
+    override fun detachSurface(surface: Surface) = core.detachSurface(surface)
 
     override fun load(media: PlayableMedia, resumeMs: Long) = core.load(media, resumeMs)
 

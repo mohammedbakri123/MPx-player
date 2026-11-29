@@ -35,6 +35,7 @@ interface PlaybackController {
     fun stop()
     fun attachSurface(surface: Surface)
     fun detachSurface()
+    fun detachSurface(surface: Surface) = detachSurface()
     fun surfaceChanged(width: Int, height: Int)
     fun applySubtitleSettings(settings: AppSettings)
     fun applyPlaybackTweaks(settings: AppSettings)

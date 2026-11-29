@@ -164,6 +164,7 @@ interface PlayerEngine {
      * Synchronously detaches the video surface from the engine.
      */
     fun detachSurface()
+    fun detachSurface(surface: Surface) = detachSurface()
 
     /**
      * Surface size changed (SurfaceHolder.Callback.surfaceChanged). Default
