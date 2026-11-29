@@ -2,19 +2,12 @@ package com.mpx.player.ui.screens.music
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
@@ -35,12 +28,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -78,6 +67,13 @@ import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.components.EmptyStateView
 import com.mpx.player.ui.components.MpxLoadingIndicator
 import com.mpx.player.ui.screens.local.ViewMode
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import com.mpx.player.ui.screens.music.components.MusicCollectionDetail
+import com.mpx.player.ui.screens.music.components.MusicCollectionDetailView
 import com.mpx.player.ui.screens.music.components.MusicDialogs
 import com.mpx.player.ui.screens.music.components.MusicSelectionBottomBar
 import com.mpx.player.ui.screens.music.components.MusicSelectionTopBar
@@ -178,6 +174,7 @@ fun MusicScreen(
     var selectedCustomPlaylist by remember { mutableStateOf<CustomPlaylist?>(null) }
     var playlistItemsForDialog by remember { mutableStateOf<List<PlaylistItem>>(emptyList()) }
     var showManageTabsDialog by remember { mutableStateOf(false) }
+    var activeCollectionDetail by remember { mutableStateOf<MusicCollectionDetail?>(null) }
 
     // VM-owned playlist dialog states (§6)
     val showAddToPlaylistDialog by viewModel.showAddToPlaylistDialog.collectAsState()
@@ -200,8 +197,12 @@ fun MusicScreen(
         }
     }
 
+    BackHandler(enabled = activeCollectionDetail != null) {
+        activeCollectionDetail = null
+    }
+
     // #185: Back exits multi-select (exactly one step), like Local.
-    BackHandler(enabled = isAnySelectionMode) {
+    BackHandler(enabled = isAnySelectionMode && activeCollectionDetail == null) {
         viewModel.clearAllSelections()
     }
 
@@ -282,6 +283,14 @@ fun MusicScreen(
     val playingTrackUri = playingTrackUriFlow?.collectAsState(initial = null)?.value
     val tracksListState = rememberLazyListState()
     val tracksGridState = rememberLazyGridState()
+    val playlistsListState = rememberLazyListState()
+    val playlistsGridState = rememberLazyGridState()
+    val albumsListState = rememberLazyListState()
+    val albumsGridState = rememberLazyGridState()
+    val artistsListState = rememberLazyListState()
+    val artistsGridState = rememberLazyGridState()
+    val foldersListState = rememberLazyListState()
+    val foldersGridState = rememberLazyGridState()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -289,7 +298,9 @@ fun MusicScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (isAnySelectionMode) {
+            if (activeCollectionDetail != null) {
+                // Collection detail view renders its own hero header with back navigation
+            } else if (isAnySelectionMode) {
                 MusicSelectionTopBar(
                     selectionCount = when {
                         isPlaylistSelectionMode -> playlistSelectionCount
@@ -307,8 +318,6 @@ fun MusicScreen(
                     onSearchQueryChange = { viewModel.setSearchQuery(it) },
                     onCloseSearch = { viewModel.resetSearch() },
                     onOpenSearch = { viewModel.setSearching(true) },
-                    canShuffle = sortedTracks.isNotEmpty(),
-                    onShuffle = { actions.shuffleVisibleTracks(sortedTracks) },
                     viewMode = viewMode,
                     onToggleViewMode = {
                         viewModel.updateViewMode(if (viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST)
@@ -332,7 +341,7 @@ fun MusicScreen(
             }
         },
         bottomBar = {
-            if (isAnySelectionMode) {
+            if (isAnySelectionMode && activeCollectionDetail == null) {
                 MusicSelectionBottomBar(
                     onPlay = {
                         when {
@@ -365,6 +374,31 @@ fun MusicScreen(
             }
         },
     ) { padding ->
+        val detail = activeCollectionDetail
+        if (detail != null) {
+            val detailTracks = remember(detail, tracks) {
+                when (detail) {
+                    is MusicCollectionDetail.Album -> actions.albumTracks(detail.album)
+                    is MusicCollectionDetail.Artist -> actions.artistTracks(detail.artist)
+                    is MusicCollectionDetail.Folder -> actions.folderTracks(detail.folder)
+                }
+            }
+            MusicCollectionDetailView(
+                detail = detail,
+                tracks = detailTracks,
+                showThumbnails = appSettings.showThumbnails,
+                favourites = favourites,
+                playingTrackUri = playingTrackUri,
+                onBack = { activeCollectionDetail = null },
+                onPlayTrack = { list, idx -> actions.playTrack(list, idx) },
+                onShuffleTracks = { list -> actions.shuffleVisibleTracks(list) },
+                onToggleFavourite = { actions.toggleTrackFavourite(it) },
+                onTrackOptionsClick = { track -> trackForOptions = track },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            )
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -425,7 +459,12 @@ fun MusicScreen(
                     MpxLoadingIndicator()
                 }
             } else {
-                when (selectedTab) {
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+                    label = "musicTabTransition",
+                ) { activeTab ->
+                when (activeTab) {
                     MusicTab.TRACKS -> {
                         if (tracks.isEmpty()) {
                             EmptyStateView(
@@ -450,85 +489,24 @@ fun MusicScreen(
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             ) {
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    // Expressive Play All / Shuffle All action bar
-                                    if (!isTrackSelectionMode && sortedTracks.isNotEmpty()) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            val pillShape = RoundedCornerShape(22.dp)
-                                            Row(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(pillShape)
-                                                    .background(MpxTheme.colors.primary)
-                                                    .mpxFocusHighlight(pillShape)
-                                                    .clickable { actions.playTrack(sortedTracks, 0) }
-                                                    .padding(vertical = 12.dp),
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.PlayArrow,
-                                                    contentDescription = null,
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(20.dp),
-                                                )
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(
-                                                    text = stringResource(R.string.folder_menu_play_all),
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                )
-                                            }
-                                            Row(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(pillShape)
-                                                    .background(MpxTheme.colors.surfaceVariant)
-                                                    .mpxFocusHighlight(pillShape)
-                                                    .clickable { actions.shuffleVisibleTracks(sortedTracks) }
-                                                    .padding(vertical = 12.dp),
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Shuffle,
-                                                    contentDescription = null,
-                                                    tint = MpxTheme.colors.primary,
-                                                    modifier = Modifier.size(20.dp),
-                                                )
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(
-                                                    text = stringResource(R.string.player_cd_shuffle),
-                                                    color = MpxTheme.colors.textPrimary,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                )
-                                            }
-                                        }
-                                    }
-                                    TracksTabContent(
-                                        tracks = sortedTracks,
-                                        viewMode = viewMode,
-                                        showThumbnails = appSettings.showThumbnails,
-                                        selectedTrackIds = selectedTrackIds,
-                                        isSelectionMode = isTrackSelectionMode,
-                                        favourites = favourites,
-                                        playingTrackUri = playingTrackUri,
-                                        listState = tracksListState,
-                                        gridState = tracksGridState,
-                                        onToggleTrackFavourite = { actions.toggleTrackFavourite(it) },
-                                        onToggleTrackSelection = { viewModel.toggleTrackSelection(it) },
-                                        onTrackClick = { index -> actions.playTrack(sortedTracks, index) },
-                                        onTrackOptionsClick = { track -> trackForOptions = track },
-                                    )
-                                }
+                                TracksTabContent(
+                                    tracks = sortedTracks,
+                                    viewMode = viewMode,
+                                    showThumbnails = appSettings.showThumbnails,
+                                    selectedTrackIds = selectedTrackIds,
+                                    isSelectionMode = isTrackSelectionMode,
+                                    favourites = favourites,
+                                    playingTrackUri = playingTrackUri,
+                                    listState = tracksListState,
+                                    gridState = tracksGridState,
+                                    onPlayAll = { actions.playTrack(sortedTracks, 0) },
+                                    onShuffleAll = { actions.shuffleVisibleTracks(sortedTracks) },
+                                    onOpenSortPopup = { showSortPopup = true },
+                                    onToggleTrackFavourite = { actions.toggleTrackFavourite(it) },
+                                    onToggleTrackSelection = { viewModel.toggleTrackSelection(it) },
+                                    onTrackClick = { index -> actions.playTrack(sortedTracks, index) },
+                                    onTrackOptionsClick = { track -> trackForOptions = track },
+                                )
                             }
                         }
                     }
@@ -556,6 +534,8 @@ fun MusicScreen(
                                     onTogglePlaylistSelection = { viewModel.togglePlaylistSelection(it) },
                                     favouritesCount = favourites.size,
                                     historyCount = historyTotal,
+                                    listState = playlistsListState,
+                                    gridState = playlistsGridState,
                                     onCreatePlaylist = { viewModel.openCreatePlaylist() },
                                     onFavouritesClick = { showFavouritesDialog = true },
                                     onHistoryClick = { showHistoryDialog = true },
@@ -608,7 +588,9 @@ fun MusicScreen(
                                     selectedAlbumIds = selectedAlbumIds,
                                     isSelectionMode = isAlbumSelectionMode,
                                     onToggleAlbumSelection = { viewModel.toggleAlbumSelection(it) },
-                                    onAlbumClick = { album -> actions.playAlbum(album) },
+                                    listState = albumsListState,
+                                    gridState = albumsGridState,
+                                    onAlbumClick = { album -> activeCollectionDetail = MusicCollectionDetail.Album(album) },
                                 )
                             }
                         }
@@ -641,7 +623,9 @@ fun MusicScreen(
                                     selectedArtistIds = selectedArtistIds,
                                     isSelectionMode = isArtistSelectionMode,
                                     onToggleArtistSelection = { viewModel.toggleArtistSelection(it) },
-                                    onArtistClick = { artist -> actions.playArtist(artist) },
+                                    listState = artistsListState,
+                                    gridState = artistsGridState,
+                                    onArtistClick = { artist -> activeCollectionDetail = MusicCollectionDetail.Artist(artist) },
                                 )
                             }
                         }
@@ -674,13 +658,17 @@ fun MusicScreen(
                                     selectedFolderIds = selectedFolderIds,
                                     isSelectionMode = isFolderSelectionMode,
                                     onToggleFolderSelection = { viewModel.toggleFolderSelection(it) },
-                                    onFolderClick = { folder -> actions.playFolder(folder) },
+                                    listState = foldersListState,
+                                    gridState = foldersGridState,
+                                    onFolderClick = { folder -> activeCollectionDetail = MusicCollectionDetail.Folder(folder) },
                                 )
                             }
                         }
                     }
                 }
+                }
             }
+        }
         }
     }
 

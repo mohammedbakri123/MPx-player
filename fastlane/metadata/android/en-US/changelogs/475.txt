@@ -1,0 +1,4 @@
+- Added drill-down detail views for Albums, Artists, and Folders with hero artwork, Play All / Shuffle pills, and full track lists
+- Redesigned the Playlists tab with Expressive Favourites & Recently Played cards and a + New Playlist pill
+- Switched Music grid cards to true 1:1 square artwork with Now Playing highlights and colorful Artist monogram avatars
+- Polished MusicTopBar search (auto-focus + clear), made the Tracks Play/Shuffle + Sort header scroll naturally, hoisted scroll states across all 5 tabs, and added smooth tab transitions
