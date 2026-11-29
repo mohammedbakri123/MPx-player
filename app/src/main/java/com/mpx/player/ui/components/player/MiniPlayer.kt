@@ -1,4 +1,12 @@
 package com.mpx.player.ui.components.player
+import com.mpx.player.util.LocalIsTv
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import com.mpx.player.ui.theme.MpxTheme
 
 import androidx.compose.animation.AnimatedVisibility
@@ -124,13 +132,23 @@ fun MiniPlayer(
         )
     }
 
+    var lastItem by remember { mutableStateOf<PlayableMedia?>(item) }
+    if (item != null) lastItem = item
+    val isTv = LocalIsTv.current
+    val miniInsets = WindowInsets.navigationBars
+        .union(WindowInsets.displayCutout)
+        .only(
+            if (isTv) WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+            else WindowInsetsSides.Horizontal,
+        )
+
     AnimatedVisibility(
         visible = item != null,
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
         modifier = modifier,
     ) {
-        if (item == null) return@AnimatedVisibility
+        val displayItem = item ?: lastItem ?: return@AnimatedVisibility
 
         val progress = if (state.durationMs > 0) {
             (state.currentPositionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
@@ -160,6 +178,7 @@ fun MiniPlayer(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .windowInsetsPadding(miniInsets)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -175,11 +194,11 @@ fun MiniPlayer(
                             .background(MpxTheme.colors.primary.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (item.isVideo) {
+                        if (displayItem.isVideo) {
                             AsyncVideoThumbnail(
-                                mediaUri = item.uri,
-                                mediaId = item.id,
-                                title = item.title,
+                                mediaUri = displayItem.uri,
+                                mediaId = displayItem.id,
+                                title = displayItem.title,
                                 modifier = Modifier.fillMaxSize(),
                                 iconSize = 24.dp,
                             )
@@ -190,13 +209,13 @@ fun MiniPlayer(
                                 // volume-scoped key, or the synchronous
                                 // cache check misses.
                                 cacheKey = ThumbnailLoader.audioTrackCacheKey(
-                                    context, item.id, item.uri,
+                                    context, displayItem.id, displayItem.uri,
                                 ),
                                 loadBitmap = {
                                     ThumbnailLoader.loadAudioTrackThumbnail(
                                         context = context,
-                                        trackId = item.id,
-                                        trackPath = item.uri,
+                                        trackId = displayItem.id,
+                                        trackPath = displayItem.uri,
                                         width = 160,
                                         height = 160,
                                     )
@@ -214,7 +233,7 @@ fun MiniPlayer(
                     // Real title and duration info
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = item.title,
+                            text = displayItem.title,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp,
@@ -226,7 +245,7 @@ fun MiniPlayer(
                         Spacer(Modifier.height(2.dp))
                         val timeFormatted = "${formatTimeMs(state.currentPositionMs)} / ${formatTimeMs(state.durationMs)}"
                         Text(
-                            text = if (item.subtitle.isNotBlank()) "${item.subtitle} • $timeFormatted" else timeFormatted,
+                            text = if (displayItem.subtitle.isNotBlank()) "${displayItem.subtitle} • $timeFormatted" else timeFormatted,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = MpxTheme.colors.textSecondary,
                             maxLines = 1,
@@ -240,7 +259,7 @@ fun MiniPlayer(
                     // Issue #290: Prev/Next are always emitted and
                     // disabled when there is no previous/next item —
                     // they used to vanish, which shifted the play
-                    // button sideways at the first/last queue item.
+                    // button sideways at the first/last queue displayItem.
                     // Mirrors PlayerScreen's transport (enabled +
                     // 0.3f-alpha tint when disabled).
                     IconButton(

@@ -116,11 +116,12 @@ import com.mpx.player.ui.theme.MpxMotionStandard
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabEnter(
     tabOrder: List<String>,
     density: Density,
+    isRtl: Boolean = false,
 ): EnterTransition {
     val from = tabOrder.indexOf(initialState.destination.route)
     val to = tabOrder.indexOf(targetState.destination.route)
     return if (from >= 0 && to >= 0 && from != to) {
-        val direction = if (to > from) 1 else -1
+        val direction = (if (to > from) 1 else -1) * (if (isRtl) -1 else 1)
         val slidePx = with(density) { 48.dp.roundToPx() } * direction
         slideInHorizontally(
             animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard),
@@ -134,11 +135,12 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabEnter(
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabExit(
     tabOrder: List<String>,
     density: Density,
+    isRtl: Boolean = false,
 ): ExitTransition {
     val from = tabOrder.indexOf(initialState.destination.route)
     val to = tabOrder.indexOf(targetState.destination.route)
     return if (from >= 0 && to >= 0 && from != to) {
-        val direction = if (to > from) 1 else -1
+        val direction = (if (to > from) 1 else -1) * (if (isRtl) -1 else 1)
         val slidePx = with(density) { 48.dp.roundToPx() } * direction
         slideOutHorizontally(
             animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard),
@@ -277,7 +279,7 @@ class MainActivity : ComponentActivity() {
             }
             val isPlayerRoute = currentRoute == Screen.Player.route
             val useDarkBars = isPlayerRoute || isDarkTheme
-            SideEffect {
+            LaunchedEffect(useDarkBars) {
                 enableEdgeToEdge(
                     statusBarStyle = if (useDarkBars) SystemBarStyle.dark(Color.TRANSPARENT)
                     else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -656,16 +658,19 @@ fun MpxApp(
     }
 
     val isTv = LocalIsTv.current
-    val showDock = !isInPipMode && currentDestination?.route !in listOf(
-        Screen.Player.route,
-        Screen.Settings.route,
-        Screen.OverlaySettings.route,
-        Screen.AdvancedSettings.route,
-        Screen.AboutBeta.route,
-        Screen.History.route,
-        Screen.Playlists.route,
-        Screen.FileMediaInfo.route,
-    )
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val tabOrder = remember(navigationTabs) { navigationTabs.map { it.route } }
+    val showDock = !isInPipMode && currentDestination?.route in tabOrder
+
+    LaunchedEffect(currentDestination?.route) {
+        val route = currentDestination?.route
+        if (route != null && route in tabOrder) {
+            val current = settingsRepository.load()
+            if (current.lastTabRoute != route) {
+                settingsRepository.save(current.copy(lastTabRoute = route), commit = false)
+            }
+        }
+    }
 
     Row(modifier = Modifier.fillMaxSize()) {
         if (isTv) {
@@ -673,10 +678,10 @@ fun MpxApp(
                 visible = showDock,
                 enter = slideInHorizontally(
                     animationSpec = tween(300, easing = MpxEasingStandard),
-                ) { -it },
+                ) { if (isRtl) it else -it },
                 exit = slideOutHorizontally(
                     animationSpec = tween(300, easing = MpxEasingStandard),
-                ) { -it },
+                ) { if (isRtl) it else -it },
             ) {
                 MpxNavigationRail {
                     navigationTabs.forEach { tab ->
@@ -695,7 +700,7 @@ fun MpxApp(
                         label = stringResource(R.string.settings_title),
                         icon = Icons.Outlined.Settings,
                         selected = false,
-                        onClick = { navController.navigate(Screen.Settings.route) },
+                        onClick = { navController.navigate(Screen.Settings.route) { launchSingleTop = true } },
                     )
                 }
             }
@@ -719,7 +724,7 @@ fun MpxApp(
                         // Real Media3 persistent MiniPlayer bar
                         MiniPlayer(
                             playbackCoordinator = playbackCoordinator,
-                            onOpenPlayer = { navController.navigate(Screen.Player.route) },
+                            onOpenPlayer = { navController.navigate(Screen.Player.route) { launchSingleTop = true } },
                         )
                         if (!isTv) {
                             // #157 dock: mpvEx-style NavigationBar (28dp rounded top
@@ -745,7 +750,6 @@ fun MpxApp(
             },
         ) { padding ->
         // #157: reopen on the last dock tab (persisted on every tab tap).
-        val tabOrder = navigationTabs.map { it.route }
         val startTabRoute = remember {
             settingsRepository.load().lastTabRoute
         }.takeIf { it in tabOrder } ?: Screen.Local.route
@@ -790,10 +794,10 @@ fun MpxApp(
                 .consumeWindowInsets(if (currentDestination?.route == Screen.Player.route) PaddingValues(0.dp) else padding)
                 .fillMaxSize()
                 .then(
-                    if (isTv) {
+                    if (isTv || currentDestination?.route !in tabOrder || isLocalSearchOpen) {
                         Modifier
                     } else {
-                        Modifier.pointerInput(tabOrder, currentDestination?.route, isLocalSearchOpen) {
+                        Modifier.pointerInput(tabOrder, currentDestination?.route, isLocalSearchOpen, isRtl) {
                             var totalDrag = 0f
                             detectHorizontalDragGestures(
                                 onHorizontalDrag = { _, dragAmount ->
@@ -802,10 +806,11 @@ fun MpxApp(
                                 onDragEnd = {
                                     val currentIndex = tabOrder.indexOf(currentDestination?.route)
                                     if (currentIndex >= 0 && !isLocalSearchOpen) {
+                                        val effectiveDrag = if (isRtl) -totalDrag else totalDrag
                                         when {
-                                            totalDrag < -swipeThresholdPx && currentIndex < tabOrder.lastIndex ->
+                                            effectiveDrag < -swipeThresholdPx && currentIndex < tabOrder.lastIndex ->
                                                 navigateToTab(tabOrder[currentIndex + 1])
-                                            totalDrag > swipeThresholdPx && currentIndex > 0 ->
+                                            effectiveDrag > swipeThresholdPx && currentIndex > 0 ->
                                                 navigateToTab(tabOrder[currentIndex - 1])
                                         }
                                     }
@@ -821,10 +826,10 @@ fun MpxApp(
                 navController = navController,
                 startDestination = startTabRoute,
                 modifier = Modifier.fillMaxSize(),
-            enterTransition = { mpxTabEnter(tabOrder, density) },
-            exitTransition = { mpxTabExit(tabOrder, density) },
-            popEnterTransition = { mpxTabEnter(tabOrder, density) },
-            popExitTransition = { mpxTabExit(tabOrder, density) },
+            enterTransition = { mpxTabEnter(tabOrder, density, isRtl) },
+            exitTransition = { mpxTabExit(tabOrder, density, isRtl) },
+            popEnterTransition = { mpxTabEnter(tabOrder, density, isRtl) },
+            popExitTransition = { mpxTabExit(tabOrder, density, isRtl) },
         ) {
             composable(Screen.Local.route) {
                 LocalScreen(
