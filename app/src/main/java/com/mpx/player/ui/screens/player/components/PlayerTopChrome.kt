@@ -1,5 +1,10 @@
 package com.mpx.player.ui.screens.player.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,77 +96,60 @@ fun PlayerTopChrome(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = 0.72f),
+                        Color.Black.copy(alpha = 0.36f),
+                        Color.Transparent,
+                    ),
+                ),
+            )
             .displayCutoutPadding()
-            .padding(top = 16.dp),
+            .padding(top = 12.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // 1. Header: 4 separate pills in one row
+        // 1. Airy top header row over gradient scrim (replaces 4 separate shadowed bubbles)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .consumeUnconsumedPointerEvents()
                 .padding(horizontal = edgeInset),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Pill 1: Back pill (circular)
-            FloatingIsland(
-                shape = CircleShape,
-                modifier = Modifier.size(48.dp),
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .size(48.dp)
+                    .mpxFocusHighlight(CircleShape),
             ) {
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.player_cd_back),
-                        tint = MpxTheme.colors.textPrimary,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.player_cd_back),
+                    tint = MpxTheme.colors.textPrimary,
+                )
             }
 
-            // Pill 2: Name pill (title takes middle space, single line ellipsized)
-            FloatingIsland(
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .height(48.dp)
-                    .weight(1f),
-            ) {
+            Text(
+                text = state.currentItem?.title ?: stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                ),
+                color = MpxTheme.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+
+            if (state.currentItem?.isVideo == true) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        text = state.currentItem?.title ?: stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                        ),
-                        color = MpxTheme.colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            // Pill 3: Decoder pill (video only, keeps tap-to-cycle decoder behaviour).
-            // Small content-sized island: decoder mode letters only (HW / HW+ / SW),
-            // no codec name. The content must NOT use fillMaxSize — a
-            // content-sized pill in a Row whose child fills max size expands to
-            // all remaining Row width, squeezing the title pill to zero and
-            // pushing the three-dots pill off-screen (that is why the decoder
-            // pill took the whole header and the title vanished). Size to the
-            // text instead; the title pill (weight 1f) then keeps its space.
-            if (state.currentItem?.isVideo == true) {
-                FloatingIsland(
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier
-                        .height(48.dp)
-                        .mpxFocusHighlight(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+                        .mpxFocusHighlight(RoundedCornerShape(14.dp))
                         .clickable {
                             val nextDecoder = when (state.decoderMode) {
                                 DecoderMode.HW -> DecoderMode.HW_PLUS
@@ -175,40 +163,30 @@ fun PlayerTopChrome(
                                 context.getString(R.string.player_toast_decoder, context.getString(nextDecoder.titleRes)),
                                 Toast.LENGTH_SHORT,
                             ).show()
-                        },
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = state.decoderMode.label,
-                            color = MpxTheme.colors.textPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                        )
-                    }
+                    Text(
+                        text = state.decoderMode.label,
+                        color = MpxTheme.colors.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                    )
                 }
             }
 
-            // Pill 4: Three-dots pill (MoreVert, opens Playback sheet Main page)
-            FloatingIsland(
-                shape = CircleShape,
-                modifier = Modifier.size(48.dp),
+            IconButton(
+                onClick = { onOpenSheet(PlaybackSheetPage.Main) },
+                modifier = Modifier
+                    .size(48.dp)
+                    .mpxFocusHighlight(CircleShape),
             ) {
-                IconButton(
-                    onClick = { onOpenSheet(PlaybackSheetPage.Main) },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.player_cd_more),
-                        tint = MpxTheme.colors.textPrimary,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.player_cd_more),
+                    tint = MpxTheme.colors.textPrimary,
+                )
             }
         }
 
@@ -235,47 +213,49 @@ fun PlayerTopChrome(
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
+                FloatingIsland(
+                    shape = RoundedCornerShape(28.dp),
+                    backgroundColor = MpxTheme.colors.surfaceElevated.copy(alpha = 0.72f),
+                    elevation = 4.dp,
                 ) {
-                    PlayerTopBarActions(
-                        modifier = Modifier.weight(1f, fill = false),
-                        listState = topBarActionsListState,
-                        state = state,
-                        currentSettings = currentSettings,
-                        isFavourite = isFavourite,
-                        onOpenSheet = onOpenSheet,
-                        onToggleFavourite = onToggleFavourite,
-                        onEnterPip = onEnterPip,
-                        onToggleBackgroundPlay = onToggleBackgroundPlay,
-                        onAddToPlaylist = onAddToPlaylist,
-                        playbackController = viewModel,
-                    )
-
-                    Spacer(Modifier.width(6.dp))
-
-                    // Expand / collapse chevron button
-                    FloatingIsland(
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .mpxFocusHighlight(CircleShape)
-                            .clickable { isStripExpanded = !isStripExpanded },
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(
-                            imageVector = if (isStripExpanded) {
-                                Icons.AutoMirrored.Filled.KeyboardArrowLeft
-                            } else {
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight
-                            },
-                            contentDescription = stringResource(
-                                if (isStripExpanded) R.string.player_cd_collapse else R.string.player_cd_expand,
-                            ),
-                            tint = MpxTheme.colors.textPrimary,
-                            modifier = Modifier.size(20.dp),
+                        PlayerTopBarActions(
+                            modifier = Modifier.weight(1f, fill = false),
+                            listState = topBarActionsListState,
+                            state = state,
+                            currentSettings = currentSettings,
+                            isFavourite = isFavourite,
+                            onOpenSheet = onOpenSheet,
+                            onToggleFavourite = onToggleFavourite,
+                            onEnterPip = onEnterPip,
+                            onToggleBackgroundPlay = onToggleBackgroundPlay,
+                            onAddToPlaylist = onAddToPlaylist,
+                            playbackController = viewModel,
                         )
+
+                        IconButton(
+                            onClick = { isStripExpanded = !isStripExpanded },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .mpxFocusHighlight(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = if (isStripExpanded) {
+                                    Icons.AutoMirrored.Filled.KeyboardArrowLeft
+                                } else {
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight
+                                },
+                                contentDescription = stringResource(
+                                    if (isStripExpanded) R.string.player_cd_collapse else R.string.player_cd_expand,
+                                ),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
