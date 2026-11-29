@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -326,8 +328,8 @@ fun BoxScope.PlayerOverlays(
             icon = icon,
             iconDescription = stringResource(R.string.player_cd_brightness),
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 32.dp),
+                .align(AbsoluteAlignment.CenterRight)
+                .absolutePadding(right = 32.dp),
         )
     }
 
@@ -345,8 +347,8 @@ fun BoxScope.PlayerOverlays(
             icon = icon,
             iconDescription = stringResource(R.string.player_cd_volume),
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 32.dp),
+                .align(AbsoluteAlignment.CenterLeft)
+                .absolutePadding(left = 32.dp),
         )
     }
 
@@ -414,8 +416,8 @@ fun BoxScope.PlayerOverlays(
         }
         Box(
             modifier = Modifier
-                .align(if (isBackward) Alignment.CenterStart else Alignment.CenterEnd)
-                .padding(start = if (isBackward) 32.dp else 0.dp, end = if (!isBackward) 32.dp else 0.dp)
+                .align(if (isBackward) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+                .absolutePadding(left = if (isBackward) 32.dp else 0.dp, right = if (!isBackward) 32.dp else 0.dp)
                 .clip(MpxShapes.large)
                 .background(
                     Brush.verticalGradient(
@@ -460,7 +462,7 @@ fun BoxScope.PlayerOverlays(
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 128.dp, start = 16.dp, end = 16.dp)
+                .padding(top = if (controlsVisible) 128.dp else 20.dp, start = 16.dp, end = 16.dp)
                 .consumeUnconsumedPointerEvents(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
