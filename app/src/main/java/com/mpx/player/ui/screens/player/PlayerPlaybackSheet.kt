@@ -231,6 +231,7 @@ fun PlayerPlaybackSheet(
                 PlaybackSheetPage.Zoom -> PlaybackSheetZoomPage(
                     currentSettings = sheetState.currentSettings,
                     onSettingsChanged = sheetState.onSettingsChanged,
+                    playbackController = sheetState.playbackController,
                 )
                 PlaybackSheetPage.AudioTracks -> PlaybackSheetAudioTracksPage(
                     state = sheetState.state,

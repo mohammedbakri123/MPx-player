@@ -230,12 +230,6 @@ internal fun PlaybackSheetMainPage(
     )
     PlaybackSheetRow(
         icon = Icons.Filled.Memory,
-        title = stringResource(R.string.playback_sheet_decoder),
-        value = state.decoderMode.label,
-        onClick = null,
-    )
-    PlaybackSheetRow(
-        icon = Icons.Filled.Subtitles,
         title = stringResource(R.string.playback_sheet_about_codec),
         value = state.activeDecoderName ?: stringResource(R.string.player_codec_initializing),
         onClick = null,
