@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.music
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -256,6 +257,7 @@ fun MusicScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MpxTheme.colors.black,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (isAnySelectionMode) {

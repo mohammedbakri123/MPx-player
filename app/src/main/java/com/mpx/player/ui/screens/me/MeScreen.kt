@@ -1,4 +1,5 @@
 package com.mpx.player.ui.screens.me
+import androidx.compose.foundation.layout.WindowInsets
 import com.mpx.player.ui.theme.MpxTheme
 
 import android.app.Activity
@@ -145,6 +146,7 @@ fun MeScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MpxTheme.colors.black,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             MpxCompactTopBar(

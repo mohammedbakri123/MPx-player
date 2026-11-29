@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.local
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Column
@@ -282,6 +283,7 @@ fun LocalScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MpxTheme.colors.black,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (isSelectionMode) {

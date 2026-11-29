@@ -1,5 +1,6 @@
 package com.mpx.player
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -786,6 +787,7 @@ fun MpxApp(
                 // so the player does the same: zero padding here, and
                 // PlayerScreen pads its own top/bottom overlays.
                 .padding(if (currentDestination?.route == Screen.Player.route) PaddingValues(0.dp) else padding)
+                .consumeWindowInsets(if (currentDestination?.route == Screen.Player.route) PaddingValues(0.dp) else padding)
                 .fillMaxSize()
                 .then(
                     if (isTv) {

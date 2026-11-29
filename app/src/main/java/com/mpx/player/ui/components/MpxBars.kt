@@ -1,4 +1,11 @@
 package com.mpx.player.ui.components
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
 import com.mpx.player.ui.theme.MpxTheme
 
 import androidx.compose.foundation.background
@@ -86,6 +93,7 @@ fun RowScope.MpxDockTab(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         alwaysShowLabel = true,
@@ -119,7 +127,9 @@ fun MpxBottomBar(
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
         containerColor = MpxTheme.colors.surfaceRaised,
         tonalElevation = 0.dp,
-        windowInsets = WindowInsets(0, 0, 0, 0),
+        windowInsets = WindowInsets.navigationBars
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         content = content,
     )
 }
@@ -137,10 +147,11 @@ fun MpxNavigationRail(
     NavigationRail(
         modifier = modifier
             .fillMaxHeight()
-            .width(88.dp),
+            .widthIn(min = 88.dp),
         containerColor = MpxTheme.colors.surfaceRaised,
         contentColor = MpxTheme.colors.textPrimary,
-        windowInsets = WindowInsets(0, 0, 0, 0),
+        windowInsets = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
         header = header,
     ) {
         Spacer(Modifier.height(16.dp))
