@@ -208,8 +208,9 @@ fun LocalScreen(
         }
     }
 
-    // #142: back from the search page returns to Local (exactly one step).
+    // #142: back from the search page returns to Local (exactly one step) and clears selection.
     BackHandler(enabled = showSearchPage) {
+        actions.clearSelection()
         showSearchPage = false
     }
 
@@ -221,6 +222,12 @@ fun LocalScreen(
     // Intercept back button when viewing a folder to navigate up one level
     BackHandler(enabled = currentFolder != null) {
         actions.goToParentFolder()
+    }
+
+    // Close in-folder search before navigating up to the parent folder
+    BackHandler(enabled = currentFolder != null && isFolderSearching) {
+        isFolderSearching = false
+        folderSearchQuery = ""
     }
 
     // #144: back exits multi-select first — exactly one step — and only
@@ -349,7 +356,11 @@ fun LocalScreen(
             }
         },
         floatingActionButton = {
-            if (!isSelectionMode && !showSearchPage) {
+            val hasPlayableItems = hasPermission && (
+                (currentFolder == null && !rootEmpty) ||
+                    (currentFolder != null && filteredFolderVideos.isNotEmpty())
+                )
+            if (!isSelectionMode && !showSearchPage && hasPlayableItems) {
                 FloatingActionButton(
                     onClick = {
                         val played = if (currentFolder != null) {
@@ -470,7 +481,10 @@ fun LocalScreen(
                             actions.openFolder(folder)
                         },
                         onVideoClick = { video -> actions.playVideoWithFolder(video) },
-                        onBack = { showSearchPage = false },
+                        onBack = {
+                            actions.clearSelection()
+                            showSearchPage = false
+                        },
                     )
                 } else if (currentFolder != null) {
                     LocalFolderContent(

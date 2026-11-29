@@ -1,5 +1,9 @@
 package com.mpx.player.ui.screens.local.components
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
@@ -155,10 +159,19 @@ fun LocalFolderTopBar(
         },
         title = {
             if (isFolderSearching) {
+                val searchFocusRequester = remember { FocusRequester() }
+                LaunchedEffect(Unit) {
+                    try {
+                        searchFocusRequester.requestFocus()
+                    } catch (_: IllegalStateException) {
+                    }
+                }
                 OutlinedTextField(
                     value = folderSearchQuery,
                     onValueChange = onFolderSearchQueryChange,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(searchFocusRequester),
                     placeholder = {
                         Text(
                             stringResource(R.string.folder_view_search_placeholder),
@@ -221,39 +234,39 @@ fun LocalFolderTopBar(
                         tint = MpxTheme.colors.textPrimary,
                     )
                 }
-            }
+            } else {
+                IconButton(
+                    onClick = onOpenSortPopup,
+                    modifier = Modifier.mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Tune,
+                        contentDescription = stringResource(R.string.cd_layout_options),
+                        tint = MpxTheme.colors.textPrimary,
+                    )
+                }
 
-            IconButton(
-                onClick = onOpenSortPopup,
-                modifier = Modifier.mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Tune,
-                    contentDescription = stringResource(R.string.cd_layout_options),
-                    tint = MpxTheme.colors.textPrimary,
-                )
-            }
+                IconButton(
+                    onClick = onStartFolderSearching,
+                    modifier = Modifier.mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.cd_search),
+                        tint = MpxTheme.colors.textPrimary,
+                    )
+                }
 
-            IconButton(
-                onClick = onStartFolderSearching,
-                modifier = Modifier.mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = stringResource(R.string.cd_search),
-                    tint = MpxTheme.colors.textPrimary,
-                )
-            }
-
-            IconButton(
-                onClick = onPlayAll,
-                modifier = Modifier.mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(R.string.folder_menu_play_all),
-                    tint = MpxTheme.colors.textPrimary,
-                )
+                IconButton(
+                    onClick = onPlayAll,
+                    modifier = Modifier.mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.folder_menu_play_all),
+                        tint = MpxTheme.colors.textPrimary,
+                    )
+                }
             }
         },
     )
