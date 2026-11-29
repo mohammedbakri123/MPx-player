@@ -1,5 +1,24 @@
 package com.mpx.player.ui.screens.music
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -253,6 +272,10 @@ fun MusicScreen(
     LaunchedEffect(isLoading) {
         if (!isLoading) isRefreshing = false
     }
+    val playbackState = playbackCoordinator?.playbackState?.collectAsState()?.value
+    val playingTrackUri = playbackState?.currentItem?.takeIf { !it.isVideo }?.uri
+    val tracksListState = rememberLazyListState()
+    val tracksGridState = rememberLazyGridState()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -341,43 +364,37 @@ fun MusicScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            // Dynamic Visible Tabs Bar
-            val selectedTabIndex = visibleTabs.indexOf(selectedTab).coerceAtLeast(0)
-            ScrollableTabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = MpxTheme.colors.black,
-                contentColor = MpxTheme.colors.primary,
-                edgePadding = 16.dp,
-                indicator = { tabPositions ->
-                    if (selectedTabIndex in tabPositions.indices) {
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                            color = MpxTheme.colors.primary,
+            // Expressive Pill Tab Strip
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(visibleTabs, key = { it.id }) { tab ->
+                    val isSelected = selectedTab == tab
+                    val pillShape = RoundedCornerShape(20.dp)
+                    Box(
+                        modifier = Modifier
+                            .clip(pillShape)
+                            .background(
+                                if (isSelected) MpxTheme.colors.primary
+                                else MpxTheme.colors.surfaceVariant,
+                            )
+                            .mpxFocusHighlight(pillShape)
+                            .clickable { selectedTab = tab }
+                            .padding(horizontal = 16.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(tab.titleRes),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            ),
+                            color = if (isSelected) Color.White else MpxTheme.colors.textSecondary,
                         )
                     }
-                },
-                divider = {
-                    androidx.compose.material3.HorizontalDivider(
-                        color = MpxTheme.colors.border,
-                        thickness = MpxHairline,
-                    )
-                },
-            ) {
-                visibleTabs.forEachIndexed { index, tab ->
-                    Tab(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        modifier = Modifier.mpxFocusHighlight(MpxShapes.small),
-                        text = {
-                            Text(
-                                text = stringResource(tab.titleRes),
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium,
-                                ),
-                                color = if (selectedTab == tab) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                            )
-                        },
-                    )
                 }
             }
 
@@ -427,18 +444,85 @@ fun MusicScreen(
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             ) {
-                                TracksTabContent(
-                                    tracks = sortedTracks,
-                                    viewMode = viewMode,
-                                    showThumbnails = appSettings.showThumbnails,
-                                    selectedTrackIds = selectedTrackIds,
-                                    isSelectionMode = isTrackSelectionMode,
-                                    favourites = favourites,
-                                    onToggleTrackFavourite = { actions.toggleTrackFavourite(it) },
-                                    onToggleTrackSelection = { viewModel.toggleTrackSelection(it) },
-                                    onTrackClick = { index -> actions.playTrack(sortedTracks, index) },
-                                    onTrackOptionsClick = { track -> trackForOptions = track },
-                                )
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    // Expressive Play All / Shuffle All action bar
+                                    if (!isTrackSelectionMode && sortedTracks.isNotEmpty()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            val pillShape = RoundedCornerShape(22.dp)
+                                            Row(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clip(pillShape)
+                                                    .background(MpxTheme.colors.primary)
+                                                    .mpxFocusHighlight(pillShape)
+                                                    .clickable { actions.playTrack(sortedTracks, 0) }
+                                                    .padding(vertical = 12.dp),
+                                                horizontalArrangement = Arrangement.Center,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.PlayArrow,
+                                                    contentDescription = null,
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    text = stringResource(R.string.folder_menu_play_all),
+                                                    color = Color.White,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                )
+                                            }
+                                            Row(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clip(pillShape)
+                                                    .background(MpxTheme.colors.surfaceVariant)
+                                                    .mpxFocusHighlight(pillShape)
+                                                    .clickable { actions.shuffleVisibleTracks(sortedTracks) }
+                                                    .padding(vertical = 12.dp),
+                                                horizontalArrangement = Arrangement.Center,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Shuffle,
+                                                    contentDescription = null,
+                                                    tint = MpxTheme.colors.primary,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    text = stringResource(R.string.player_cd_shuffle),
+                                                    color = MpxTheme.colors.textPrimary,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    TracksTabContent(
+                                        tracks = sortedTracks,
+                                        viewMode = viewMode,
+                                        showThumbnails = appSettings.showThumbnails,
+                                        selectedTrackIds = selectedTrackIds,
+                                        isSelectionMode = isTrackSelectionMode,
+                                        favourites = favourites,
+                                        playingTrackUri = playingTrackUri,
+                                        listState = tracksListState,
+                                        gridState = tracksGridState,
+                                        onToggleTrackFavourite = { actions.toggleTrackFavourite(it) },
+                                        onToggleTrackSelection = { viewModel.toggleTrackSelection(it) },
+                                        onTrackClick = { index -> actions.playTrack(sortedTracks, index) },
+                                        onTrackOptionsClick = { track -> trackForOptions = track },
+                                    )
+                                }
                             }
                         }
                     }
