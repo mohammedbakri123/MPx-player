@@ -466,7 +466,7 @@ fun BoxScope.PlayerOverlays(
         }
     }
 
-    if (!isInPipMode && (state.resumedFromMs != null || state.decoderFallbackNote != null || state.userNotification != null)) {
+    if (!isInPipMode && (state.resumedFromMs != null || state.userNotification != null)) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -515,48 +515,6 @@ fun BoxScope.PlayerOverlays(
                                 contentDescription = stringResource(R.string.player_cd_dismiss),
                                 tint = MpxTheme.colors.textSecondary,
                                 modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            state.decoderFallbackNote?.let { fallbackMsg ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MpxTheme.colors.surfaceVariant,
-                    shape = MpxShapes.medium,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = MpxTheme.colors.textSecondary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = fallbackMsg,
-                            color = MpxTheme.colors.textPrimary,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        IconButton(
-                            onClick = { viewModel.clearDecoderFallbackNote() },
-                            modifier = Modifier
-                                .size(32.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.player_cd_dismiss),
-                                tint = MpxTheme.colors.textSecondary,
-                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }

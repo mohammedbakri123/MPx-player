@@ -200,6 +200,7 @@ data class PlaybackState(
     val decoderMode: DecoderMode = DecoderMode.HW,
     val activeDecoderName: String? = null,
     val decoderFallbackNote: String? = null,
+    val unsupportedDecoderModes: Set<DecoderMode> = emptySet(),
     val userNotification: String? = null,
     val hasPrevious: Boolean = false,
     val hasNext: Boolean = false,

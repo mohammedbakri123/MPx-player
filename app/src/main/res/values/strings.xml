@@ -944,6 +944,7 @@
     <string name="player_subtitle_style_default">Default</string>
     <string name="player_dialog_decoder_selection">Decoder Selection</string>
     <string name="player_active_codec">Active Video Codec: %1$s</string>
+    <string name="player_decoder_not_supported">Not supported for this video</string>
     <string name="player_codec_initializing">Initializing / waiting for video frame...</string>
     <string name="player_codec_error">Playback failed: unsupported codec %1$s</string>
     <string name="player_dialog_unsupported_subtitle">Unsupported Subtitle Format</string>
