@@ -1,0 +1,1 @@
+Added a dedicated Material 3 Expressive Music Player with hero album art, wavy seek bar, morphing Play/Pause, and Up Next Queue/Equalizer/Sleep/Speed pill bar; overhauled the Music Library with Expressive pill tabs, Play All/Shuffle All buttons, cleaner album art rows, and Now Playing highlights.
