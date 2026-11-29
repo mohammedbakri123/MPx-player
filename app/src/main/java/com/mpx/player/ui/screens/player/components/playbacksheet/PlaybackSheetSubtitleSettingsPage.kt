@@ -1,5 +1,9 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.ui.theme.MpxShapes
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +26,7 @@ import com.mpx.player.ui.theme.MpxTheme
 import java.util.Locale
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlaybackSheetSubtitleSettingsPage(
     currentSettings: AppSettings,
@@ -83,9 +88,10 @@ internal fun PlaybackSheetSubtitleSettingsPage(
             color = MpxTheme.colors.textSecondary,
         )
         Spacer(Modifier.height(4.dp))
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             listOf(
                 "White" to R.string.player_subtitle_style_white,
@@ -102,6 +108,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
                         selectedContainerColor = MpxTheme.colors.primary,
                         selectedLabelColor = MpxTheme.colors.textPrimary,
                     ),
+                    modifier = Modifier.mpxFocusHighlight(MpxShapes.small),
                 )
             }
         }

@@ -129,14 +129,14 @@ internal fun PlaybackSheetMainPage(
                         onAddToPlaylist()
                     },
                 )
-                "decoder" -> PlaybackSheetRow(
+                "decoder" -> if (state.currentItem?.isVideo == true) PlaybackSheetRow(
                     icon = Icons.Filled.Memory,
                     title = stringResource(R.string.playback_sheet_decoder),
                     value = state.decoderMode.label,
                     onClick = { onPageChange(PlaybackSheetPage.Decoder) },
                     showChevron = true,
                 )
-                "aspect" -> PlaybackSheetRow(
+                "aspect" -> if (state.currentItem?.isVideo == true) PlaybackSheetRow(
                     icon = Icons.Filled.AspectRatio,
                     title = stringResource(R.string.playback_sheet_aspect),
                     value = stringResource(state.aspectRatio.labelRes),
@@ -159,7 +159,7 @@ internal fun PlaybackSheetMainPage(
                     onClick = { onPageChange(PlaybackSheetPage.AudioTracks) },
                     showChevron = true,
                 )
-                "subtitles" -> PlaybackSheetRow(
+                "subtitles" -> if (state.currentItem?.isVideo == true) PlaybackSheetRow(
                     icon = Icons.Filled.Subtitles,
                     title = stringResource(R.string.playback_sheet_subtitle_track),
                     value = state.subtitleTracks.firstOrNull { it.isSelected }?.label
@@ -183,13 +183,15 @@ internal fun PlaybackSheetMainPage(
             onReplayTutorial()
         },
     )
-    PlaybackSheetRow(
-        icon = Icons.Filled.ZoomIn,
-        title = stringResource(R.string.playback_sheet_zoom),
-        value = formatMultiplier(currentSettings.videoZoom),
-        onClick = { onPageChange(PlaybackSheetPage.Zoom) },
-        showChevron = true,
-    )
+    if (state.currentItem?.isVideo == true) {
+        PlaybackSheetRow(
+            icon = Icons.Filled.ZoomIn,
+            title = stringResource(R.string.playback_sheet_zoom),
+            value = formatMultiplier(currentSettings.videoZoom),
+            onClick = { onPageChange(PlaybackSheetPage.Zoom) },
+            showChevron = true,
+        )
+    }
     PlaybackSheetRow(
         icon = Icons.Filled.AvTimer,
         title = stringResource(R.string.playback_sheet_audio_delay),
@@ -197,20 +199,22 @@ internal fun PlaybackSheetMainPage(
         onClick = { onPageChange(PlaybackSheetPage.AudioDelay) },
         showChevron = true,
     )
-    PlaybackSheetRow(
-        icon = Icons.Filled.AvTimer,
-        title = stringResource(R.string.subtitle_sync_header),
-        value = formatDelaySeconds(currentSettings.subtitleDelayMs),
-        onClick = { onPageChange(PlaybackSheetPage.SubtitleDelay) },
-        showChevron = true,
-    )
-    PlaybackSheetRow(
-        icon = Icons.Filled.Tune,
-        title = stringResource(R.string.playback_sheet_subtitle_settings),
-        value = null,
-        onClick = { onPageChange(PlaybackSheetPage.SubtitleSettings) },
-        showChevron = true,
-    )
+    if (state.currentItem?.isVideo == true) {
+        PlaybackSheetRow(
+            icon = Icons.Filled.AvTimer,
+            title = stringResource(R.string.subtitle_sync_header),
+            value = formatDelaySeconds(currentSettings.subtitleDelayMs),
+            onClick = { onPageChange(PlaybackSheetPage.SubtitleDelay) },
+            showChevron = true,
+        )
+        PlaybackSheetRow(
+            icon = Icons.Filled.Tune,
+            title = stringResource(R.string.playback_sheet_subtitle_settings),
+            value = null,
+            onClick = { onPageChange(PlaybackSheetPage.SubtitleSettings) },
+            showChevron = true,
+        )
+    }
 
     PlaybackSheetSectionTitle(stringResource(R.string.playback_sheet_section_about))
     PlaybackSheetRow(
