@@ -4,6 +4,15 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.68
+
+- Fixed playback state reset on load/stop (preventing dead preparing watchdog and wiped resume positions after EOF) and reset cached video dimensions across same-resolution queue transitions
+- Fixed library playback (`playVideoFiles` / `playAudioQueue`) bypassing system audio focus and headphone-unplug (`AUDIO_BECOMING_NOISY`) detection, plus transient focus loss during video preparation
+- Guarded `detachSurface` by `Surface` identity to prevent black screens on rotation/PiP, hardened `PlaybackService` Android 8+ foreground-service start/stop handling, and guarded `setAspectRatio` before init
+- Prevented seek snap-back and lost rapid double-tap skips by observing mpv `seeking` and `paused-for-cache`, fixed track-transition index desync, serialized Room resume writes, and eliminated `MediaMetadataRetriever` leaks in `SeekThumbnailProvider`
+- Fixed system-bar flashing on controls toggle, orientation toggle bounce and PiP orientation mutations, stale PiP params after Settings edits, landscape `sub-margin-y` clobbering, auto-hide during dialogs/lock, TV focus loss after load, `2×` speed stickiness, gesture tap dead zone, and volume drag IPC spam
+- Fixed RTL seek-preview double-mirroring and physical HUD alignment, added display cutout padding to top chrome, fixed compact landscape dock clipping, tutorial landscape clipping & TV scrim focus trap, sheet `BackHandler` & scroll reset, label crushing in sheet/Media Info rows, Media Info refresh & `Hz` formatting, subtitle all-files permission refresh, sleep timer `< 5m` floor bug, and debounced zoom slider persistence
+
 ## v0.4.67
 
 - Added Android TV support: Leanback launcher entry, `touchscreen` `required="false"`, and 320×180dp TV banner

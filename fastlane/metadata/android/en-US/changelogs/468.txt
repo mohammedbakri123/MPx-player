@@ -1,0 +1,1 @@
+Fixed critical playback and UI/UX issues: audio focus & headphone-unplug detection for library playback, stale playback state & resume position resets, rotation/PiP black-screen surface detach guard, seek snap-back & buffering state, MediaMetadataRetriever leak, RTL seek-preview mirroring, cutout insets, sheet Back navigation, sleep timer floor, and TV/dialog focus handling.
