@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.ui.theme.MpxShapes
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -86,7 +88,9 @@ internal fun PlaybackSheetSleepPage(
                         selectedContainerColor = MpxTheme.colors.primary,
                         selectedLabelColor = MpxTheme.colors.textPrimary,
                     ),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .mpxFocusHighlight(MpxShapes.small),
                 )
             }
             // Pad a short row so chips keep an even width.

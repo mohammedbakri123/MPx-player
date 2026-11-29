@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.ui.theme.MpxShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,7 +63,9 @@ internal fun PlaybackSheetSpeedPage(
                         selectedContainerColor = MpxTheme.colors.primary,
                         selectedLabelColor = MpxTheme.colors.textPrimary,
                     ),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .mpxFocusHighlight(MpxShapes.small),
                 )
             }
         }
@@ -72,7 +76,9 @@ internal fun PlaybackSheetSpeedPage(
         onValueChange = { playbackController.setSpeed(it) },
         valueRange = 0.5f..2.0f,
         steps = 29,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .mpxFocusHighlight(MpxShapes.large),
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
