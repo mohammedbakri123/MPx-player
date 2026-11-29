@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.local
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
@@ -285,6 +287,11 @@ fun LocalScreen(
     val filteredFolders = sortedFolders
     val filteredVideos = sortedVideos
     val rootEmpty = if (appSettings.fileView) filteredVideos.isEmpty() else filteredFolders.isEmpty()
+    val rootTreeListState = rememberLazyListState()
+    val rootFolderListState = rememberLazyListState()
+    val rootFolderGridState = rememberLazyGridState()
+    val rootVideoListState = rememberLazyListState()
+    val rootVideoGridState = rememberLazyGridState()
 
     LaunchedEffect(isRefreshing, isLoading, isFolderLoading) {
         if (isRefreshing && !isLoading && !isFolderLoading) isRefreshing = false
@@ -327,6 +334,7 @@ fun LocalScreen(
                     isFolderSearching = isFolderSearching,
                     folderSearchQuery = folderSearchQuery,
                     filteredFolderVideos = filteredFolderVideos,
+                    isFolderLoading = isFolderLoading,
                     onBackToParent = actions::goToParentFolder,
                     onFolderSearchQueryChange = { viewModel.setFolderSearchQuery(it) },
                     onStartFolderSearching = { viewModel.setFolderSearching(true) },
@@ -487,8 +495,21 @@ fun LocalScreen(
                         },
                     )
                 } else if (currentFolder != null) {
+                    val ancestorFolders = remember(sortedFolders, currentFolder) {
+                        val chain = mutableListOf<MediaFolder>()
+                        var cursor = currentFolder
+                        val visited = mutableSetOf<String>()
+                        while (cursor != null) {
+                            val parent = parentFolderOf(sortedFolders, cursor.path)
+                            if (parent == null || !visited.add(parent.path)) break
+                            chain.add(0, parent)
+                            cursor = parent
+                        }
+                        chain
+                    }
                     LocalFolderContent(
                         folder = currentFolder!!,
+                        ancestorFolders = ancestorFolders,
                         currentSubfolders = currentSubfolders,
                         filteredFolderVideos = filteredFolderVideos,
                         isFolderLoading = isFolderLoading,
