@@ -1,5 +1,10 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import com.mpx.player.playback.PlaybackController
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,10 +26,14 @@ import com.mpx.player.ui.theme.MpxTheme
 internal fun PlaybackSheetZoomPage(
     currentSettings: AppSettings,
     onSettingsChanged: (AppSettings) -> Unit,
+    playbackController: PlaybackController? = null,
 ) {
+    var draftZoom by remember(currentSettings.videoZoom) {
+        mutableFloatStateOf(currentSettings.videoZoom)
+    }
     Column {
         Text(
-            text = formatMultiplier(currentSettings.videoZoom),
+            text = formatMultiplier(draftZoom),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MpxTheme.colors.textPrimary,
@@ -32,8 +41,16 @@ internal fun PlaybackSheetZoomPage(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         )
         Slider(
-            value = currentSettings.videoZoom,
-            onValueChange = { onSettingsChanged(currentSettings.copy(videoZoom = it)) },
+            value = draftZoom,
+            onValueChange = { next ->
+                draftZoom = next
+                playbackController?.setVideoZoom(next)
+            },
+            onValueChangeFinished = {
+                if (draftZoom != currentSettings.videoZoom) {
+                    onSettingsChanged(currentSettings.copy(videoZoom = draftZoom))
+                }
+            },
             valueRange = 0.5f..2.0f,
             steps = 29,
             modifier = Modifier.fillMaxWidth(),

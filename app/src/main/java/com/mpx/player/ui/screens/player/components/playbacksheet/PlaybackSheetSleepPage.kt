@@ -121,11 +121,9 @@ internal fun PlaybackSheetSleepPage(
         plusContentDescription = stringResource(R.string.sleep_timer_increase),
         onMinus = {
             val mins = timerMinutes?.let { (it - 5).coerceIn(5, 180) } ?: 30
-            // Issue #285: minus at the 5-minute floor is a no-op — with
-            // 4:59 remaining the stepper shows "5 min" and the stepped
-            // value is also 5, so re-arming setSleepTimer would reset the
-            // countdown to a full 5:00, making the timer longer.
-            if (timerMinutes == null || mins != timerMinutes) {
+            // Issue #285: minus at or below the 5-minute floor is a no-op so
+            // remaining time < 5 min never resets back up to a full 5:00.
+            if (timerMinutes == null || mins < timerMinutes) {
                 playbackController.setSleepTimer(mins)
                 Toast.makeText(
                     context,
