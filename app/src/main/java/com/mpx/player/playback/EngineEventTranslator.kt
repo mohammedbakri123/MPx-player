@@ -288,6 +288,9 @@ class EngineEventTranslator(
             }
         }
 
+        // Update and persist the queue index BEFORE publishing state so
+        // engine.hasPreviousMediaItem / hasNextMediaItem reflect the new track.
+        queue.persistQueue(index)
         val old = host.state
         host.publishTransition(
             item = current,
@@ -296,25 +299,9 @@ class EngineEventTranslator(
             hasNext = engine.hasNextMediaItem,
             // Issue #330: only clear the resume banner when the
             // transition actually moves to a different item.
-            // startPlayback sets resumedFromMs AFTER the engine load
-            // posts this transition, so the session-start
-            // transition for the item startPlayback just set used
-            // to wipe the banner in the same main-thread pass,
-            // before Compose ever drew it. The transition's item
-            // is the same item the state already shows (same URI
-            // — the stable item identity, issue #227) for a
-            // session start and for same-item reloads (decoder
-            // fallback, attach, shuffle re-load), so the banner
-            // stays; a move to another item (EOF auto-advance,
-            // Next/Previous, a queue pick) clears it, so a stale
-            // banner cannot linger across the advance. A
-            // transition to no item (current == null, e.g. after
-            // stop()) clears it too.
             resumedFromMs = if (current != null && current.uri == old.currentItem?.uri) old.resumedFromMs else null,
         )
         host.refreshPositionAndTracks()
-        // Issue #149: the current index moved; the queue itself did not.
-        queue.persistQueue(index)
     }
 
     override fun onTracksChanged() {

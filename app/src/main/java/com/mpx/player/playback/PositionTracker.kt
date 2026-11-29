@@ -105,6 +105,11 @@ class PositionTracker(
                     durationMs = duration,
                     force = forceSave,
                 )
+            } else if (forceSave && duration > 0L) {
+                resumeManager.clearResumePosition(
+                    id = item.id,
+                    mediaUri = item.uri,
+                )
             }
         }
 

@@ -242,6 +242,9 @@ internal class MpvCoreEngine(
     internal var pendingSeekMs: Long? = null
 
     @Volatile
+    private var seekInFlight: Boolean = false
+
+    @Volatile
     internal var activeMediaId: String? = null
 
     @Volatile
@@ -469,7 +472,10 @@ internal class MpvCoreEngine(
             when (property) {
             "time-pos" -> {
                 val sec = port.getPropertyDouble("time-pos") ?: 0.0
-                cachedPositionMs = (sec * 1000).toLong().coerceAtLeast(0L)
+                val reportedMs = (sec * 1000).toLong().coerceAtLeast(0L)
+                if (!seekInFlight) {
+                    cachedPositionMs = reportedMs
+                }
                 // Issue #181: vo can go null MID-playback (surface destroy
                 // after a resize) with no later attach/load to restore it —
                 // time-pos keeps updating while that happens, so restore
@@ -480,6 +486,25 @@ internal class MpvCoreEngine(
                 // Seek latency: first position update landing within 500 ms of
                 // the seek target after a direct seek command.
                 metricsTracker.recordPositionUpdate(cachedPositionMs)
+            }
+            "seeking" -> {
+                val seeking = port.getPropertyBoolean("seeking") ?: false
+                seekInFlight = seeking
+                if (!seeking) {
+                    port.getPropertyDouble("time-pos")?.let { sec ->
+                        cachedPositionMs = (sec * 1000).toLong().coerceAtLeast(0L)
+                    }
+                }
+            }
+            "paused-for-cache" -> {
+                val buffering = port.getPropertyBoolean("paused-for-cache") ?: false
+                if (fileLoadedForCurrentItem && cachedPlaybackState != PlayerEngine.STATE_ENDED) {
+                    val nextState = if (buffering) PlayerEngine.STATE_BUFFERING else PlayerEngine.STATE_READY
+                    if (nextState != cachedPlaybackState) {
+                        cachedPlaybackState = nextState
+                        mainHandler.post { engineListener?.onPlaybackStateChanged(nextState) }
+                    }
+                }
             }
             "vo" -> {
                 surfaceManager.onVoPropertyChanged()
@@ -740,8 +765,9 @@ internal class MpvCoreEngine(
                 }
                 // Check if end of file was an error
                 val eofReached = port.getPropertyBoolean("eof-reached") ?: false
-                if (!eofReached && cachedPositionMs < cachedDurationMs - 1000L && cachedDurationMs > 0L) {
-                    // Premature end-file implies decoder or playback error
+                val isErrorReason = endFile?.reason == "error"
+                if (!eofReached && ((cachedDurationMs > 0L && cachedPositionMs < cachedDurationMs - 1000L) || isErrorReason)) {
+                    // Premature end-file or mid-stream error implies decoder or stream failure
                     mainHandler.post {
                         attemptDecoderFallback("Premature END_FILE event received from libmpv")
                     }
@@ -877,6 +903,7 @@ internal class MpvCoreEngine(
         // for — a new load must never let it pin a track on this item.
         host.onLoadStarted()
         pendingSeekMs = null
+        seekInFlight = false
         loadIssued = false
         lastMpvEvent = "none"
         val gen = ++loadGeneration
@@ -1101,9 +1128,11 @@ internal class MpvCoreEngine(
         }
         metricsTracker.recordSeekStarted(target)
         try {
-            port.command("seek", (target / 1000.0).toString(), "absolute+exact")
+            seekInFlight = true
             cachedPositionMs = target
+            port.command("seek", (target / 1000.0).toString(), "absolute+exact")
         } catch (e: Exception) {
+            seekInFlight = false
             Log.e(TAG, "Error seeking in MPV", e)
         }
     }
@@ -1156,6 +1185,7 @@ internal class MpvCoreEngine(
         // into a later state read, and the in-flight fallback override
         // is dropped so it cannot step a later load down a stage.
         fileLoadedForCurrentItem = false
+        seekInFlight = false
         loadIssued = false
         cachedPositionMs = 0L
         cachedDurationMs = 0L
