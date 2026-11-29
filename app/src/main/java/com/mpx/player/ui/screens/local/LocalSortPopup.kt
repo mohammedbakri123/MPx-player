@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.local
 
+import androidx.compose.material.icons.filled.Folder
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
@@ -324,9 +325,9 @@ fun LocalSortPopup(
                                 verticalAlignment = Alignment.Top,
                             ) {
                                 ModeTile(
-                                    icon = Icons.Filled.ViewModule,
+                                    icon = Icons.Filled.Folder,
                                     label = stringResource(R.string.sort_popup_view_folder),
-                                    selected = !isTreeMode,
+                                    selected = !isTreeMode || currentView == ViewMode.GRID,
                                     enabled = true,
                                     comingSoon = false,
                                     onClick = { onTreeModeChange(false) },
@@ -334,10 +335,15 @@ fun LocalSortPopup(
                                 ModeTile(
                                     icon = Icons.Filled.AccountTree,
                                     label = stringResource(R.string.view_mode_tree),
-                                    selected = isTreeMode,
+                                    selected = isTreeMode && currentView == ViewMode.LIST,
                                     enabled = true,
                                     comingSoon = false,
-                                    onClick = { onTreeModeChange(true) },
+                                    onClick = {
+                                        onTreeModeChange(true)
+                                        if (currentView != ViewMode.LIST) {
+                                            onViewChange(ViewMode.LIST)
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -378,7 +384,12 @@ fun LocalSortPopup(
                                 selected = currentView == ViewMode.GRID,
                                 enabled = true,
                                 comingSoon = false,
-                                onClick = { onViewChange(ViewMode.GRID) },
+                                onClick = {
+                                    if (showTreeMode && isTreeMode) {
+                                        onTreeModeChange(false)
+                                    }
+                                    onViewChange(ViewMode.GRID)
+                                },
                             )
                         }
                     }

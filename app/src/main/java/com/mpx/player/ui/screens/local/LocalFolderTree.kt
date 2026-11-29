@@ -65,7 +65,7 @@ import java.util.Locale
 
 // One indent step per tree depth.
 private val treeIndentStep = 20.dp
-private val treeExpanderSize = 32.dp
+private val treeExpanderSize = 40.dp
 
 data class FolderTreeNode(
     val folder: MediaFolder,
@@ -171,7 +171,11 @@ private fun isPrimaryStorageRootPath(path: String): Boolean {
  * child's path can differ from its parent's by case and otherwise the
  * child strands as a root and the parent shows no children (#196).
  */
-fun buildFolderTree(folders: List<MediaFolder>, homeLabel: String? = null): List<FolderTreeNode> {
+fun buildFolderTree(
+    folders: List<MediaFolder>,
+    homeLabel: String? = null,
+    folderComparator: Comparator<MediaFolder>? = null,
+): List<FolderTreeNode> {
     // Dedupe by normalized path, first wins (#196). Blank paths are
     // exempt — collapsing them would hide folders, and they can never
     // be parents anyway.
@@ -276,8 +280,13 @@ fun buildFolderTree(folders: List<MediaFolder>, homeLabel: String? = null): List
             } else {
                 folder
             }
-        val children = childrenOf[normalizedTreePath(folder.path)]
+        val rawChildren = childrenOf[normalizedTreePath(folder.path)]
             ?.map { toNode(it) } ?: emptyList()
+        val children = if (folderComparator != null && rawChildren.size > 1) {
+            rawChildren.sortedWith { a, b -> folderComparator.compare(a.folder, b.folder) }
+        } else {
+            rawChildren
+        }
         // Issue #358: a synthetic parent has no videos of its own —
         // its row shows the sums of its subtree (children are already
         // aggregated, so summing the immediate children is enough), and
@@ -298,7 +307,12 @@ fun buildFolderTree(folders: List<MediaFolder>, homeLabel: String? = null): List
             }
         return FolderTreeNode(resolvedFolder, children)
     }
-    return roots.map { toNode(it) }
+    val builtRoots = roots.map { toNode(it) }
+    return if (folderComparator != null && builtRoots.size > 1) {
+        builtRoots.sortedWith { a, b -> folderComparator.compare(a.folder, b.folder) }
+    } else {
+        builtRoots
+    }
 }
 
 /**
@@ -389,6 +403,7 @@ fun LocalFolderTree(
     // Issue #279: the list state is hoisted by the caller (LocalScreen)
     // so toggling tree <-> flat list keeps the tree's scroll position
     // instead of discarding it. Defaults to a fresh state, as before.
+    folderComparator: Comparator<MediaFolder>? = null,
     listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier,
 ) {
@@ -396,8 +411,8 @@ fun LocalFolderTree(
     // hoisted out of the remember block — stringResource is a @Composable
     // call and cannot run inside remember's calculation lambda.
     val homeLabel = stringResource(R.string.nav_local)
-    val roots = remember(folders, homeLabel) {
-        buildFolderTree(folders, homeLabel = homeLabel)
+    val roots = remember(folders, homeLabel, folderComparator) {
+        buildFolderTree(folders, homeLabel = homeLabel, folderComparator = folderComparator)
     }
     val visibleRows = remember(roots, expandedKeys) {
         flattenVisibleTree(roots, expandedKeys)
@@ -453,7 +468,7 @@ fun LocalFolderTree(
                 }
                 HorizontalDivider(
                     modifier = Modifier.padding(
-                        start = 76.dp + treeIndentStep * row.depth
+                        start = 76.dp + treeExpanderSize + treeIndentStep * row.depth
                     ),
                     color = MpxTheme.colors.border,
                     thickness = MpxHairline,
