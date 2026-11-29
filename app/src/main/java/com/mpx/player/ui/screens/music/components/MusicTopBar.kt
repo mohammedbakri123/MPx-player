@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -22,11 +21,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -43,7 +45,6 @@ fun MusicSelectionTopBar(
     selectionCount: Int,
     onClearSelection: () -> Unit,
 ) {
-    // #185: selection top bar — count + close. Back exits too.
     MpxCompactTopBar(
         navigationIcon = {
             IconButton(
@@ -81,8 +82,6 @@ fun MusicTopBar(
     onSearchQueryChange: (String) -> Unit,
     onCloseSearch: () -> Unit,
     onOpenSearch: () -> Unit,
-    canShuffle: Boolean,
-    onShuffle: () -> Unit,
     viewMode: ViewMode,
     onToggleViewMode: () -> Unit,
     onEqualizerClick: () -> Unit,
@@ -90,17 +89,22 @@ fun MusicTopBar(
     onRefresh: () -> Unit,
     onManageTabsClick: () -> Unit,
 ) {
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(isSearching) {
+        if (isSearching) {
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
+
     MpxCompactTopBar(
         title = {
             if (isSearching) {
-                // #326: Local folder-view pattern — the title slot
-                // becomes the search field while searching, so the
-                // field gets the full bar width instead of sharing
-                // a row with the shuffle button.
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = onSearchQueryChange,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(searchFocusRequester),
                     placeholder = {
                         Text(
                             stringResource(R.string.music_search_placeholder),
@@ -108,6 +112,17 @@ fun MusicTopBar(
                             fontSize = 14.sp,
                         )
                     },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onSearchQueryChange("") }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.cd_close_search),
+                                    tint = MpxTheme.colors.textSecondary,
+                                )
+                            }
+                        }
+                    } else null,
                     singleLine = true,
                     shape = MpxShapes.medium,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -132,9 +147,6 @@ fun MusicTopBar(
         },
         actions = {
             if (isSearching) {
-                // #326: while searching only Close + Shuffle stay —
-                // the field needs the width, and shuffle-the-matches
-                // is the action that matters mid-search.
                 IconButton(
                     onClick = onCloseSearch,
                     modifier = Modifier.mpxFocusHighlight(CircleShape),
@@ -145,18 +157,17 @@ fun MusicTopBar(
                         tint = MpxTheme.colors.textPrimary,
                     )
                 }
+            } else {
                 IconButton(
-                    onClick = onShuffle,
-                    enabled = canShuffle,
+                    onClick = onOpenSearch,
                     modifier = Modifier.mpxFocusHighlight(CircleShape),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Shuffle,
-                        contentDescription = stringResource(R.string.music_shuffle_all),
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.cd_search),
                         tint = MpxTheme.colors.textPrimary,
                     )
                 }
-            } else {
                 IconButton(
                     onClick = onToggleViewMode,
                     modifier = Modifier.mpxFocusHighlight(CircleShape),
@@ -174,30 +185,6 @@ fun MusicTopBar(
                     Icon(
                         imageVector = Icons.Filled.Equalizer,
                         contentDescription = stringResource(R.string.music_cd_equalizer),
-                        tint = MpxTheme.colors.textPrimary,
-                    )
-                }
-                // #326: search and shuffle as quiet icon buttons, in
-                // the Local folder-view order (search, then the play
-                // action) before the overflow menu
-                IconButton(
-                    onClick = onOpenSearch,
-                    modifier = Modifier.mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = stringResource(R.string.cd_search),
-                        tint = MpxTheme.colors.textPrimary,
-                    )
-                }
-                IconButton(
-                    onClick = onShuffle,
-                    enabled = canShuffle,
-                    modifier = Modifier.mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Shuffle,
-                        contentDescription = stringResource(R.string.music_shuffle_all),
                         tint = MpxTheme.colors.textPrimary,
                     )
                 }
