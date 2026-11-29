@@ -72,7 +72,7 @@ fun Modifier.playerGestureDetector(
     activity: Activity?,
     audioManager: AudioManager?,
     onToggleControls: () -> Unit,
-): Modifier = this.pointerInput(isLocked, currentDuration) {
+): Modifier = this.pointerInput(isLocked) {
     val env = GestureEnv(
         currentDuration = currentDuration,
         gestureState = gestureState,
@@ -106,7 +106,7 @@ fun Modifier.playerGestureDetector(
         gestureState.seekTargetMs = liveAtDown.currentPositionMs
         gestureState.seekDeltaMs = 0L
 
-        if (isLocked) {
+        if (isLocked || !viewModel.settings.value.gesturesEnabled) {
             val up = waitForUpOrCancellation()
             if (up != null &&
                 !up.isConsumed &&
@@ -224,15 +224,12 @@ private suspend fun AwaitPointerEventScope.runLongPress2x(
     }
     env.gestureState.clearSideSeek()
     val previousSpeed = liveState.speed
-    val heldItemUri = liveState.currentItem?.uri
     env.viewModel.setSpeed(2f)
     env.gestureState.isLongPress2x = true
     try {
         waitForUpOrCancellation()
     } finally {
-        if (env.viewModel.playbackState.value.currentItem?.uri == heldItemUri) {
-            env.viewModel.setSpeed(previousSpeed)
-        }
+        env.viewModel.setSpeed(previousSpeed)
         env.gestureState.isLongPress2x = false
     }
 }
@@ -431,12 +428,18 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
                 DragGestureMode.VERTICAL_BRIGHTNESS,
                 DragGestureMode.VERTICAL_VOLUME,
                 -> scheduleIndicatorHides(env)
-                DragGestureMode.NONE -> {}
+                DragGestureMode.NONE -> {
+                    env.onToggleControls()
+                    gestureState.clearSideSeek()
+                }
             }
             gestureState.currentDragMode = DragGestureMode.NONE
         }
     } finally {
         if (!endedCleanly) {
+            if (gestureState.isPinching) {
+                finishPinch()
+            }
             gestureState.cancelActiveDrag(
                 allowResume = env.scope.isActive && !viewModel.playbackState.value.isLocked,
                 onResumePlay = { viewModel.play() },

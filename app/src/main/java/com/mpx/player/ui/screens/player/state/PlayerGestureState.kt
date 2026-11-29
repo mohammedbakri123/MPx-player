@@ -154,8 +154,16 @@ fun setScreenBrightness(activity: Activity?, brightness: Float): Float {
 fun setMediaVolume(audioManager: AudioManager?, targetVolume: Int, minVolume: Int, maxVolume: Int): Int {
     if (audioManager == null) return 0
     val clamped = targetVolume.coerceIn(minVolume, maxVolume)
-    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, clamped, 0)
-    return audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+    return try {
+        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, clamped, 0)
+        audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+    } catch (_: SecurityException) {
+        try {
+            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        } catch (_: Exception) {
+            clamped
+        }
+    }
 }
 
 fun formatMultiplier(value: Float): String {
@@ -332,9 +340,11 @@ class PlayerGestureState(
                 val minTotalY = -sensitivity * ((volumeMax - dragStartVolume).toFloat() / volumeRange.toFloat())
                 val maxTotalY = sensitivity * ((dragStartVolume - volumeMin).toFloat() / volumeRange.toFloat())
                 totalDragY = (totalDragY + dragAmount.y).coerceIn(minTotalY, maxTotalY)
-                val deltaSteps = (-totalDragY / sensitivity * volumeRange).toInt()
+                val deltaSteps = (-totalDragY / sensitivity * volumeRange).roundToInt()
                 val target = (dragStartVolume + deltaSteps).coerceIn(volumeMin, volumeMax)
-                appliedVolume = setMediaVolume(audioManager, target, volumeMin, volumeMax)
+                if (target != appliedVolume) {
+                    appliedVolume = setMediaVolume(audioManager, target, volumeMin, volumeMax)
+                }
                 hideVolumeJob?.cancel()
                 showVolumeIndicator = true
             }
