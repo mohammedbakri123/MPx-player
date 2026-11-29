@@ -1,5 +1,20 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
+import com.mpx.player.ui.theme.MpxHairline
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -41,8 +56,84 @@ internal fun PlaybackSheetSectionTitle(text: String) {
     Text(
         text = text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
         color = MpxTheme.colors.primary,
-        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 6.dp, top = 16.dp, bottom = 6.dp),
+    )
+}
+
+/**
+ * Material 3 Expressive quick-action tile with spring corner morphing when active.
+ */
+@Composable
+internal fun ExpressiveQuickTile(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val corner by animateDpAsState(
+        targetValue = if (active) 22.dp else 14.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "quickTileCorner",
+    )
+    val shape = RoundedCornerShape(corner)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                if (active) MpxTheme.colors.primary.copy(alpha = 0.22f)
+                else MpxTheme.colors.surfaceVariant,
+            )
+            .border(
+                width = MpxHairline,
+                color = if (active) MpxTheme.colors.primary.copy(alpha = 0.55f) else MpxTheme.colors.border.copy(alpha = 0.6f),
+                shape = shape,
+            )
+            .mpxFocusHighlight(shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = label,
+            color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * Material 3 Expressive rounded container for grouped sheet settings rows.
+ */
+@Composable
+internal fun ExpressiveGroupedCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MpxTheme.colors.surfaceVariant.copy(alpha = 0.72f))
+            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.55f), shape),
+        content = content,
     )
 }
 
@@ -65,21 +156,29 @@ internal fun PlaybackSheetRow(
             .fillMaxWidth()
             .mpxFocusHighlight(MpxShapes.small)
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     } else {
-        Modifier.fillMaxWidth().padding(vertical = 12.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)
     }
     Row(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(16.dp))
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(iconTint.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(19.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

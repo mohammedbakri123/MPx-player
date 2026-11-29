@@ -1,5 +1,12 @@
 package com.mpx.player.ui.screens.player
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
@@ -195,7 +202,21 @@ fun PlayerPlaybackSheet(
                     )
                 }
             }
-            when (sheetState.page) {
+            AnimatedContent(
+                targetState = sheetState.page,
+                transitionSpec = {
+                    val forward = targetState != PlaybackSheetPage.Main &&
+                        !(initialState == PlaybackSheetPage.SubtitleBrowse && targetState == PlaybackSheetPage.SubtitleTracks)
+                    val dir = if (forward) 1 else -1
+                    (slideInHorizontally(animationSpec = tween(220)) { it / 4 * dir } + fadeIn(tween(220)))
+                        .togetherWith(
+                            slideOutHorizontally(animationSpec = tween(180)) { -it / 4 * dir } + fadeOut(tween(150)),
+                        )
+                },
+                label = "playbackSheetPageTransition",
+            ) { currentPage ->
+                Column(modifier = Modifier.fillMaxWidth()) {
+                when (currentPage) {
                 PlaybackSheetPage.Main -> PlaybackSheetMainPage(
                     state = sheetState.state,
                     currentSettings = sheetState.currentSettings,
@@ -269,6 +290,8 @@ fun PlayerPlaybackSheet(
                     mediaKey = "${sheetState.state.currentItem?.id}|${sheetState.state.activeDecoderName}",
                     getMediaInfo = sheetState.getMediaInfo,
                 )
+                }
+                }
             }
         }
     }
