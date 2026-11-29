@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.local.components
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.LazyListState
 import com.mpx.player.ui.screens.local.MediaSortComparator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +57,11 @@ fun LocalRootContent(
     filteredFolders: List<MediaFolder>,
     filteredVideos: List<VideoFile>,
     expandedTreeFolders: Set<String>,
+    treeListState: LazyListState = rememberLazyListState(),
+    folderListState: LazyListState = rememberLazyListState(),
+    folderGridState: LazyGridState = rememberLazyGridState(),
+    videoListState: LazyListState = rememberLazyListState(),
+    videoGridState: LazyGridState = rememberLazyGridState(),
     selectedFolderIds: Set<String>,
     selectedVideoIds: Set<String>,
     isSelectionMode: Boolean,
@@ -119,12 +126,10 @@ fun LocalRootContent(
                 sortLabel = stringResource(R.string.local_sort_label, sortLabelText),
                 onSortClick = onOpenSortDialog,
             )
-            val listState = rememberLazyListState()
-            val gridState = rememberLazyGridState()
             if (viewMode == ViewMode.LIST) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
-                        state = listState,
+                        state = videoListState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 80.dp),
                     ) {
@@ -164,7 +169,7 @@ fun LocalRootContent(
                 Box(modifier = Modifier.fillMaxSize()) {
                     val isTv = LocalIsTv.current
                     LazyVerticalGrid(
-                        state = gridState,
+                        state = videoGridState,
                         columns = GridCells.Fixed(
                             if (isTv) appSettings.videoGridColumns.coerceIn(3, 4)
                             else appSettings.videoGridColumns.coerceIn(1, 4),
@@ -211,9 +216,7 @@ fun LocalRootContent(
                 badgeText = if (appSettings.showAllFolders) stringResource(R.string.local_badge_show_all) else null,
             )
 
-            val treeListState = rememberLazyListState()
-            val listState = rememberLazyListState()
-            val gridState = rememberLazyGridState()
+
             if (viewMode == ViewMode.LIST && isTreeMode) {
                 val treeComparator = remember(
                     sortField,
@@ -255,7 +258,7 @@ fun LocalRootContent(
             } else if (viewMode == ViewMode.LIST) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
-                        state = listState,
+                        state = folderListState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 80.dp),
                     ) {
@@ -292,7 +295,7 @@ fun LocalRootContent(
                 Box(modifier = Modifier.fillMaxSize()) {
                     val isTv = LocalIsTv.current
                     LazyVerticalGrid(
-                        state = gridState,
+                        state = folderGridState,
                         columns = GridCells.Fixed(
                             if (isTv) appSettings.folderGridColumns.coerceIn(3, 4)
                             else appSettings.folderGridColumns.coerceIn(1, 4),
