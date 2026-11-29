@@ -60,6 +60,8 @@ class PlaybackService : Service(), KoinComponent {
     // Play/pause and track changes still rebuild immediately (they
     // change the snapshot), and seeks land within one 1-second bucket.
     private var lastNotificationSnapshot: NotificationSnapshot? = null
+    private var lastMediaSessionPositionMs: Long = -1L
+    private var lastMediaSessionElapsedMs: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -234,30 +236,29 @@ class PlaybackService : Service(), KoinComponent {
             isPlaying = state.isPlaying,
             speed = state.speed,
             durationMs = state.durationMs,
-            positionBucketMs = state.currentPositionMs / 1_000L,
         )
-        if (snapshot == lastNotificationSnapshot && !(forceForegroundIfStarting && !isForegroundActive)) return
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val needsFullRebuild = snapshot != lastNotificationSnapshot || (forceForegroundIfStarting && !isForegroundActive)
+
+        // Android's MediaSession extrapolates the lockscreen/notification seek bar
+        // from (position, speed, updateTime). Only push a lightweight PlaybackState
+        // update when the position drifted by > 2.5s (e.g. user seek) without
+        // rebuilding PendingIntents or calling startForeground() every second.
+        if (!needsFullRebuild) {
+            val expectedPosMs = if (lastMediaSessionPositionMs >= 0L && state.isPlaying) {
+                lastMediaSessionPositionMs + ((nowElapsed - lastMediaSessionElapsedMs) * state.speed).toLong()
+            } else {
+                lastMediaSessionPositionMs
+            }
+            if (lastMediaSessionPositionMs < 0L || kotlin.math.abs(state.currentPositionMs - expectedPosMs) > 2_500L) {
+                updateMediaSessionPlaybackState(state, nowElapsed)
+            }
+            return
+        }
         lastNotificationSnapshot = snapshot
 
         // 1. Update MediaSession PlaybackState
-        val actions = PlaybackStateCompat.ACTION_PLAY or
-            PlaybackStateCompat.ACTION_PAUSE or
-            PlaybackStateCompat.ACTION_PLAY_PAUSE or
-            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
-            PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-            PlaybackStateCompat.ACTION_SEEK_TO or
-            PlaybackStateCompat.ACTION_STOP
-
-        val playbackStateCompat = PlaybackStateCompat.Builder()
-            .setActions(actions)
-            .setState(
-                if (state.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
-                state.currentPositionMs,
-                state.speed,
-                SystemClock.elapsedRealtime(),
-            )
-            .build()
-        mediaSession.setPlaybackState(playbackStateCompat)
+        updateMediaSessionPlaybackState(state, nowElapsed)
 
         // 2. Update MediaSession Metadata
         val metadata = MediaMetadataCompat.Builder()
@@ -439,12 +440,34 @@ class PlaybackService : Service(), KoinComponent {
      * the system from the update time + speed, so 1-second granularity
      * is smooth while the 250 ms ticker no longer triggers a rebuild.
      */
+    private fun updateMediaSessionPlaybackState(state: PlaybackState, nowElapsed: Long) {
+        val actions = PlaybackStateCompat.ACTION_PLAY or
+            PlaybackStateCompat.ACTION_PAUSE or
+            PlaybackStateCompat.ACTION_PLAY_PAUSE or
+            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+            PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
+            PlaybackStateCompat.ACTION_SEEK_TO or
+            PlaybackStateCompat.ACTION_STOP
+
+        val playbackStateCompat = PlaybackStateCompat.Builder()
+            .setActions(actions)
+            .setState(
+                if (state.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
+                state.currentPositionMs,
+                if (state.isPlaying) state.speed else 0f,
+                nowElapsed,
+            )
+            .build()
+        mediaSession.setPlaybackState(playbackStateCompat)
+        lastMediaSessionPositionMs = state.currentPositionMs
+        lastMediaSessionElapsedMs = nowElapsed
+    }
+
     private data class NotificationSnapshot(
         val item: PlayableMedia?,
         val isPlaying: Boolean,
         val speed: Float,
         val durationMs: Long,
-        val positionBucketMs: Long,
     )
 
     companion object {
