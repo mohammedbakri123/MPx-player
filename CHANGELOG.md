@@ -4,6 +4,12 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.72
+
+- Added Material 3 Expressive animated wavy seek bar (`WavySeekBar`) with buffered progress, chapter ticks, vertical pill thumb, and spring-animated morphing Play/Pause hero button (circle ↔ squircle) over a clean bottom gradient scrim
+- Decluttered `PlayerTopChrome` by replacing 4 separate drop-shadowed header bubbles with an airy top gradient scrim and unifying the quick-action strip into a single Expressive floating pill toolbar
+- Redesigned `PlayerPlaybackSheet` with 4 Material 3 Expressive morphing quick-action tiles (`PiP`/`Favourite`, `Background`, `Repeat`, `Shuffle`), an inline segmented Speed pill bar (`0.75×`–`2×`), grouped rounded settings cards (`Audio & Subtitles`, `Video & Display`, `Tools`, `About`), and smooth `AnimatedContent` slide transitions between pages
+
 ## v0.4.71
 
 - Fixed Tree vs. Folder view mode inconsistencies: selecting Tree now switches to List layout (and switching to Grid exits Tree mode) so the selected tile always matches the rendered view, replaced the Folder tile's grid icon with a Folder icon, sorted synthesized parent folders using the active comparator, fixed multi-select actions on synthesized `"tree:"` folders, and aligned Tree row dividers and 40dp expanders

@@ -1,0 +1,1 @@
+Material 3 Expressive player UI redesign: animated wavy seek bar, spring-morphing Play/Pause hero button, decluttered top scrim + unified floating pill toolbar, and a redesigned playback sheet with quick-action tiles, inline speed pills, grouped cards, and animated page transitions.
