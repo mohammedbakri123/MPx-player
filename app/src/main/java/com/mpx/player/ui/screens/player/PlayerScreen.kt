@@ -320,15 +320,26 @@ fun PlayerScreen(
     var keyInteractionEpoch by remember { mutableIntStateOf(0) }
     var focusControlsRequested by remember { mutableStateOf(false) }
 
-    LaunchedEffect(controlsVisible, state.isLocked, playbackSheetPage, showTutorial, isTv) {
-        if (playbackSheetPage != null || showTutorial) return@LaunchedEffect
+    val hasActiveDialog = showAddToPlaylistDialog || showCreatePlaylistDialog || subtitleErrorDialogText != null
+
+    LaunchedEffect(
+        controlsVisible,
+        state.isLocked,
+        state.isPreparing,
+        isInPipMode,
+        playbackSheetPage,
+        showTutorial,
+        hasActiveDialog,
+        isTv,
+    ) {
+        if (playbackSheetPage != null || showTutorial || hasActiveDialog || isInPipMode) return@LaunchedEffect
         if (!controlsVisible) {
             focusControlsRequested = false
             try {
                 rootFocusRequester.requestFocus()
             } catch (_: IllegalStateException) {
             }
-        } else if (isTv || focusControlsRequested) {
+        } else if (!state.isPreparing && (isTv || focusControlsRequested)) {
             focusControlsRequested = false
             yield()
             try {
@@ -346,9 +357,13 @@ fun PlayerScreen(
     LaunchedEffect(
         controlsVisible,
         state.isPlaying,
+        state.isLocked,
         playbackSheetPage,
+        showTutorial,
+        hasActiveDialog,
         isScrubbingSlider,
         gestureState.isDraggingSeek,
+        gestureState.isLongPress2x,
         gestureState.showBrightnessIndicator,
         gestureState.showVolumeIndicator,
         gestureState.showZoomIndicator,
@@ -356,7 +371,8 @@ fun PlayerScreen(
         keyInteractionEpoch,
     ) {
         if (controlsVisible && state.isPlaying && playbackSheetPage == null &&
-            !isScrubbingSlider && !gestureState.isDraggingSeek &&
+            !showTutorial && !hasActiveDialog &&
+            !isScrubbingSlider && !gestureState.isDraggingSeek && !gestureState.isLongPress2x &&
             !gestureState.showBrightnessIndicator && !gestureState.showVolumeIndicator &&
             !gestureState.showZoomIndicator && !topBarActionsListState.isScrollInProgress
         ) {
