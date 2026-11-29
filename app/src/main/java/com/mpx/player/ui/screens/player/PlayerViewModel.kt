@@ -385,8 +385,8 @@ private fun resolveTargetOrientation(override: String?, settings: AppSettings, i
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         override.equals("portrait", ignoreCase = true) ->
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        settings.autoScreenRotation || settings.screenOrientation == "auto" ||
-            settings.screenOrientation == "sensor" ->
+        settings.autoScreenRotation || settings.screenOrientation.equals("auto", ignoreCase = true) ||
+            settings.screenOrientation.equals("sensor", ignoreCase = true) ->
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         settings.screenOrientation.equals("portrait", ignoreCase = true) ->
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
