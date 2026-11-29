@@ -1,0 +1,1 @@
+Fixed Tree vs. Folder view mode inconsistencies (Tree/Grid layout sync, sorted synthesized parent folders, working multi-select on synthesized tree folders, aligned dividers, Folder tile icon), preserved root scroll position across folder opens, fixed loading header flash, added multi-level folder breadcrumbs, and fixed SortViewDialog RTL chevrons.
