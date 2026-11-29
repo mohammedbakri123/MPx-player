@@ -1,5 +1,8 @@
 package com.mpx.player.ui.screens.local.components
 
+import androidx.compose.runtime.key
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,8 +101,8 @@ fun LocalFolderContent(
             )
         } else {
             val folderKey = folder.id.ifBlank { folder.path }
-            val videoListState = remember(folderKey) { LazyListState() }
-            val videoGridState = remember(folderKey) { LazyGridState() }
+            val videoListState = key(folderKey) { rememberLazyListState() }
+            val videoGridState = key(folderKey) { rememberLazyGridState() }
             if (viewMode == ViewMode.LIST) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
@@ -121,7 +124,7 @@ fun LocalFolderContent(
                                 onLongClick = {},
                                 showCount = appSettings.showFieldCount,
                                 showFullName = appSettings.showFullName,
-                                onClick = { onOpenFolder(subfolder) },
+                                onClick = { if (!isSelectionMode) onOpenFolder(subfolder) },
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 76.dp),
@@ -193,7 +196,7 @@ fun LocalFolderContent(
                                 onLongClick = {},
                                 showCount = appSettings.showFieldCount,
                                 showFullName = appSettings.showFullName,
-                                onClick = { onOpenFolder(subfolder) },
+                                onClick = { if (!isSelectionMode) onOpenFolder(subfolder) },
                             )
                         }
                         itemsIndexed(
