@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -31,10 +33,11 @@ fun ArtistsTabContent(
     selectedArtistIds: Set<String> = emptySet(),
     isSelectionMode: Boolean = false,
     onToggleArtistSelection: (AudioArtist) -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
+    gridState: LazyGridState = rememberLazyGridState(),
     onArtistClick: (AudioArtist) -> Unit,
 ) {
     if (viewMode == ViewMode.LIST) {
-        val listState = rememberLazyListState()
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
@@ -65,7 +68,6 @@ fun ArtistsTabContent(
             }
         }
     } else {
-        val gridState = rememberLazyGridState()
         val isTv = LocalIsTv.current
         Box(modifier = Modifier.fillMaxSize()) {
             LazyVerticalGrid(

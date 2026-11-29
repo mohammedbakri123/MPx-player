@@ -4,6 +4,14 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.75
+
+- Added a Material 3 Expressive drill-down detail view (`MusicCollectionDetailView`) for Albums, Artists, and Folders with hero artwork/monogram header, total track count and duration, `Play All` / `Shuffle` pills, and an interactive track list with live Now Playing highlights
+- Polished `MusicTopBar` by removing the duplicate Shuffle button and adding auto-focus + inline clear (`×`) to search, moved Tracks `Play All` / `Shuffle` + track count and one-tap Sort chip into the scrollable header, and unified `84dp` bottom clearance for the `MiniPlayer`
+- Redesigned the Playlists tab with side-by-side Expressive quick-access cards for **Favourites** and **Recently Played** plus a full-width `+ New Playlist` tonal pill button
+- Switched Music Track, Album, and Artist grid cards to true `1:1` square artwork (`aspectRatio(1f)`), removed the video duration badge from audio grid covers, added Now Playing highlights to track grid cards, and replaced generic Artist silhouettes with deterministic colorful tonal monogram avatars
+- Hoisted list and grid scroll states across all 5 Music tabs (`Tracks`, `Playlists`, `Albums`, `Artists`, `Folders`) and added smooth `AnimatedContent` fade transitions between tabs
+
 ## v0.4.74
 
 - Fixed high battery consumption during playback: stopped 1 Hz `PlaybackService` notification and `MediaSession` rebuilds (Android extrapolates lockscreen seek progress automatically), enabled mobile-friendly mpv defaults (`profile=fast`, `hdr-compute-peak=no`, `hwdec-codecs=all`, `32MiB`/`16MiB` demuxer cache caps), disabled video decoding (`vid=no`) while backgrounded with surface detached, switched `time-pos` and `demuxer-cache-time` observers from 60 Hz `DOUBLE` to 1 Hz `INT64`, slowed `PositionTracker` to 1 s and periodic Room resume writes to 15 s, and scoped `MusicScreen` playback collection to only track URI changes
