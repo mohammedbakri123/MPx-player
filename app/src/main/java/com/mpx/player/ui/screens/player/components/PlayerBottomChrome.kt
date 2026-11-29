@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,7 +115,10 @@ fun PlayerBottomChrome(
     var previewCardWidthPx by remember { mutableFloatStateOf(0f) }
 
     val dockModifier = if (isLandscapeOrientation) {
-        Modifier.width(580.dp)
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .widthIn(max = 580.dp)
     } else {
         Modifier
             .fillMaxWidth()
@@ -152,7 +158,10 @@ fun PlayerBottomChrome(
                     ?.title
                     ?.takeIf { it.isNotBlank() }
 
-                Box(modifier = dockModifier) {
+                Box(
+                    modifier = dockModifier,
+                    contentAlignment = AbsoluteAlignment.TopLeft,
+                ) {
                     SeekPreviewCard(
                         targetTimeMs = displayedCurrentTime,
                         previewBitmap = seekPreviewBitmap,
@@ -161,7 +170,7 @@ fun PlayerBottomChrome(
                         videoHeight = state.videoHeight,
                         modifier = Modifier
                             .onSizeChanged { previewCardWidthPx = it.width.toFloat() }
-                            .offset { IntOffset(x = previewOffsetXPx.roundToInt(), y = 0) },
+                            .absoluteOffset { IntOffset(x = previewOffsetXPx.roundToInt(), y = 0) },
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -255,7 +264,9 @@ fun PlayerBottomChrome(
                             fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.width(56.dp),
+                            modifier = Modifier.widthIn(min = 56.dp),
+                            maxLines = 1,
+                            softWrap = false,
                             textAlign = TextAlign.Start,
                         )
 
@@ -347,7 +358,9 @@ fun PlayerBottomChrome(
                             fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.width(56.dp),
+                            modifier = Modifier.widthIn(min = 56.dp),
+                            maxLines = 1,
+                            softWrap = false,
                             textAlign = TextAlign.End,
                         )
                     }

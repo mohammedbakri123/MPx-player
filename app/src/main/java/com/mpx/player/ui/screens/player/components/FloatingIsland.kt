@@ -86,22 +86,10 @@ fun FloatingIsland(
             .clip(shape),
         contentAlignment = contentAlignment,
     ) {
-        // Frosted blur backdrop layer on API 31+
+        // Translucent surface backdrop layer
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .then(
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        Modifier.graphicsLayer {
-                            val blurPx = 16.dp.toPx()
-                            renderEffect = RenderEffect
-                                .createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-                                .asComposeRenderEffect()
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
                 .background(backgroundColor),
         )
 
