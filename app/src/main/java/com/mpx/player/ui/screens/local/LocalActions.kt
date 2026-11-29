@@ -159,7 +159,7 @@ class LocalActions(
                     snackbarHostState.showSnackbar(
                         context.getString(
                             R.string.snackbar_no_playable_videos,
-                            folders.first().name,
+                            folders.firstOrNull()?.name ?: "",
                         ),
                     )
                 } else {
@@ -179,11 +179,12 @@ class LocalActions(
         if (videos.isNotEmpty()) {
             val first = videos.first()
             scope.launch(Dispatchers.IO) {
-                val vids = if (first.bucketId.isNotBlank()) {
+                val scanned = if (first.bucketId.isNotBlank()) {
                     viewModel.videosInFolder(first.bucketId)
                 } else {
-                    listOf(first)
+                    emptyList()
                 }
+                val vids = if (scanned.isNotEmpty()) scanned else listOf(first)
                 val all = (vids + viewModel.videosInFolders(folders))
                     .distinctBy { it.id.ifBlank { it.path } }
                 val startIndex = all.indexOfFirst { it.id == first.id }.coerceAtLeast(0)
