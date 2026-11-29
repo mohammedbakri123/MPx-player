@@ -47,6 +47,7 @@ import com.mpx.player.ui.theme.MpxTheme
 @Composable
 fun LocalFolderContent(
     folder: MediaFolder,
+    ancestorFolders: List<MediaFolder> = emptyList(),
     currentSubfolders: List<MediaFolder>,
     filteredFolderVideos: List<VideoFile>,
     isFolderLoading: Boolean,
@@ -66,13 +67,23 @@ fun LocalFolderContent(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         LocalPathBreadcrumb(
-            segments = listOf(
-                PathSegment(
-                    label = stringResource(R.string.nav_local),
-                    onClick = onGoToRoot,
-                ),
-                PathSegment(label = folder.name),
-            ),
+            segments = buildList {
+                add(
+                    PathSegment(
+                        label = stringResource(R.string.nav_local),
+                        onClick = onGoToRoot,
+                    ),
+                )
+                ancestorFolders.forEach { ancestor ->
+                    add(
+                        PathSegment(
+                            label = ancestor.name,
+                            onClick = { onOpenFolder(ancestor) },
+                        ),
+                    )
+                }
+                add(PathSegment(label = folder.name))
+            },
         )
         if (isFolderLoading) {
             Box(
