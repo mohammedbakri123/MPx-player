@@ -1,4 +1,7 @@
 package com.mpx.player.ui.screens.local
+import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.ui.theme.MpxShapes
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import com.mpx.player.ui.theme.MpxTheme
 
 import androidx.compose.foundation.border
@@ -620,13 +623,11 @@ fun SortViewDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.mpxFocusHighlight(MpxShapes.medium),
+            ) {
                 Text(stringResource(R.string.action_done))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
             }
         },
     )
