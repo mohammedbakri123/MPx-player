@@ -114,10 +114,10 @@ fun PlayerTopBarActionItem(
             active = false,
             onClick = { onOpenSheet(PlaybackSheetPage.AudioTracks) },
         )
-        "subtitles" -> PlayerTopBarActionButton(
+        "subtitles" -> if (state.currentItem?.isVideo == true) PlayerTopBarActionButton(
             icon = Icons.Filled.Subtitles,
             contentDescription = stringResource(R.string.playback_sheet_subtitle_track),
-            active = false,
+            active = state.subtitleTracks.any { it.isSelected },
             onClick = { onOpenSheet(PlaybackSheetPage.SubtitleTracks) },
         )
         "favourite" -> PlayerTopBarActionButton(
@@ -155,13 +155,13 @@ fun PlayerTopBarActionItem(
         "speed" -> PlayerTopBarActionButton(
             icon = Icons.Filled.Speed,
             contentDescription = stringResource(R.string.playback_sheet_speed_title),
-            active = false,
+            active = kotlin.math.abs(state.speed - 1.0f) > 0.01f,
             onClick = { onOpenSheet(PlaybackSheetPage.Speed) },
         )
-        "aspect" -> PlayerTopBarActionButton(
+        "aspect" -> if (state.currentItem?.isVideo == true) PlayerTopBarActionButton(
             icon = Icons.Filled.AspectRatio,
             contentDescription = stringResource(R.string.playback_sheet_aspect),
-            active = false,
+            active = state.aspectRatio != AspectRatioMode.FIT,
             onClick = {
                 val modes = AspectRatioMode.values()
                 val next = modes[(modes.indexOf(state.aspectRatio) + 1) % modes.size]
@@ -200,7 +200,7 @@ fun PlayerTopBarActionButton(
         shape = CircleShape,
         consumeTouches = false,
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .mpxFocusHighlight(CircleShape)
             .clickable(onClick = onClick),
     ) {

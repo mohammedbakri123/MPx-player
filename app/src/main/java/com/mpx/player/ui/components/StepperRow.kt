@@ -61,7 +61,7 @@ fun StepperRow(
             IconButton(
                 onClick = onMinus,
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .mpxFocusHighlight(CircleShape),
             ) {
                 Icon(Icons.Filled.Remove, contentDescription = minusContentDescription)
@@ -75,7 +75,7 @@ fun StepperRow(
             IconButton(
                 onClick = onPlus,
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .mpxFocusHighlight(CircleShape),
             ) {
                 Icon(Icons.Filled.Add, contentDescription = plusContentDescription)

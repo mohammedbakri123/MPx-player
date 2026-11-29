@@ -148,9 +148,14 @@ fun PlayerBottomChrome(
                 } else {
                     dockWidthPx * effectiveFraction
                 }
+                val estimatedCardWidthPx = if (previewCardWidthPx > 0f) {
+                    previewCardWidthPx
+                } else {
+                    with(density) { seekPreviewCardWidthDp(state.videoWidth, state.videoHeight).toPx() }
+                }
                 val previewOffsetXPx = computePreviewPopupOffsetPx(
                     thumbCenterX = thumbCenterX,
-                    cardWidthPx = previewCardWidthPx,
+                    cardWidthPx = estimatedCardWidthPx,
                     containerWidthPx = dockWidthPx,
                 )
                 val activeChapterTitle = state.chapters
@@ -188,50 +193,52 @@ fun PlayerBottomChrome(
                     String.format(Locale.getDefault(), "%02d:%02d", mins, secs)
                 }
                 FloatingIsland(
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .mpxFocusHighlight(RoundedCornerShape(16.dp))
-                        .clickable { onOpenSleepSheet() },
+                    shape = RoundedCornerShape(20.dp),
                     backgroundColor = MpxTheme.colors.primaryVariant.copy(alpha = 0.85f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Timer,
-                            contentDescription = null,
-                            tint = MpxTheme.colors.textPrimary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.player_sleep_timer_chip, timeFormatted),
-                            color = MpxTheme.colors.textPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Box(
-                            contentAlignment = Alignment.Center,
+                        Row(
                             modifier = Modifier
-                                .mpxFocusHighlight(CircleShape)
-                                .clickable {
-                                    viewModel.cancelSleepTimer()
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.player_sleep_timer_canceled_toast),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                .clip(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                                .mpxFocusHighlight(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                                .clickable { onOpenSleepSheet() }
+                                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Timer,
+                                contentDescription = null,
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.player_sleep_timer_chip, timeFormatted),
+                                color = MpxTheme.colors.textPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                viewModel.cancelSleepTimer()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.player_sleep_timer_canceled_toast),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                            modifier = Modifier
+                                .size(36.dp)
+                                .mpxFocusHighlight(CircleShape),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
                                 contentDescription = stringResource(R.string.player_sleep_timer_cancel),
                                 tint = MpxTheme.colors.textPrimary,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }
