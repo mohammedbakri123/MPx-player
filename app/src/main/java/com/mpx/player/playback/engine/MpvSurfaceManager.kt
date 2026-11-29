@@ -46,6 +46,9 @@ internal class MpvSurfaceManager(
     @Volatile
     internal var voIsNull: Boolean = false
 
+    /** Saved video track ID when video decoding is disabled on surface detach (background power saving). */
+    private var savedVidOnDetach: String? = null
+
     internal val hasSurface: Boolean
         get() = synchronized(surfaceLock) { currentSurface != null }
 
@@ -69,6 +72,16 @@ internal class MpvSurfaceManager(
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error attaching surface", e)
+            }
+
+            val vidToRestore = savedVidOnDetach
+            if (vidToRestore != null) {
+                savedVidOnDetach = null
+                try {
+                    port.setPropertyString("vid", if (willLoad) "auto" else vidToRestore)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed restoring vid=$vidToRestore on attach", e)
+                }
             }
 
             if (voIsNull) {
@@ -104,6 +117,16 @@ internal class MpvSurfaceManager(
             currentSurface = null
             voIsNull = true
             try {
+                // Stop decoding video frames while no surface is attached (e.g. screen off / background play)
+                val activeVid = try {
+                    port.getPropertyString("vid")
+                } catch (_: Exception) {
+                    null
+                }
+                if (!activeVid.isNullOrBlank() && activeVid != "no" && activeVid != "false") {
+                    savedVidOnDetach = activeVid
+                    port.setPropertyString("vid", "no")
+                }
                 port.setPropertyString("vo", "null")
                 port.setPropertyString("force-window", "no")
                 port.detachSurface()
