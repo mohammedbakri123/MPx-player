@@ -180,6 +180,7 @@ class PlaybackCoordinator(
         host = this,
     )
     private var pausedForTransientFocus: Boolean = false
+    private var duckedForFocus: Boolean = false
 
     /** Preparing watchdog: a video load that produces neither READY nor an
      * error within 20s is a stuck load, not a slow one (local files). Firing
@@ -274,12 +275,21 @@ class PlaybackCoordinator(
         )
         audioFocusManager.setListener(object : AudioFocusManager.Listener {
             override fun onAudioFocusLost(isTransient: Boolean, canDuck: Boolean) {
-                if (isTransient) {
+                if (isTransient && canDuck) {
+                    if (engine.isPlaying || _playbackState.value.isPreparing) {
+                        duckedForFocus = true
+                        engine.setVolume(25)
+                    }
+                } else if (isTransient) {
                     if (engine.isPlaying || _playbackState.value.isPreparing) {
                         pausedForTransientFocus = true
                         engine.pause()
                     }
                 } else {
+                    if (duckedForFocus) {
+                        duckedForFocus = false
+                        engine.setVolume(100)
+                    }
                     pausedForTransientFocus = false
                     audioFocusManager.abandonAudioFocus()
                     pause()
@@ -287,6 +297,10 @@ class PlaybackCoordinator(
             }
 
             override fun onAudioFocusGained() {
+                if (duckedForFocus) {
+                    duckedForFocus = false
+                    engine.setVolume(100)
+                }
                 if (pausedForTransientFocus) {
                     pausedForTransientFocus = false
                     // Resume unless the item ended while paused: the flag
