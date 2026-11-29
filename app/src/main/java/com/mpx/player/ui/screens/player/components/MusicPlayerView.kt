@@ -475,7 +475,7 @@ fun MusicPlayerView(
                 MusicPillAction(
                     icon = Icons.Filled.Equalizer,
                     label = null,
-                    contentDescription = stringResource(R.string.music_menu_equalizer),
+                    contentDescription = stringResource(R.string.music_cd_equalizer),
                     active = false,
                     onClick = {
                         if (!PipUtils.launchSystemEqualizer(context, 0)) {

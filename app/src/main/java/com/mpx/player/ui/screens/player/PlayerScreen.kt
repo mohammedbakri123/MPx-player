@@ -59,6 +59,7 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
 import com.mpx.player.ui.ActivityResultHandler
+import com.mpx.player.ui.screens.player.components.MusicPlayerView
 import com.mpx.player.ui.screens.player.components.PlayerBottomChrome
 import com.mpx.player.ui.screens.player.components.PlayerDialogs
 import com.mpx.player.ui.screens.player.components.PlayerOverlays
