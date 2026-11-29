@@ -95,6 +95,8 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.MediaPermissions
 import com.mpx.player.util.PipUtils
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koin.compose.viewmodel.koinViewModel
 
 enum class MusicTab(
@@ -272,8 +274,12 @@ fun MusicScreen(
     LaunchedEffect(isLoading) {
         if (!isLoading) isRefreshing = false
     }
-    val playbackState = playbackCoordinator?.playbackState?.collectAsState()?.value
-    val playingTrackUri = playbackState?.currentItem?.takeIf { !it.isVideo }?.uri
+    val playingTrackUriFlow = remember(playbackCoordinator) {
+        playbackCoordinator?.playbackState
+            ?.map { it.currentItem?.takeIf { item -> !item.isVideo }?.uri }
+            ?.distinctUntilChanged()
+    }
+    val playingTrackUri = playingTrackUriFlow?.collectAsState(initial = null)?.value
     val tracksListState = rememberLazyListState()
     val tracksGridState = rememberLazyGridState()
 

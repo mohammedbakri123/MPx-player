@@ -68,7 +68,7 @@ class PositionTrackerTest {
     }
 
     @Test
-    fun `startTicker runs periodically at 250ms cadence`() = runTest {
+    fun `startTicker runs periodically at 1000ms cadence`() = runTest {
         val engine = FakePlayerEngine()
         val resumeManager = PlaybackResumeManager(null, backgroundScope)
         val sink = RecordingPositionSink()
@@ -80,16 +80,16 @@ class PositionTrackerTest {
         tracker.startTicker()
         assertEquals(0, sink.positionPublishCount)
 
-        advanceTimeBy(250)
+        advanceTimeBy(1_000L)
         assertEquals(1, sink.positionPublishCount)
         assertEquals(1000L, sink.publishedPositionMs)
         assertEquals(10_000L, sink.publishedDurationMs)
 
-        advanceTimeBy(250)
+        advanceTimeBy(1_000L)
         assertEquals(2, sink.positionPublishCount)
 
         tracker.stopTicker()
-        advanceTimeBy(500)
+        advanceTimeBy(2_000L)
         assertEquals(2, sink.positionPublishCount)
     }
 

@@ -117,9 +117,11 @@ internal class MpvLifecycleManager(
     }
 
     private fun observeDefaultProperties() {
-        port.observeProperty("time-pos", MpvPort.PropertyFormat.DOUBLE)
+        // Observe time-pos & demuxer-cache-time as INT64 (whole seconds, 1Hz) instead of
+        // DOUBLE (which fires a JNI callback on every video/audio frame at 30-60Hz).
+        port.observeProperty("time-pos", MpvPort.PropertyFormat.INT64)
         port.observeProperty("duration", MpvPort.PropertyFormat.DOUBLE)
-        port.observeProperty("demuxer-cache-time", MpvPort.PropertyFormat.DOUBLE)
+        port.observeProperty("demuxer-cache-time", MpvPort.PropertyFormat.INT64)
         port.observeProperty("pause", MpvPort.PropertyFormat.FLAG)
         port.observeProperty("idle-active", MpvPort.PropertyFormat.FLAG)
         port.observeProperty("eof-reached", MpvPort.PropertyFormat.FLAG)
