@@ -134,10 +134,13 @@ fun PlayerScreen(
     val isLandscapeOrientation by viewModel.isLandscapeOrientation.collectAsState()
     val targetOrientation by viewModel.targetOrientation.collectAsState()
 
-    DisposableEffect(targetOrientation, activity, isTv) {
-        if (!isTv) {
+    LaunchedEffect(targetOrientation, isInPipMode, activity, isTv) {
+        if (!isTv && !isInPipMode) {
             activity?.requestedOrientation = targetOrientation
         }
+    }
+
+    DisposableEffect(activity, isTv) {
         onDispose {
             if (!isTv) {
                 activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -249,7 +252,14 @@ fun PlayerScreen(
         }
     }
 
-    LaunchedEffect(state.isPlaying, state.currentItem?.id, isInPipMode, state.videoWidth, state.videoHeight) {
+    LaunchedEffect(
+        state.isPlaying,
+        state.currentItem?.id,
+        isInPipMode,
+        state.videoWidth,
+        state.videoHeight,
+        currentSettings,
+    ) {
         val act = activity ?: return@LaunchedEffect
         val item = state.currentItem
         PipUtils.updatePipParams(
@@ -355,8 +365,10 @@ fun PlayerScreen(
         }
     }
 
-    // Dynamic subtitle margin in landscape to avoid covering subtitles with floating transport dock
-    LaunchedEffect(controlsVisible, isLandscapeOrientation, currentSettings.subtitleBottomPadding) {
+    // Dynamic subtitle margin in landscape to avoid covering subtitles with floating transport dock.
+    // Keyed on currentSettings so unrelated settings updates pushed via PlayerVideoSurface cannot
+    // leave sub-margin-y overwritten with the portrait value.
+    LaunchedEffect(controlsVisible, isLandscapeOrientation, currentSettings) {
         if (isLandscapeOrientation) {
             val margin = if (controlsVisible) 115 else 35
             viewModel.setSubtitleMarginY(margin)
@@ -370,22 +382,18 @@ fun PlayerScreen(
         }
     }
 
-    // System bars effect (issue #195)
-    DisposableEffect(controlsVisible, isInPipMode, activity) {
+    // System bars lifecycle: configure cutout mode once per screen lifetime and restore on exit.
+    DisposableEffect(activity) {
         val window = activity?.window
-        if (window != null && !isInPipMode) {
+        if (window != null) {
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.statusBars())
-            if (!controlsVisible) {
-                controller.hide(WindowInsetsCompat.Type.navigationBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.navigationBars())
-            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                window.attributes.layoutInDisplayCutoutMode =
+                val lp = window.attributes
+                lp.layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                window.attributes = lp
             }
         }
         onDispose {
@@ -393,9 +401,25 @@ fun PlayerScreen(
                 WindowInsetsControllerCompat(w, w.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    w.attributes.layoutInDisplayCutoutMode =
+                    val lp = w.attributes
+                    lp.layoutInDisplayCutoutMode =
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                    w.attributes = lp
                 }
+            }
+        }
+    }
+
+    // System bar visibility updates without tearing down cutout mode or flashing the status bar.
+    LaunchedEffect(controlsVisible, isInPipMode, activity) {
+        val window = activity?.window ?: return@LaunchedEffect
+        if (!isInPipMode) {
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+            if (!controlsVisible) {
+                controller.hide(WindowInsetsCompat.Type.navigationBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.navigationBars())
             }
         }
     }
@@ -697,6 +721,15 @@ fun PlayerScreen(
                 },
             )
         }
+
+        // Tutorial overlay (inside root Box so onPreviewKeyEvent intercepts tutorial keys)
+        if (showTutorial && !isInPipMode) {
+            PlayerTutorialOverlay(
+                step = tutorialStep,
+                onStepChange = { tutorialStep = it },
+                onDismiss = dismissTutorial,
+            )
+        }
     }
 
     // Playback Sheet
@@ -739,12 +772,5 @@ fun PlayerScreen(
         scope = scope,
     )
 
-    // Tutorial overlay
-    if (showTutorial && !isInPipMode) {
-        PlayerTutorialOverlay(
-            step = tutorialStep,
-            onStepChange = { tutorialStep = it },
-            onDismiss = dismissTutorial,
-        )
-    }
+
 }
