@@ -657,8 +657,25 @@ class LocalViewModel(
                 selectedFolderIds.value.contains(it.id.ifBlank { it.path })
             }
             currentFolder == null && !settings.value.fileView -> {
-                sortedFolders.value.filter {
-                    selectedFolderIds.value.contains(it.id.ifBlank { it.path })
+                val ids = selectedFolderIds.value
+                val direct = sortedFolders.value.filter {
+                    ids.contains(it.id.ifBlank { it.path })
+                }
+                if (ids.any { it.startsWith("tree:") }) {
+                    val syntheticMatches = mutableListOf<MediaFolder>()
+                    fun collectSynthetics(nodes: List<FolderTreeNode>) {
+                        for (node in nodes) {
+                            val key = node.folder.id.ifBlank { node.folder.path }
+                            if (key.startsWith("tree:") && key in ids) {
+                                syntheticMatches.add(node.folder)
+                            }
+                            collectSynthetics(node.children)
+                        }
+                    }
+                    collectSynthetics(buildFolderTree(sortedFolders.value))
+                    direct + syntheticMatches
+                } else {
+                    direct
                 }
             }
             else -> emptyList()

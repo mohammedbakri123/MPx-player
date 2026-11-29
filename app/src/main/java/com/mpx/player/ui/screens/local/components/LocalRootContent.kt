@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.local.components
 
+import com.mpx.player.ui.screens.local.MediaSortComparator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -214,8 +215,26 @@ fun LocalRootContent(
             val listState = rememberLazyListState()
             val gridState = rememberLazyGridState()
             if (viewMode == ViewMode.LIST && isTreeMode) {
+                val treeComparator = remember(
+                    sortField,
+                    secondarySortField,
+                    appSettings.sortReverse,
+                    appSettings.sortSecondaryReverse,
+                    appSettings.sortNumeric,
+                    appSettings.sortCaseSensitive,
+                ) {
+                    MediaSortComparator.folderComparator(
+                        primary = sortField,
+                        secondary = secondarySortField,
+                        reverse = appSettings.sortReverse,
+                        secondaryReverse = appSettings.sortSecondaryReverse,
+                        numeric = appSettings.sortNumeric,
+                        caseSensitive = appSettings.sortCaseSensitive,
+                    )
+                }
                 LocalFolderTree(
                     folders = filteredFolders,
+                    folderComparator = treeComparator,
                     listState = treeListState,
                     expandedKeys = expandedTreeFolders,
                     onToggleExpand = onToggleTreeFolder,
