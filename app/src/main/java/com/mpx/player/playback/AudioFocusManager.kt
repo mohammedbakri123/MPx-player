@@ -95,6 +95,7 @@ class ProductionAudioFocusManager(
                         listener?.onAudioFocusLost(isTransient = false, canDuck = false)
                     }
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                        hasFocus = false
                         listener?.onAudioFocusLost(isTransient = true, canDuck = false)
                     }
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {

@@ -275,7 +275,7 @@ class PlaybackCoordinator(
         audioFocusManager.setListener(object : AudioFocusManager.Listener {
             override fun onAudioFocusLost(isTransient: Boolean, canDuck: Boolean) {
                 if (isTransient) {
-                    if (engine.isPlaying) {
+                    if (engine.isPlaying || _playbackState.value.isPreparing) {
                         pausedForTransientFocus = true
                         engine.pause()
                     }
@@ -541,6 +541,10 @@ class PlaybackCoordinator(
      * Delegates to [playbackQueue]; behaviour is unchanged.
      */
     fun playAudioQueue(tracks: List<AudioTrack>, startIndex: Int = 0) {
+        if (tracks.isEmpty()) return
+        val granted = audioFocusManager.requestAudioFocus()
+        if (!granted) return
+        pausedForTransientFocus = false
         playbackQueue.playAudioQueue(tracks, startIndex)
     }
 
@@ -549,6 +553,10 @@ class PlaybackCoordinator(
      * Delegates to [playbackQueue]; behaviour is unchanged.
      */
     fun playVideoFiles(videos: List<VideoFile>, startIndex: Int = 0) {
+        if (videos.isEmpty()) return
+        val granted = audioFocusManager.requestAudioFocus()
+        if (!granted) return
+        pausedForTransientFocus = false
         playbackQueue.playVideoFiles(videos, startIndex)
     }
 
