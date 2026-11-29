@@ -4,6 +4,12 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.71
+
+- Fixed Tree vs. Folder view mode inconsistencies: selecting Tree now switches to List layout (and switching to Grid exits Tree mode) so the selected tile always matches the rendered view, replaced the Folder tile's grid icon with a Folder icon, sorted synthesized parent folders using the active comparator, fixed multi-select actions on synthesized `"tree:"` folders, and aligned Tree row dividers and 40dp expanders
+- Hoisted root List/Grid/Tree scroll states to `LocalScreen` so returning from a folder preserves scroll position, fixed the `"0 videos • <size>"` header flash while a folder loads, and built full multi-level ancestor breadcrumbs in `LocalFolderContent`
+- Fixed RTL expand chevrons and removed the misleading no-op Cancel button in `SortViewDialog`
+
 ## v0.4.70
 
 - Fixed 3-button system navigation bar overlapping the bottom dock (`MpxBottomBar` now applies `navigationBars` + `displayCutout` bottom/horizontal insets) and `MpxNavigationRail` safe-drawing insets on TV
