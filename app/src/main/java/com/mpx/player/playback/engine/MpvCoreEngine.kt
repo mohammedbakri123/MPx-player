@@ -870,6 +870,8 @@ internal class MpvCoreEngine(
         cachedDurationMs = 0L
         cachedBufferedMs = 0L
         cachedPlaybackState = PlayerEngine.STATE_IDLE
+        cachedVideoWidth = 0
+        cachedVideoHeight = 0
         fileLoadedForCurrentItem = false
         // Issue #199: a pending pin belongs to the item it was picked
         // for — a new load must never let it pin a track on this item.
@@ -1158,6 +1160,8 @@ internal class MpvCoreEngine(
         cachedPositionMs = 0L
         cachedDurationMs = 0L
         cachedBufferedMs = 0L
+        cachedVideoWidth = 0
+        cachedVideoHeight = 0
         fallbackReloadPending = false
         fallbackHwdecStage = null
         try {

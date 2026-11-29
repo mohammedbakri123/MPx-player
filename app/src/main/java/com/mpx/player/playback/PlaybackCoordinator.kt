@@ -781,6 +781,7 @@ class PlaybackCoordinator(
                 currentItem = null,
                 queue = emptyList(),
                 shuffleEnabled = false,
+                playbackState = PlayerEngine.STATE_IDLE,
                 isPlaying = false,
                 isBackgroundPlaying = false,
                 isVideoBackgroundActive = false,

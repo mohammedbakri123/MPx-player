@@ -142,6 +142,7 @@ class PlaybackStateStore(
                 resumedFromMs = resumedFromMs,
                 speed = speed,
                 shuffleEnabled = shuffleEnabled,
+                playbackState = PlayerEngine.STATE_IDLE,
                 isPreparing = targetItem.isVideo,
                 videoWidth = 0,
                 videoHeight = 0,
@@ -253,6 +254,7 @@ class PlaybackStateStore(
                 hasPrevious = hasPrevious,
                 hasNext = hasNext,
                 resumedFromMs = resumedFromMs,
+                playbackState = PlayerEngine.STATE_IDLE,
                 videoWidth = 0,
                 videoHeight = 0,
             )
