@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.player.components
 
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.FastForward
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -211,7 +213,8 @@ fun BoxScope.PlayerOverlays(
             )
         }
     } else if (!currentMedia.isVideo) {
-        if (!isInPipMode) Column(
+        val centerHudActive = gestureState.isDraggingSeek || gestureState.isLongPress2x || gestureState.showZoomIndicator
+        if (!isInPipMode && !centerHudActive) Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(32.dp),
@@ -432,7 +435,12 @@ fun BoxScope.PlayerOverlays(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    imageVector = if (isBackward) Icons.Filled.Replay10 else Icons.Filled.Forward10,
+                    imageVector = when {
+                        isBackward && seekSeconds == 10 -> Icons.Filled.Replay10
+                        !isBackward && seekSeconds == 10 -> Icons.Filled.Forward10
+                        isBackward -> Icons.Filled.FastRewind
+                        else -> Icons.Filled.FastForward
+                    },
                     contentDescription = if (isBackward) stringResource(R.string.player_cd_seek_back) else stringResource(R.string.player_cd_seek_forward),
                     tint = MpxTheme.colors.textPrimary,
                     modifier = Modifier.size(28.dp),
