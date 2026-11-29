@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
@@ -53,6 +55,32 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
  * #144: isSelected tints the tile and shows a check on the avatar;
  * onLongClick enters/toggles multi-select.
  */
+
+private val artistMonogramPalette = listOf(
+    Color(0xFF5C6BC0), // Indigo
+    Color(0xFF26A69A), // Teal
+    Color(0xFFEC407A), // Pink
+    Color(0xFFAB47BC), // Purple
+    Color(0xFF42A5F5), // Blue
+    Color(0xFFFF7043), // Deep Orange
+    Color(0xFF66BB6A), // Green
+    Color(0xFF8D6E63), // Warm Brown
+)
+
+internal fun artistMonogramColor(name: String): Color {
+    val idx = (name.trim().lowercase().hashCode() and 0x7FFFFFFF) % artistMonogramPalette.size
+    return artistMonogramPalette[idx]
+}
+
+internal fun artistMonogramInitials(name: String): String {
+    val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return when {
+        parts.isEmpty() -> "?"
+        parts.size == 1 -> parts[0].take(2).uppercase()
+        else -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+    }
+}
+
 @Composable
 fun AudioArtistRow(
     artist: AudioArtist,
@@ -73,20 +101,31 @@ fun AudioArtistRow(
             .padding(horizontal = MpxSpaceL, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Circular avatar with selected check.
+        // Circular tonal monogram avatar with selected check.
+        val monogramBg = artistMonogramColor(artist.name)
+        val initials = artistMonogramInitials(artist.name)
         Box(
             modifier = Modifier
-                .size(MpxTouchTarget)
+                .size(52.dp)
                 .clip(CircleShape)
-                .background(MpxTheme.colors.surfaceVariant),
+                .background(monogramBg.copy(alpha = 0.22f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Filled.Person,
-                contentDescription = null,
-                tint = MpxTheme.colors.primary,
-                modifier = Modifier.size(28.dp),
-            )
+            if (initials == "?") {
+                Icon(
+                    imageVector = Icons.Filled.Person,
+                    contentDescription = null,
+                    tint = monogramBg,
+                    modifier = Modifier.size(26.dp),
+                )
+            } else {
+                Text(
+                    text = initials,
+                    color = monogramBg,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
 
             if (isSelected) {
                 Box(
@@ -158,27 +197,38 @@ fun AudioArtistGridCard(
         Column(
             modifier = Modifier.padding(10.dp),
         ) {
+            val monogramBg = artistMonogramColor(artist.name)
+            val initials = artistMonogramInitials(artist.name)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
-                    .clip(MpxShapes.small)
-                    .background(MpxTheme.colors.surfaceVariant),
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(monogramBg.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(72.dp)
                         .clip(CircleShape)
-                        .background(MpxTheme.colors.surfaceVariant),
+                        .background(monogramBg.copy(alpha = 0.26f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Person,
-                        contentDescription = null,
-                        tint = MpxTheme.colors.primary,
-                        modifier = Modifier.size(36.dp),
-                    )
+                    if (initials == "?") {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = null,
+                            tint = monogramBg,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    } else {
+                        Text(
+                            text = initials,
+                            color = monogramBg,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
 
                 if (isSelected) {
