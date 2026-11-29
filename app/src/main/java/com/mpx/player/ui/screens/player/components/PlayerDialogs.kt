@@ -118,7 +118,13 @@ fun PlayerDialogs(
                             }
                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
-                        CreatePlaylistOutcome.Failed -> {}
+                        CreatePlaylistOutcome.Failed -> {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.action_retry),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     }
                 }
             },
