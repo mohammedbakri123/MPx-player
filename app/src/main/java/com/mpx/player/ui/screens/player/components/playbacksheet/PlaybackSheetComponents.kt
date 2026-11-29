@@ -2,6 +2,7 @@ package com.mpx.player.ui.screens.player.components.playbacksheet
 
 import com.mpx.player.ui.theme.MpxHairline
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -224,19 +225,22 @@ internal fun PlaybackSheetRadioRow(
     title: String,
     subtitle: String?,
     selected: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.42f)
             .mpxFocusHighlight(MpxShapes.small)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
             selected = selected,
             onClick = null,
+            enabled = enabled,
             colors = RadioButtonDefaults.colors(selectedColor = MpxTheme.colors.primary),
         )
         Spacer(Modifier.width(8.dp))

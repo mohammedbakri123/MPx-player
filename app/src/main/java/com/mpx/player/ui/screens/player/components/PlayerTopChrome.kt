@@ -150,20 +150,7 @@ fun PlayerTopChrome(
                         .background(Color.White.copy(alpha = 0.14f))
                         .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
                         .mpxFocusHighlight(RoundedCornerShape(14.dp))
-                        .clickable {
-                            val nextDecoder = when (state.decoderMode) {
-                                DecoderMode.HW -> DecoderMode.HW_PLUS
-                                DecoderMode.HW_PLUS -> DecoderMode.SW
-                                DecoderMode.SW -> DecoderMode.HW
-                            }
-                            viewModel.setDecoderMode(nextDecoder)
-                            viewModel.updateSettings(viewModel.loadSettingsNow().copy(decoderMode = nextDecoder.label))
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.player_toast_decoder, context.getString(nextDecoder.titleRes)),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
+                        .clickable { onOpenSheet(PlaybackSheetPage.Decoder) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -136,6 +136,7 @@ class PlaybackStateStore(
         update {
             it.copy(
                 currentItem = targetItem,
+                unsupportedDecoderModes = if (it.currentItem?.uri != targetItem?.uri) emptySet() else it.unsupportedDecoderModes,
                 queue = items,
                 currentIndex = targetIndex,
                 hasPrevious = hasPrevious,
@@ -251,6 +252,7 @@ class PlaybackStateStore(
         update {
             it.copy(
                 currentItem = item,
+                unsupportedDecoderModes = if (it.currentItem?.uri != item?.uri) emptySet() else it.unsupportedDecoderModes,
                 currentIndex = index,
                 hasPrevious = hasPrevious,
                 hasNext = hasNext,
@@ -271,10 +273,25 @@ class PlaybackStateStore(
     }
 
     override fun publishDecoderInitialized(decoderName: String, fallbackNote: String?) {
-        update {
-            it.copy(
+        update { state ->
+            val isSoftware = MpxMediaCodecSelector.isSoftwareCodecName(decoderName)
+            val isHwPlus = decoderName.startsWith("mediacodec-copy")
+            val newlyUnsupported = buildSet {
+                addAll(state.unsupportedDecoderModes)
+                when {
+                    state.decoderMode == DecoderMode.HW && isHwPlus -> add(DecoderMode.HW)
+                    state.decoderMode == DecoderMode.HW && isSoftware -> {
+                        add(DecoderMode.HW)
+                        add(DecoderMode.HW_PLUS)
+                    }
+                    state.decoderMode == DecoderMode.HW_PLUS && isSoftware -> add(DecoderMode.HW_PLUS)
+                    state.decoderMode == DecoderMode.SW && !isSoftware -> add(DecoderMode.SW)
+                }
+            }
+            state.copy(
                 activeDecoderName = decoderName,
                 decoderFallbackNote = fallbackNote,
+                unsupportedDecoderModes = newlyUnsupported,
             )
         }
     }
