@@ -42,8 +42,8 @@ class PlaybackResumeManager(
          * [RESUME_DB_WRITE_MIN_DELTA_MS]. A big seek still writes at once,
          * so the persisted position stays within ~5 s of live playback.
          */
-        private const val RESUME_DB_WRITE_MIN_INTERVAL_MS = 5_000L
-        private const val RESUME_DB_WRITE_MIN_DELTA_MS = 5_000L
+        private const val RESUME_DB_WRITE_MIN_INTERVAL_MS = 15_000L
+        private const val RESUME_DB_WRITE_MIN_DELTA_MS = 15_000L
 
         /**
          * The resume key for one media item: its stable URI/path, falling back

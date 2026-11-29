@@ -66,7 +66,7 @@ class PositionTracker(
         tickerJob = scope.launch {
             while (isActive) {
                 updatePosition()
-                delay(250)
+                delay(1_000L)
             }
         }
     }
