@@ -51,7 +51,7 @@ import com.mpx.player.ui.components.AsyncAlbumThumbnail
 import com.mpx.player.ui.screens.local.AudioTrackRow
 import com.mpx.player.ui.screens.local.artistMonogramColor
 import com.mpx.player.ui.screens.local.artistMonogramInitials
-import com.mpx.player.ui.screens.local.formatDuration
+import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -233,7 +233,7 @@ fun MusicCollectionDetailView(
                     Spacer(Modifier.height(4.dp))
                     val countText = stringResource(R.string.music_songs_count, tracks.size)
                     val metaText = if (totalDurationMs > 0L) {
-                        "$countText • ${formatDuration(totalDurationMs)}"
+                        "$countText • ${formatTimeMs(totalDurationMs)}"
                     } else {
                         countText
                     }

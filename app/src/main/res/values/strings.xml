@@ -381,6 +381,7 @@
     <string name="issue32_bin_detail">Recycle Bin will preserve deleted files in an app-managed holding directory for 30 days before permanent deletion.</string>
 
     <!-- Music Screen -->
+    <string name="music_up_next_title">Up Next</string>
     <string name="music_screen_title">Music</string>
     <string name="music_cd_equalizer">Equalizer</string>
     <string name="music_library_refreshed">Music library refreshed</string>
