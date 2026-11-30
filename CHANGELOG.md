@@ -11,6 +11,7 @@ All notable changes to MPx Player will be documented in this file.
 - Redesigned the Playlists tab with side-by-side Expressive quick-access cards for **Favourites** and **Recently Played** plus a full-width `+ New Playlist` tonal pill button
 - Switched Music Track, Album, and Artist grid cards to true `1:1` square artwork (`aspectRatio(1f)`), removed the video duration badge from audio grid covers, added Now Playing highlights to track grid cards, and replaced generic Artist silhouettes with deterministic colorful tonal monogram avatars
 - Hoisted list and grid scroll states across all 5 Music tabs (`Tracks`, `Playlists`, `Albums`, `Artists`, `Folders`) and added smooth `AnimatedContent` fade transitions between tabs
+- Upgraded `MusicPlayerView` with dynamic album-art ambient gradient colors, swipe-left/right artwork track skipping, swipe-down to collapse, a responsive two-pane landscape/tablet layout, `basicMarquee` scrolling titles, one-tap Add to Playlist, tap-to-toggle remaining time, audio format badge (`FLAC`/`MP3`/`OPUS`), spring-pop Favourite heart, active Shuffle/Repeat dots, and an upgraded Up Next Queue sheet with track thumbnails and auto-scroll to the active song
 
 ## v0.4.74
 
