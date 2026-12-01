@@ -6,9 +6,16 @@ Thanks for helping. MPx is a small project with one maintainer, so small, focuse
 
 - **Stack:** native Kotlin, Jetpack Compose, Material 3, Room, mpv (via `mpv-android-lib`) for playback. There is no downloader — it was removed in 2026-11 (see #434); the fourth dock tab is Network (streams + SMB), not Download.
 - **Architecture:** see [ARCHITECTURE.md](ARCHITECTURE.md) — layers, where playback state lives, and a "where do I change X?" table. Read it before your first code change.
-- **Branch:** `master` is the current branch. Open PRs against `master`.
+- **Branches:** `master` is stable and releasable. **Open PRs against `beta`** — that is where community work lands, and it is merged into `master` at release time (see [Branches & releases](#branches--releases)).
 - **Releases** go out when a goal is reached, verified by **green builds** — that is the gate. The maintainer sometimes launch-tests a release on his phone, but does not test every build, so on-device proof also comes from users in Discussions.
 - **Language:** code and issues in English so contributors can follow them. Users can give feedback in Arabic or English in Discussions / Telegram.
+
+## Branches & releases
+
+- **`master`** is stable and releasable. Nothing lands here except merges from `beta` and release chores.
+- **`beta`** is where community work lands. Open all PRs against `beta`.
+- **Release flow:** when `beta` is ready, the maintainer merges it into `master`, bumps the static version lines in `app/build.gradle.kts` (`versionCode` / `versionName`), then tags `vX.Y.Z`. CI builds the release and publishes the APKs to GitHub; F-Droid's autoupdate picks up the tag and publishes its own build from source.
+- **Why the version lines matter:** F-Droid reads the version from the code at the tag, not from the tag name. If the static lines in `app/build.gradle.kts` still say the old version, F-Droid thinks nothing new happened and skips the release — so they must be bumped to match the tag before tagging.
 
 ## Ways to help (no code needed)
 
@@ -73,7 +80,7 @@ To add a new setting, follow the same six steps: a field on `AppSettings`, a row
 
 ## PR checklist
 
-- [ ] One change, one PR, against `master`
+- [ ] One change, one PR, against `beta`
 - [ ] Debug build passes (`./gradlew --no-daemon assembleDebug`)
 - [ ] If it touches reflection / R8 / startup: minified release build also passes, and you checked the kept classes
 - [ ] New strings exist in all 9 locales
