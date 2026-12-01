@@ -345,7 +345,11 @@ jobs:
             echo "Release $TAG already exists — uploading APKs to it"
             gh release upload "$TAG" "${APKS[@]}" --clobber
           else
-            gh release create "$TAG" --title "$TAG" --generate-notes "${APKS[@]}"
+            PRE_FLAG=()
+            if [[ "$TAG" == *-* ]]; then
+              PRE_FLAG+=(--prerelease)
+            fi
+            gh release create "$TAG" --title "$TAG" "${PRE_FLAG[@]}" --generate-notes "${APKS[@]}"
           fi
           echo "Release: $(gh release view "$TAG" --json url --jq .url)"
 
