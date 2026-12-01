@@ -10,12 +10,12 @@ No ads. No tracking. Your files stay on your device.
 
 ## Download
 
-**Latest: [v0.4.62](https://github.com/mohammedbakri123/MPx-player/releases/tag/v0.4.62)**
+**Latest: [v0.4.76](https://github.com/mohammedbakri123/MPx-player/releases/tag/v0.4.76)**
 
 Download the APK from [Releases](https://github.com/mohammedbakri123/MPx-player/releases/latest) — `arm64` for most modern phones, `armv7` for older 32-bit phones — then open it on your phone. Android will ask once to allow installs from your browser — that's normal for apps installed outside the Play Store.
 
 - Requires Android 7.0+ (API 24)
-- Current APK is ~21 MB (minified arm64), ~20 MB (minified armv7)
+- Current APK is ~22 MB (arm64), ~21 MB (armv7)
 
 > This is an active project under development. Releases are verified by green builds. If something breaks on your device, please report it — see [Community](#community) below.
 
@@ -37,9 +37,18 @@ Download the APK from [Releases](https://github.com/mohammedbakri123/MPx-player/
 
 ## Screenshots
 
-Real phone screenshots are coming — the ones in this repo's history were early desktop mockups, not the current app.
+Real phone screenshots from v0.4.76. The same images are the F-Droid store listing screenshots (`fastlane/metadata/android/en-US/images/phoneScreenshots/`).
 
-If you try v0.4.62, a screenshot of the player or Library in [Discussions](https://github.com/mohammedbakri123/MPx-player/discussions) would help a lot.
+| | |
+| --- | --- |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-home-dark.jpg" width="270" alt="Home, dark theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-player.jpg" width="270" alt="Video player"> |
+| Home, dark theme | Video player |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-music-player.jpg" width="270" alt="Music player"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-music.jpg" width="270" alt="Music library"> |
+| Music player | Music library |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-me.jpg" width="270" alt="Me tab"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-preferences.jpg" width="270" alt="Preferences"> |
+| Me tab | Preferences |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07-home-light.jpg" width="270" alt="Home, light theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-network.jpg" width="270" alt="Network stream"> |
+| Home, light theme | Network stream |
 
 ## Community
 
