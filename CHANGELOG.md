@@ -4,6 +4,11 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.77-beta.7
+
+- Fixed Back navigation from nested folders opened directly from the Home screen (Folder or Tree view): pressing Back now returns straight to Home in one step instead of forcing you to step through unvisited parent folders, while drilling into subfolders inside an open folder still steps back through the folders you actually visited
+
+
 ## v0.4.77-beta.6
 
 - Kept Music Player playback alive in the background automatically until the user manually pauses or stops it, even when the video background-play setting is off

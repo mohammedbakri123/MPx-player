@@ -521,7 +521,7 @@ fun LocalScreen(
                         favouriteUris = favouriteUris,
                         onGoToRoot = actions::goToRoot,
                         onClearFolderSearch = { viewModel.setFolderSearchQuery("") },
-                        onOpenFolder = actions::openFolder,
+                        onOpenFolder = { subfolder -> actions.openFolder(subfolder, pushCurrentToBackStack = true) },
                         onToggleVideoFavourite = actions::toggleVideoFavourite,
                         onToggleVideoSelection = actions::toggleVideoSelection,
                         onPlayVideo = { vids, startIndex ->
