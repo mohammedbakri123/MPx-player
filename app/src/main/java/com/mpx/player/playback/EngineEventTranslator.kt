@@ -181,7 +181,8 @@ class EngineEventTranslator(
         host.publishIsPlaying(isPlaying)
         if (isPlaying) {
             val settings = settingsRepository.load()
-            if (settings.backgroundPlay) {
+            val isAudio = host.state.currentItem?.isVideo == false
+            if (isAudio || settings.backgroundPlay) {
                 host.startBackgroundService()
             }
             host.startPositionTicker()

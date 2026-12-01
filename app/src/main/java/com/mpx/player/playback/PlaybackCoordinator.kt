@@ -943,8 +943,11 @@ class PlaybackCoordinator(
     /**
      * Fresh background play setting for background service gating (D-3, D-12).
      */
+    fun isAudioPlayback(): Boolean =
+        _playbackState.value.currentItem?.isVideo == false
+
     fun isBackgroundPlayEnabled(): Boolean =
-        settingsRepository.load().backgroundPlay
+        isAudioPlayback() || settingsRepository.load().backgroundPlay
 
     /**
      * Fresh double-tap seek skip duration in milliseconds (issue #351, D-3).
@@ -965,8 +968,8 @@ class PlaybackCoordinator(
      */
     fun onTaskRemoved(): Boolean {
         val state = _playbackState.value
-        val settings = settingsRepository.load()
-        return if (!settings.backgroundPlay || !state.isPlaying) {
+        val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
+        return if (!allowBackground || !state.isPlaying) {
             pause()
             setVideoBackgroundActive(false)
             setBackgroundPlaying(false)
@@ -1082,7 +1085,7 @@ private class ProductionStrings(private val context: Context) : CoordinatorStrin
 /** Production [BackgroundService]: the real foreground service. */
 private class ProductionBackgroundService(private val context: Context) : BackgroundService {
     override fun start() {
-        PlaybackService.start(context)
+        PlaybackService.start(context, allowBackground = true)
     }
 
     override fun stop() {
