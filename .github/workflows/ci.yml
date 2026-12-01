@@ -145,6 +145,10 @@ jobs:
   build-minified:
     # Manual dispatch, version-tag push (v0.4.55, ...), or PRs touching
     # gradle, proguard, playback, di, or manifest (D-18, D-19).
+    # contents: write is needed so the tag run can create the GitHub
+    # release (the repo's default GITHUB_TOKEN is read-only).
+    permissions:
+      contents: write
     needs: [changes]
     if: |
       always() && (
