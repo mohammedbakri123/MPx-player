@@ -397,7 +397,7 @@ fun BoxScope.PlayerOverlays(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
-            .padding(top = 18.dp, start = 16.dp, end = 16.dp),
+            .padding(top = if (controlsVisible) 128.dp else 36.dp, start = 16.dp, end = 16.dp),
     ) {
         Column(
             modifier = Modifier
