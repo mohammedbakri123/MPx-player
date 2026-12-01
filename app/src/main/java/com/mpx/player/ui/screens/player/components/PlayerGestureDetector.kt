@@ -224,13 +224,45 @@ private suspend fun AwaitPointerEventScope.runLongPress2x(
     }
     env.gestureState.clearSideSeek()
     val previousSpeed = liveState.speed
-    env.viewModel.setSpeed(2f)
+    val presets = PlayerGestureThresholds.LONG_PRESS_SPEED_PRESETS
+    val startIndex = presets.indexOfFirst { kotlin.math.abs(it - 2.0f) < 0.01f }.coerceAtLeast(0)
+    var currentSpeed = presets[startIndex]
+    val startX = anchorDown.position.x
+    val swipeActivationPx = 12.dp.toPx()
+    val stepWidthPx = 44.dp.toPx()
+
+    env.viewModel.setSpeed(currentSpeed)
+    env.gestureState.longPressSpeed = currentSpeed
+    env.gestureState.isLongPressSpeedSwiping = false
     env.gestureState.isLongPress2x = true
     try {
-        waitForUpOrCancellation()
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == anchorDown.id }
+            if (change == null || !change.pressed || change.isConsumed) {
+                break
+            }
+            val deltaX = change.position.x - startX
+            if (!env.gestureState.isLongPressSpeedSwiping && kotlin.math.abs(deltaX) >= swipeActivationPx) {
+                env.gestureState.isLongPressSpeedSwiping = true
+            }
+            if (env.gestureState.isLongPressSpeedSwiping) {
+                val steps = (deltaX / stepWidthPx).toInt()
+                val newIndex = (startIndex + steps).coerceIn(0, presets.lastIndex)
+                val targetSpeed = presets[newIndex]
+                if (kotlin.math.abs(targetSpeed - currentSpeed) > 0.01f) {
+                    currentSpeed = targetSpeed
+                    env.viewModel.setSpeed(currentSpeed)
+                    env.gestureState.longPressSpeed = currentSpeed
+                }
+            }
+            change.consume()
+        }
     } finally {
         env.viewModel.setSpeed(previousSpeed)
         env.gestureState.isLongPress2x = false
+        env.gestureState.isLongPressSpeedSwiping = false
+        env.gestureState.longPressSpeed = 2.0f
     }
 }
 

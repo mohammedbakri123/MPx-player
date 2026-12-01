@@ -46,6 +46,7 @@ internal object PlayerGestureThresholds {
     const val VERTICAL_DOMINANCE_RATIO = 1.25f
     const val HORIZONTAL_SEEK_MS_PER_DP = 200f
     const val MIN_COMMIT_SEEK_DELTA_MS = 250L
+    val LONG_PRESS_SPEED_PRESETS = listOf(0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f)
 }
 
 fun resolvePlayerTapZone(x: Float, width: Float): PlayerTapZone {
@@ -212,6 +213,8 @@ class PlayerGestureState(
     var hideVolumeJob by mutableStateOf<Job?>(null)
 
     var isLongPress2x by mutableStateOf(false)
+    var longPressSpeed by mutableFloatStateOf(2.0f)
+    var isLongPressSpeedSwiping by mutableStateOf(false)
 
     var showZoomIndicator by mutableStateOf(false)
     var zoomDisplayText by mutableStateOf("")
