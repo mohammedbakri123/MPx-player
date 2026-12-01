@@ -58,17 +58,25 @@ class LocalActions(
     // selectedVideosInView() returns emptyList, so a folder's video
     // selection would survive as a lying "N selected" badge whose actions
     // resolve to nothing.
+    // Tracks folders the user actually drilled through in this session.
+    // Opening a nested folder directly from the Home screen leaves the stack
+    // empty so Back returns straight to Home in one tap instead of stepping
+    // through unvisited parent directories.
+    private val folderBackStack = ArrayDeque<MediaFolder>()
+
     fun goToRoot() {
+        folderBackStack.clear()
         setCurrentFolder(null)
         viewModel.clearFolderViewState()
     }
 
-    fun openFolder(folder: MediaFolder) {
-        // Issue #276: a new folder is a new view — a selection made in
-        // the previous folder no longer resolves against this folder's
-        // videos, so clear it instead of leaving a lying badge behind.
-        // Issue #186: one layout for Home and all folders — the folder
-        // contents use the shared viewMode, no per-folder lookup.
+    fun openFolder(folder: MediaFolder, pushCurrentToBackStack: Boolean = false) {
+        val current = getCurrentFolder()
+        if (pushCurrentToBackStack && current != null && current.path != folder.path) {
+            folderBackStack.addLast(current)
+        } else if (!pushCurrentToBackStack) {
+            folderBackStack.clear()
+        }
         setCurrentFolder(folder)
         viewModel.openFolder(folder)
     }
@@ -81,12 +89,16 @@ class LocalActions(
         viewModel.refreshFolders(showAll)
     }
 
-    // #375: back from a folder goes up exactly one level (MX/mpvEx),
-    // not straight to root — unless the folder is already a root, in
-    // which case there is no parent and it goes to the root list.
+    // Pops back to the previous folder if the user drilled into a subfolder,
+    // or straight back to Home if the folder was opened directly from Home.
     fun goToParentFolder() {
-        val parent = getCurrentFolder()?.let { viewModel.findParentFolder(it.path) }
-        if (parent != null) openFolder(parent) else goToRoot()
+        val previous = folderBackStack.removeLastOrNull()
+        if (previous != null) {
+            setCurrentFolder(previous)
+            viewModel.openFolder(previous)
+        } else {
+            goToRoot()
+        }
     }
 
     // #378: startEntry resumes a specific video from the folder (quick-play
