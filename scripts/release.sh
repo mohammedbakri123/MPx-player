@@ -92,7 +92,9 @@ ORIGIN_HEAD="$(git rev-parse origin/master)"
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
     die "tag $TAG already exists"
 fi
-LATEST_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+# Latest release by creation date, not by version number: the v2.x tags are
+# an old Flutter-era line (2026-04) and must not block the 0.4.x line.
+LATEST_TAG="$(git tag --list 'v*' --sort=-creatordate | head -n 1)"
 if [ -n "$LATEST_TAG" ]; then
     HIGHER="$(printf '%s\n%s\n' "$LATEST_TAG" "$TAG" | sort -V | tail -n 1)"
     [ "$HIGHER" = "$TAG" ] || die "$TAG is not newer than the latest tag $LATEST_TAG"
