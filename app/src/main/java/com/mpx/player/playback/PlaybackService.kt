@@ -486,9 +486,11 @@ class PlaybackService : Service(), KoinComponent {
         const val ACTION_OPEN_PLAYER = "com.mpx.player.ACTION_OPEN_PLAYER"
         const val EXTRA_OPEN_PLAYER = "open_player"
 
-        fun start(context: Context) {
-            val settings = SharedPrefsAppSettingsRepository(context).load()
-            if (!settings.backgroundPlay) {
+        fun start(
+            context: Context,
+            allowBackground: Boolean = SharedPrefsAppSettingsRepository(context).load().backgroundPlay,
+        ) {
+            if (!allowBackground) {
                 return
             }
             try {

@@ -175,7 +175,8 @@ fun PlayerScreen(
     DisposableEffect(Unit) {
         onDispose {
             val activityInPip = activity?.isInPictureInPictureMode == true
-            if (!activityInPip && !viewModel.loadSettingsNow().backgroundPlay) {
+            val isAudio = viewModel.playbackState.value.currentItem?.isVideo == false
+            if (!activityInPip && !isAudio && !viewModel.loadSettingsNow().backgroundPlay) {
                 viewModel.stop()
             }
         }

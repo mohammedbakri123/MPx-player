@@ -412,8 +412,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         if (isFinishing) {
-            val settings = settingsRepository.load()
-            if (!settings.backgroundPlay) {
+            if (!playbackCoordinator.isBackgroundPlayEnabled()) {
                 if (playbackCoordinator.playbackState.value.isPlaying) {
                     playbackCoordinator.pause()
                 }
@@ -430,20 +429,10 @@ class MainActivity : ComponentActivity() {
         // keeps it visible, and some OEMs also deliver onStop on PiP entry
         // (issue #98). The original logic below is untouched for non-PiP.
         if (isInPipMode) return
-        val settings = settingsRepository.load()
         val state = playbackCoordinator.playbackState.value
+        val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
 
-        // Issue #205: the stop decision is backgroundPlay alone.
-        // isFinishing must NOT stop playback: swiping the app from
-        // recents finishes the activity, and so does back-press from
-        // Home — both are exactly the situations background play
-        // exists for. The service (not the activity) owns playback
-        // when background play is on, and its own onTaskRemoved
-        // already keeps it alive on swipe-away. When background
-        // play is off, stop unconditionally — the same rule the
-        // #92 stop-on-leave path applies when leaving the player.
-        if (!settings.backgroundPlay) {
-            // off = playback MUST stop when leaving the foreground
+        if (!allowBackground) {
             if (state.isPlaying) {
                 playbackCoordinator.pause()
             }
@@ -451,14 +440,13 @@ class MainActivity : ComponentActivity() {
             playbackCoordinator.setBackgroundPlaying(false)
             PlaybackService.stop(this)
         } else {
-            // on = service keeps it alive
             if (state.isPlaying) {
                 if (state.currentItem?.isVideo == true) {
                     playbackCoordinator.setVideoBackgroundActive(true)
                 } else {
                     playbackCoordinator.setBackgroundPlaying(true)
                 }
-                PlaybackService.start(this)
+                PlaybackService.start(this, allowBackground = true)
             }
         }
     }
@@ -468,13 +456,7 @@ class MainActivity : ComponentActivity() {
         // Note (D-11): playbackCoordinator.release() is intentionally NOT called here.
         // The coordinator and engine are process-lifetime singles; background playback
         // can continue via PlaybackService after the Activity is destroyed.
-        val settings = settingsRepository.load()
-        // Issue #205: see onStop — isFinishing must not stop the
-        // service. When background play is on, the foreground
-        // service keeps playback alive after the activity is gone.
-        // (Rotation never reaches here: orientation is in
-        // configChanges, so it only recomposes.)
-        if (!settings.backgroundPlay) {
+        if (!playbackCoordinator.isBackgroundPlayEnabled()) {
             if (playbackCoordinator.playbackState.value.isPlaying) {
                 playbackCoordinator.pause()
             }
@@ -507,8 +489,7 @@ class MainActivity : ComponentActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         isInPipMode = isInPictureInPictureMode
         if (!isInPictureInPictureMode) {
-            val settings = settingsRepository.load()
-            if (!settings.backgroundPlay && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            if (!playbackCoordinator.isBackgroundPlayEnabled() && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
                 if (playbackCoordinator.playbackState.value.isPlaying) {
                     playbackCoordinator.pause()
                 }
