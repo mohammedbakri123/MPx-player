@@ -136,16 +136,6 @@ fun PlayerScreen(
     val targetOrientation by viewModel.targetOrientation.collectAsState()
 
     val isAudioMode = state.currentItem?.isVideo == false && !isInPipMode
-    LaunchedEffect(isAudioMode) {
-        if (isAudioMode) {
-            gestureState.showBrightnessIndicator = false
-            gestureState.showVolumeIndicator = false
-            gestureState.isDraggingSeek = false
-            gestureState.isLongPress2x = false
-            gestureState.showZoomIndicator = false
-            gestureState.clearSideSeek()
-        }
-    }
     LaunchedEffect(targetOrientation, isInPipMode, isAudioMode, activity, isTv) {
         if (!isTv && !isInPipMode) {
             activity?.requestedOrientation = if (isAudioMode) {
@@ -329,6 +319,16 @@ fun PlayerScreen(
         activity = activity,
         audioManager = audioManager,
     )
+    LaunchedEffect(isAudioMode) {
+        if (isAudioMode) {
+            gestureState.showBrightnessIndicator = false
+            gestureState.showVolumeIndicator = false
+            gestureState.isDraggingSeek = false
+            gestureState.isLongPress2x = false
+            gestureState.showZoomIndicator = false
+            gestureState.clearSideSeek()
+        }
+    }
 
     val topBarActionsListState = rememberLazyListState()
     val rootFocusRequester = remember { FocusRequester() }
