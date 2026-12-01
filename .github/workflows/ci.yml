@@ -200,25 +200,47 @@ jobs:
             || { echo "::error::Restored keystore is not a valid debug keystore"; exit 1; }
           echo "CI debug keystore restored"
 
-      - name: Build minified release APKs
-        # On tag releases, sign explicitly with the restored CI debug
-        # keystore via the android.injected.signing.* properties (the
-        # mechanism Android Studio itself uses to inject a signing
-        # config). Relying only on the default debug config is not
-        # enough: AGP did not pick up ~/.android/debug.keystore on the
-        # runner and signed with a fresh ephemeral key instead.
-        # On any other run there is no keystore to inject, so build
-        # normally (the runner's ephemeral debug key).
+      - name: Build release APKs
+        # Tag releases: build the `release` build type for both
+        # flavors. F-Droid always builds assemble<Flavor>Release, so
+        # the reference binary must be that variant — the `minified`
+        # build type is a different variant and can never byte-match
+        # it (that is why the v0.4.76 reproducible check failed: the
+        # reference was minified, F-Droid built release).
+        # The release build type has no signing config, so the outputs
+        # are unsigned; they are signed with the CI keystore in the
+        # next step. On any other run, build the `minified` type as
+        # before (the R8 smoke test for PRs).
         run: |
           if [ "${{ startsWith(github.ref, 'refs/tags/v') }}" = "true" ]; then
-            ./gradlew --no-daemon assembleMinified \
-              -Pandroid.injected.signing.store.file="$HOME/.android/debug.keystore" \
-              -Pandroid.injected.signing.store.password=android \
-              -Pandroid.injected.signing.key.alias=androiddebugkey \
-              -Pandroid.injected.signing.key.password=android
+            ./gradlew --no-daemon assembleFdroidRelease assembleGithubRelease
           else
             ./gradlew --no-daemon assembleMinified
           fi
+
+      - name: Sign release APKs with the CI debug keystore
+        # Tag releases only: the `release` build type is unsigned, so
+        # sign the four APKs with the restored CI debug keystore.
+        # The signed APKs are the reference binaries F-Droid
+        # byte-compares against its own build. The unsigned outputs
+        # are removed so only the signed APKs are published.
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner not found in Android SDK"
+            exit 1
+          fi
+          for unsigned in app/build/outputs/apk/*/release/*-release-unsigned.apk; do
+            test -f "$unsigned" || { echo "::error::Expected unsigned APK missing: $unsigned"; exit 1; }
+            signed="${unsigned%-unsigned.apk}.apk"
+            "$APKSIGNER" sign --ks ~/.android/debug.keystore --ks-pass pass:android \
+              --ks-key-alias androiddebugkey --key-pass pass:android \
+              --out "$signed" "$unsigned" \
+              || { echo "::error::Failed to sign $unsigned"; exit 1; }
+            rm -f "$unsigned"
+            echo "signed: $signed"
+          done
 
       - name: Verify R8-kept classes (smoke assertion)
         run: |
@@ -227,11 +249,14 @@ jobs:
             echo "Error: dexdump not found in Android SDK"
             exit 1
           fi
-          # Flavors (2026-11-13, F-Droid prep): minified APKs now live
-          # under a flavor dir (github/minified, fdroid/minified), so
-          # the old apk/minified/ glob matches nothing. Check both.
-          for apk in app/build/outputs/apk/*/minified/app-*-minified.apk; do
-            test -f "$apk" || { echo "Error: Expected minified APK missing: $apk"; exit 1; }
+          # APKs live under a flavor dir (github/fdroid) and a
+          # build-type dir (minified on PRs, release on tag releases).
+          # Check whichever were built; fail if none are found.
+          APKS=(app/build/outputs/apk/*/minified/app-*-minified.apk app/build/outputs/apk/*/release/*-release.apk)
+          count=0
+          for apk in "${APKS[@]}"; do
+            test -f "$apk" || continue
+            count=$((count + 1))
             echo "Checking kept classes in $apk..."
             mpv_count=$("$DEXDUMP" "$apk" | grep -c "Class descriptor.*Lis/xyz/mpv/" || true)
             echo "Found $mpv_count kept is.xyz.mpv classes in $apk"
@@ -240,6 +265,10 @@ jobs:
               exit 1
             fi
           done
+          if [ "$count" -eq 0 ]; then
+            echo "Error: No APKs found to check"
+            exit 1
+          fi
 
       - name: Verify release signer
         # Tag releases only: every APK must be signed with the CI
@@ -264,7 +293,7 @@ jobs:
             echo "::error::apksigner not found in Android SDK"
             exit 1
           fi
-          for apk in app/build/outputs/apk/*/minified/app-*-minified.apk; do
+          for apk in app/build/outputs/apk/*/release/*-release.apk; do
             FP="$("$APKSIGNER" verify --print-certs "$apk" 2>/dev/null | grep -i 'SHA-256 digest:' | head -n 1 | sed -E 's/.*SHA-256 digest:[[:space:]]*//; s/://g; s/[[:space:]]//g' | tr 'A-F' 'a-f' || true)"
             if [ -z "$FP" ]; then
               echo "::error::Could not read the signing certificate of $apk"
@@ -277,28 +306,30 @@ jobs:
             echo "ok: $apk"
           done
 
-      - name: Upload minified APKs
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: mpx-minified-apks
-          path: app/build/outputs/apk/**/app-*-minified.apk
+          name: mpx-apks
+          path: app/build/outputs/apk/**/app-*.apk
           retention-days: 14
 
       - name: Create GitHub release
-        # Tag releases only: publish the four minified APKs (github +
-        # fdroid flavors, arm64-v8a + armeabi-v7a) as the release for
-        # this tag. Idempotent: if the release already exists (e.g. a
-        # re-run), the APKs are uploaded to it instead.
+        # Tag releases only: publish the four signed release APKs
+        # (github + fdroid flavors, arm64-v8a + armeabi-v7a) as the
+        # release for this tag. The fdroid one is the reference binary
+        # F-Droid byte-compares against its own build. Idempotent: if
+        # the release already exists (e.g. a re-run), the APKs are
+        # uploaded to it instead.
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           APKS=(
-            app/build/outputs/apk/github/minified/app-github-arm64-v8a-minified.apk
-            app/build/outputs/apk/github/minified/app-github-armeabi-v7a-minified.apk
-            app/build/outputs/apk/fdroid/minified/app-fdroid-arm64-v8a-minified.apk
-            app/build/outputs/apk/fdroid/minified/app-fdroid-armeabi-v7a-minified.apk
+            app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk
+            app/build/outputs/apk/github/release/app-github-armeabi-v7a-release.apk
+            app/build/outputs/apk/fdroid/release/app-fdroid-arm64-v8a-release.apk
+            app/build/outputs/apk/fdroid/release/app-fdroid-armeabi-v7a-release.apk
           )
           for apk in "${APKS[@]}"; do
             test -f "$apk" || { echo "::error::Expected APK missing: $apk"; exit 1; }
