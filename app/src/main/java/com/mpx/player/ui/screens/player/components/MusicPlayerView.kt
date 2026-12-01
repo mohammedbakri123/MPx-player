@@ -214,11 +214,20 @@ fun MusicPlayerView(
     )
 
     val formatBadge = remember(item.uri, item.title) { extractAudioFormatBadge(item.uri, item.title) }
-    var verticalDragAccumulator by remember { mutableFloatStateOf(0f) }
+    var verticalDragOffsetY by remember { mutableFloatStateOf(0f) }
+    val animatedDismissOffsetY by animateFloatAsState(
+        targetValue = verticalDragOffsetY,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "musicDismissOffsetY",
+    )
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .offset { IntOffset(0, animatedDismissOffsetY.roundToInt()) }
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
@@ -230,17 +239,21 @@ fun MusicPlayerView(
             )
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
-                    onDragStart = { verticalDragAccumulator = 0f },
-                    onVerticalDrag = { _, dragAmount ->
-                        if (dragAmount > 0f) verticalDragAccumulator += dragAmount
+                    onDragStart = { verticalDragOffsetY = 0f },
+                    onVerticalDrag = { change, dragAmount ->
+                        val next = (verticalDragOffsetY + dragAmount).coerceIn(0f, 240.dp.toPx())
+                        if (next > 0f) {
+                            change.consume()
+                            verticalDragOffsetY = next
+                        }
                     },
                     onDragEnd = {
-                        if (verticalDragAccumulator > 96.dp.toPx()) {
+                        if (verticalDragOffsetY > 110.dp.toPx()) {
                             onClose()
                         }
-                        verticalDragAccumulator = 0f
+                        verticalDragOffsetY = 0f
                     },
-                    onDragCancel = { verticalDragAccumulator = 0f },
+                    onDragCancel = { verticalDragOffsetY = 0f },
                 )
             },
     ) {

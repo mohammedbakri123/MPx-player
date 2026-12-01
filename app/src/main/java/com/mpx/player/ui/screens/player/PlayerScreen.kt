@@ -604,16 +604,22 @@ fun PlayerScreen(
                     }
                 }
             }
-            .playerGestureDetector(
-                isLocked = state.isLocked,
-                currentDuration = currentDuration,
-                gestureState = gestureState,
-                viewModel = viewModel,
-                scope = scope,
-                context = context,
-                activity = activity,
-                audioManager = audioManager,
-                onToggleControls = { controlsVisible = !controlsVisible },
+            .then(
+                if (state.currentItem?.isVideo == false && !isInPipMode) {
+                    Modifier
+                } else {
+                    Modifier.playerGestureDetector(
+                        isLocked = state.isLocked,
+                        currentDuration = currentDuration,
+                        gestureState = gestureState,
+                        viewModel = viewModel,
+                        scope = scope,
+                        context = context,
+                        activity = activity,
+                        audioManager = audioManager,
+                        onToggleControls = { controlsVisible = !controlsVisible },
+                    )
+                },
             ),
     ) {
         val audioItem = state.currentItem?.takeIf { !it.isVideo && !isInPipMode }
