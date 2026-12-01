@@ -61,6 +61,15 @@ android {
         applicationId = "com.mpx.player"
         minSdk = 24
         targetSdk = 34
+        // Static version literals for F-Droid's fdroidserver: it parses this
+        // file without evaluating it, so it cannot see the tag-derived values
+        // below (they match no literal). The computed assignments that follow
+        // override these at build time, so the APK still stamps its release
+        // tag (issue #414). Release discipline: when tagging a release, bump
+        // these literals to the new version in the release commit, so the code
+        // at the tag parses to the release version.
+        versionCode = 476
+        versionName = "0.4.76"
         versionCode = releaseVersionCode
         versionName = releaseTag
 
