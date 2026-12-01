@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
-# release.sh — one-command MPx Player release.
+# release.sh — one-command MPx Player release (LOCAL fallback).
+#
+# NOTE (2026-12-01): CI releases are now the standard path. Pushing a tag
+# vX.Y.Z triggers the build-minified job, which restores a stable debug
+# keystore from the ANDROID_DEBUG_KEYSTORE secret, builds the minified
+# APKs, verifies their signer, and creates the GitHub release — so a
+# release needs no local work at all. This script remains for local
+# releases: it builds on this machine with the local debug keystore
+# (~/.android/debug.keystore), whose fingerprint is also pinned in
+# F-Droid metadata (AllowedAPKSigningKeys) alongside the CI key.
 #
 # Usage:
 #   ./scripts/release.sh 0.4.76 [--dry-run]
@@ -17,8 +26,8 @@
 #      builds the minified APKs as artifacts).
 #   3. Builds the minified APKs LOCALLY (both flavors, both ABIs). The build
 #      must happen on the machine whose debug keystore signs the releases —
-#      F-Droid pins that key (AllowedAPKSigningKeys), and a CI-built APK would
-#      carry a different, ephemeral debug key.
+#      F-Droid pins that key (AllowedAPKSigningKeys). (CI releases use the
+#      stable CI keystore instead; see the NOTE at the top.)
 #   4. Verifies every built APK is signed with the pinned key, and refuses to
 #      publish if any APK carries a different signer.
 #   5. Creates the GitHub release with all four APKs attached (github + fdroid
