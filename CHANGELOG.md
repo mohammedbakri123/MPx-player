@@ -4,6 +4,12 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.77-beta.2
+
+- Kept Music Player playback alive in the background automatically until the user manually pauses or stops it, even when the video background-play setting is off
+- Fixed sound/brightness swipe conflict in Music Player by gating `playerGestureDetector` strictly to video items, clearing any active HUDs in audio mode, and using directional downward-only drag detection for swipe-to-collapse
+
+
 ## v0.4.77-beta.1
 
 - Overhauled video playback gesture feedback with animated Material 3 Expressive frosted pill HUDs (vertical brightness/volume pills with animated accent fill, frosted swipe-to-seek card with delta pill, curved double-tap side-seek pills, and pinch-to-zoom pill)
