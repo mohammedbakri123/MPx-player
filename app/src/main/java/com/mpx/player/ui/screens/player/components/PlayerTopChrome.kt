@@ -34,6 +34,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.text.format.DateFormat
+import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.BatteryStd
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.text.font.FontFamily
+import java.util.Date
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -144,6 +157,10 @@ fun PlayerTopChrome(
             )
 
             if (state.currentItem?.isVideo == true) {
+                PlayerStatusClockBatteryPill(context = context)
+            }
+
+            if (state.currentItem?.isVideo == true) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
@@ -245,6 +262,106 @@ fun PlayerTopChrome(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerStatusClockBatteryPill(context: Context) {
+    var timeText by remember {
+        mutableStateOf(DateFormat.getTimeFormat(context).format(Date()))
+    }
+    var batteryPct by remember { mutableIntStateOf(-1) }
+    var isCharging by remember { mutableStateOf(false) }
+
+    DisposableEffect(context) {
+        fun readBattery(intent: Intent?) {
+            if (intent == null) return
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            if (level >= 0 && scale > 0) {
+                batteryPct = ((level * 100f) / scale).toInt().coerceIn(0, 100)
+            }
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL
+        }
+
+        // Read sticky battery broadcast immediately
+        runCatching {
+            readBattery(context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)))
+        }
+
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_TIME_TICK,
+                    Intent.ACTION_TIME_CHANGED,
+                    Intent.ACTION_TIMEZONE_CHANGED,
+                    -> timeText = DateFormat.getTimeFormat(context).format(Date())
+                    Intent.ACTION_BATTERY_CHANGED -> readBattery(intent)
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+        }
+        runCatching { context.registerReceiver(receiver, filter) }
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.12f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = timeText,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        if (batteryPct >= 0) {
+            val lowBattery = batteryPct <= 15 && !isCharging
+            val batteryTint = when {
+                isCharging -> Color(0xFF4ADE80)
+                lowBattery -> Color(0xFFF87171)
+                else -> Color.White.copy(alpha = 0.9f)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Icon(
+                    imageVector = when {
+                        isCharging -> Icons.Filled.BatteryChargingFull
+                        lowBattery -> Icons.Filled.BatteryAlert
+                        else -> Icons.Filled.BatteryStd
+                    },
+                    contentDescription = null,
+                    tint = batteryTint,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = "$batteryPct%",
+                    color = batteryTint,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
             }
         }
     }
