@@ -1,23 +1,43 @@
 package com.mpx.player.ui.screens.settings.categories
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.ui.components.MpxPalettePicker
-import com.mpx.player.ui.screens.settings.components.ChoiceRow
-import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.ui.theme.mpxPaletteFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -31,63 +51,87 @@ fun AppearanceCategorySection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val amoledPureBlack = settings.themeColor == "TrueBlack"
 
-    Column(modifier = modifier) {
-        val themeOptions = listOf(
-            "System" to stringResource(R.string.theme_option_system),
-            "Dark" to stringResource(R.string.theme_option_dark),
-            "Light" to stringResource(R.string.theme_option_light),
+    Column(modifier = modifier.fillMaxWidth()) {
+        // 1. mpvEx-style Expressive Segmented Mode Switcher (System / Light / Dark)
+        Text(
+            text = stringResource(R.string.theme_mode_section_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MpxTheme.colors.textPrimary,
         )
-        themeOptions.forEach { (themeCode, themeLabel) ->
-            ChoiceRow(themeLabel, settings.appTheme == themeCode) {
-                onUpdate(settings.copy(appTheme = themeCode))
-                scope.launch {
-                    snackbarHostState.showSnackbar(
-                        context.getString(R.string.theme_applied_snackbar, themeLabel),
+        Spacer(Modifier.height(10.dp))
+
+        val modeOptions: List<Triple<String, String, ImageVector>> = listOf(
+            Triple("System", stringResource(R.string.theme_option_system), Icons.Filled.BrightnessAuto),
+            Triple("Light", stringResource(R.string.theme_option_light), Icons.Filled.LightMode),
+            Triple("Dark", stringResource(R.string.theme_option_dark), Icons.Filled.DarkMode),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(MpxTheme.colors.surfaceVariant)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            modeOptions.forEach { (code, label, icon) ->
+                val selected = settings.appTheme == code
+                val pillShape = RoundedCornerShape(18.dp)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(pillShape)
+                        .background(
+                            if (selected) MpxTheme.colors.primary
+                            else Color.Transparent,
+                        )
+                        .mpxFocusHighlight(pillShape)
+                        .clickable {
+                            onUpdate(settings.copy(appTheme = code))
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.theme_applied_snackbar, label),
+                                )
+                            }
+                        }
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (selected) Color.White else MpxTheme.colors.textSecondary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) Color.White else MpxTheme.colors.textSecondary,
+                        maxLines = 1,
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider(color = MpxTheme.colors.border.copy(alpha = 0.5f), thickness = MpxHairline)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.theme_color_section_title),
-            style = MaterialTheme.typography.labelMedium,
-            color = MpxTheme.colors.textPrimary,
-        )
-        Spacer(Modifier.height(8.dp))
-        val surfaceOptions = listOf(
-            "TrueBlack" to stringResource(R.string.theme_surface_true_black),
-            "Charcoal" to stringResource(R.string.theme_surface_charcoal),
-            "Graphite" to stringResource(R.string.theme_surface_graphite),
-            "Midnight" to stringResource(R.string.theme_surface_midnight),
-            "Forest" to stringResource(R.string.theme_surface_forest),
-            "Plum" to stringResource(R.string.theme_surface_plum),
-        )
-        surfaceOptions.forEach { (surfaceCode, surfaceLabel) ->
-            ChoiceRow(surfaceLabel, settings.themeColor == surfaceCode) {
-                onUpdate(settings.copy(themeColor = surfaceCode))
-                scope.launch {
-                    snackbarHostState.showSnackbar(
-                        context.getString(R.string.theme_applied_snackbar, surfaceLabel),
-                    )
-                }
-            }
-        }
+        Spacer(Modifier.height(18.dp))
 
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider(color = MpxTheme.colors.border.copy(alpha = 0.5f), thickness = MpxHairline)
-        Spacer(Modifier.height(12.dp))
+        // 2. mpvEx-style Full Theme Preview Gallery (Dynamic Material You + 13 curated themes)
         Text(
-            stringResource(R.string.palette_section_title),
-            style = MaterialTheme.typography.labelMedium,
+            text = stringResource(R.string.palette_section_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             color = MpxTheme.colors.textPrimary,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         MpxPalettePicker(
             selectedId = settings.colorPalette,
+            appTheme = settings.appTheme,
+            amoledPureBlack = amoledPureBlack,
             onPaletteSelected = { paletteId ->
                 onUpdate(settings.copy(colorPalette = paletteId))
                 scope.launch {
@@ -100,5 +144,49 @@ fun AppearanceCategorySection(
                 }
             },
         )
+
+        Spacer(Modifier.height(18.dp))
+
+        // 3. Pure Black (AMOLED) Mode Toggle Card
+        val cardShape = RoundedCornerShape(18.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(MpxTheme.colors.surfaceVariant)
+                .mpxFocusHighlight(cardShape)
+                .clickable {
+                    onUpdate(settings.copy(themeColor = if (amoledPureBlack) "Tinted" else "TrueBlack"))
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.theme_amoled_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MpxTheme.colors.textPrimary,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.theme_amoled_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpxTheme.colors.textSecondary,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = amoledPureBlack,
+                onCheckedChange = { checked ->
+                    onUpdate(settings.copy(themeColor = if (checked) "TrueBlack" else "Tinted"))
+                },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = MpxTheme.colors.primary,
+                ),
+            )
+        }
     }
 }

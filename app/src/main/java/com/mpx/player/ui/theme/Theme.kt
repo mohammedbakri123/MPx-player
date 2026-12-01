@@ -1,47 +1,123 @@
 package com.mpx.player.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 
-// MPx Theme (#105 tokens, #139 System / Dark / Light, #147 accent palette).
-//
-// Stored values: "System" (default — follows the OS, like
-// Instagram/Facebook), "Dark" (true AMOLED black), "Light" (white).
-// Legacy stored values "Midnight"/"Classic" resolve to Dark; the
-// repository normalizes them on read, and this function maps them too
-// so a stale value can never strand the app on an unknown theme.
-// The old 4-theme picker was removed in #112; #139 restores the choice
-// as System / Dark / Light instead of the four legacy schemes.
-// #147 adds an accent palette (Blue default, Emerald, Violet, Amber,
-// Rose, Teal) that recolours only the accent over those surfaces.
-// #374 adds one theme color (TrueBlack default, Charcoal, Graphite,
-// Midnight, Forest, Plum) shared by Dark and Light — the mode only picks
-// which brightness of it renders, and the accent palette is applied on top.
-// The player route (always Dark) follows its dark scale.
 object MpxTheme {
     val colors: MpxColors
         @Composable get() = LocalMpxColors.current
 }
 
-// The Material schemes are built from the resolved palette colours
-// (base theme + chosen accent), so they are functions, not static
-// vals — the accent comes from the palette (#147) while the surfaces
-// stay the base theme's (true black in Dark, white in Light).
-private fun mpxDarkScheme(colors: MpxColors) = darkColorScheme(
+private fun buildMpxColors(
+    palette: MpxPalette,
+    useDark: Boolean,
+    amoledPureBlack: Boolean,
+    dynamicScheme: ColorScheme?,
+): MpxColors {
+    if (dynamicScheme != null) {
+        val bg = if (useDark && amoledPureBlack) Color(0xFF000000) else dynamicScheme.background
+        val surf = if (useDark && amoledPureBlack) Color(0xFF000000) else dynamicScheme.surface
+        val raised = if (useDark && amoledPureBlack) Color(0xFF0B0B0D) else dynamicScheme.surfaceContainerLow
+        val variant = if (useDark && amoledPureBlack) Color(0xFF141418) else dynamicScheme.surfaceContainerHigh
+        val elevated = if (useDark && amoledPureBlack) Color(0xFF1E1E24) else dynamicScheme.surfaceContainerHighest
+        return MpxColors(
+            black = bg,
+            surface = surf,
+            surfaceRaised = raised,
+            surfaceVariant = variant,
+            surfaceElevated = elevated,
+            primary = dynamicScheme.primary,
+            primaryHover = lerp(dynamicScheme.primary, dynamicScheme.secondary, 0.25f),
+            primaryVariant = dynamicScheme.primaryContainer,
+            textPrimary = dynamicScheme.onBackground,
+            textSecondary = dynamicScheme.onSurfaceVariant,
+            textMuted = dynamicScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            destructive = dynamicScheme.error,
+            warning = if (useDark) Color(0xFFFFB74D) else Color(0xFFD97706),
+            warningContainer = if (useDark) Color(0x33FFB74D) else Color(0x26D97706),
+            onWarningContainer = if (useDark) Color(0xFFFFE082) else Color(0xFF92400E),
+            success = if (useDark) Color(0xFF10B981) else Color(0xFF059669),
+            border = dynamicScheme.outlineVariant,
+            borderSubtle = dynamicScheme.outlineVariant.copy(alpha = 0.45f),
+        )
+    }
+
+    if (useDark) {
+        val bg = if (amoledPureBlack) Color(0xFF000000) else palette.darkBackground
+        val surf = if (amoledPureBlack) Color(0xFF000000) else palette.darkSurface
+        val raised = if (amoledPureBlack) Color(0xFF0B0B0D) else lerp(palette.darkBackground, palette.darkSurface, 0.55f)
+        val variant = if (amoledPureBlack) Color(0xFF131317) else palette.darkSurfaceVariant
+        val elevated = if (amoledPureBlack) Color(0xFF1D1D23) else lerp(palette.darkSurfaceVariant, Color.White, 0.08f)
+        return MpxColors(
+            black = bg,
+            surface = surf,
+            surfaceRaised = raised,
+            surfaceVariant = variant,
+            surfaceElevated = elevated,
+            primary = palette.primary,
+            primaryHover = palette.primaryHover,
+            primaryVariant = palette.primaryVariant,
+            textPrimary = Color(0xFFFFFFFF),
+            textSecondary = Color(0xFFCBD5E1),
+            textMuted = Color(0xFF94A3B8),
+            destructive = Color(0xFFEF4444),
+            warning = Color(0xFFFFB74D),
+            warningContainer = Color(0x33FFB74D),
+            onWarningContainer = Color(0xFFFFE082),
+            success = Color(0xFF10B981),
+            border = if (amoledPureBlack) Color(0xFF222228) else lerp(palette.darkSurfaceVariant, Color.White, 0.14f),
+            borderSubtle = Color(0x3394A3B8),
+        )
+    } else {
+        val bg = palette.lightBackground
+        val surf = palette.lightSurface
+        val raised = lerp(bg, palette.lightSurfaceVariant, 0.45f)
+        val variant = palette.lightSurfaceVariant
+        val elevated = lerp(palette.lightSurfaceVariant, Color.Black, 0.06f)
+        return MpxColors(
+            black = bg,
+            surface = surf,
+            surfaceRaised = raised,
+            surfaceVariant = variant,
+            surfaceElevated = elevated,
+            primary = palette.primaryLight,
+            primaryHover = palette.primaryHover,
+            primaryVariant = palette.primaryVariant,
+            textPrimary = Color(0xFF111318),
+            textSecondary = Color(0xFF475569),
+            textMuted = Color(0xFF64748B),
+            destructive = Color(0xFFDC2626),
+            warning = Color(0xFFD97706),
+            warningContainer = Color(0x26D97706),
+            onWarningContainer = Color(0xFF92400E),
+            success = Color(0xFF059669),
+            border = lerp(palette.lightSurfaceVariant, Color.Black, 0.12f),
+            borderSubtle = Color(0x1F000000),
+        )
+    }
+}
+
+private fun mpxDarkScheme(colors: MpxColors, palette: MpxPalette) = darkColorScheme(
     primary = colors.primary,
     onPrimary = Color.White,
     primaryContainer = colors.primaryVariant,
     onPrimaryContainer = Color.White,
-    secondary = colors.primary,
-    onSecondary = Color.White,
-    secondaryContainer = colors.primaryVariant,
-    onSecondaryContainer = Color.White,
-    tertiary = colors.primary,
+    secondary = palette.secondaryDark,
+    onSecondary = Color.Black,
+    secondaryContainer = colors.surfaceVariant,
+    onSecondaryContainer = colors.textPrimary,
+    tertiary = colors.primaryHover,
     onTertiary = Color.White,
     background = colors.black,
     onBackground = colors.textPrimary,
@@ -63,16 +139,16 @@ private fun mpxDarkScheme(colors: MpxColors) = darkColorScheme(
     onError = Color.White,
 )
 
-private fun mpxLightScheme(colors: MpxColors) = lightColorScheme(
+private fun mpxLightScheme(colors: MpxColors, palette: MpxPalette) = lightColorScheme(
     primary = colors.primary,
     onPrimary = Color.White,
     primaryContainer = colors.primaryVariant,
     onPrimaryContainer = Color.White,
-    secondary = colors.primary,
+    secondary = palette.secondaryLight,
     onSecondary = Color.White,
-    secondaryContainer = colors.primaryVariant,
-    onSecondaryContainer = Color.White,
-    tertiary = colors.primary,
+    secondaryContainer = colors.surfaceVariant,
+    onSecondaryContainer = colors.textPrimary,
+    tertiary = colors.primaryHover,
     onTertiary = Color.White,
     background = colors.black,
     onBackground = colors.textPrimary,
@@ -85,7 +161,7 @@ private fun mpxLightScheme(colors: MpxColors) = lightColorScheme(
     surfaceContainer = colors.surfaceRaised,
     surfaceContainerLow = colors.surface,
     surfaceContainerLowest = colors.black,
-    surfaceBright = colors.black,
+    surfaceBright = colors.surface,
     surfaceDim = colors.surfaceElevated,
     surfaceTint = Color.Transparent,
     outline = colors.border,
@@ -97,35 +173,50 @@ private fun mpxLightScheme(colors: MpxColors) = lightColorScheme(
 @Composable
 fun MpxTheme(
     theme: String = "System",
-    // Accent palette id (#147, #366): "Blue" (default, identity blue),
-    // "Emerald", "Violet", "Amber", "Rose", "Teal", "Sky", "Orange",
-    // "Pink", "Lime", "Indigo", "Cyan". Unknown ids fall
-    // back to Blue. Only primary / primaryHover / primaryVariant
-    // change; the base theme's surfaces and text are untouched.
     palette: String = "Blue",
-    // One theme color id (#374): "TrueBlack" (default), "Charcoal",
-    // "Graphite", "Midnight", "Forest", "Plum". Shared by Dark and
-    // Light — the resolved mode only picks which brightness of it
-    // renders (dark scale in Dark, light scale in Light). Unknown ids
-    // fall back to True Black / White.
     themeColor: String = "TrueBlack",
     content: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
     val useDark = when (theme) {
         "Light" -> false
         "Dark", "Midnight", "Classic" -> true
         else -> isSystemInDarkTheme()
     }
-    val base = mpxThemeColorsFor(themeColor, useDark)
-    val accent = mpxPaletteFor(palette)
-    val colors = base.copy(
-        primary = accent.primary,
-        primaryHover = accent.primaryHover,
-        primaryVariant = accent.primaryVariant,
+    val amoledPureBlack = themeColor == "TrueBlack"
+    val resolvedPalette = mpxPaletteFor(palette)
+
+    val dynamicScheme = if (resolvedPalette.isDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        null
+    }
+
+    val colors = buildMpxColors(
+        palette = resolvedPalette,
+        useDark = useDark,
+        amoledPureBlack = amoledPureBlack,
+        dynamicScheme = dynamicScheme,
     )
+
+    val colorScheme = when {
+        dynamicScheme != null && useDark && amoledPureBlack -> dynamicScheme.copy(
+            background = Color(0xFF000000),
+            surface = Color(0xFF000000),
+            surfaceContainerLowest = Color(0xFF000000),
+            surfaceContainerLow = Color(0xFF0B0B0D),
+            surfaceContainer = Color(0xFF121216),
+            surfaceContainerHigh = Color(0xFF1A1A20),
+            surfaceContainerHighest = Color(0xFF22222A),
+        )
+        dynamicScheme != null -> dynamicScheme
+        useDark -> mpxDarkScheme(colors, resolvedPalette)
+        else -> mpxLightScheme(colors, resolvedPalette)
+    }
+
     CompositionLocalProvider(LocalMpxColors provides colors) {
         MaterialTheme(
-            colorScheme = if (useDark) mpxDarkScheme(colors) else mpxLightScheme(colors),
+            colorScheme = colorScheme,
             typography = MpxTypography,
             shapes = MpxShapes,
             content = content,
