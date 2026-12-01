@@ -211,12 +211,21 @@ done
 
 # --- Step 4: verify the signer ---------------------------------------------
 apk_fingerprint() {
-    local apk="$1" fp=""
+    local apk="$1" fp="" apksigner_bin=""
     if command -v keytool >/dev/null 2>&1; then
         fp="$(keytool -printcert -jarfile "$apk" 2>/dev/null | grep -i 'SHA256:' | head -n 1 | sed -E 's/.*SHA256:[[:space:]]*//; s/://g; s/[[:space:]]//g' | tr 'A-F' 'a-f')"
     fi
-    if [ -z "$fp" ] && command -v apksigner >/dev/null 2>&1; then
-        fp="$(apksigner verify --print-certs "$apk" 2>/dev/null | grep -i 'SHA-256 digest:' | head -n 1 | sed -E 's/.*SHA-256 digest:[[:space:]]*//; s/://g; s/[[:space:]]//g' | tr 'A-F' 'a-f')"
+    # keytool only reads v1 (JAR) signatures; these APKs carry v2/v3 only,
+    # so fall back to apksigner. It is rarely on PATH — look in the SDK.
+    if [ -z "$fp" ]; then
+        if command -v apksigner >/dev/null 2>&1; then
+            apksigner_bin="apksigner"
+        else
+            apksigner_bin="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+        fi
+        if [ -n "$apksigner_bin" ] && [ -x "$apksigner_bin" ]; then
+            fp="$("$apksigner_bin" verify --print-certs "$apk" 2>/dev/null | grep -i 'SHA-256 digest:' | head -n 1 | sed -E 's/.*SHA-256 digest:[[:space:]]*//; s/://g; s/[[:space:]]//g' | tr 'A-F' 'a-f')"
+        fi
     fi
     echo "$fp"
 }

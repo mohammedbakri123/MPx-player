@@ -226,6 +226,9 @@ jobs:
         # read from that keystore itself, so it cannot drift from the
         # key CI actually used. Refuses to publish a wrongly-signed
         # release.
+        # NOTE: the signer is read with apksigner, not keytool
+        # -printcert -jarfile — these APKs carry no v1 (JAR) signature,
+        # so keytool reports "Not a signed jar file" and reads nothing.
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           EXPECTED="$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null \
@@ -235,10 +238,19 @@ jobs:
             exit 1
           fi
           echo "Expected signer SHA-256: $EXPECTED"
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner not found in Android SDK"
+            exit 1
+          fi
           for apk in app/build/outputs/apk/*/minified/app-*-minified.apk; do
-            FP="$(keytool -printcert -jarfile "$apk" 2>/dev/null | grep -i 'SHA256:' | head -n 1 | sed -E 's/.*SHA256:[[:space:]]*//; s/://g; s/[[:space:]]//g' | tr 'A-F' 'a-f')"
+            FP="$("$APKSIGNER" verify --print-certs "$apk" 2>/dev/null | grep -i 'SHA-256 digest:' | head -n 1 | sed -E 's/.*SHA-256 digest:[[:space:]]*//; s/://g; s/[[:space:]]//g' | tr 'A-F' 'a-f' || true)"
+            if [ -z "$FP" ]; then
+              echo "::error::Could not read the signing certificate of $apk"
+              exit 1
+            fi
             if [ "$FP" != "$EXPECTED" ]; then
-              echo "::error::Signer mismatch for $apk: got ${FP:-<none>}, expected $EXPECTED"
+              echo "::error::Signer mismatch for $apk: got $FP, expected $EXPECTED"
               exit 1
             fi
             echo "ok: $apk"
