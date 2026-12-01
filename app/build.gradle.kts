@@ -41,7 +41,8 @@ val releaseTag: String = try {
 // package installer treats each release as an upgrade. Non-tag
 // builds keep 2.
 val releaseVersionCode: Int = try {
-    val parts = releaseTag.split(".")
+    val coreTag = releaseTag.substringBefore("-")
+    val parts = coreTag.split(".")
     if (parts.size == 3) {
         parts[0].toInt() * 10000 + parts[1].toInt() * 100 + parts[2].toInt()
     } else {
@@ -68,8 +69,8 @@ android {
         // tag (issue #414). Release discipline: when tagging a release, bump
         // these literals to the new version in the release commit, so the code
         // at the tag parses to the release version.
-        versionCode = 476
-        versionName = "0.4.76"
+        versionCode = 477
+        versionName = "0.4.77-beta.1"
         versionCode = releaseVersionCode
         versionName = releaseTag
 

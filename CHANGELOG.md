@@ -4,6 +4,14 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.77-beta.1
+
+- Overhauled video playback gesture feedback with animated Material 3 Expressive frosted pill HUDs (vertical brightness/volume pills with animated accent fill, frosted swipe-to-seek card with delta pill, curved double-tap side-seek pills, and pinch-to-zoom pill)
+- Added mpvEx-style long-press horizontal swipe speed control: hold for 2× and slide left/right across 8 speed presets (`0.25×`–`4×`) with a live top-center speed preset pill
+- Fixed Music Player gesture conflicts by isolating `MusicPlayerView` from the video `PlayerGestureDetector` and adding physical swipe-down-to-collapse tracking
+- Added live clock time (12h/24h system format) and battery percentage + charging indicator pill to the video playback top bar
+- Overhauled Appearance & Theming inspired by mpvEx: segmented `System` / `Light` / `Dark` pill bar, Android 12+ **Dynamic (Material You)** theming, 14 full coordinated dark/light themes (`Default`, `Dynamic`, `Catppuccin`, `Nord`, `Tokyo Night`, `Rose Pine`, `Gruvbox`, `Dracula`, `Kanagawa`, `Green Apple`, `Cloudflare`, `Cotton Candy`, `Doom`, `Lavender`) with mini UI preview cards, and a **Pure Black (AMOLED)** toggle switch
+
 ## v0.4.75
 
 - Added a Material 3 Expressive drill-down detail view (`MusicCollectionDetailView`) for Albums, Artists, and Folders with hero artwork/monogram header, total track count and duration, `Play All` / `Shuffle` pills, and an interactive track list with live Now Playing highlights
