@@ -21,7 +21,8 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -238,23 +239,41 @@ fun MusicPlayerView(
                 ),
             )
             .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { verticalDragOffsetY = 0f },
-                    onVerticalDrag = { change, dragAmount ->
-                        val next = (verticalDragOffsetY + dragAmount).coerceIn(0f, 240.dp.toPx())
-                        if (next > 0f) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var lockedVertical = false
+                    val slop = viewConfiguration.touchSlop
+                    val maxDrag = 240.dp.toPx()
+                    val dismissThreshold = 110.dp.toPx()
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed || change.isConsumed) {
+                            break
+                        }
+                        val delta = change.position - change.previousPosition
+                        totalDx += delta.x
+                        totalDy += delta.y
+                        if (!lockedVertical) {
+                            if (abs(totalDx) > slop && abs(totalDx) >= totalDy) {
+                                break
+                            }
+                            if (totalDy > slop && totalDy > abs(totalDx) * 1.3f) {
+                                lockedVertical = true
+                            }
+                        }
+                        if (lockedVertical) {
                             change.consume()
-                            verticalDragOffsetY = next
+                            verticalDragOffsetY = totalDy.coerceIn(0f, maxDrag)
                         }
-                    },
-                    onDragEnd = {
-                        if (verticalDragOffsetY > 110.dp.toPx()) {
-                            onClose()
-                        }
-                        verticalDragOffsetY = 0f
-                    },
-                    onDragCancel = { verticalDragOffsetY = 0f },
-                )
+                    }
+                    if (lockedVertical && verticalDragOffsetY > dismissThreshold) {
+                        onClose()
+                    }
+                    verticalDragOffsetY = 0f
+                }
             },
     ) {
         Column(
