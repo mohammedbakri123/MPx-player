@@ -43,11 +43,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
+        # F-Droid's build server builds with OpenJDK 21 (Debian
+        # openjdk-21-jdk-headless), so CI must use JDK 21 too — the
+        # JDK major version changes DEX/R8 output, and building with
+        # JDK 17 produced an APK whose content did not byte-match
+        # F-Droid's (CHUNKED_SHA256 digest mismatch on the v3 scheme).
+        # The app still targets Java 17 (compileOptions / jvmTarget);
+        # JDK 21 only runs the build.
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -79,11 +86,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -164,11 +171,11 @@ jobs:
           # `git describe --tags`, so the APK stamps its own tag.
           fetch-depth: 0
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -365,11 +372,11 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
