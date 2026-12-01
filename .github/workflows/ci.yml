@@ -197,7 +197,24 @@ jobs:
           echo "CI debug keystore restored"
 
       - name: Build minified release APKs
-        run: ./gradlew --no-daemon assembleMinified
+        # On tag releases, sign explicitly with the restored CI debug
+        # keystore via the android.injected.signing.* properties (the
+        # mechanism Android Studio itself uses to inject a signing
+        # config). Relying only on the default debug config is not
+        # enough: AGP did not pick up ~/.android/debug.keystore on the
+        # runner and signed with a fresh ephemeral key instead.
+        # On any other run there is no keystore to inject, so build
+        # normally (the runner's ephemeral debug key).
+        run: |
+          if [ "${{ startsWith(github.ref, 'refs/tags/v') }}" = "true" ]; then
+            ./gradlew --no-daemon assembleMinified \
+              -Pandroid.injected.signing.store.file="$HOME/.android/debug.keystore" \
+              -Pandroid.injected.signing.store.password=android \
+              -Pandroid.injected.signing.key.alias=androiddebugkey \
+              -Pandroid.injected.signing.key.password=android
+          else
+            ./gradlew --no-daemon assembleMinified
+          fi
 
       - name: Verify R8-kept classes (smoke assertion)
         run: |
