@@ -4,7 +4,7 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
-## v0.4.77-beta.8
+## v0.4.77-beta.9
 
 - Upgraded in-app self-updater (`github` flavor): enabled auto-check on launch by default, added a Beta updates channel toggle (auto-enabled on beta builds), fixed `github` flavor & device ABI (`arm64-v8a` / `armeabi-v7a`) APK matching, fixed `-beta.N` pre-release semver comparisons, added release notes preview + **Skip version** button + one-tap auto-install after download with Android 8+ unknown-sources permission guidance
 
