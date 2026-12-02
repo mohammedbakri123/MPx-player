@@ -1,0 +1,5 @@
+- Modern animated frosted pill HUDs for video gestures + mpvEx-style long-press swipe speed control (0.25x-4x)
+- Live clock & battery percentage pill in the video playback top bar
+- Always-on background Music Player playback + conflict-free music swipe gestures
+- mpvEx-style Appearance & Theming: Dynamic Material You, 14 coordinated dark/light themes with preview cards, and Pure Black AMOLED mode
+- Direct Back-to-Home from nested folders and upgraded in-app auto-updater (GitHub flavor)
