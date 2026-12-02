@@ -89,7 +89,7 @@
     <string name="settings_category_development_sub">Diagnostics, database status, scan metrics &amp; playback engine</string>
     <string name="app_update_include_beta">Include beta updates</string>
     <string name="app_update_skip_version">Skip version</string>
-    <string name="app_update_whats_new">What's new</string>
+    <string name="app_update_whats_new">What\'s new</string>
     <string name="app_update_badge_beta">BETA</string>
     <string name="app_update_allow_install_toast">Allow installing updates from MPx Player, then tap Install</string>
     <string name="app_update_auto_check">Check for updates automatically</string>
