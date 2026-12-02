@@ -457,7 +457,7 @@ class SettingsViewModel(
     }
 
     fun checkForUpdate(
-        checker: suspend () -> AppUpdateChecker.CheckResult = { AppUpdateChecker.checkForUpdate() },
+        checker: suspend () -> AppUpdateChecker.CheckResult = { AppUpdateChecker.checkForUpdate(includePreReleases = _settings.value.appUpdateIncludeBeta || AppUpdateChecker.isBetaBuild()) },
         onResult: ((AppUpdateChecker.CheckResult) -> Unit)? = null,
     ) {
         if (_updateStatus.value == UpdateCheckStatus.CHECKING) return

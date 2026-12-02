@@ -128,6 +128,12 @@ fun AboutCategorySection(
             ToggleRow(stringResource(R.string.app_update_auto_check), settings.appUpdateAutoCheck) {
                 onUpdate(settings.copy(appUpdateAutoCheck = it))
             }
+            ToggleRow(
+                stringResource(R.string.app_update_include_beta),
+                settings.appUpdateIncludeBeta || AppUpdateChecker.isBetaBuild(),
+            ) {
+                onUpdate(settings.copy(appUpdateIncludeBeta = it))
+            }
         }
     }
 }

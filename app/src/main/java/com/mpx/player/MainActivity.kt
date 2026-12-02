@@ -630,9 +630,15 @@ fun MpxApp(
     // showing.
     var pendingUpdate by remember { mutableStateOf<AppUpdateChecker.Release?>(null) }
     LaunchedEffect(Unit) {
-        if (BuildConfig.SELF_UPDATE_ENABLED && settingsRepository.load().appUpdateAutoCheck) {
-            when (val result = AppUpdateChecker.checkForUpdate()) {
-                is AppUpdateChecker.CheckResult.Available -> pendingUpdate = result.release
+        val loadedSettings = settingsRepository.load()
+        if (BuildConfig.SELF_UPDATE_ENABLED && loadedSettings.appUpdateAutoCheck) {
+            val includeBeta = loadedSettings.appUpdateIncludeBeta || AppUpdateChecker.isBetaBuild()
+            when (val result = AppUpdateChecker.checkForUpdate(includePreReleases = includeBeta)) {
+                is AppUpdateChecker.CheckResult.Available -> {
+                    if (result.release.tag != loadedSettings.skippedUpdateTag) {
+                        pendingUpdate = result.release
+                    }
+                }
                 else -> { /* Up to date or failed: stay silent. */ }
             }
         }
@@ -958,6 +964,11 @@ fun MpxApp(
         AppUpdateDialog(
             release = release,
             onDismiss = { pendingUpdate = null },
+            onSkipVersion = {
+                val cur = settingsRepository.load()
+                settingsRepository.save(cur.copy(skippedUpdateTag = release.tag))
+                pendingUpdate = null
+            },
         )
     }
 }
