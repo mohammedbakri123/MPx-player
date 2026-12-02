@@ -129,7 +129,9 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             mpvConf = prefs.getString("mpv_conf", "") ?: "",
             inputConf = prefs.getString("input_conf", "") ?: "",
             enableLuaScripts = prefs.getBoolean("enable_lua_scripts", true),
-            appUpdateAutoCheck = prefs.getBoolean("app_update_auto_check", false),
+            appUpdateAutoCheck = prefs.getBoolean("app_update_auto_check", true),
+            appUpdateIncludeBeta = prefs.getBoolean("app_update_include_beta", false),
+            skippedUpdateTag = prefs.getString("skipped_update_tag", "") ?: "",
             showPlayerStripMenu = prefs.getBoolean("show_player_strip_menu", true),
         )
 
@@ -243,6 +245,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("input_conf", settings.inputConf)
             .putBoolean("enable_lua_scripts", settings.enableLuaScripts)
             .putBoolean("app_update_auto_check", settings.appUpdateAutoCheck)
+            .putBoolean("app_update_include_beta", settings.appUpdateIncludeBeta)
+            .putString("skipped_update_tag", settings.skippedUpdateTag)
             .putBoolean("show_player_strip_menu", settings.showPlayerStripMenu)
         // Issue #191: commit = true writes synchronously (layout saves
         // only — see the interface KDoc). apply() only queues the disk
