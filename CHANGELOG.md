@@ -4,29 +4,15 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
-## v0.4.77-beta.9
+## v0.4.77
 
-- Upgraded in-app self-updater (`github` flavor): enabled auto-check on launch by default, added a Beta updates channel toggle (auto-enabled on beta builds), fixed `github` flavor & device ABI (`arm64-v8a` / `armeabi-v7a`) APK matching, fixed `-beta.N` pre-release semver comparisons, added release notes preview + **Skip version** button + one-tap auto-install after download with Android 8+ unknown-sources permission guidance
-
-
-## v0.4.77-beta.7
-
-- Fixed Back navigation from nested folders opened directly from the Home screen (Folder or Tree view): pressing Back now returns straight to Home in one step instead of forcing you to step through unvisited parent folders, while drilling into subfolders inside an open folder still steps back through the folders you actually visited
-
-
-## v0.4.77-beta.6
-
-- Kept Music Player playback alive in the background automatically until the user manually pauses or stops it, even when the video background-play setting is off
-- Fixed sound/brightness swipe conflict in Music Player by gating `playerGestureDetector` strictly to video items, clearing any active HUDs in audio mode, and using directional downward-only drag detection for swipe-to-collapse
-
-
-## v0.4.77-beta.1
-
-- Overhauled video playback gesture feedback with animated Material 3 Expressive frosted pill HUDs (vertical brightness/volume pills with animated accent fill, frosted swipe-to-seek card with delta pill, curved double-tap side-seek pills, and pinch-to-zoom pill)
-- Added mpvEx-style long-press horizontal swipe speed control: hold for 2× and slide left/right across 8 speed presets (`0.25×`–`4×`) with a live top-center speed preset pill
-- Fixed Music Player gesture conflicts by isolating `MusicPlayerView` from the video `PlayerGestureDetector` and adding physical swipe-down-to-collapse tracking
-- Added live clock time (12h/24h system format) and battery percentage + charging indicator pill to the video playback top bar
-- Overhauled Appearance & Theming inspired by mpvEx: segmented `System` / `Light` / `Dark` pill bar, Android 12+ **Dynamic (Material You)** theming, 14 full coordinated dark/light themes (`Default`, `Dynamic`, `Catppuccin`, `Nord`, `Tokyo Night`, `Rose Pine`, `Gruvbox`, `Dracula`, `Kanagawa`, `Green Apple`, `Cloudflare`, `Cotton Candy`, `Doom`, `Lavender`) with mini UI preview cards, and a **Pure Black (AMOLED)** toggle switch
+- Overhauled video playback gesture feedback with animated Material 3 Expressive frosted pill HUDs (vertical brightness/volume pills with animated accent fill, frosted swipe-to-seek card with signed delta pill, curved double-tap side-seek pills, and pinch-to-zoom pill)
+- Added mpvEx-style long-press horizontal swipe speed control: hold for `2×` and slide left/right across 8 speed presets (`0.25×`–`4×`) with a live top-center speed pill positioned cleanly below the top bar
+- Added live clock time (12h/24h system format) and battery percentage + charging/low-battery pill to the video playback top bar
+- Kept Music Player playback alive in the background automatically until the user manually pauses or stops it, and fixed Music Player gesture conflicts by isolating `MusicPlayerView` from the video gesture detector with directional swipe-down-to-collapse
+- Overhauled Appearance & Theming inspired by mpvEx: Expressive segmented `System` / `Light` / `Dark` mode bar, Android 12+ **Dynamic (Material You)** theming, 14 full coordinated dark/light themes (`Default`, `Dynamic`, `Catppuccin`, `Nord`, `Tokyo Night`, `Rose Pine`, `Gruvbox`, `Dracula`, `Kanagawa`, `Green Apple`, `Cloudflare`, `Cotton Candy`, `Doom`, `Lavender`) with live mini-UI preview cards, and a **Pure Black (AMOLED)** toggle switch
+- Fixed Back navigation from nested folders opened directly from the Home screen (Folder or Tree view) so one Back press returns straight to Home while subfolder drill-in preserves the visited folder back stack
+- Upgraded the in-app auto-updater (`github` flavor): auto-check on launch enabled by default, Stable/Beta channel toggle, fixed `github` flavor & device ABI (`arm64-v8a` / `armeabi-v7a`) APK matching, fixed `-beta.N` pre-release semver comparisons, scrollable What's New changelog, Skip version, and one-tap auto-install after download
 
 ## v0.4.75
 
