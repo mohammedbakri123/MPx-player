@@ -4,6 +4,11 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.77-beta.8
+
+- Upgraded in-app self-updater (`github` flavor): enabled auto-check on launch by default, added a Beta updates channel toggle (auto-enabled on beta builds), fixed `github` flavor & device ABI (`arm64-v8a` / `armeabi-v7a`) APK matching, fixed `-beta.N` pre-release semver comparisons, added release notes preview + **Skip version** button + one-tap auto-install after download with Android 8+ unknown-sources permission guidance
+
+
 ## v0.4.77-beta.7
 
 - Fixed Back navigation from nested folders opened directly from the Home screen (Folder or Tree view): pressing Back now returns straight to Home in one step instead of forcing you to step through unvisited parent folders, while drilling into subfolders inside an open folder still steps back through the folders you actually visited
