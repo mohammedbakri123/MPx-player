@@ -125,7 +125,9 @@ data class AppSettings(
     // Issue #418: check for app updates automatically on launch.
     // Renamed from downloadAutoUpdateCheck in #434 — the downloader
     // is gone; the check belongs to the #414 self-update.
-    val appUpdateAutoCheck: Boolean = false,
+    val appUpdateAutoCheck: Boolean = true,
+    val appUpdateIncludeBeta: Boolean = false,
+    val skippedUpdateTag: String = "",
     // Floating island redesign: toggle to show/hide the player quick action strip
     val showPlayerStripMenu: Boolean = true,
 ) {

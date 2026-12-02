@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.mpx.player.BuildConfig
 import java.io.File
@@ -13,29 +14,24 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Issue #414: in-app self-update — Seal's `UpdateUtil` (`checkForUpdate`,
- * `downloadApk`, `installLatestApk`). Users only learn about a new
- * release by visiting the GitHub releases page; for a
- * GitHub-distributed app with near-daily releases, that is the
- * difference between staying current and silently running an old
- * build. Manual check only (no auto-check — later, per the issue).
+ * In-app self-updater for the GitHub flavor (`BuildConfig.SELF_UPDATE_ENABLED`).
  *
- * The comparison only works because the build stamps the release tag
- * into `versionName`/`versionCode` (see `app/build.gradle.kts`):
- * v0.4.34 installs as versionName "0.4.34", versionCode 434. Before
- * #414 every build reported "0.1.0-beta", so a check would always
- * claim an update was available.
- *
- * No new dependency: plain `HttpURLConnection` (same as the
- * direct-link download fallback) + `org.json`.
+ * - Supports both Stable (`/releases/latest`) and Beta (`/releases?per_page=10`) channels.
+ * - Matches the `github` flavor APK for the device's actual primary ABI (`Build.SUPPORTED_ABIS`).
+ * - Compares full semver including `-beta.N` pre-release suffixes (`0.4.77` > `0.4.77-beta.8` > `0.4.77-beta.7`).
+ * - Reuses cached APK if its version already matches, and guides Android 8+ users to grant
+ *   unknown-app-install permission if not yet enabled.
  */
 object AppUpdateChecker {
 
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/mohammedbakri123/MPx-player/releases/latest"
+    private const val ALL_RELEASES_URL =
+        "https://api.github.com/repos/mohammedbakri123/MPx-player/releases?per_page=10"
 
     data class Release(
         val tag: String,
@@ -44,6 +40,8 @@ object AppUpdateChecker {
         val apkUrl: String,
         val apkName: String,
         val apkSize: Long,
+        val notes: String = "",
+        val isPreRelease: Boolean = false,
     )
 
     sealed interface CheckResult {
@@ -52,32 +50,92 @@ object AppUpdateChecker {
         data object Failed : CheckResult
     }
 
-    /** The installed release, e.g. "0.4.34". */
+    /** The installed release, e.g. "0.4.77-beta.8". */
     fun currentVersion(): String = BuildConfig.VERSION_NAME
 
+    /** True when the currently installed build is itself a pre-release (e.g. -beta.N). */
+    fun isBetaBuild(version: String = currentVersion()): Boolean =
+        version.contains("-")
+
     /**
-     * Semver compare on "x.y.z", ignoring a leading "v" and any
-     * "-suffix" (so "0.1.0-beta" still compares as 0.1.0). Negative
-     * when [a] is older, 0 when equal, positive when newer. Unparseable
-     * input compares as 0.0.0 — never crashes the check.
+     * Semver compare supporting both core `major.minor.patch` and pre-release suffixes
+     * like `-beta.7` vs `-beta.8`, where stable `0.4.77` > `0.4.77-beta.9` > `0.4.77-beta.8`.
      */
     fun compareVersions(a: String, b: String): Int {
-        fun parts(version: String): List<Int> =
+        fun parseCore(version: String): List<Int> =
             version.trim().removePrefix("v").substringBefore("-")
                 .split(".").map { it.toIntOrNull() ?: 0 }
-        val left = parts(a)
-        val right = parts(b)
+
+        fun parsePreRelease(version: String): Pair<Boolean, Int> {
+            val cleaned = version.trim().removePrefix("v")
+            if (!cleaned.contains("-")) return Pair(true, Int.MAX_VALUE) // stable > any prerelease
+            val suffix = cleaned.substringAfter("-")
+            val num = Regex("(\\d+)").findAll(suffix).lastOrNull()?.value?.toIntOrNull() ?: 0
+            return Pair(false, num)
+        }
+
+        val left = parseCore(a)
+        val right = parseCore(b)
         for (i in 0 until maxOf(left.size, right.size)) {
-            val diff = (left.getOrElse(i) { 0 }) - (right.getOrElse(i) { 0 })
+            val diff = left.getOrElse(i) { 0 } - right.getOrElse(i) { 0 }
             if (diff != 0) return diff
         }
-        return 0
+
+        val (leftStable, leftPreNum) = parsePreRelease(a)
+        val (rightStable, rightPreNum) = parsePreRelease(b)
+        if (leftStable != rightStable) return if (leftStable) 1 else -1
+        return leftPreNum.compareTo(rightPreNum)
     }
 
-    /** Query the GitHub releases API for the latest release. Null on any failure. */
-    private suspend fun fetchLatestRelease(): Release? = withContext(Dispatchers.IO) {
+    private fun preferredAbis(): List<String> =
         try {
-            val connection = URL(LATEST_RELEASE_URL).openConnection() as HttpURLConnection
+            Build.SUPPORTED_ABIS?.toList().orEmpty().ifEmpty { listOf("arm64-v8a", "armeabi-v7a") }
+        } catch (_: Exception) {
+            listOf("arm64-v8a", "armeabi-v7a")
+        }
+
+    private fun parseRelease(root: JSONObject): Release? {
+        if (root.optBoolean("draft", false)) return null
+        val tag = root.optString("tag_name", "")
+        if (tag.isBlank()) return null
+        val assets = root.optJSONArray("assets") ?: return null
+
+        val apkAssets = buildList {
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                val name = asset.optString("name", "")
+                val url = asset.optString("browser_download_url", "")
+                if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
+                    add(Triple(name, url, asset.optLong("size", 0L)))
+                }
+            }
+        }
+        if (apkAssets.isEmpty()) return null
+
+        // Prefer the `github` flavor APK so self-update stays enabled, matching the device's ABI.
+        val githubApks = apkAssets.filter { "github" in it.first.lowercase() }.ifEmpty { apkAssets }
+        val abis = preferredAbis()
+        val chosen = abis.firstNotNullOfOrNull { abi ->
+            githubApks.firstOrNull { abi in it.first.lowercase() }
+        } ?: githubApks.firstOrNull { "universal" in it.first.lowercase() }
+            ?: githubApks.first()
+
+        return Release(
+            tag = tag,
+            name = root.optString("name", tag).ifBlank { tag },
+            publishedAt = root.optString("published_at", ""),
+            apkUrl = chosen.second,
+            apkName = chosen.first,
+            apkSize = chosen.third,
+            notes = root.optString("body", "").trim(),
+            isPreRelease = root.optBoolean("prerelease", false) || tag.contains("-"),
+        )
+    }
+
+    private suspend fun fetchLatestRelease(includePreReleases: Boolean): Release? = withContext(Dispatchers.IO) {
+        try {
+            val endpoint = if (includePreReleases) ALL_RELEASES_URL else LATEST_RELEASE_URL
+            val connection = URL(endpoint).openConnection() as HttpURLConnection
             connection.apply {
                 connectTimeout = 10_000
                 readTimeout = 10_000
@@ -86,36 +144,28 @@ object AppUpdateChecker {
             }
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
             val body = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-            val root = JSONObject(body)
-            val tag = root.optString("tag_name", "")
-            if (tag.isBlank()) return@withContext null
-            // The release APK is the arm64 minified build; the armv7
-            // split is not published as a release asset.
-            val assets = root.optJSONArray("assets") ?: return@withContext null
-            for (i in 0 until assets.length()) {
-                val asset = assets.optJSONObject(i) ?: continue
-                val name = asset.optString("name", "")
-                if (!name.endsWith(".apk") || "arm64" !in name) continue
-                val url = asset.optString("browser_download_url", "")
-                if (url.isBlank()) continue
-                return@withContext Release(
-                    tag = tag,
-                    name = root.optString("name", tag),
-                    publishedAt = root.optString("published_at", ""),
-                    apkUrl = url,
-                    apkName = name,
-                    apkSize = asset.optLong("size", 0),
-                )
+            if (!includePreReleases) {
+                parseRelease(JSONObject(body))
+            } else {
+                val array = JSONArray(body)
+                var best: Release? = null
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val parsed = parseRelease(item) ?: continue
+                    if (best == null || compareVersions(parsed.tag, best.tag) > 0) {
+                        best = parsed
+                    }
+                }
+                best
             }
-            null
         } catch (_: Exception) {
             null
         }
     }
 
     /** Compare the latest release against the installed version. */
-    suspend fun checkForUpdate(): CheckResult {
-        val latest = fetchLatestRelease() ?: return CheckResult.Failed
+    suspend fun checkForUpdate(includePreReleases: Boolean = isBetaBuild()): CheckResult {
+        val latest = fetchLatestRelease(includePreReleases) ?: return CheckResult.Failed
         return if (compareVersions(latest.tag, currentVersion()) > 0) {
             CheckResult.Available(latest)
         } else {
@@ -127,11 +177,6 @@ object AppUpdateChecker {
     fun cachedApkFile(context: Context): File =
         File(File(context.cacheDir, "updates").apply { mkdirs() }, "latest.apk")
 
-    /**
-     * The version of a downloaded APK file, or null when it cannot be
-     * read — Seal's `getPackageArchiveInfo` check, so a re-tap after a
-     * failed install does not re-download ~88 MB.
-     */
     private fun apkFileVersion(context: Context, file: File): String? {
         return try {
             @Suppress("DEPRECATION")
@@ -149,12 +194,6 @@ object AppUpdateChecker {
         }
     }
 
-    /**
-     * Download the release APK, reporting (downloaded, total) as it
-     * goes. Reuses the cached file when its version already covers
-     * the release. Returns the file, or null on any failure (the
-     * partial file is deleted, so a retry starts clean).
-     */
     suspend fun downloadApk(
         context: Context,
         release: Release,
@@ -162,7 +201,8 @@ object AppUpdateChecker {
     ): File? = withContext(Dispatchers.IO) {
         val file = cachedApkFile(context)
         val cachedVersion = if (file.exists()) apkFileVersion(context, file) else null
-        if (cachedVersion != null && compareVersions(cachedVersion, release.tag) >= 0) {
+        if (cachedVersion != null && compareVersions(cachedVersion, release.tag) == 0) {
+            onProgress(file.length(), file.length())
             return@withContext file
         }
         try {
@@ -194,6 +234,29 @@ object AppUpdateChecker {
             } catch (_: Exception) {
             }
             null
+        }
+    }
+
+    fun canInstallPackages(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+
+    fun openUnknownSourcesSettings(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        return try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}"),
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
