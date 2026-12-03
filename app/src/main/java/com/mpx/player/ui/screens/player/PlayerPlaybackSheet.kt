@@ -51,6 +51,7 @@ import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSu
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSubtitleDelayPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSubtitleSettingsPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSubtitleTracksPage
+import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetVideoFiltersPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetZoomPage
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -88,6 +89,7 @@ enum class PlaybackSheetPage {
     Decoder,
     AspectRatio,
     Zoom,
+    VideoFilters,
     AudioTracks,
     AudioDelay,
     SubtitleTracks,
@@ -133,6 +135,7 @@ fun PlayerPlaybackSheet(
         PlaybackSheetPage.Decoder -> R.string.player_dialog_decoder_selection
         PlaybackSheetPage.AspectRatio -> R.string.playback_sheet_aspect
         PlaybackSheetPage.Zoom -> R.string.playback_sheet_zoom
+        PlaybackSheetPage.VideoFilters -> R.string.playback_sheet_video_filters
         PlaybackSheetPage.AudioTracks -> R.string.player_dialog_audio_tracks
         PlaybackSheetPage.AudioDelay -> R.string.playback_sheet_audio_delay
         PlaybackSheetPage.SubtitleTracks -> R.string.player_dialog_subtitle_selection
@@ -253,6 +256,10 @@ fun PlayerPlaybackSheet(
                     currentSettings = sheetState.currentSettings,
                     onSettingsChanged = sheetState.onSettingsChanged,
                     playbackController = sheetState.playbackController,
+                )
+                PlaybackSheetPage.VideoFilters -> PlaybackSheetVideoFiltersPage(
+                    currentSettings = sheetState.currentSettings,
+                    onSettingsChanged = sheetState.onSettingsChanged,
                 )
                 PlaybackSheetPage.AudioTracks -> PlaybackSheetAudioTracksPage(
                     state = sheetState.state,

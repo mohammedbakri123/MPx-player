@@ -333,6 +333,23 @@ internal fun PlaybackSheetMainPage(
                 showChevron = true,
             )
             GroupDivider()
+            val hasFilters = currentSettings.videoBrightness != 0 ||
+                currentSettings.videoContrast != 0 ||
+                currentSettings.videoSaturation != 0 ||
+                currentSettings.videoGamma != 0 ||
+                currentSettings.videoDeband ||
+                currentSettings.videoMirror ||
+                currentSettings.videoFlipVertical ||
+                currentSettings.ambientModeEnabled ||
+                !currentSettings.hdrToneMapping.equals("auto", ignoreCase = true)
+            PlaybackSheetRow(
+                icon = Icons.Filled.Tune,
+                title = stringResource(R.string.playback_sheet_video_filters),
+                value = if (hasFilters) "On" else null,
+                onClick = { onPageChange(PlaybackSheetPage.VideoFilters) },
+                showChevron = true,
+            )
+            GroupDivider()
             PlaybackSheetRow(
                 icon = Icons.Filled.Memory,
                 title = stringResource(R.string.playback_sheet_decoder),
