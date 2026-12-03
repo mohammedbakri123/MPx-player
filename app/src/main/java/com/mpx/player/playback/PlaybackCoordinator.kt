@@ -637,6 +637,10 @@ class PlaybackCoordinator(
         updatePosition()
     }
 
+    override fun seekPreviewTo(positionMs: Long) {
+        engine.seekPreviewTo(positionMs)
+    }
+
     override fun skipForward(deltaMs: Long) {
         seekTo(engine.currentPosition + deltaMs)
     }

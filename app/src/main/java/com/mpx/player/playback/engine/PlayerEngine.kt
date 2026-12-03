@@ -213,6 +213,9 @@ interface PlayerEngine {
      */
     fun seekTo(positionMs: Long)
 
+    /** Fast keyframe-aligned preview seek during live scrubbing. */
+    fun seekPreviewTo(positionMs: Long) = Unit
+
     /**
      * Seeks to a specific position in milliseconds within a specified playlist index.
      */

@@ -507,6 +507,8 @@ class MpvPlayerEngine(
 
     override fun seekTo(positionMs: Long) = core.seekTo(positionMs)
 
+    override fun seekPreviewTo(positionMs: Long) = core.seekPreviewTo(positionMs)
+
     override fun seekTo(index: Int, positionMs: Long) = core.seekTo(index, positionMs)
 
     override fun setSpeed(speed: Float) = core.setSpeed(speed)

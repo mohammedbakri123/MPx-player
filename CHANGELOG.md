@@ -4,6 +4,11 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.3
+
+- Moved **Video Enhancements** (Color EQ, HDR Tone Mapping, Deband, Mirror, Flip, Ambient) out of the opaque modal sheet into a compact translucent floating overlay at the bottom of the player with zero backdrop scrim so you see live visual feedback while adjusting sliders
+- Upgraded **Seek Preview** reliability: pre-warms `MediaMetadataRetriever` on video load with a multi-stage frame-extraction fallback chain AND adds throttled live `libmpv` keyframe preview scrubbing (`absolute+keyframes`) so local MKV/HEVC/AV1 files and network/YouTube streams always show a live visual preview while seeking
+
 ## v0.4.78-beta.2
 
 - Added direct **YouTube URL playback** in the Network tab using NewPipeExtractor (`v0.27.1`, pure JVM, F-Droid friendly) with a quality selector (`2160p`/`1440p`/`1080p`/`720p`/`480p`/`360p`, HLS live streams, and Audio Only) and seamless adaptive video + companion audio (`audio-add`) streaming in libmpv

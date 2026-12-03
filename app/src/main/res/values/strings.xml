@@ -1227,6 +1227,8 @@
     <string name="video_filter_flip_vertical">Flip vertically</string>
     <string name="video_filter_ambient_mode">Ambient glow behind letterbox</string>
     <string name="video_filter_reset">Reset All</string>
+    <string name="video_filter_tab_color">Color EQ</string>
+    <string name="video_filter_tab_filters">Filters</string>
     <string name="pref_match_refresh_rate_title">Match display refresh rate</string>
     <string name="pref_match_refresh_rate_desc">Switch screen refresh rate to match video FPS on supported displays.</string>
     <string name="pref_ambient_mode_title">Ambient mode</string>

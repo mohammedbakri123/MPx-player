@@ -105,6 +105,7 @@ class PlayerViewModel(
     override fun pause() = playback.pause()
     override fun togglePlayPause() = playback.togglePlayPause()
     override fun seekTo(positionMs: Long) = playback.seekTo(positionMs)
+    override fun seekPreviewTo(positionMs: Long) = playback.seekPreviewTo(positionMs)
     override fun skipForward(deltaMs: Long) = playback.skipForward(deltaMs)
     override fun skipBackward(deltaMs: Long) = playback.skipBackward(deltaMs)
     override fun skipNext() = playback.skipNext()

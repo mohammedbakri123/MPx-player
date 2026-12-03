@@ -1156,6 +1156,16 @@ internal class MpvCoreEngine(
     }
 
 
+    internal fun seekPreviewTo(positionMs: Long) {
+        if (!mpvInitialized || isReleased || !fileLoadedForCurrentItem) return
+        val target = positionMs.coerceAtLeast(0L)
+        try {
+            port.command("seek", (target / 1000.0).toString(), "absolute+keyframes")
+        } catch (e: Exception) {
+            Log.w(TAG, "Error performing preview seek", e)
+        }
+    }
+
     internal fun seekTo(index: Int, positionMs: Long) {
         if (isReleased) return
         val queue = getCurrentQueue()
