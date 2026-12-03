@@ -42,6 +42,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.playback.PlaybackController
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.draw.clip
+import com.mpx.player.playback.engine.MpvConfigPresets
 import com.mpx.player.playback.engine.MpvConfigSync
 import org.koin.compose.koinInject
 import com.mpx.player.ui.components.MpxDialog
@@ -92,6 +104,8 @@ fun ConfigEditorScreen(
     var hasUnsavedChanges by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    var showSaveAsProfileDialog by remember { mutableStateOf(false) }
+    var customProfiles by remember { mutableStateOf(MpvConfigPresets.loadCustomProfiles(context)) }
 
     // Load once: the picked folder's file first, then the local file
     // libmpv reads, then the pref cache.
@@ -211,6 +225,18 @@ fun ConfigEditorScreen(
                     }
                 },
                 actions = {
+                    if (configType == MpvConfigType.MPV_CONF) {
+                        IconButton(
+                            onClick = { showSaveAsProfileDialog = true },
+                            enabled = loaded && configText.isNotBlank(),
+                        ) {
+                            Icon(
+                                Icons.Filled.BookmarkAdd,
+                                stringResource(R.string.adv_profile_save_current),
+                                tint = MpxTheme.colors.textPrimary,
+                            )
+                        }
+                    }
                     IconButton(onClick = { showResetConfirm = true }) {
                         Icon(
                             Icons.Filled.Restore,
@@ -254,6 +280,51 @@ fun ConfigEditorScreen(
                 color = MpxTheme.colors.textMuted,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 0.dp),
             )
+            if (configType == MpvConfigType.MPV_CONF) {
+                val allPresets = remember(customProfiles) { customProfiles + MpvConfigPresets.builtIn }
+                val activePresetId = remember(configText, allPresets) {
+                    MpvConfigPresets.findMatchingPresetId(configText, allPresets)
+                }
+                Text(
+                    text = stringResource(R.string.adv_editor_presets_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MpxTheme.colors.textSecondary,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(allPresets, key = { it.id }) { preset ->
+                        val selected = preset.id == activePresetId
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (selected) MpxTheme.colors.primary.copy(alpha = 0.22f)
+                                    else MpxTheme.colors.surfaceRaised,
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) MpxTheme.colors.primary else MpxTheme.colors.border.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                                .clickable {
+                                    configText = preset.conf
+                                    hasUnsavedChanges = true
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = preset.title,
+                                color = if (selected) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
             val scrollState = rememberScrollState()
             Box(
                 modifier = Modifier
@@ -277,6 +348,49 @@ fun ConfigEditorScreen(
                         cursorBrush = SolidColor(MpxTheme.colors.primary),
                     )
                 }
+            }
+        }
+    }
+
+    if (showSaveAsProfileDialog) {
+        var profileName by remember { mutableStateOf("") }
+        var profileDesc by remember { mutableStateOf("") }
+        MpxDialog(
+            title = stringResource(R.string.adv_profile_save_current),
+            onDismiss = { showSaveAsProfileDialog = false },
+            confirmText = stringResource(R.string.action_save),
+            onConfirm = {
+                val name = profileName.trim().ifBlank { "Custom Profile" }
+                customProfiles = MpvConfigPresets.addOrUpdateCustomProfile(
+                    context = context,
+                    title = name,
+                    subtitle = profileDesc.trim(),
+                    conf = configText,
+                )
+                showSaveAsProfileDialog = false
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.adv_profile_saved, name),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            },
+            dismissText = stringResource(R.string.action_cancel),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = profileName,
+                    onValueChange = { profileName = it },
+                    placeholder = { Text(stringResource(R.string.adv_profile_name_hint), fontSize = 13.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = profileDesc,
+                    onValueChange = { profileDesc = it },
+                    placeholder = { Text(stringResource(R.string.adv_profile_desc_hint), fontSize = 13.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
