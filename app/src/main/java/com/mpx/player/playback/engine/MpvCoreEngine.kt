@@ -971,7 +971,18 @@ internal class MpvCoreEngine(
                 Log.w(TAG, "Could not set fallback hwdec to $hwdecVal", e)
             }
         } else {
-            host.applyHwdecForMode(decoderMode)
+            val confHwdec = MpvConfigSync.parseMpvConf(host.loadSettings().mpvConf)
+                .lastOrNull { it.first.equals("hwdec", ignoreCase = true) }
+                ?.second
+            if (!confHwdec.isNullOrBlank()) {
+                try {
+                    port.setPropertyString("hwdec", confHwdec)
+                } catch (_: Exception) {
+                    host.applyHwdecForMode(decoderMode)
+                }
+            } else {
+                host.applyHwdecForMode(decoderMode)
+            }
             fallbackReloadPending = false
         }
 
@@ -1235,15 +1246,18 @@ internal class MpvCoreEngine(
 
     internal fun applyMpvConf(confText: String) {
         if (!mpvInitialized || isReleased) return
-        for ((key, value) in MpvConfigSync.parseMpvConf(confText)) {
-            try {
-                if (key.equals("profile", ignoreCase = true)) {
-                    port.command("apply-profile", value)
-                } else {
-                    setRuntimeProperty(key, value)
+        mainHandler.post {
+            if (!mpvInitialized || isReleased) return@post
+            for ((key, value) in MpvConfigSync.parseMpvConf(confText)) {
+                try {
+                    if (key.equals("profile", ignoreCase = true)) {
+                        port.command("apply-profile", value)
+                    } else {
+                        setRuntimeProperty(key, value)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed applying mpv.conf option $key=$value at runtime", e)
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed applying mpv.conf option $key=$value at runtime", e)
             }
         }
     }
