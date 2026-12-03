@@ -57,7 +57,7 @@ object MpvConfigSync {
             val value: String
             if (eqIdx > 0) {
                 key = cleaned.substring(0, eqIdx).trim().removePrefix("--")
-                value = cleaned.substring(eqIdx + 1).trim().removeSurrounding(""").removeSurrounding("'")
+                value = cleaned.substring(eqIdx + 1).trim().removeSurrounding("\"").removeSurrounding("\'")
             } else {
                 key = cleaned.removePrefix("--")
                 value = "yes"
@@ -75,7 +75,7 @@ object MpvConfigSync {
         for (i in line.indices) {
             val c = line[i]
             when {
-                c == ''' && !inDouble -> inSingle = !inSingle
+                c == '\'' && !inDouble -> inSingle = !inSingle
                 c == '"' && !inSingle -> inDouble = !inDouble
                 c == '#' && !inSingle && !inDouble -> return line.substring(0, i)
             }
