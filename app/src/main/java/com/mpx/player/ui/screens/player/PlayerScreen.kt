@@ -61,7 +61,9 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
 import com.mpx.player.ui.ActivityResultHandler
+import com.mpx.player.ui.screens.player.components.AmbientLetterboxOverlay
 import com.mpx.player.ui.screens.player.components.MusicPlayerView
+import com.mpx.player.util.DisplayRefreshRateHelper
 import com.mpx.player.ui.screens.player.components.PlayerBottomChrome
 import com.mpx.player.ui.screens.player.components.PlayerDialogs
 import com.mpx.player.ui.screens.player.components.PlayerOverlays
@@ -156,14 +158,35 @@ fun PlayerScreen(
         }
     }
 
-    // Window-brightness reset on screen disposal (issue #204) — MUST stay at root scope
+    // Window-brightness & display refresh rate reset on screen disposal — MUST stay at root scope
     DisposableEffect(Unit) {
         onDispose {
+            DisplayRefreshRateHelper.restoreDefault(activity)
             activity?.window?.let { window ->
                 val lp = window.attributes
                 lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 window.attributes = lp
             }
+        }
+    }
+
+    // Dynamic display refresh rate matching (Tier 2)
+    LaunchedEffect(
+        currentSettings.matchDisplayRefreshRate,
+        state.currentItem?.id,
+        state.playbackState,
+        state.videoWidth,
+        isInPipMode,
+        activity,
+    ) {
+        if (currentSettings.matchDisplayRefreshRate &&
+            !isInPipMode &&
+            state.currentItem?.isVideo == true &&
+            state.playbackState == com.mpx.player.playback.engine.PlayerEngine.STATE_READY
+        ) {
+            DisplayRefreshRateHelper.applyForVideoFps(activity, viewModel.getVideoFps())
+        } else {
+            DisplayRefreshRateHelper.restoreDefault(activity)
         }
     }
 
@@ -684,6 +707,15 @@ fun PlayerScreen(
             currentSettings = currentSettings,
             lastMpvSubtitleSettings = lastMpvSubtitleSettings,
         )
+
+        if (currentSettings.ambientModeEnabled && !isInPipMode) {
+            AmbientLetterboxOverlay(
+                item = state.currentItem,
+                videoWidth = state.videoWidth,
+                videoHeight = state.videoHeight,
+                aspectRatioMode = state.aspectRatio,
+            )
+        }
 
         // Overlays & HUDs
         PlayerOverlays(
