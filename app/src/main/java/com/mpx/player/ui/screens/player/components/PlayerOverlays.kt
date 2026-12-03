@@ -136,6 +136,7 @@ fun GestureHud(
     icon: ImageVector,
     iconDescription: String,
     modifier: Modifier = Modifier,
+    accentColor: Color = MpxTheme.colors.primary,
 ) {
     Box(
         modifier = modifier
@@ -150,7 +151,7 @@ fun GestureHud(
             Icon(
                 imageVector = icon,
                 contentDescription = iconDescription,
-                tint = MpxTheme.colors.primary,
+                tint = accentColor,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.height(10.dp))
@@ -159,7 +160,7 @@ fun GestureHud(
                 height = 96.dp,
                 width = 7.dp,
                 trackColor = Color.White.copy(alpha = 0.16f),
-                progressColor = MpxTheme.colors.primary,
+                progressColor = accentColor,
             )
             Spacer(Modifier.height(10.dp))
             Text(
@@ -342,14 +343,19 @@ fun BoxScope.PlayerOverlays(
         }
     }
 
+    val swapSides = viewModel.settings.value.swapVolumeBrightness
+
     // 2. Brightness Frosted Vertical Pill HUD
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.showBrightnessIndicator,
         enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.9f, animationSpec = tween(140)),
         exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.92f, animationSpec = tween(160)),
         modifier = Modifier
-            .align(AbsoluteAlignment.CenterRight)
-            .absolutePadding(right = 28.dp),
+            .align(if (swapSides) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+            .absolutePadding(
+                left = if (swapSides) 28.dp else 0.dp,
+                right = if (swapSides) 0.dp else 28.dp,
+            ),
     ) {
         val brightnessPercent = (gestureState.appliedBrightness * 100).roundToInt().coerceIn(0, 100)
         val icon = when {
@@ -365,28 +371,84 @@ fun BoxScope.PlayerOverlays(
         )
     }
 
-    // 3. Volume Frosted Vertical Pill HUD
+    // 3. Volume Frosted Vertical Pill HUD (supports 100%–200% boost)
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.showVolumeIndicator,
         enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.9f, animationSpec = tween(140)),
         exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.92f, animationSpec = tween(160)),
         modifier = Modifier
-            .align(AbsoluteAlignment.CenterLeft)
-            .absolutePadding(left = 28.dp),
+            .align(if (swapSides) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft)
+            .absolutePadding(
+                left = if (swapSides) 0.dp else 28.dp,
+                right = if (swapSides) 28.dp else 0.dp,
+            ),
     ) {
         val volumeRange = (gestureState.volumeMax - gestureState.volumeMin).coerceAtLeast(1)
-        val volumePercent = (((gestureState.appliedVolume - gestureState.volumeMin).toFloat() / volumeRange.toFloat()) * 100).roundToInt().coerceIn(0, 100)
+        val isBoosted = gestureState.appliedVolumeBoost > 100
+        val volumePercent = if (isBoosted) {
+            gestureState.appliedVolumeBoost
+        } else {
+            (((gestureState.appliedVolume - gestureState.volumeMin).toFloat() / volumeRange.toFloat()) * 100).roundToInt().coerceIn(0, 100)
+        }
         val icon = when {
-            gestureState.appliedVolume <= gestureState.volumeMin -> Icons.AutoMirrored.Filled.VolumeMute
-            volumePercent < 50 -> Icons.AutoMirrored.Filled.VolumeDown
+            !isBoosted && gestureState.appliedVolume <= gestureState.volumeMin -> Icons.AutoMirrored.Filled.VolumeMute
+            !isBoosted && volumePercent < 50 -> Icons.AutoMirrored.Filled.VolumeDown
             else -> Icons.AutoMirrored.Filled.VolumeUp
+        }
+        val barFraction = if (isBoosted) {
+            ((gestureState.appliedVolumeBoost - 100) / 100f).coerceIn(0.15f, 1f)
+        } else {
+            ((gestureState.appliedVolume - gestureState.volumeMin).toFloat() / volumeRange.toFloat()).coerceIn(0f, 1f)
         }
         GestureHud(
             percentText = "$volumePercent%",
-            fraction = ((gestureState.appliedVolume - gestureState.volumeMin).toFloat() / volumeRange.toFloat()).coerceIn(0f, 1f),
+            fraction = barFraction,
             icon = icon,
             iconDescription = stringResource(R.string.player_cd_volume),
+            accentColor = if (isBoosted) Color(0xFFFFB74D) else MpxTheme.colors.primary,
         )
+    }
+
+    // 3b. Active A-B Loop compact pill badge
+    if (!isInPipMode && state.abLoopAMs != null && !gestureState.isLongPress2x) {
+        val loopLabel = if (state.abLoopBMs != null) {
+            stringResource(
+                R.string.player_tool_ab_loop_active,
+                formatTimeMs(state.abLoopAMs),
+                formatTimeMs(state.abLoopBMs),
+            )
+        } else {
+            stringResource(R.string.player_tool_ab_loop_a, formatTimeMs(state.abLoopAMs))
+        }
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = if (controlsVisible) 84.dp else 18.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(GesturePillBg)
+                .border(1.dp, MpxTheme.colors.primary.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                .clickable { viewModel.cycleAbLoop() }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = loopLabel,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+            )
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.player_cd_dismiss),
+                tint = MpxTheme.colors.primary,
+                modifier = Modifier
+                    .size(14.dp)
+                    .clickable { viewModel.clearAbLoop() },
+            )
+        }
     }
 
     // 4. mpvEx-style Long-Press Dynamic Speed Control Pill (Top-Center so it never blocks video)

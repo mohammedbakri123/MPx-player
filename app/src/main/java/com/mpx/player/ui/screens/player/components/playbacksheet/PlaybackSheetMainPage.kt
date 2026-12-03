@@ -19,6 +19,17 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.AvTimer
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Loop
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.mpx.player.util.ScreenshotHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Headphones
@@ -73,6 +84,8 @@ internal fun PlaybackSheetMainPage(
     onAddToPlaylist: () -> Unit,
 ) {
     val isVideo = state.currentItem?.isVideo == true
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     Spacer(Modifier.height(12.dp))
 
@@ -131,6 +144,64 @@ internal fun PlaybackSheetMainPage(
             onClick = { playbackController.setShuffleEnabled(!state.shuffleEnabled) },
             modifier = Modifier.weight(1f),
         )
+    }
+
+    if (isVideo) {
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val abLabel = when {
+                state.abLoopAMs != null && state.abLoopBMs != null -> "A↔B"
+                state.abLoopAMs != null -> "A → ?"
+                else -> stringResource(R.string.player_tool_ab_loop)
+            }
+            ExpressiveQuickTile(
+                icon = Icons.Filled.Loop,
+                label = abLabel,
+                active = state.abLoopAMs != null,
+                onClick = { playbackController.cycleAbLoop() },
+                modifier = Modifier.weight(1f),
+            )
+            ExpressiveQuickTile(
+                icon = Icons.Filled.SkipPrevious,
+                label = stringResource(R.string.player_tool_frame_back),
+                active = false,
+                onClick = { playbackController.frameBackStep() },
+                modifier = Modifier.weight(1f),
+            )
+            ExpressiveQuickTile(
+                icon = Icons.Filled.SkipNext,
+                label = stringResource(R.string.player_tool_frame_forward),
+                active = false,
+                onClick = { playbackController.frameStep() },
+                modifier = Modifier.weight(1f),
+            )
+            ExpressiveQuickTile(
+                icon = Icons.Filled.CameraAlt,
+                label = stringResource(R.string.player_tool_screenshot),
+                active = false,
+                onClick = {
+                    onPageChange(null)
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) {
+                            ScreenshotHelper.captureAndSave(context) { path ->
+                                playbackController.takeScreenshot(path)
+                            }
+                        }
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                if (saved) R.string.player_screenshot_saved else R.string.player_screenshot_failed,
+                            ),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 
     Spacer(Modifier.height(14.dp))

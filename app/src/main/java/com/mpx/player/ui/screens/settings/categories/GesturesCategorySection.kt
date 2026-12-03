@@ -26,6 +26,18 @@ fun GesturesCategorySection(
         ToggleRow(stringResource(R.string.player_gestures), settings.gesturesEnabled) {
             onUpdate(settings.copy(gesturesEnabled = it))
         }
+        ToggleRow(stringResource(R.string.pref_volume_boost_title), settings.volumeBoostEnabled) {
+            onUpdate(settings.copy(volumeBoostEnabled = it))
+        }
+        ToggleRow(stringResource(R.string.pref_remember_brightness_title), settings.rememberBrightness) {
+            onUpdate(settings.copy(rememberBrightness = it))
+        }
+        ToggleRow(stringResource(R.string.pref_swap_volume_brightness_title), settings.swapVolumeBrightness) {
+            onUpdate(settings.copy(swapVolumeBrightness = it))
+        }
+        ToggleRow(stringResource(R.string.pref_double_back_unlock_title), settings.doubleBackToUnlock) {
+            onUpdate(settings.copy(doubleBackToUnlock = it))
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.pref_gesture_seek_title),

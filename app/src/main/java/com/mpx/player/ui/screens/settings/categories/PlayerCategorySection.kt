@@ -59,6 +59,33 @@ fun PlayerCategorySection(
                 onUpdate(settings.copy(defaultPlaybackSpeed = speed))
             }
         }
+        ToggleRow(stringResource(R.string.pref_audio_pitch_correction_title), settings.audioPitchCorrection) {
+            onUpdate(settings.copy(audioPitchCorrection = it))
+        }
+        Text(
+            stringResource(R.string.pref_audio_pitch_correction_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpxTheme.colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        ToggleRow(stringResource(R.string.pref_match_refresh_rate_title), settings.matchDisplayRefreshRate) {
+            onUpdate(settings.copy(matchDisplayRefreshRate = it))
+        }
+        Text(
+            stringResource(R.string.pref_match_refresh_rate_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpxTheme.colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        ToggleRow(stringResource(R.string.pref_ambient_mode_title), settings.ambientModeEnabled) {
+            onUpdate(settings.copy(ambientModeEnabled = it))
+        }
+        Text(
+            stringResource(R.string.pref_ambient_mode_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpxTheme.colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
         ToggleRow(stringResource(R.string.player_auto_rotation), settings.autoScreenRotation) {
             onUpdate(settings.copy(autoScreenRotation = it))
         }

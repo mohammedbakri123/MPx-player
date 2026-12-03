@@ -319,6 +319,8 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
     gestureState.totalDragY = 0f
     gestureState.dragStartBrightness = getScreenBrightness(env.context, env.activity)
     gestureState.dragStartVolume = env.audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+    gestureState.dragStartVolumeBoost = viewModel.playbackState.value.volumeBoostPercent.coerceIn(100, 200)
+    gestureState.appliedVolumeBoost = gestureState.dragStartVolumeBoost
     gestureState.volumeMin = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && env.audioManager != null) {
         env.audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)
     } else {
@@ -336,6 +338,7 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
         gestureState.pinchStartDistance = (pressed[0].position - pressed[1].position).getDistance()
         gestureState.pinchStartZoom = viewModel.settings.value.videoZoom
         gestureState.pinchCurrentZoom = gestureState.pinchStartZoom
+        gestureState.pinchLastCentroid = (pressed[0].position + pressed[1].position) / 2f
         gestureState.isPinching = true
         gestureState.hideZoomJob?.cancel()
         gestureState.showZoomIndicator = true
@@ -373,6 +376,7 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
                 verticalSlopPx = env.verticalSlopPx,
                 horizontalSeekSlopPx = env.horizontalSeekSlopPx,
                 onPause = { viewModel.pause() },
+                swapVolumeBrightness = viewModel.settings.value.swapVolumeBrightness,
             )
             if (locked != DragGestureMode.NONE) {
                 gestureState.clearSideSeek()
@@ -389,6 +393,8 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
                     currentDuration = liveDuration,
                     activity = env.activity,
                     audioManager = env.audioManager,
+                    volumeBoostEnabled = viewModel.settings.value.volumeBoostEnabled,
+                    onVolumeBoostChanged = { boost -> viewModel.setVolumeBoost(boost) },
                 )
             }
         }
@@ -416,6 +422,7 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
                     beginPinch(pressed)
                 } else {
                     val distance = (pressed[0].position - pressed[1].position).getDistance()
+                    val centroid = (pressed[0].position + pressed[1].position) / 2f
                     if (gestureState.pinchStartDistance > 0f && distance > 0f) {
                         val newZoom = (gestureState.pinchStartZoom * (distance / gestureState.pinchStartDistance))
                             .coerceIn(0.5f, 2.0f)
@@ -423,8 +430,23 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
                             gestureState.pinchCurrentZoom = newZoom
                             viewModel.setVideoZoom(newZoom)
                             gestureState.zoomDisplayText = formatMultiplier(newZoom)
+                            if (newZoom <= 1.01f && (gestureState.panX != 0f || gestureState.panY != 0f)) {
+                                gestureState.panX = 0f
+                                gestureState.panY = 0f
+                                viewModel.resetVideoPan()
+                            }
                         }
                     }
+                    if (gestureState.pinchCurrentZoom > 1.01f && width > 0f && height > 0f) {
+                        val panDelta = centroid - gestureState.pinchLastCentroid
+                        if (panDelta != Offset.Zero) {
+                            val maxPan = ((gestureState.pinchCurrentZoom - 1f) / 2f).coerceIn(0f, 0.5f)
+                            gestureState.panX = (gestureState.panX + panDelta.x / width).coerceIn(-maxPan, maxPan)
+                            gestureState.panY = (gestureState.panY + panDelta.y / height).coerceIn(-maxPan, maxPan)
+                            viewModel.setVideoPan(gestureState.panX, gestureState.panY)
+                        }
+                    }
+                    gestureState.pinchLastCentroid = centroid
                     pressed.forEach { it.consume() }
                 }
                 continue
@@ -460,9 +482,14 @@ private suspend fun AwaitPointerEventScope.runDragAndPinchLoop(
                     gestureState.isDraggingSeek = false
                     gestureState.resumeAfterSeekDrag { viewModel.play() }
                 }
-                DragGestureMode.VERTICAL_BRIGHTNESS,
-                DragGestureMode.VERTICAL_VOLUME,
-                -> scheduleIndicatorHides(env)
+                DragGestureMode.VERTICAL_BRIGHTNESS -> {
+                    if (viewModel.settings.value.rememberBrightness) {
+                        val b = gestureState.appliedBrightness.coerceIn(0.01f, 1.0f)
+                        viewModel.updateSettings(viewModel.settings.value.copy(savedBrightness = b))
+                    }
+                    scheduleIndicatorHides(env)
+                }
+                DragGestureMode.VERTICAL_VOLUME -> scheduleIndicatorHides(env)
                 DragGestureMode.NONE -> {
                     env.onToggleControls()
                     gestureState.clearSideSeek()
