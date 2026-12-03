@@ -9,3 +9,8 @@
 # library-specific keep in this project: Room uses generated code (no rules
 # needed). It is the only live reflection/JNI surface in the app.
 -keep class is.xyz.mpv.** { *; }
+
+# NewPipeExtractor (Rhino JS engine for YouTube signature decryption)
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.mozilla.classfile.ClassFileWriter
+-dontwarn org.mozilla.javascript.tools.**

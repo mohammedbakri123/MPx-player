@@ -67,6 +67,25 @@ class NetworkViewModel(
         if (trimmed.isBlank()) return
         streamPlayer.playStream(trimmed)
     }
+
+    /** Plays a resolved YouTube (or adaptive) stream with title, uploader, and optional companion audio. */
+    fun playResolvedStream(
+        title: String,
+        subtitle: String,
+        videoUrl: String,
+        audioUrl: String? = null,
+        isVideo: Boolean = true,
+        durationMs: Long = 0L,
+    ) {
+        streamPlayer.playResolvedStream(
+            title = title,
+            subtitle = subtitle,
+            videoUrl = videoUrl,
+            audioUrl = audioUrl,
+            isVideo = isVideo,
+            durationMs = durationMs,
+        )
+    }
 }
 
 /**
@@ -82,10 +101,13 @@ data class NetworkUiState(
     /** The input, trimmed — what is validated and played. */
     val trimmedUrl: String get() = urlText.trim()
 
-    /** True when the URL points at a video page, not a media file. */
+    /** True when the URL is a YouTube link (extracted via NewPipeExtractor). */
+    val isYouTubeUrl: Boolean get() = trimmedUrl.isNotBlank() && com.mpx.player.network.YouTubeStreamExtractor.isYouTubeUrl(trimmedUrl)
+
+    /** True when the URL points at an unsupported video page, not a media file or YouTube. */
     val isPageUrl: Boolean get() = trimmedUrl.isNotBlank() && isVideoPageUrl(trimmedUrl)
 
-    /** The Play button's enablement: non-blank and not a page URL. */
+    /** The Play button's enablement: non-blank and not an unsupported page URL. */
     val canPlay: Boolean get() = trimmedUrl.isNotBlank() && !isPageUrl
 }
 
@@ -100,7 +122,6 @@ data class NetworkUiState(
  * Moved verbatim from NetworkScreen in Phase 2d.
  */
 private val VIDEO_PAGE_HOSTS = setOf(
-    "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
     "vimeo.com", "www.vimeo.com",
     "dailymotion.com", "www.dailymotion.com",
     "twitch.tv", "www.twitch.tv",

@@ -25,4 +25,17 @@ interface StreamPlayer {
      * unknown duration.
      */
     fun playStream(url: String)
+
+    /**
+     * Plays a resolved stream (e.g., YouTube adaptive video + companion audio or audio-only)
+     * with full metadata. Default delegates to [playStream] so existing fakes keep compiling.
+     */
+    fun playResolvedStream(
+        title: String,
+        subtitle: String,
+        videoUrl: String,
+        audioUrl: String? = null,
+        isVideo: Boolean = true,
+        durationMs: Long = 0L,
+    ) = playStream(videoUrl)
 }

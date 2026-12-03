@@ -1249,4 +1249,8 @@
     <string name="player_lan_cast_stop">Stop Server</string>
     <string name="player_lan_cast_copied">Stream URL copied</string>
     <string name="player_lan_cast_unavailable">Connect to Wi-Fi to share over LAN</string>
+    <string name="network_youtube_extracting">Extracting YouTube stream…</string>
+    <string name="network_youtube_quality_title">Select Quality</string>
+    <string name="network_youtube_extract_error">Could not extract YouTube video: %1$s</string>
+    <string name="network_youtube_supported_hint">YouTube links are supported — tap Play to choose quality.</string>
 </resources>

@@ -4,6 +4,10 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.2
+
+- Added direct **YouTube URL playback** in the Network tab using NewPipeExtractor (`v0.27.1`, pure JVM, F-Droid friendly) with a quality selector (`2160p`/`1440p`/`1080p`/`720p`/`480p`/`360p`, HLS live streams, and Audio Only) and seamless adaptive video + companion audio (`audio-add`) streaming in libmpv
+
 ## v0.4.78-beta.1
 
 - **Tier 1 — Core Playback & Music Enhancements:**

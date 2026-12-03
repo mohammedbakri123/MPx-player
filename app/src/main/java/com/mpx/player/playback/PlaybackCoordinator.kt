@@ -526,6 +526,29 @@ class PlaybackCoordinator(
         )
     }
 
+    override fun playResolvedStream(
+        title: String,
+        subtitle: String,
+        videoUrl: String,
+        audioUrl: String?,
+        isVideo: Boolean,
+        durationMs: Long,
+    ) {
+        playQueue(
+            listOf(
+                PlayableMedia(
+                    id = "stream_${System.currentTimeMillis()}",
+                    title = title.ifBlank { "Network Stream" },
+                    subtitle = subtitle,
+                    uri = videoUrl,
+                    isVideo = isVideo,
+                    durationMs = durationMs,
+                    audioUri = audioUrl,
+                ),
+            ),
+        )
+    }
+
     /**
      * Starts [items] as a new playback session from [startIndex].
      * Delegates to [playbackQueue]; behaviour is unchanged. See
