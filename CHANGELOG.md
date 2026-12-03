@@ -4,6 +4,13 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.8
+
+- Updated the **MPx Player app icon** (adaptive foreground/white background + all legacy mipmap densities) with the new M-play emblem
+- Upgraded the **Last Video Played FAB** to match mpvEx:
+  - On the **Home** screen, the FAB expands into a quick-action menu (**Recently Played**, **Open File**, **Open Link** with YouTube support), and **Recently Played** now resolves the exact last played video globally across nested folders, Tree view, File view, and external/network items
+  - Inside any **Folder**, the FAB plays the last played video in that folder (or the first video if none was played there yet)
+
 ## v0.4.78-beta.7
 
 - Fixed **mpv.conf / Preset parity with mpvEx**:
