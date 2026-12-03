@@ -70,6 +70,7 @@ import com.mpx.player.ui.screens.player.components.PlayerOverlays
 import com.mpx.player.ui.screens.player.components.PlayerTopChrome
 import com.mpx.player.ui.screens.player.components.PlayerTutorialOverlay
 import com.mpx.player.ui.screens.player.components.PlayerVideoSurface
+import com.mpx.player.ui.screens.player.components.VideoEnhancementsOverlay
 import com.mpx.player.ui.screens.player.components.playerGestureDetector
 import com.mpx.player.ui.screens.player.state.PlayerKeyCommand
 import com.mpx.player.ui.screens.player.state.SideSeekDirection
@@ -240,7 +241,12 @@ fun PlayerScreen(
 
     var controlsVisible by remember { mutableStateOf(true) }
     var playbackSheetPage by remember { mutableStateOf<PlaybackSheetPage?>(null) }
+    var showVideoEnhancements by remember { mutableStateOf(false) }
     val playbackSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    BackHandler(enabled = showVideoEnhancements && !isInPipMode) {
+        showVideoEnhancements = false
+    }
 
     var showTutorial by remember { mutableStateOf(false) }
     var tutorialStep by remember { mutableIntStateOf(0) }
@@ -393,7 +399,7 @@ fun PlayerScreen(
     var keyInteractionEpoch by remember { mutableIntStateOf(0) }
     var focusControlsRequested by remember { mutableStateOf(false) }
 
-    val hasActiveDialog = showAddToPlaylistDialog || showCreatePlaylistDialog || subtitleErrorDialogText != null
+    val hasActiveDialog = showAddToPlaylistDialog || showCreatePlaylistDialog || subtitleErrorDialogText != null || showVideoEnhancements
 
     LaunchedEffect(
         controlsVisible,
@@ -539,6 +545,7 @@ fun PlayerScreen(
         )
     }
     DisposableEffect(thumbnailProvider) {
+        thumbnailProvider.prewarm()
         onDispose { thumbnailProvider.close() }
     }
     val seekPreviewBitmap by thumbnailProvider.previewBitmap.collectAsState()
@@ -549,6 +556,12 @@ fun PlayerScreen(
             gestureState.seekTargetMs.coerceIn(0L, currentDuration)
         else -> null
     }
+    var lastLivePreviewSeekMs by remember(activeItem?.id) { mutableStateOf(Long.MIN_VALUE) }
+    var lastLivePreviewAtMs by remember(activeItem?.id) { mutableStateOf(0L) }
+    val isLocalVideoForLiveScrub = remember(activeItem?.uri, activeItem?.filePath) {
+        val u = activeItem?.uri.orEmpty()
+        !u.startsWith("http://", ignoreCase = true) && !u.startsWith("https://", ignoreCase = true)
+    }
     LaunchedEffect(thumbnailProvider, activePreviewTargetMs, currentDuration, state.videoWidth, state.videoHeight) {
         if (activePreviewTargetMs != null && currentDuration > 0L) {
             thumbnailProvider.requestPreview(
@@ -557,7 +570,18 @@ fun PlayerScreen(
                 videoWidth = state.videoWidth,
                 videoHeight = state.videoHeight,
             )
+            // Live keyframe scrubbing on libmpv so MKV, 10-bit HEVC, AV1, and streams
+            // ALWAYS render a real-time visual preview on the video surface while scrubbing.
+            val now = android.os.SystemClock.elapsedRealtime()
+            val throttleMs = if (isLocalVideoForLiveScrub) 110L else 280L
+            val deltaMoved = kotlin.math.abs(activePreviewTargetMs - lastLivePreviewSeekMs)
+            if (deltaMoved >= 500L && now - lastLivePreviewAtMs >= throttleMs) {
+                lastLivePreviewSeekMs = activePreviewTargetMs
+                lastLivePreviewAtMs = now
+                viewModel.seekPreviewTo(activePreviewTargetMs)
+            }
         } else {
+            lastLivePreviewSeekMs = Long.MIN_VALUE
             thumbnailProvider.clearPreview()
         }
     }
@@ -732,7 +756,7 @@ fun PlayerScreen(
 
         val density = LocalDensity.current
         val slide30dpPx = with(density) { 30.dp.roundToPx() }
-        val islandsVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked
+        val islandsVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked && !showVideoEnhancements
 
         LaunchedEffect(islandsVisible) {
             if (!islandsVisible && isScrubbingSlider) {
@@ -840,6 +864,16 @@ fun PlayerScreen(
 
         }
 
+        // Translucent floating Video Enhancements overlay (live unobstructed feedback)
+        if (!isInPipMode && !isAudioMode) {
+            VideoEnhancementsOverlay(
+                visible = showVideoEnhancements,
+                currentSettings = currentSettings,
+                onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
+                onDismiss = { showVideoEnhancements = false },
+            )
+        }
+
         // Tutorial overlay (inside root Box so onPreviewKeyEvent intercepts tutorial keys)
         if (showTutorial && !isInPipMode && !isAudioMode) {
             PlayerTutorialOverlay(
@@ -855,7 +889,15 @@ fun PlayerScreen(
         PlayerPlaybackSheet(
             sheetState = PlaybackSheetState(
                 page = sheetPage,
-                onPageChange = { playbackSheetPage = it },
+                onPageChange = { targetPage ->
+                    if (targetPage == PlaybackSheetPage.VideoFilters) {
+                        playbackSheetPage = null
+                        controlsVisible = false
+                        showVideoEnhancements = true
+                    } else {
+                        playbackSheetPage = targetPage
+                    }
+                },
                 state = state,
                 currentSettings = currentSettings,
                 onSettingsChanged = { updated ->

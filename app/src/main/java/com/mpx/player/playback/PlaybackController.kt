@@ -16,6 +16,7 @@ interface PlaybackController {
     fun pause()
     fun togglePlayPause()
     fun seekTo(positionMs: Long)
+    fun seekPreviewTo(positionMs: Long) = Unit
     fun skipForward(deltaMs: Long = 10_000L)
     fun skipBackward(deltaMs: Long = 10_000L)
     fun skipNext()

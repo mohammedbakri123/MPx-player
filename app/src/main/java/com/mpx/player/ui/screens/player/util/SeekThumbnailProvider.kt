@@ -26,8 +26,8 @@ import kotlinx.coroutines.withContext
 internal object SeekThumbnailDefaults {
     const val MAX_WIDTH_PX = 320
     const val MAX_HEIGHT_PX = 180
-    const val CACHE_ENTRY_COUNT = 24
-    const val DRAG_DEBOUNCE_MS = 50L
+    const val CACHE_ENTRY_COUNT = 48
+    const val DRAG_DEBOUNCE_MS = 35L
 }
 
 /**
@@ -130,6 +130,21 @@ class SeekThumbnailProvider(
 
     private val _previewBitmap = MutableStateFlow<Bitmap?>(null)
     val previewBitmap: StateFlow<Bitmap?> = _previewBitmap.asStateFlow()
+
+    /**
+     * Pre-opens the MediaMetadataRetriever in the background right when the video
+     * loads so the very first scrub frame decodes immediately without a demuxer stall.
+     */
+    fun prewarm() {
+        if (!supported || openFailed || closed) return
+        scope.launch(Dispatchers.IO) {
+            retrieverMutex.withLock {
+                if (!closed && !openFailed) {
+                    ensureRetrieverLocked()
+                }
+            }
+        }
+    }
 
     fun requestPreview(
         positionMs: Long,
@@ -334,8 +349,8 @@ class SeekThumbnailProvider(
         targetW: Int,
         targetH: Int,
     ): Bitmap? {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val scaled = try {
                 instance.getScaledFrameAtTime(
                     timeUs,
                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
@@ -347,25 +362,30 @@ class SeekThumbnailProvider(
                     targetW,
                     targetH,
                 )
-            } else {
-                val raw = instance.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    ?: instance.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
-                    ?: return null
-                if (raw.width > targetW || raw.height > targetH) {
-                    val scale = minOf(
-                        targetW.toFloat() / raw.width.toFloat(),
-                        targetH.toFloat() / raw.height.toFloat(),
-                    )
-                    val outW = (raw.width * scale).roundToInt().coerceAtLeast(1)
-                    val outH = (raw.height * scale).roundToInt().coerceAtLeast(1)
-                    val scaled = Bitmap.createScaledBitmap(raw, outW, outH, true)
-                    if (scaled !== raw) {
-                        raw.recycle()
-                    }
-                    scaled
-                } else {
-                    raw
+            } catch (_: Exception) {
+                null
+            }
+            if (scaled != null) return scaled
+        }
+        return try {
+            val raw = instance.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: instance.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)
+                ?: instance.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                ?: return null
+            if (raw.width > targetW || raw.height > targetH) {
+                val scale = minOf(
+                    targetW.toFloat() / raw.width.toFloat(),
+                    targetH.toFloat() / raw.height.toFloat(),
+                )
+                val outW = (raw.width * scale).roundToInt().coerceAtLeast(1)
+                val outH = (raw.height * scale).roundToInt().coerceAtLeast(1)
+                val scaled = Bitmap.createScaledBitmap(raw, outW, outH, true)
+                if (scaled !== raw) {
+                    raw.recycle()
                 }
+                scaled
+            } else {
+                raw
             }
         } catch (_: Exception) {
             null
