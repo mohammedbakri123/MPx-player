@@ -48,10 +48,11 @@ fun AmbientLetterboxOverlay(
 
     LaunchedEffect(item.id, item.uri) {
         sampledColor = withContext(Dispatchers.IO) {
+            val numericId = item.id.toLongOrNull() ?: item.id.hashCode().toLong()
             val bmp = ThumbnailLoader.loadVideoThumbnail(
                 context = context,
-                videoId = item.id,
-                videoPath = item.filePath ?: item.uri,
+                videoId = numericId,
+                filePath = item.filePath ?: item.uri,
                 width = 160,
                 height = 90,
             ) ?: return@withContext null

@@ -1234,6 +1234,7 @@
 
     <!-- Tier 3: Network protocol browser & LAN Cast -->
     <string name="network_servers_section">Saved Servers (WebDAV / HTTP)</string>
+    <string name="action_delete">Delete</string>
     <string name="network_add_server">Add Server</string>
     <string name="network_server_name_hint">Server name (e.g. Home NAS)</string>
     <string name="network_server_url_hint">https://nas.local/webdav/ or http://192.168.1.10:8080/</string>
