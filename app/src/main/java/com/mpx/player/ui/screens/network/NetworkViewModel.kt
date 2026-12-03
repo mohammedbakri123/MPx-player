@@ -60,6 +60,13 @@ class NetworkViewModel(
         if (!state.canPlay) return
         streamPlayer.playStream(state.trimmedUrl)
     }
+
+    /** Plays a direct stream URL picked from a WebDAV / HTTP server browser. */
+    fun playDirectUrl(url: String) {
+        val trimmed = url.trim()
+        if (trimmed.isBlank()) return
+        streamPlayer.playStream(trimmed)
+    }
 }
 
 /**
