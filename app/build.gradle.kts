@@ -70,7 +70,7 @@ android {
         // these literals to the new version in the release commit, so the code
         // at the tag parses to the release version.
         versionCode = 478
-        versionName = "0.4.78-beta.5"
+        versionName = "0.4.78-beta.6"
         versionCode = releaseVersionCode
         versionName = releaseTag
 

@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -318,6 +319,7 @@ class MainActivity : ComponentActivity() {
                 LocalConfiguration provides localizedConfig,
                 LocalLayoutDirection provides layoutDirection,
                 LocalIsTv provides isTv,
+                LocalActivityResultRegistryOwner provides this@MainActivity,
             ) {
                 MpxTheme(theme = currentTheme, palette = currentPalette, themeColor = currentThemeColor) {
                     MpxApp(
