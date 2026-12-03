@@ -430,6 +430,12 @@ class MpvPlayerEngine(
     override fun selectSubtitleTrack(groupIndex: Int?, trackIndex: Int?) =
         tracks.selectSubtitleTrack(groupIndex, trackIndex)
 
+    override fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) =
+        tracks.selectSecondarySubtitleTrack(groupIndex, trackIndex)
+
+    override fun getSecondarySubtitleTrackId(): Int? =
+        tracks.getSecondarySubtitleTrackId()
+
 
     override fun replaceMediaItem(index: Int, media: PlayableMedia): ReplaceMediaItemResult =
         subtitles.replaceMediaItem(index, media)
@@ -505,6 +511,13 @@ class MpvPlayerEngine(
 
     override fun setSpeed(speed: Float) = core.setSpeed(speed)
     override fun setVolume(percent: Int) = core.setVolume(percent)
+    override fun setVideoPan(panX: Float, panY: Float) = core.setVideoPan(panX, panY)
+    override fun resetVideoPan() = core.setVideoPan(0f, 0f)
+    override fun setAbLoop(aMs: Long?, bMs: Long?) = core.setAbLoop(aMs, bMs)
+    override fun frameStep() = core.frameStep()
+    override fun frameBackStep() = core.frameBackStep()
+    override fun takeScreenshot(filePath: String): Boolean = core.takeScreenshot(filePath)
+    override fun getVideoFps(): Double? = core.getVideoFps()
 
     override fun getLoadStage(): MpvLoadStage? = core.getLoadStage()
 

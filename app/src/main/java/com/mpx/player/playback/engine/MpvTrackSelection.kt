@@ -182,6 +182,29 @@ internal class MpvTrackSelection(
         }
     }
 
+    fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) {
+        if (groupIndex == null || trackIndex == null) {
+            try { port.setPropertyString("secondary-sid", "no") } catch (_: Exception) {}
+        } else {
+            val tracks = getSubtitleTracks()
+            val target = tracks.find { it.groupIndex == groupIndex && it.trackIndex == trackIndex }
+            if (target != null) {
+                try { port.setPropertyString("secondary-sid", target.trackIndex.toString()) } catch (_: Exception) {}
+            } else {
+                Log.w(TAG, "Ignoring stale secondary subtitle pick ($groupIndex:$trackIndex)")
+            }
+        }
+    }
+
+    fun getSecondarySubtitleTrackId(): Int? {
+        return try {
+            val raw = port.getPropertyString("secondary-sid")
+            if (raw.isNullOrBlank() || raw == "no" || raw == "auto") null else raw.toIntOrNull()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** mpv track-list ids of video tracks, in order — used by VIDEO selection. */
     fun getVideoTrackIds(): List<Int> {
         val count = port.getPropertyInt("track-list/count") ?: 0

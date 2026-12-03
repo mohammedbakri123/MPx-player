@@ -705,6 +705,73 @@ class PlaybackCoordinator(
         subtitleManager.selectSubtitleTrack(groupIndex, trackIndex)
     }
 
+    override fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) {
+        engine.selectSecondarySubtitleTrack(groupIndex, trackIndex)
+        val secondaryId = engine.getSecondarySubtitleTrackId()
+        val tracks = _playbackState.value.subtitleTracks
+        val idx = if (secondaryId == null) -1 else tracks.indexOfFirst { it.trackIndex == secondaryId }
+        _playbackState.update { it.copy(selectedSecondarySubtitleTrackIndex = idx) }
+    }
+
+    override fun setVolumeBoost(percent: Int) {
+        val clamped = percent.coerceIn(100, 200)
+        engine.setVolume(clamped)
+        _playbackState.update { it.copy(volumeBoostPercent = clamped) }
+    }
+
+    override fun setVideoPan(panX: Float, panY: Float) {
+        engine.setVideoPan(panX, panY)
+    }
+
+    override fun resetVideoPan() {
+        engine.resetVideoPan()
+    }
+
+    override fun cycleAbLoop() {
+        val st = _playbackState.value
+        val pos = engine.currentPosition.coerceAtLeast(0L)
+        when {
+            st.abLoopAMs == null -> {
+                engine.setAbLoop(pos, null)
+                _playbackState.update { it.copy(abLoopAMs = pos, abLoopBMs = null) }
+            }
+            st.abLoopBMs == null -> {
+                val a = st.abLoopAMs
+                val (start, end) = if (pos > a) a to pos else pos to a
+                if (end - start >= 500L) {
+                    engine.setAbLoop(start, end)
+                    _playbackState.update { it.copy(abLoopAMs = start, abLoopBMs = end) }
+                } else {
+                    engine.setAbLoop(null, null)
+                    _playbackState.update { it.copy(abLoopAMs = null, abLoopBMs = null) }
+                }
+            }
+            else -> {
+                engine.setAbLoop(null, null)
+                _playbackState.update { it.copy(abLoopAMs = null, abLoopBMs = null) }
+            }
+        }
+    }
+
+    override fun clearAbLoop() {
+        engine.setAbLoop(null, null)
+        _playbackState.update { it.copy(abLoopAMs = null, abLoopBMs = null) }
+    }
+
+    override fun frameStep() {
+        engine.frameStep()
+    }
+
+    override fun frameBackStep() {
+        engine.frameBackStep()
+    }
+
+    override fun takeScreenshot(filePath: String): Boolean {
+        return engine.takeScreenshot(filePath)
+    }
+
+    override fun getVideoFps(): Double? = engine.getVideoFps()
+
     /**
      * Loads an external subtitle file (SRT / VTT) into the currently playing media item.
      * Delegates to [subtitleManager], which owns the load path
@@ -922,12 +989,15 @@ class PlaybackCoordinator(
         selectedSubtitleTrackIndex: Int,
         chapters: List<ChapterInfo>,
     ) {
+        val secondaryId = engine.getSecondarySubtitleTrackId()
+        val secondaryIdx = if (secondaryId == null) -1 else subtitleTracks.indexOfFirst { it.trackIndex == secondaryId }
         _playbackState.update {
             it.copy(
                 audioTracks = audioTracks,
                 selectedAudioTrackIndex = selectedAudioTrackIndex,
                 subtitleTracks = subtitleTracks,
                 selectedSubtitleTrackIndex = selectedSubtitleTrackIndex,
+                selectedSecondarySubtitleTrackIndex = secondaryIdx,
                 chapters = chapters,
             )
         }

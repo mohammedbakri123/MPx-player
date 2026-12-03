@@ -208,6 +208,7 @@ data class PlaybackState(
     val selectedAudioTrackIndex: Int = -1,
     val subtitleTracks: List<SubtitleTrackInfo> = emptyList(),
     val selectedSubtitleTrackIndex: Int = -1, // -1 means subtitles off
+    val selectedSecondarySubtitleTrackIndex: Int = -1, // -1 means secondary subtitles off
     /** Chapter markers for the current video (issue #178), read from
      * mpv's chapter-list. Empty when the file has no chapters. */
     val chapters: List<ChapterInfo> = emptyList(),
@@ -229,4 +230,7 @@ data class PlaybackState(
      */
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
+    val abLoopAMs: Long? = null,
+    val abLoopBMs: Long? = null,
+    val volumeBoostPercent: Int = 100,
 )

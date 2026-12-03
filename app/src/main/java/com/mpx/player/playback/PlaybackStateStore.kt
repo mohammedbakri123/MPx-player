@@ -148,6 +148,9 @@ class PlaybackStateStore(
                 isPreparing = targetItem.isVideo,
                 videoWidth = 0,
                 videoHeight = 0,
+                abLoopAMs = null,
+                abLoopBMs = null,
+                selectedSecondarySubtitleTrackIndex = -1,
             )
         }
     }

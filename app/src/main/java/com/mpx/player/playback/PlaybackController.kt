@@ -46,8 +46,18 @@ interface PlaybackController {
     fun selectTrack(type: TrackType, id: String?)
     fun selectAudioTrack(groupIndex: Int, trackIndex: Int)
     fun selectSubtitleTrack(groupIndex: Int?, trackIndex: Int?)
+    fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) = Unit
     fun loadExternalSubtitle(uri: Uri, displayName: String, mimeType: String): Boolean
     fun getMediaInfo(): MediaInfo? = null
+    fun setVolumeBoost(percent: Int) = Unit
+    fun setVideoPan(panX: Float, panY: Float) = Unit
+    fun resetVideoPan() = Unit
+    fun cycleAbLoop() = Unit
+    fun clearAbLoop() = Unit
+    fun frameStep() = Unit
+    fun frameBackStep() = Unit
+    fun takeScreenshot(filePath: String): Boolean = false
+    fun getVideoFps(): Double? = null
 
     val videoWidth: Int
     val videoHeight: Int

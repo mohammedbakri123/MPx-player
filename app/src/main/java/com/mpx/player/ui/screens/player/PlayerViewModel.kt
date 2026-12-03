@@ -135,10 +135,20 @@ class PlayerViewModel(
     override fun selectTrack(type: TrackType, id: String?) = playback.selectTrack(type, id)
     override fun selectAudioTrack(groupIndex: Int, trackIndex: Int) = playback.selectAudioTrack(groupIndex, trackIndex)
     override fun selectSubtitleTrack(groupIndex: Int?, trackIndex: Int?) = playback.selectSubtitleTrack(groupIndex, trackIndex)
+    override fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) = playback.selectSecondarySubtitleTrack(groupIndex, trackIndex)
     override fun loadExternalSubtitle(uri: Uri, displayName: String, mimeType: String): Boolean =
         playback.loadExternalSubtitle(uri, displayName, mimeType)
 
     override fun getMediaInfo(): MediaInfo? = playback.getMediaInfo()
+    override fun setVolumeBoost(percent: Int) = playback.setVolumeBoost(percent)
+    override fun setVideoPan(panX: Float, panY: Float) = playback.setVideoPan(panX, panY)
+    override fun resetVideoPan() = playback.resetVideoPan()
+    override fun cycleAbLoop() = playback.cycleAbLoop()
+    override fun clearAbLoop() = playback.clearAbLoop()
+    override fun frameStep() = playback.frameStep()
+    override fun frameBackStep() = playback.frameBackStep()
+    override fun takeScreenshot(filePath: String): Boolean = playback.takeScreenshot(filePath)
+    override fun getVideoFps(): Double? = playback.getVideoFps()
 
     override val videoWidth: Int get() = playback.videoWidth
     override val videoHeight: Int get() = playback.videoHeight

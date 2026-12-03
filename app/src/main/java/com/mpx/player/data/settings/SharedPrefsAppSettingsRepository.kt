@@ -133,6 +133,22 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             appUpdateIncludeBeta = prefs.getBoolean("app_update_include_beta", false),
             skippedUpdateTag = prefs.getString("skipped_update_tag", "") ?: "",
             showPlayerStripMenu = prefs.getBoolean("show_player_strip_menu", true),
+            volumeBoostEnabled = prefs.getBoolean("volume_boost_enabled", true),
+            audioPitchCorrection = prefs.getBoolean("audio_pitch_correction", true),
+            rememberBrightness = prefs.getBoolean("remember_brightness", true),
+            savedBrightness = prefs.getFloat("saved_brightness", -1f),
+            swapVolumeBrightness = prefs.getBoolean("swap_volume_brightness", false),
+            doubleBackToUnlock = prefs.getBoolean("double_back_to_unlock", true),
+            videoBrightness = prefs.getInt("video_brightness", 0).coerceIn(-100, 100),
+            videoContrast = prefs.getInt("video_contrast", 0).coerceIn(-100, 100),
+            videoSaturation = prefs.getInt("video_saturation", 0).coerceIn(-100, 100),
+            videoGamma = prefs.getInt("video_gamma", 0).coerceIn(-100, 100),
+            videoDeband = prefs.getBoolean("video_deband", false),
+            hdrToneMapping = prefs.getString("hdr_tone_mapping", "auto") ?: "auto",
+            videoMirror = prefs.getBoolean("video_mirror", false),
+            videoFlipVertical = prefs.getBoolean("video_flip_vertical", false),
+            matchDisplayRefreshRate = prefs.getBoolean("match_display_refresh_rate", false),
+            ambientModeEnabled = prefs.getBoolean("ambient_mode_enabled", false),
         )
 
         // Issue #257: one-time migration of the legacy "sensor"
@@ -248,6 +264,22 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("app_update_include_beta", settings.appUpdateIncludeBeta)
             .putString("skipped_update_tag", settings.skippedUpdateTag)
             .putBoolean("show_player_strip_menu", settings.showPlayerStripMenu)
+            .putBoolean("volume_boost_enabled", settings.volumeBoostEnabled)
+            .putBoolean("audio_pitch_correction", settings.audioPitchCorrection)
+            .putBoolean("remember_brightness", settings.rememberBrightness)
+            .putFloat("saved_brightness", settings.savedBrightness)
+            .putBoolean("swap_volume_brightness", settings.swapVolumeBrightness)
+            .putBoolean("double_back_to_unlock", settings.doubleBackToUnlock)
+            .putInt("video_brightness", settings.videoBrightness.coerceIn(-100, 100))
+            .putInt("video_contrast", settings.videoContrast.coerceIn(-100, 100))
+            .putInt("video_saturation", settings.videoSaturation.coerceIn(-100, 100))
+            .putInt("video_gamma", settings.videoGamma.coerceIn(-100, 100))
+            .putBoolean("video_deband", settings.videoDeband)
+            .putString("hdr_tone_mapping", settings.hdrToneMapping)
+            .putBoolean("video_mirror", settings.videoMirror)
+            .putBoolean("video_flip_vertical", settings.videoFlipVertical)
+            .putBoolean("match_display_refresh_rate", settings.matchDisplayRefreshRate)
+            .putBoolean("ambient_mode_enabled", settings.ambientModeEnabled)
         // Issue #191: commit = true writes synchronously (layout saves
         // only — see the interface KDoc). apply() only queues the disk
         // write, and a swipe-away right after a layout change could kill
