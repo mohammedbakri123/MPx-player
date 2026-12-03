@@ -4,6 +4,22 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.1
+
+- **Tier 1 — Core Playback & Music Enhancements:**
+  - Volume Boost up to `200%` via libmpv (`volume-max=200`) with warm amber boost indicator on the vertical HUD + Audio Pitch Correction toggle
+  - Remember screen brightness across sessions, Swap Volume & Brightness gesture sides, Pan while zoomed (two-finger pinch+pan), and Double-Back to unlock when controls are locked
+  - In-player **A-B Loop** (with live top pill badge), **Frame-by-Frame Stepping** (`Frame -1` / `Frame +1`), and **In-Player Screenshot** saved directly to `Pictures/MPx Player`
+  - **Synced Lyrics** in `MusicPlayerView`: automatic local sibling `.lrc` loading + on-demand LRCLIB lookup with auto-scroll and tap-to-seek
+- **Tier 2 — Enthusiast Video & Subtitles:**
+  - **Dual Subtitles** (`secondary-sid`) primary + secondary subtitle track selection
+  - **Video Enhancements Sheet**: live mpv EQ sliders (Brightness, Contrast, Saturation, Gamma), Deband, HDR-to-SDR Tone Mapping (`Auto`, `BT.2446a`, `Hable`, `Reinhard`, `Clip`), Horizontal Mirror, Vertical Flip, and Reset All
+  - **Dynamic Display Refresh Rate Matching**: automatically switches high-refresh displays to match video FPS and restores default mode on exit
+- **Tier 3 — Network & Cinema Extras:**
+  - **WebDAV & HTTP Directory Browser**: save NAS/media servers with optional Basic Auth, browse folders interactively, and stream with one tap in the Network tab
+  - **Ambient Mode**: subtle thumbnail-sampled cinema glow strictly behind letterbox/pillarbox bars
+  - **Local LAN Streaming / Cast Server**: zero-dependency local HTTP byte-range server for streaming local videos to TVs, VLC, or browsers on the same Wi-Fi (keeps F-Droid builds 100% FOSS)
+
 ## v0.4.77
 
 - Overhauled video playback gesture feedback with animated Material 3 Expressive frosted pill HUDs (vertical brightness/volume pills with animated accent fill, frosted swipe-to-seek card with signed delta pill, curved double-tap side-seek pills, and pinch-to-zoom pill)
