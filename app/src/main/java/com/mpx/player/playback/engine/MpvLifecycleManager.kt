@@ -55,6 +55,10 @@ internal class MpvLifecycleManager(
             // Issue #432: sync the picked mpv config folder before mpv reads its config
             val savedSettings = loadSavedSettings()
             MpvConfigSync.sync(appContext, configDir, savedSettings.mpvConfStorageUri)
+            val mpvConfFile = File(configDir, MpvConfigSync.MPV_CONF)
+            if (!mpvConfFile.exists() && savedSettings.mpvConf.isNotBlank()) {
+                runCatching { mpvConfFile.writeText(savedSettings.mpvConf) }
+            }
 
             port.create(appContext)
 
@@ -93,6 +97,17 @@ internal class MpvLifecycleManager(
             }
 
             setOption("hwdec", host.hwdecValueFor(initialDecoderMode))
+
+            // Apply user mpv.conf options AFTER MPx's built-in defaults so user overrides
+            // (e.g. demuxer-max-bytes=150MiB, scale=bilinear, hwdec=..., vo=...) win over defaults.
+            val userConfText = runCatching {
+                mpvConfFile.takeIf { it.exists() }?.readText()
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: savedSettings.mpvConf
+            if (userConfText.isNotBlank()) {
+                for ((key, value) in MpvConfigSync.parseMpvConf(userConfText)) {
+                    setOption(key, value)
+                }
+            }
 
             port.init()
             mpvInitialized = true

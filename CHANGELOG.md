@@ -4,6 +4,13 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.4
+
+- Fixed **mpv.conf Config Editor & Sync**:
+  - User `mpv.conf` options now apply **after** MPx's built-in defaults during `libmpv` initialization so custom `demuxer-max-bytes`, `scale`/`cscale`/`dscale`, `sws-fast`, `cache`, `hwdec`, `vo`, and `profile` overrides always take precedence (matching mpvEx)
+  - Saving `mpv.conf` in the Config Editor now immediately pushes runtime-changeable options (`apply-profile`, `scale`, `demuxer-max-bytes`, `cache`, `hwdec`, etc.) to the live `libmpv` instance without requiring an app restart
+  - Fixed SAF `DocumentsContract.createDocument()` parent URI bug in `MpvConfigSync` and added `shaders/` (`.glsl`/`.hook`) folder sync
+
 ## v0.4.78-beta.3
 
 - Moved **Video Enhancements** (Color EQ, HDR Tone Mapping, Deband, Mirror, Flip, Ambient) out of the opaque modal sheet into a compact translucent floating overlay at the bottom of the player with zero backdrop scrim so you see live visual feedback while adjusting sliders
