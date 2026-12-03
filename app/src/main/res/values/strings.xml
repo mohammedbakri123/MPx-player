@@ -1270,4 +1270,7 @@
     <string name="adv_profile_exported">Exported %1$d profile(s)</string>
     <string name="adv_profile_export_empty">No custom profiles to export yet</string>
     <string name="adv_profile_custom_badge">Custom</string>
+    <string name="fab_recently_played">Recently Played</string>
+    <string name="fab_open_file">Open File</string>
+    <string name="fab_open_link">Open Link</string>
 </resources>

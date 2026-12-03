@@ -12,7 +12,41 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.mpx.player.network.ExtractedYouTubeMedia
+import com.mpx.player.network.YouTubeStreamExtractor
+import com.mpx.player.playback.PlayableMedia
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -64,6 +98,45 @@ import org.koin.core.parameter.parametersOf
  * Issue #175: restores the drilled-down [MediaFolder] across navigation
  * and configuration changes without losing the back-stack state.
  */
+@Composable
+private fun LocalFabMenuItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Surface(
+            color = MpxTheme.colors.surfaceElevated,
+            shape = RoundedCornerShape(12.dp),
+            shadowElevation = 4.dp,
+            modifier = Modifier.clickable(onClick = onClick),
+        ) {
+            Text(
+                text = label,
+                color = MpxTheme.colors.textPrimary,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+        }
+        SmallFloatingActionButton(
+            onClick = onClick,
+            containerColor = MpxTheme.colors.surfaceElevated,
+            contentColor = MpxTheme.colors.primary,
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
 val MediaFolderSaver: Saver<MediaFolder?, List<Any>> = Saver(
     save = { folder ->
         folder?.let {
@@ -177,6 +250,41 @@ fun LocalScreen(
         mutableStateOf<MediaFolder?>(null)
     }
     var isRefreshing by remember { mutableStateOf(false) }
+    var fabExpanded by remember { mutableStateOf(false) }
+    var showOpenLinkDialog by remember { mutableStateOf(false) }
+    var extractedYouTube by remember { mutableStateOf<ExtractedYouTubeMedia?>(null) }
+
+    BackHandler(enabled = fabExpanded) {
+        fabExpanded = false
+    }
+
+    val openFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (_: Exception) {
+            }
+            val displayName = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "Video"
+            playbackCoordinator?.playQueue(
+                listOf(
+                    PlayableMedia(
+                        id = "picked_${System.currentTimeMillis()}",
+                        title = displayName,
+                        subtitle = "",
+                        uri = uri.toString(),
+                        isVideo = true,
+                        durationMs = 0L,
+                    ),
+                ),
+            )
+            onOpenPlayer()
+        }
+    }
 
     val actions = rememberLocalActions(
         viewModel = viewModel,
@@ -364,66 +472,103 @@ fun LocalScreen(
             }
         },
         floatingActionButton = {
-            val hasPlayableItems = hasPermission && (
-                (currentFolder == null && !rootEmpty) ||
-                    (currentFolder != null && filteredFolderVideos.isNotEmpty())
-                )
-            if (!isSelectionMode && !showSearchPage && hasPlayableItems) {
-                FloatingActionButton(
-                    onClick = {
-                        val played = if (currentFolder != null) {
-                            if (filteredFolderVideos.isNotEmpty()) {
-                                val target = actions.lastPlayedIn(filteredFolderVideos)
-                                    ?: filteredFolderVideos.first()
-                                playbackCoordinator?.playVideoFiles(
-                                    filteredFolderVideos,
-                                    startIndex = filteredFolderVideos.indexOf(target),
-                                )
-                                onOpenPlayer()
-                                true
-                            } else false
-                        } else if (appSettings.fileView) {
-                            val target = actions.lastPlayedIn(filteredVideos)
-                                ?: filteredVideos.firstOrNull()
-                            if (target != null) {
-                                actions.playVideoWithFolder(target)
-                                true
-                            } else false
-                        } else {
-                            val entry = history.firstOrNull { it.isVideo }
-                            val folder = entry?.let {
-                                File(it.mediaUri).parent?.let { parent ->
-                                    filteredFolders.firstOrNull { folder -> folder.path == parent }
-                                }
-                            }
-                            if (folder != null) {
-                                actions.playFolder(folder, startEntry = entry)
-                                true
-                            } else if (filteredFolders.isNotEmpty()) {
-                                actions.playFolder(filteredFolders.first())
-                                true
-                            } else false
-                        }
-                        if (!played) {
-                            scope.launch {
-                                snackbarHostState.showSnackbar(context.getString(R.string.empty_videos_title))
-                            }
-                        }
-                    },
-                    containerColor = MpxTheme.colors.primary,
-                    contentColor = Color.White,
-                    shape = MpxShapes.large,
-                    modifier = Modifier.mpxFocusHighlight(
+            val showFolderFab = currentFolder != null && hasPermission && filteredFolderVideos.isNotEmpty()
+            val showRootFab = currentFolder == null
+            if (!isSelectionMode && !showSearchPage && (showFolderFab || showRootFab)) {
+                if (currentFolder != null) {
+                    FloatingActionButton(
+                        onClick = {
+                            val target = actions.lastPlayedIn(filteredFolderVideos)
+                                ?: filteredFolderVideos.first()
+                            playbackCoordinator?.playVideoFiles(
+                                filteredFolderVideos,
+                                startIndex = filteredFolderVideos.indexOf(target),
+                            )
+                            onOpenPlayer()
+                        },
+                        containerColor = MpxTheme.colors.primary,
+                        contentColor = Color.White,
                         shape = MpxShapes.large,
-                        showBackgroundTint = false,
-                        focusedColor = Color.White,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(R.string.cd_quick_play),
-                        modifier = Modifier.size(28.dp),
-                    )
+                        modifier = Modifier.mpxFocusHighlight(
+                            shape = MpxShapes.large,
+                            showBackgroundTint = false,
+                            focusedColor = Color.White,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = stringResource(R.string.cd_quick_play),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        AnimatedVisibility(
+                            visible = fabExpanded,
+                            enter = fadeIn() + scaleIn(initialScale = 0.85f),
+                            exit = fadeOut() + scaleOut(targetScale = 0.85f),
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                LocalFabMenuItem(
+                                    label = stringResource(R.string.fab_open_link),
+                                    icon = Icons.Filled.Link,
+                                    onClick = {
+                                        fabExpanded = false
+                                        showOpenLinkDialog = true
+                                    },
+                                )
+                                LocalFabMenuItem(
+                                    label = stringResource(R.string.fab_recently_played),
+                                    icon = Icons.Filled.History,
+                                    onClick = {
+                                        fabExpanded = false
+                                        val ok = actions.playRecentlyPlayedGlobal(
+                                            filteredVideos.ifEmpty { allVideos },
+                                        )
+                                        if (!ok) {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.empty_videos_title),
+                                                )
+                                            }
+                                        }
+                                    },
+                                )
+                                LocalFabMenuItem(
+                                    label = stringResource(R.string.fab_open_file),
+                                    icon = Icons.Filled.FolderOpen,
+                                    onClick = {
+                                        fabExpanded = false
+                                        openFileLauncher.launch(arrayOf("video/*", "*/*"))
+                                    },
+                                )
+                            }
+                        }
+
+                        FloatingActionButton(
+                            onClick = { fabExpanded = !fabExpanded },
+                            containerColor = MpxTheme.colors.primary,
+                            contentColor = Color.White,
+                            shape = MpxShapes.large,
+                            modifier = Modifier.mpxFocusHighlight(
+                                shape = MpxShapes.large,
+                                showBackgroundTint = false,
+                                focusedColor = Color.White,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(R.string.cd_quick_play),
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -575,6 +720,152 @@ fun LocalScreen(
                 }
             }
         }
+    }
+
+    if (showOpenLinkDialog) {
+        var linkText by remember { mutableStateOf("") }
+        var isExtracting by remember { mutableStateOf(false) }
+        var extractError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { if (!isExtracting) showOpenLinkDialog = false },
+            title = { Text(stringResource(R.string.fab_open_link)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = linkText,
+                        onValueChange = { linkText = it; extractError = null },
+                        placeholder = { Text("https://example.com/video.mp4", fontSize = 13.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (extractError != null) {
+                        Text(
+                            text = extractError ?: "",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = linkText.trim().isNotEmpty() && !isExtracting,
+                    onClick = {
+                        val url = linkText.trim()
+                        if (YouTubeStreamExtractor.isYouTubeUrl(url)) {
+                            isExtracting = true
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) {
+                                    YouTubeStreamExtractor.extract(url)
+                                }
+                                isExtracting = false
+                                res.onSuccess { media ->
+                                    showOpenLinkDialog = false
+                                    if (media.options.size == 1) {
+                                        val opt = media.options.first()
+                                        playbackCoordinator?.playResolvedStream(
+                                            title = media.title,
+                                            subtitle = media.uploaderName,
+                                            videoUrl = opt.videoUrl,
+                                            audioUrl = opt.audioUrl,
+                                            isVideo = !opt.isAudioOnly,
+                                            durationMs = media.durationMs,
+                                        )
+                                        onOpenPlayer()
+                                    } else {
+                                        extractedYouTube = media
+                                    }
+                                }.onFailure { err ->
+                                    extractError = err.message ?: "Failed"
+                                }
+                            }
+                        } else {
+                            showOpenLinkDialog = false
+                            playbackCoordinator?.playStream(url)
+                            onOpenPlayer()
+                        }
+                    },
+                ) {
+                    if (isExtracting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(stringResource(R.string.dialog_network_play))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isExtracting,
+                    onClick = { showOpenLinkDialog = false },
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    val ytMedia = extractedYouTube
+    if (ytMedia != null) {
+        AlertDialog(
+            onDismissRequest = { extractedYouTube = null },
+            title = {
+                Column {
+                    Text(stringResource(R.string.network_youtube_quality_title), fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = ytMedia.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ytMedia.options.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                                .clickable {
+                                    extractedYouTube = null
+                                    playbackCoordinator?.playResolvedStream(
+                                        title = ytMedia.title,
+                                        subtitle = ytMedia.uploaderName,
+                                        videoUrl = option.videoUrl,
+                                        audioUrl = option.audioUrl,
+                                        isVideo = !option.isAudioOnly,
+                                        durationMs = ytMedia.durationMs,
+                                    )
+                                    onOpenPlayer()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = MpxTheme.colors.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(option.label, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { extractedYouTube = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     LocalDialogs(

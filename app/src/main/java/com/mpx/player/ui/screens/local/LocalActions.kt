@@ -145,6 +145,47 @@ class LocalActions(
     fun lastPlayedIn(videos: List<VideoFile>): VideoFile? =
         viewModel.lastPlayedIn(videos)
 
+    /**
+     * mpvEx-style global Recently Played action: plays the most recently played
+     * video regardless of folder nesting (matching across all scanned videos first,
+     * then falling back to direct URI playback for external/network items, and
+     * finally the first available video if history is empty).
+     */
+    fun playRecentlyPlayedGlobal(fallbackVideos: List<VideoFile>): Boolean {
+        val entry = viewModel.history.value.firstOrNull { it.isVideo }
+        if (entry != null) {
+            val all = viewModel.allVideos.value
+            val match = all.firstOrNull { it.id == entry.mediaId || it.path == entry.mediaUri }
+            if (match != null) {
+                playVideoWithFolder(match)
+                return true
+            }
+            if (entry.mediaUri.isNotBlank()) {
+                playbackCoordinator?.playQueue(
+                    listOf(
+                        com.mpx.player.playback.PlayableMedia(
+                            id = entry.mediaId.ifBlank { "recent_${System.currentTimeMillis()}" },
+                            title = entry.title.ifBlank { "Recent Video" },
+                            subtitle = entry.subtitle,
+                            uri = entry.mediaUri,
+                            isVideo = true,
+                            durationMs = entry.durationMs,
+                            filePath = entry.mediaUri.takeIf { it.startsWith("/") },
+                        ),
+                    ),
+                )
+                onOpenPlayer()
+                return true
+            }
+        }
+        val fallback = fallbackVideos.firstOrNull() ?: viewModel.allVideos.value.firstOrNull()
+        if (fallback != null) {
+            playVideoWithFolder(fallback)
+            return true
+        }
+        return false
+    }
+
     fun clearMediaStateOnPermissionLoss() {
         // Issue #319: the folder is closed here, not in the ViewModel
         // — the screen owns currentFolder — so the ON_RESUME
