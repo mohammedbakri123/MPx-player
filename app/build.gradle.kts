@@ -70,7 +70,7 @@ android {
         // these literals to the new version in the release commit, so the code
         // at the tag parses to the release version.
         versionCode = 478
-        versionName = "0.4.78-beta.1"
+        versionName = "0.4.78-beta.2"
         versionCode = releaseVersionCode
         versionName = releaseTag
 
@@ -144,6 +144,7 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -200,6 +201,9 @@ dependencies {
     }
     // Haze 2.0 visual effects (M2.5 UI revolution)
     implementation(libs.haze)
+    // NewPipeExtractor for direct YouTube stream extraction (F-Droid friendly, pure JVM)
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
+    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.1")
     // Data layer dependency (Room persistence)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

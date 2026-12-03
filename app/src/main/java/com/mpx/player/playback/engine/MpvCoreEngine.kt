@@ -242,6 +242,9 @@ internal class MpvCoreEngine(
     internal var pendingSeekMs: Long? = null
 
     @Volatile
+    internal var pendingAudioUri: String? = null
+
+    @Volatile
     private var seekInFlight: Boolean = false
 
     @Volatile
@@ -716,6 +719,15 @@ internal class MpvCoreEngine(
                 // Phase 4 step 3: the pending-subtitle dispatch and
                 // the embedded auto-select live in MpvSubtitleRenderer
                 // — see Host.onFileLoaded.
+                val companionAudio = pendingAudioUri
+                if (!companionAudio.isNullOrBlank()) {
+                    pendingAudioUri = null
+                    try {
+                        port.command("audio-add", companionAudio, "select")
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed attaching companion audio stream", e)
+                    }
+                }
                 host.onFileLoaded()
                 mainHandler.post {
                     engineListener?.onPlaybackStateChanged(PlayerEngine.STATE_READY)
@@ -1034,6 +1046,7 @@ internal class MpvCoreEngine(
         // too; the set is a no-op for them when vo is already gpu.
         surfaceManager.restoreVoIfNull("before loadfile")
 
+        pendingAudioUri = resolvedTarget.audioUri
         try {
             port.command("playlist-clear")
 
@@ -1236,6 +1249,7 @@ internal class MpvCoreEngine(
         if (isReleased) return
         pendingLoad = null
         pendingSeekMs = null
+        pendingAudioUri = null
         activeMediaId = null
         activeMediaUri = null
         loadIssued = false

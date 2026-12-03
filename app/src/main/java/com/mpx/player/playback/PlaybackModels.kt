@@ -79,6 +79,8 @@ data class PlayableMedia(
      * under scoped storage (issue #444), the content:// [uri] is the
      * playback source. */
     val filePath: String? = null,
+    /** Optional companion audio stream URL (e.g., adaptive YouTube video+audio pair). */
+    val audioUri: String? = null,
 )
 
 data class AudioTrackInfo(

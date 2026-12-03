@@ -68,7 +68,9 @@ import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.network.NetworkDirectoryEntry
 import com.mpx.player.network.SavedNetworkServer
+import com.mpx.player.network.ExtractedYouTubeMedia
 import com.mpx.player.network.WebDavBrowser
+import com.mpx.player.network.YouTubeStreamExtractor
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -115,6 +117,47 @@ fun NetworkScreen(
 
     var savedServers by remember { mutableStateOf(WebDavBrowser.loadServers(context)) }
     var showAddServerDialog by remember { mutableStateOf(false) }
+
+    // YouTube extraction state (NewPipeExtractor)
+    var isExtractingYouTube by remember { mutableStateOf(false) }
+    var youtubeExtractError by remember { mutableStateOf<String?>(null) }
+    var extractedYouTube by remember { mutableStateOf<ExtractedYouTubeMedia?>(null) }
+
+    fun triggerPlay() {
+        if (!uiState.canPlay || isExtractingYouTube) return
+        youtubeExtractError = null
+        if (uiState.isYouTubeUrl) {
+            isExtractingYouTube = true
+            val targetUrl = uiState.trimmedUrl
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    YouTubeStreamExtractor.extract(targetUrl)
+                }
+                isExtractingYouTube = false
+                result.onSuccess { media ->
+                    if (media.options.size == 1) {
+                        val opt = media.options.first()
+                        viewModel.playResolvedStream(
+                            title = media.title,
+                            subtitle = media.uploaderName,
+                            videoUrl = opt.videoUrl,
+                            audioUrl = opt.audioUrl,
+                            isVideo = !opt.isAudioOnly,
+                            durationMs = media.durationMs,
+                        )
+                        onOpenPlayer()
+                    } else {
+                        extractedYouTube = media
+                    }
+                }.onFailure { err ->
+                    youtubeExtractError = err.message ?: "Unknown error"
+                }
+            }
+        } else {
+            viewModel.playUrl()
+            onOpenPlayer()
+        }
+    }
 
     // Active WebDAV / HTTP browser session
     var browsingServer by remember { mutableStateOf<SavedNetworkServer?>(null) }
@@ -306,17 +349,21 @@ fun NetworkScreen(
                         imeAction = ImeAction.Go,
                     ),
                     keyboardActions = KeyboardActions(
-                        onGo = {
-                            if (uiState.canPlay) {
-                                viewModel.playUrl()
-                                onOpenPlayer()
-                            }
-                        },
+                        onGo = { triggerPlay() },
                     ),
-                    isError = uiState.isPageUrl,
+                    isError = uiState.isPageUrl || youtubeExtractError != null,
                     supportingText = {
-                        if (uiState.isPageUrl) {
-                            Text(stringResource(R.string.network_stream_page_link))
+                        when {
+                            uiState.isPageUrl -> Text(stringResource(R.string.network_stream_page_link))
+                            youtubeExtractError != null -> Text(
+                                stringResource(R.string.network_youtube_extract_error, youtubeExtractError ?: ""),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            isExtractingYouTube -> Text(stringResource(R.string.network_youtube_extracting))
+                            uiState.isYouTubeUrl -> Text(
+                                stringResource(R.string.network_youtube_supported_hint),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -331,11 +378,8 @@ fun NetworkScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Button(
-                        onClick = {
-                            viewModel.playUrl()
-                            onOpenPlayer()
-                        },
-                        enabled = uiState.canPlay,
+                        onClick = { triggerPlay() },
+                        enabled = uiState.canPlay && !isExtractingYouTube,
                         modifier = Modifier.mpxFocusHighlight(
                             shape = MpxShapes.large,
                             showBackgroundTint = false,
@@ -343,6 +387,14 @@ fun NetworkScreen(
                         ),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     ) {
+                        if (isExtractingYouTube) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
                         Text(stringResource(R.string.dialog_network_play))
                     }
                 }
@@ -426,6 +478,75 @@ fun NetworkScreen(
                 }
             }
         }
+    }
+
+    val ytMedia = extractedYouTube
+    if (ytMedia != null) {
+        AlertDialog(
+            onDismissRequest = { extractedYouTube = null },
+            title = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.network_youtube_quality_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = ytMedia.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ytMedia.options.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                                .clickable {
+                                    extractedYouTube = null
+                                    viewModel.playResolvedStream(
+                                        title = ytMedia.title,
+                                        subtitle = ytMedia.uploaderName,
+                                        videoUrl = option.videoUrl,
+                                        audioUrl = option.audioUrl,
+                                        isVideo = !option.isAudioOnly,
+                                        durationMs = ytMedia.durationMs,
+                                    )
+                                    onOpenPlayer()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = option.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { extractedYouTube = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     if (showAddServerDialog) {

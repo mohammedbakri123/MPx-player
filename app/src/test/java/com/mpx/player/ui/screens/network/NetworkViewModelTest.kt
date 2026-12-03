@@ -66,20 +66,20 @@ class NetworkViewModelTest {
     fun `video-page url is flagged and never plays`() {
         val viewModel = createViewModel()
 
-        // Issue #438: a YouTube page is not a stream — the tab says
-        // so instead of handing it to mpv.
+        // YouTube URLs are now supported via NewPipeExtractor
         viewModel.onUrlChange("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-        assertTrue(viewModel.uiState.value.isPageUrl)
-        assertFalse(viewModel.uiState.value.canPlay)
-        viewModel.playUrl()
-        assertTrue(streamPlayer.playedUrls.isEmpty())
+        assertTrue(viewModel.uiState.value.isYouTubeUrl)
+        assertFalse(viewModel.uiState.value.isPageUrl)
+        assertTrue(viewModel.uiState.value.canPlay)
 
-        // Short links and other page hosts count too; the host match
-        // is case-insensitive.
         viewModel.onUrlChange("https://youtu.be/dQw4w9WgXcQ")
-        assertTrue(viewModel.uiState.value.isPageUrl)
+        assertTrue(viewModel.uiState.value.isYouTubeUrl)
+        assertTrue(viewModel.uiState.value.canPlay)
+
+        // Other unsupported page hosts remain blocked (case-insensitive).
         viewModel.onUrlChange("https://WWW.TWITCH.TV/somechannel")
         assertTrue(viewModel.uiState.value.isPageUrl)
+        assertFalse(viewModel.uiState.value.canPlay)
         viewModel.playUrl()
         assertTrue(streamPlayer.playedUrls.isEmpty())
     }
