@@ -103,6 +103,7 @@ fun classifyDragGestureMode(
     canHorizontalSeek: Boolean,
     verticalSlopPx: Float,
     horizontalSeekSlopPx: Float,
+    swapVolumeBrightness: Boolean = false,
 ): DragGestureMode {
     val absX = abs(totalOffset.x)
     val absY = abs(totalOffset.y)
@@ -115,7 +116,8 @@ fun classifyDragGestureMode(
     if (absY > verticalSlopPx &&
         absY > absX * PlayerGestureThresholds.VERTICAL_DOMINANCE_RATIO
     ) {
-        return if (startOffset.x < scopeWidth / 2f) {
+        val isLeft = startOffset.x < scopeWidth / 2f
+        return if (isLeft xor swapVolumeBrightness) {
             DragGestureMode.VERTICAL_BRIGHTNESS
         } else {
             DragGestureMode.VERTICAL_VOLUME
@@ -207,7 +209,9 @@ class PlayerGestureState(
 
     var showVolumeIndicator by mutableStateOf(false)
     var appliedVolume by mutableIntStateOf(initialVolume)
+    var appliedVolumeBoost by mutableIntStateOf(100)
     var dragStartVolume by mutableIntStateOf(0)
+    var dragStartVolumeBoost by mutableIntStateOf(100)
     var volumeMin by mutableIntStateOf(initialMinVolume)
     var volumeMax by mutableIntStateOf(initialMaxVolume)
     var hideVolumeJob by mutableStateOf<Job?>(null)
@@ -223,6 +227,9 @@ class PlayerGestureState(
     var pinchStartDistance by mutableFloatStateOf(0f)
     var pinchStartZoom by mutableFloatStateOf(1f)
     var pinchCurrentZoom by mutableFloatStateOf(1f)
+    var pinchLastCentroid by mutableStateOf(Offset.Zero)
+    var panX by mutableFloatStateOf(0f)
+    var panY by mutableFloatStateOf(0f)
 
     var sideSeekDirection by mutableStateOf<SideSeekDirection?>(null)
     var sideSeekDeltaMs by mutableLongStateOf(0L)
@@ -265,6 +272,7 @@ class PlayerGestureState(
         verticalSlopPx: Float,
         horizontalSeekSlopPx: Float,
         onPause: () -> Unit,
+        swapVolumeBrightness: Boolean = false,
     ): DragGestureMode {
         if (currentDragMode != DragGestureMode.NONE) return currentDragMode
         val canHorizontalSeek = !startedInEdgeZone && currentDuration > 0L && !isPreparing
@@ -278,6 +286,7 @@ class PlayerGestureState(
                 canHorizontalSeek = canHorizontalSeek,
                 verticalSlopPx = verticalSlopPx,
                 horizontalSeekSlopPx = horizontalSeekSlopPx,
+                swapVolumeBrightness = swapVolumeBrightness,
             )
         }
         when (candidate) {
@@ -319,6 +328,8 @@ class PlayerGestureState(
         currentDuration: Long,
         activity: Activity?,
         audioManager: AudioManager?,
+        volumeBoostEnabled: Boolean = false,
+        onVolumeBoostChanged: (Int) -> Unit = {},
     ) {
         when (currentDragMode) {
             DragGestureMode.HORIZONTAL_SEEK -> {
@@ -347,13 +358,49 @@ class PlayerGestureState(
             DragGestureMode.VERTICAL_VOLUME -> {
                 val sensitivity = (scopeHeight * 0.75f).coerceAtLeast(200f)
                 val volumeRange = (volumeMax - volumeMin).coerceAtLeast(1)
-                val minTotalY = -sensitivity * ((volumeMax - dragStartVolume).toFloat() / volumeRange.toFloat())
-                val maxTotalY = sensitivity * ((dragStartVolume - volumeMin).toFloat() / volumeRange.toFloat())
-                totalDragY = (totalDragY + dragAmount.y).coerceIn(minTotalY, maxTotalY)
-                val deltaSteps = (-totalDragY / sensitivity * volumeRange).roundToInt()
-                val target = (dragStartVolume + deltaSteps).coerceIn(volumeMin, volumeMax)
-                if (target != appliedVolume) {
-                    appliedVolume = setMediaVolume(audioManager, target, volumeMin, volumeMax)
+                if (volumeBoostEnabled) {
+                    // Unified 0..200% virtual scale: 0..100% = system stream, 100..200% = mpv boost
+                    val startSystemPct = (((dragStartVolume - volumeMin).toFloat() / volumeRange.toFloat()) * 100f).coerceIn(0f, 100f)
+                    val startTotalPct = if (dragStartVolume >= volumeMax) {
+                        dragStartVolumeBoost.coerceIn(100, 200).toFloat()
+                    } else {
+                        startSystemPct
+                    }
+                    val minTotalY = -sensitivity * ((200f - startTotalPct) / 100f)
+                    val maxTotalY = sensitivity * (startTotalPct / 100f)
+                    totalDragY = (totalDragY + dragAmount.y).coerceIn(minTotalY, maxTotalY)
+                    val targetTotalPct = (startTotalPct + (-totalDragY / sensitivity) * 100f).roundToInt().coerceIn(0, 200)
+                    if (targetTotalPct <= 100) {
+                        if (appliedVolumeBoost != 100) {
+                            appliedVolumeBoost = 100
+                            onVolumeBoostChanged(100)
+                        }
+                        val targetVol = (volumeMin + (targetTotalPct / 100f * volumeRange).roundToInt()).coerceIn(volumeMin, volumeMax)
+                        if (targetVol != appliedVolume) {
+                            appliedVolume = setMediaVolume(audioManager, targetVol, volumeMin, volumeMax)
+                        }
+                    } else {
+                        if (appliedVolume != volumeMax) {
+                            appliedVolume = setMediaVolume(audioManager, volumeMax, volumeMin, volumeMax)
+                        }
+                        if (targetTotalPct != appliedVolumeBoost) {
+                            appliedVolumeBoost = targetTotalPct
+                            onVolumeBoostChanged(targetTotalPct)
+                        }
+                    }
+                } else {
+                    if (appliedVolumeBoost != 100) {
+                        appliedVolumeBoost = 100
+                        onVolumeBoostChanged(100)
+                    }
+                    val minTotalY = -sensitivity * ((volumeMax - dragStartVolume).toFloat() / volumeRange.toFloat())
+                    val maxTotalY = sensitivity * ((dragStartVolume - volumeMin).toFloat() / volumeRange.toFloat())
+                    totalDragY = (totalDragY + dragAmount.y).coerceIn(minTotalY, maxTotalY)
+                    val deltaSteps = (-totalDragY / sensitivity * volumeRange).roundToInt()
+                    val target = (dragStartVolume + deltaSteps).coerceIn(volumeMin, volumeMax)
+                    if (target != appliedVolume) {
+                        appliedVolume = setMediaVolume(audioManager, target, volumeMin, volumeMax)
+                    }
                 }
                 hideVolumeJob?.cancel()
                 showVolumeIndicator = true

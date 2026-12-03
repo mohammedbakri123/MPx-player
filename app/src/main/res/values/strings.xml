@@ -1189,4 +1189,63 @@
     <string name="media_info_no_media">No media loaded</string>
     <string name="media_info_cd">Media information</string>
     <string name="playlist_create_failed">Could not create playlist</string>
+
+    <!-- Tier 1: Volume boost, gestures, lock, A-B loop, frame step, screenshot, lyrics -->
+    <string name="pref_volume_boost_title">Volume boost (up to 200%)</string>
+    <string name="pref_remember_brightness_title">Remember screen brightness</string>
+    <string name="pref_swap_volume_brightness_title">Swap volume &amp; brightness sides</string>
+    <string name="pref_double_back_unlock_title">Double-back to unlock controls</string>
+    <string name="pref_audio_pitch_correction_title">Audio pitch correction</string>
+    <string name="pref_audio_pitch_correction_desc">Keep natural voice pitch when changing playback speed.</string>
+    <string name="player_double_back_unlock_hint">Press back again to unlock</string>
+    <string name="player_tool_ab_loop">A-B Loop</string>
+    <string name="player_tool_ab_loop_a">A: %1$s</string>
+    <string name="player_tool_ab_loop_active">Loop %1$s–%2$s</string>
+    <string name="player_tool_frame_back">Frame -1</string>
+    <string name="player_tool_frame_forward">Frame +1</string>
+    <string name="player_tool_screenshot">Screenshot</string>
+    <string name="player_screenshot_saved">Screenshot saved to Pictures/MPx Player</string>
+    <string name="player_screenshot_failed">Could not capture screenshot</string>
+    <string name="music_lyrics_title">Lyrics</string>
+    <string name="music_lyrics_loading">Searching for synced lyrics…</string>
+    <string name="music_lyrics_empty">No lyrics found for this track.</string>
+    <string name="music_lyrics_online_button">Search online (LRCLIB)</string>
+    <string name="music_lyrics_source_local">Local .lrc</string>
+    <string name="music_lyrics_source_online">LRCLIB</string>
+
+    <!-- Tier 2: Dual subtitles, Video enhancements, Refresh rate -->
+    <string name="subtitle_secondary_section">Secondary Subtitle (Dual Sub)</string>
+    <string name="subtitle_secondary_off">Off</string>
+    <string name="playback_sheet_video_filters">Video Enhancements</string>
+    <string name="video_filter_brightness">Brightness</string>
+    <string name="video_filter_contrast">Contrast</string>
+    <string name="video_filter_saturation">Saturation</string>
+    <string name="video_filter_gamma">Gamma</string>
+    <string name="video_filter_deband">Deband (reduce color banding)</string>
+    <string name="video_filter_tone_mapping">HDR-to-SDR Tone Mapping</string>
+    <string name="video_filter_mirror">Mirror horizontally</string>
+    <string name="video_filter_flip_vertical">Flip vertically</string>
+    <string name="video_filter_ambient_mode">Ambient glow behind letterbox</string>
+    <string name="video_filter_reset">Reset All</string>
+    <string name="pref_match_refresh_rate_title">Match display refresh rate</string>
+    <string name="pref_match_refresh_rate_desc">Switch screen refresh rate to match video FPS on supported displays.</string>
+    <string name="pref_ambient_mode_title">Ambient mode</string>
+    <string name="pref_ambient_mode_desc">Subtle color-matched glow behind letterbox bars during video playback.</string>
+
+    <!-- Tier 3: Network protocol browser & LAN Cast -->
+    <string name="network_servers_section">Saved Servers (WebDAV / HTTP)</string>
+    <string name="network_add_server">Add Server</string>
+    <string name="network_server_name_hint">Server name (e.g. Home NAS)</string>
+    <string name="network_server_url_hint">https://nas.local/webdav/ or http://192.168.1.10:8080/</string>
+    <string name="network_server_user_hint">Username (optional)</string>
+    <string name="network_server_pass_hint">Password (optional)</string>
+    <string name="network_browse_empty">No playable media or subfolders found here.</string>
+    <string name="network_browse_error">Could not list directory: %1$s</string>
+    <string name="player_lan_cast_title">Stream on Local Network (LAN)</string>
+    <string name="player_lan_cast_desc">Open this URL in VLC, a smart TV browser, or another device on the same Wi-Fi to watch or cast this file.</string>
+    <string name="player_lan_cast_copy">Copy URL</string>
+    <string name="player_lan_cast_share">Share URL</string>
+    <string name="player_lan_cast_stop">Stop Server</string>
+    <string name="player_lan_cast_copied">Stream URL copied</string>
+    <string name="player_lan_cast_unavailable">Connect to Wi-Fi to share over LAN</string>
 </resources>

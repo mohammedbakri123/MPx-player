@@ -10,7 +10,9 @@ import android.os.Build
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
+import com.mpx.player.ui.screens.player.state.setScreenBrightness
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -319,6 +321,37 @@ fun PlayerScreen(
         activity = activity,
         audioManager = audioManager,
     )
+
+    // Restore remembered screen brightness on player entry
+    LaunchedEffect(activity, currentSettings.rememberBrightness) {
+        if (currentSettings.rememberBrightness && currentSettings.savedBrightness in 0.01f..1.0f) {
+            val applied = setScreenBrightness(activity, currentSettings.savedBrightness)
+            gestureState.appliedBrightness = applied
+        }
+    }
+
+    // Double-Back to unlock when controls are locked
+    var lastLockedBackPressMs by remember { mutableStateOf(0L) }
+    BackHandler(enabled = state.isLocked && !isInPipMode) {
+        if (currentSettings.doubleBackToUnlock) {
+            val now = System.currentTimeMillis()
+            if (now - lastLockedBackPressMs <= 2000L) {
+                lastLockedBackPressMs = 0L
+                viewModel.setLocked(false)
+                controlsVisible = true
+            } else {
+                lastLockedBackPressMs = now
+                controlsVisible = true
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.player_double_back_unlock_hint),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        } else {
+            controlsVisible = true
+        }
+    }
     LaunchedEffect(isAudioMode) {
         if (isAudioMode) {
             gestureState.showBrightnessIndicator = false
