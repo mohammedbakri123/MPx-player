@@ -363,4 +363,7 @@ interface PlayerEngine {
 
     /** Returns the video stream frame rate (container-fps / estimated-vf-fps), or null. */
     fun getVideoFps(): Double? = null
+
+    /** Applies runtime-changeable options from a user-edited mpv.conf immediately. */
+    fun applyMpvConf(confText: String) = Unit
 }

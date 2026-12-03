@@ -59,6 +59,7 @@ interface PlaybackController {
     fun frameBackStep() = Unit
     fun takeScreenshot(filePath: String): Boolean = false
     fun getVideoFps(): Double? = null
+    fun applyMpvConf(confText: String) = Unit
 
     val videoWidth: Int
     val videoHeight: Int

@@ -798,6 +798,7 @@ class PlaybackCoordinator(
     }
 
     override fun getVideoFps(): Double? = engine.getVideoFps()
+    override fun applyMpvConf(confText: String) = engine.applyMpvConf(confText)
 
     /**
      * Loads an external subtitle file (SRT / VTT) into the currently playing media item.

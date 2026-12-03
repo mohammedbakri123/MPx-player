@@ -1233,6 +1233,21 @@ internal class MpvCoreEngine(
         }
     }
 
+    internal fun applyMpvConf(confText: String) {
+        if (!mpvInitialized || isReleased) return
+        for ((key, value) in MpvConfigSync.parseMpvConf(confText)) {
+            try {
+                if (key.equals("profile", ignoreCase = true)) {
+                    port.command("apply-profile", value)
+                } else {
+                    setRuntimeProperty(key, value)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed applying mpv.conf option $key=$value at runtime", e)
+            }
+        }
+    }
+
     internal fun getVideoFps(): Double? {
         if (!mpvInitialized || isReleased) return null
         return try {

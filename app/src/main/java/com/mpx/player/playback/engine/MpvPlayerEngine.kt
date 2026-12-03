@@ -520,6 +520,7 @@ class MpvPlayerEngine(
     override fun frameBackStep() = core.frameBackStep()
     override fun takeScreenshot(filePath: String): Boolean = core.takeScreenshot(filePath)
     override fun getVideoFps(): Double? = core.getVideoFps()
+    override fun applyMpvConf(confText: String) = core.applyMpvConf(confText)
 
     override fun getLoadStage(): MpvLoadStage? = core.getLoadStage()
 

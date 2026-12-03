@@ -31,6 +31,57 @@ object MpvConfigSync {
     const val INPUT_CONF = "input.conf"
 
     private val FONT_EXTENSIONS = setOf("ttf", "otf", "ttc", "woff", "woff2")
+    private val SHADER_EXTENSIONS = setOf("glsl", "hook")
+
+    private fun rootDocumentUri(treeUri: Uri): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(
+            treeUri,
+            DocumentsContract.getTreeDocumentId(treeUri),
+        )
+
+    /**
+     * Parses top-level `key=value` options from an `mpv.conf` file (ignoring `#` comments,
+     * blank lines, and conditional `[profile]` blocks which libmpv evaluates natively).
+     */
+    fun parseMpvConf(text: String): List<Pair<String, String>> {
+        val result = mutableListOf<Pair<String, String>>()
+        for (rawLine in text.lines()) {
+            val trimmed = rawLine.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+            // Stop at named [profile] sections so profile-scoped keys aren't applied globally
+            if (trimmed.startsWith("[") && trimmed.endsWith("]")) break
+            val cleaned = stripInlineComment(trimmed).trim()
+            if (cleaned.isEmpty()) continue
+            val eqIdx = cleaned.indexOf('=')
+            val key: String
+            val value: String
+            if (eqIdx > 0) {
+                key = cleaned.substring(0, eqIdx).trim().removePrefix("--")
+                value = cleaned.substring(eqIdx + 1).trim().removeSurrounding(""").removeSurrounding("'")
+            } else {
+                key = cleaned.removePrefix("--")
+                value = "yes"
+            }
+            if (key.isNotBlank()) {
+                result.add(key to value)
+            }
+        }
+        return result
+    }
+
+    private fun stripInlineComment(line: String): String {
+        var inSingle = false
+        var inDouble = false
+        for (i in line.indices) {
+            val c = line[i]
+            when {
+                c == ''' && !inDouble -> inSingle = !inSingle
+                c == '"' && !inSingle -> inDouble = !inDouble
+                c == '#' && !inSingle && !inDouble -> return line.substring(0, i)
+            }
+        }
+        return line
+    }
 
     /** The app-private mpv config dir — the same dir MpvPlayerEngine points config-dir at. */
     fun configDir(context: Context): File =
@@ -78,8 +129,9 @@ object MpvConfigSync {
         return try {
             val treeUri = Uri.parse(treeUriString)
             val existing = findChildUri(context, treeUri, fileName)
+            val parentDocUri = rootDocumentUri(treeUri)
             val target = existing ?: DocumentsContract.createDocument(
-                context.contentResolver, treeUri, "text/plain", fileName,
+                context.contentResolver, parentDocUri, "text/plain", fileName,
             ) ?: return false
             context.contentResolver.openOutputStream(target, "wt")?.use { out ->
                 out.write(text.toByteArray())
@@ -114,17 +166,18 @@ object MpvConfigSync {
         if (treeUriString.isBlank()) return false
         return try {
             val treeUri = Uri.parse(treeUriString)
+            val parentDocUri = rootDocumentUri(treeUri)
             for (name in listOf("fonts", "script-opts", "scripts", "shaders")) {
                 if (findChildUri(context, treeUri, name) == null) {
                     DocumentsContract.createDocument(
-                        context.contentResolver, treeUri,
+                        context.contentResolver, parentDocUri,
                         DocumentsContract.Document.MIME_TYPE_DIR, name,
                     )
                 }
             }
             if (findChildUri(context, treeUri, MPV_CONF) == null) {
                 DocumentsContract.createDocument(
-                    context.contentResolver, treeUri, "text/plain", MPV_CONF,
+                    context.contentResolver, parentDocUri, "text/plain", MPV_CONF,
                 )
             }
             true
@@ -151,6 +204,7 @@ object MpvConfigSync {
             copyTreeDir(context, treeUri, "fonts", File(configDir, "fonts"), FONT_EXTENSIONS, overwrite = false)
             copyTreeDir(context, treeUri, "scripts", File(configDir, "scripts"), setOf("lua"), overwrite = true)
             copyTreeDir(context, treeUri, "script-opts", File(configDir, "script-opts"), setOf("conf"), overwrite = true)
+            copyTreeDir(context, treeUri, "shaders", File(configDir, "shaders"), SHADER_EXTENSIONS, overwrite = true)
         } catch (e: Exception) {
             Log.w(TAG, "mpv config sync failed", e)
         }

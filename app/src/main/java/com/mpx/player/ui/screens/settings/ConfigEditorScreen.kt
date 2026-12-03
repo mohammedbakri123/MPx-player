@@ -41,7 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.playback.PlaybackController
 import com.mpx.player.playback.engine.MpvConfigSync
+import org.koin.compose.koinInject
 import com.mpx.player.ui.components.MpxDialog
 import com.mpx.player.ui.theme.MpxTheme
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +77,7 @@ fun ConfigEditorScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val playbackController: PlaybackController = koinInject()
 
     val fileName = when (configType) {
         MpvConfigType.MPV_CONF -> MpvConfigSync.MPV_CONF
@@ -127,6 +130,9 @@ fun ConfigEditorScreen(
                 if (!MpvConfigSync.writeConfigFile(context, storageUri, fileName, configText)) {
                     android.util.Log.w("ConfigEditor", "Failed to write $fileName to picked folder")
                 }
+            }
+            if (ok && configType == MpvConfigType.MPV_CONF) {
+                playbackController.applyMpvConf(configText)
             }
             withContext(Dispatchers.Main) {
                 if (ok) {
