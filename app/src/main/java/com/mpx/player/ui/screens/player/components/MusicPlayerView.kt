@@ -64,7 +64,16 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import com.mpx.player.util.LyricsProvider
+import com.mpx.player.util.LyricsResult
+import com.mpx.player.util.LyricsSource
+import kotlinx.coroutines.launch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -155,6 +164,7 @@ fun MusicPlayerView(
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubFraction by remember { mutableFloatStateOf(0f) }
     var showQueueSheet by remember { mutableStateOf(false) }
+    var showLyricsSheet by remember { mutableStateOf(false) }
     var showRemainingTime by remember { mutableStateOf(false) }
 
     // Load cover bitmap once per track so both the hero card and ambient color extractor share it.
@@ -442,7 +452,9 @@ fun MusicPlayerView(
                         MusicBottomPillBar(
                             state = state,
                             showQueueSheet = showQueueSheet,
+                            showLyricsSheet = showLyricsSheet,
                             onOpenQueue = { showQueueSheet = true },
+                            onOpenLyrics = { showLyricsSheet = true },
                             onOpenEqualizer = {
                                 if (!PipUtils.launchSystemEqualizer(context, 0)) {
                                     Toast.makeText(
@@ -525,7 +537,9 @@ fun MusicPlayerView(
                 MusicBottomPillBar(
                     state = state,
                     showQueueSheet = showQueueSheet,
+                    showLyricsSheet = showLyricsSheet,
                     onOpenQueue = { showQueueSheet = true },
+                    onOpenLyrics = { showLyricsSheet = true },
                     onOpenEqualizer = {
                         if (!PipUtils.launchSystemEqualizer(context, 0)) {
                             Toast.makeText(
@@ -538,6 +552,174 @@ fun MusicPlayerView(
                     onOpenSleepTimer = { onOpenSheet(PlaybackSheetPage.SleepTimer) },
                     onOpenSpeed = { onOpenSheet(PlaybackSheetPage.Speed) },
                 )
+            }
+        }
+    }
+
+    if (showLyricsSheet) {
+        val lyricsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val lyricsListState = rememberLazyListState()
+        val lyricsScope = rememberCoroutineScope()
+        val cacheKey = "${item.id}_${item.uri}"
+        var lyricsResult by remember(cacheKey) { mutableStateOf(LyricsProvider.getCached(cacheKey)) }
+        var isLoadingLyrics by remember(cacheKey) { mutableStateOf(lyricsResult == null) }
+        var onlineTried by remember(cacheKey) { mutableStateOf(false) }
+
+        LaunchedEffect(cacheKey) {
+            if (lyricsResult == null) {
+                isLoadingLyrics = true
+                lyricsResult = withContext(Dispatchers.IO) {
+                    LyricsProvider.loadLocalLyrics(item.filePath, cacheKey)
+                }
+                isLoadingLyrics = false
+            }
+        }
+
+        val activeIdx = remember(lyricsResult, state.currentPositionMs) {
+            val res = lyricsResult
+            if (res != null && res.isSynced) {
+                LyricsProvider.activeLineIndex(res.lines, state.currentPositionMs)
+            } else -1
+        }
+        LaunchedEffect(activeIdx) {
+            if (activeIdx >= 0) {
+                lyricsListState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0))
+            }
+        }
+
+        MpxBottomSheet(
+            onDismiss = { showLyricsSheet = false },
+            sheetState = lyricsSheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.music_lyrics_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MpxTheme.colors.textPrimary,
+                    )
+                    lyricsResult?.let { res ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MpxTheme.colors.primary.copy(alpha = 0.16f))
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (res.source == LyricsSource.LOCAL_LRC) R.string.music_lyrics_source_local
+                                    else R.string.music_lyrics_source_online,
+                                ),
+                                color = MpxTheme.colors.primary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+                when {
+                    isLoadingLyrics -> {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(260.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator(color = MpxTheme.colors.primary, modifier = Modifier.size(32.dp))
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    text = stringResource(R.string.music_lyrics_loading),
+                                    color = MpxTheme.colors.textSecondary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                    }
+                    lyricsResult == null -> {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(260.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = stringResource(R.string.music_lyrics_empty),
+                                    color = MpxTheme.colors.textSecondary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                if (!onlineTried) {
+                                    Spacer(Modifier.height(14.dp))
+                                    Button(
+                                        onClick = {
+                                            onlineTried = true
+                                            isLoadingLyrics = true
+                                            lyricsScope.launch {
+                                                lyricsResult = withContext(Dispatchers.IO) {
+                                                    LyricsProvider.fetchOnlineLyrics(
+                                                        trackTitle = item.title,
+                                                        artistName = item.subtitle,
+                                                        durationMs = durationMs,
+                                                        cacheKey = cacheKey,
+                                                    )
+                                                }
+                                                isLoadingLyrics = false
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MpxTheme.colors.primary,
+                                            contentColor = Color.White,
+                                        ),
+                                        shape = RoundedCornerShape(18.dp),
+                                    ) {
+                                        Text(text = stringResource(R.string.music_lyrics_online_button))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        val lines = lyricsResult!!.lines
+                        LazyColumn(
+                            state = lyricsListState,
+                            modifier = Modifier.fillMaxWidth().height(380.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            itemsIndexed(lines) { idx, line ->
+                                val isActive = idx == activeIdx
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (isActive) MpxTheme.colors.primary.copy(alpha = 0.16f)
+                                            else Color.Transparent,
+                                        )
+                                        .clickable(enabled = line.timeMs != null) {
+                                            line.timeMs?.let { viewModel.seekTo(it) }
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = line.text,
+                                        color = if (isActive) MpxTheme.colors.textPrimary else MpxTheme.colors.textSecondary.copy(alpha = 0.72f),
+                                        fontSize = if (isActive) 18.sp else 15.sp,
+                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                        lineHeight = if (isActive) 24.sp else 21.sp,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1011,7 +1193,9 @@ private fun MusicTransportRow(
 private fun MusicBottomPillBar(
     state: PlaybackState,
     showQueueSheet: Boolean,
+    showLyricsSheet: Boolean,
     onOpenQueue: () -> Unit,
+    onOpenLyrics: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenSpeed: () -> Unit,
@@ -1033,6 +1217,13 @@ private fun MusicBottomPillBar(
             contentDescription = stringResource(R.string.music_up_next_title),
             active = showQueueSheet,
             onClick = onOpenQueue,
+        )
+        MusicPillAction(
+            icon = Icons.Filled.Lyrics,
+            label = null,
+            contentDescription = stringResource(R.string.music_lyrics_title),
+            active = showLyricsSheet,
+            onClick = onOpenLyrics,
         )
         MusicPillAction(
             icon = Icons.Filled.Equalizer,
