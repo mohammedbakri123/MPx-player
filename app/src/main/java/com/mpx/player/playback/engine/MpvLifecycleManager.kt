@@ -68,18 +68,28 @@ internal class MpvLifecycleManager(
             setOption("config-dir", configDir.absolutePath)
             setOption("gpu-shader-cache-dir", cacheDir.absolutePath)
             setOption("icc-cache-dir", cacheDir.absolutePath)
-            // Mobile power-efficient defaults (applied before mpv.init() so user mpv.conf can override)
-            setOption("profile", "fast")
-            setOption("hdr-compute-peak", "no")
-            setOption("hwdec-codecs", "all")
-            setOption("demuxer-max-bytes", "32MiB")
-            setOption("demuxer-max-back-bytes", "16MiB")
-            setOption("vo", "gpu")
-            setOption("gpu-context", "android")
-            setOption("opengl-es", "yes")
-            setOption("ao", "audiotrack,opensles")
-            setOption("audio-buffer", "0.5")
-            setOption("volume-max", "200")
+            val userConfText = runCatching {
+                mpvConfFile.takeIf { it.exists() }?.readText()
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: savedSettings.mpvConf
+            val userOptions = if (userConfText.isNotBlank()) MpvConfigSync.parseMpvConf(userConfText) else emptyList()
+            val userKeys = userOptions.map { it.first.lowercase() }.toSet()
+
+            // Mobile power-efficient defaults — skipped whenever the user's mpv.conf supplies
+            // its own configuration/profile so user presets (e.g. High Quality, Anime, Constant Seeking)
+            // are never polluted by forced profile=fast or 32MiB cache limits.
+            if (userOptions.isEmpty()) {
+                setOption("profile", "fast")
+                setOption("hdr-compute-peak", "no")
+            }
+            if ("hwdec-codecs" !in userKeys) setOption("hwdec-codecs", "all")
+            if ("demuxer-max-bytes" !in userKeys) setOption("demuxer-max-bytes", "32MiB")
+            if ("demuxer-max-back-bytes" !in userKeys) setOption("demuxer-max-back-bytes", "16MiB")
+            if ("vo" !in userKeys) setOption("vo", "gpu")
+            if ("gpu-context" !in userKeys) setOption("gpu-context", "android")
+            if ("opengl-es" !in userKeys) setOption("opengl-es", "yes")
+            if ("ao" !in userKeys) setOption("ao", "audiotrack,opensles")
+            if ("audio-buffer" !in userKeys) setOption("audio-buffer", "0.5")
+            if ("volume-max" !in userKeys) setOption("volume-max", "200")
             setOption("keep-open", "yes")
             setOption("ytdl", "no")
             setOption("idle", "yes")
@@ -96,17 +106,13 @@ internal class MpvLifecycleManager(
                 setOption("tls-ca-file", cacertFile.absolutePath)
             }
 
-            setOption("hwdec", host.hwdecValueFor(initialDecoderMode))
+            if ("hwdec" !in userKeys) {
+                setOption("hwdec", host.hwdecValueFor(initialDecoderMode))
+            }
 
-            // Apply user mpv.conf options AFTER MPx's built-in defaults so user overrides
-            // (e.g. demuxer-max-bytes=150MiB, scale=bilinear, hwdec=..., vo=...) win over defaults.
-            val userConfText = runCatching {
-                mpvConfFile.takeIf { it.exists() }?.readText()
-            }.getOrNull()?.takeIf { it.isNotBlank() } ?: savedSettings.mpvConf
-            if (userConfText.isNotBlank()) {
-                for ((key, value) in MpvConfigSync.parseMpvConf(userConfText)) {
-                    setOption(key, value)
-                }
+            // Apply every user mpv.conf option explicitly with full precedence
+            for ((key, value) in userOptions) {
+                setOption(key, value)
             }
 
             port.init()
