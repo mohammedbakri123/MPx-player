@@ -4,6 +4,14 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.7
+
+- Fixed **mpv.conf / Preset parity with mpvEx**:
+  - Stopped forcing `profile=fast` and `hdr-compute-peak=no` during `libmpv` init when `mpv.conf` is non-empty, so High Quality / Anime / custom profiles aren't downgraded by `fast` defaults
+  - Stopped `MpvCoreEngine.load()` from overwriting `mpv.conf`'s `hwdec=` (e.g. `mediacodec-copy`) on every video load
+  - Stopped `MpvEngineConfig.applyPlaybackTweaks` from overwriting `mpv.conf`'s `deband`, `tone-mapping`, or `vf` when Video Enhancements are at their defaults
+  - Dispatched runtime `applyMpvConf()` on the engine main thread so saving presets/configs updates the live player cleanly
+
 ## v0.4.78-beta.6
 
 - Fixed crash when opening **Advanced Settings** (`No ActivityResultRegistryOwner was provided via LocalActivityResultRegistryOwner`) by explicitly providing `LocalActivityResultRegistryOwner` alongside `localizedContext` in `MainActivity`
