@@ -1255,4 +1255,19 @@
     <string name="network_youtube_quality_title">Select Quality</string>
     <string name="network_youtube_extract_error">Could not extract YouTube video: %1$s</string>
     <string name="network_youtube_supported_hint">YouTube links are supported — tap Play to choose quality.</string>
+    <string name="adv_presets_title">Preset Profiles</string>
+    <string name="adv_preset_applied">Applied preset: %1$s</string>
+    <string name="adv_editor_presets_label">Load a preset template:</string>
+    <string name="adv_profile_save_current">Save as Profile</string>
+    <string name="adv_profile_import">Import</string>
+    <string name="adv_profile_export">Export</string>
+    <string name="adv_profile_share">Share profile</string>
+    <string name="adv_profile_name_hint">Profile name (e.g. My 4K Setup)</string>
+    <string name="adv_profile_desc_hint">Short description (optional)</string>
+    <string name="adv_profile_saved">Saved profile: %1$s</string>
+    <string name="adv_profile_imported">Imported %1$d profile(s)</string>
+    <string name="adv_profile_import_failed">No valid profile found in file</string>
+    <string name="adv_profile_exported">Exported %1$d profile(s)</string>
+    <string name="adv_profile_export_empty">No custom profiles to export yet</string>
+    <string name="adv_profile_custom_badge">Custom</string>
 </resources>

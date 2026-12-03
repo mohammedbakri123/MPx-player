@@ -58,7 +58,29 @@ import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import org.koin.compose.viewmodel.koinViewModel
 import com.mpx.player.data.settings.SettingsBackup
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.draw.clip
+import com.mpx.player.playback.PlaybackController
+import com.mpx.player.playback.engine.MpvConfigPreset
+import com.mpx.player.playback.engine.MpvConfigPresets
 import com.mpx.player.playback.engine.MpvConfigSync
+import org.koin.compose.koinInject
+import java.io.File
 import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.components.MpxDialog
 import com.mpx.player.ui.theme.MpxShapes
@@ -104,7 +126,70 @@ fun AdvancedSettingsScreen(
     // Migration Phase 2e: settings load/save live in SettingsViewModel
     // now — the screen holds no repository.
     val viewModel: SettingsViewModel = koinViewModel()
+    val playbackController: PlaybackController = koinInject()
     val settings by viewModel.settings.collectAsState()
+    var customProfiles by remember { mutableStateOf(MpvConfigPresets.loadCustomProfiles(context)) }
+    var showCreateProfileDialog by remember { mutableStateOf(false) }
+
+    val importProfileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                val raw = runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull().orEmpty()
+                val imported = MpvConfigPresets.parseImportedProfiles(raw)
+                if (imported.isNotEmpty()) {
+                    var current = MpvConfigPresets.loadCustomProfiles(context)
+                    for (p in imported) {
+                        current = MpvConfigPresets.addOrUpdateCustomProfile(context, p.title, p.subtitle, p.conf)
+                    }
+                    withContext(Dispatchers.Main) {
+                        customProfiles = current
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.adv_profile_imported, imported.size),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                } else {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.adv_profile_import_failed),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    val exportProfilesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                val toExport = customProfiles
+                val ok = runCatching {
+                    val json = MpvConfigPresets.exportProfilesBundleJson(toExport)
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } != null
+                }.getOrDefault(false)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        context,
+                        if (ok) context.getString(R.string.adv_profile_exported, toExport.size)
+                        else context.getString(R.string.adv_export_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        }
+    }
 
     // Issue #433: import stages the URI (the confirm dialog asks
     // first — import replaces all current settings); the result
@@ -116,6 +201,37 @@ fun AdvancedSettingsScreen(
 
     fun update(next: AppSettings) {
         viewModel.updateSettings(next)
+    }
+
+    fun applyPreset(preset: MpvConfigPreset) {
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                File(MpvConfigSync.configDir(context), MpvConfigSync.MPV_CONF).writeText(preset.conf)
+                val saved = viewModel.loadSettingsNow()
+                viewModel.updateSettings(saved.copy(mpvConf = preset.conf))
+                if (saved.mpvConfStorageUri.isNotBlank()) {
+                    MpvConfigSync.writeConfigFile(context, saved.mpvConfStorageUri, MpvConfigSync.MPV_CONF, preset.conf)
+                }
+                playbackController.applyMpvConf(preset.conf)
+            }
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.adv_preset_applied, preset.title),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    fun sharePreset(preset: MpvConfigPreset) {
+        val json = MpvConfigPresets.exportSingleProfileJson(preset)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "MPx Player Profile: ${preset.title}")
+            putExtra(Intent.EXTRA_TEXT, json)
+        }
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.adv_profile_share)))
     }
 
     // Issue #432: the picked folder takes the persistable read/write
@@ -194,7 +310,10 @@ fun AdvancedSettingsScreen(
     // The editor saves through the repo; reload when it closes so the
     // row subtitles show the saved text.
     LaunchedEffect(editing) {
-        if (editing == null) viewModel.reloadSettings()
+        if (editing == null) {
+            viewModel.reloadSettings()
+            customProfiles = MpvConfigPresets.loadCustomProfiles(context)
+        }
     }
 
     val editingType = editing
@@ -261,6 +380,156 @@ fun AdvancedSettingsScreen(
                 }
             }
             item { PreferenceSectionHeader(text = stringResource(R.string.adv_section_mpv_config)) }
+            item {
+                val allPresets = remember(customProfiles) { customProfiles + MpvConfigPresets.builtIn }
+                val activePresetId = remember(settings.mpvConf, allPresets) {
+                    MpvConfigPresets.findMatchingPresetId(settings.mpvConf, allPresets)
+                }
+                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.adv_presets_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MpxTheme.colors.textSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(
+                            onClick = { showCreateProfileDialog = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.adv_profile_save_current), fontSize = 11.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { importProfileLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(stringResource(R.string.adv_profile_import), fontSize = 11.sp)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (customProfiles.isEmpty()) {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.adv_profile_export_empty),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    exportProfilesLauncher.launch("mpx-mpv-profiles.json")
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(stringResource(R.string.adv_profile_export), fontSize = 11.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(allPresets, key = { it.id }) { preset ->
+                            val selected = preset.id == activePresetId
+                            Column(
+                                modifier = Modifier
+                                    .width(184.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        if (selected) MpxTheme.colors.primary.copy(alpha = 0.18f)
+                                        else MpxTheme.colors.surfaceRaised,
+                                    )
+                                    .border(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) MpxTheme.colors.primary else MpxTheme.colors.border.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(16.dp),
+                                    )
+                                    .clickable { applyPreset(preset) }
+                                    .padding(12.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = preset.title,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+                                        maxLines = 1,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (preset.isCustom) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(MpxTheme.colors.primary.copy(alpha = 0.2f))
+                                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.adv_profile_custom_badge),
+                                                color = MpxTheme.colors.primary,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = preset.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MpxTheme.colors.textSecondary,
+                                    maxLines = 2,
+                                    lineHeight = 15.sp,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    IconButton(
+                                        onClick = { sharePreset(preset) },
+                                        modifier = Modifier.size(28.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Share,
+                                            contentDescription = stringResource(R.string.adv_profile_share),
+                                            tint = MpxTheme.colors.textSecondary,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                    if (preset.isCustom) {
+                                        IconButton(
+                                            onClick = {
+                                                customProfiles = MpvConfigPresets.deleteCustomProfile(context, preset.id)
+                                            },
+                                            modifier = Modifier.size(28.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Delete,
+                                                contentDescription = stringResource(R.string.action_delete),
+                                                tint = MpxTheme.colors.textSecondary,
+                                                modifier = Modifier.size(15.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 PreferenceCard {
                     // Issue #432: the config folder picker (mpvEx shape) —
@@ -334,6 +603,53 @@ fun AdvancedSettingsScreen(
     // settings); the result dialogs report the counts, and the import
     // one says a restart is needed — the running app keeps its
     // in-memory copy until then.
+    if (showCreateProfileDialog) {
+        var profileName by remember { mutableStateOf("") }
+        var profileDesc by remember { mutableStateOf("") }
+        MpxDialog(
+            title = stringResource(R.string.adv_profile_save_current),
+            onDismiss = { showCreateProfileDialog = false },
+            confirmText = stringResource(R.string.action_save),
+            onConfirm = {
+                val confText = settings.mpvConf.ifBlank {
+                    runCatching { File(MpvConfigSync.configDir(context), MpvConfigSync.MPV_CONF).readText() }
+                        .getOrDefault("")
+                }
+                val name = profileName.trim().ifBlank { "Custom Profile" }
+                customProfiles = MpvConfigPresets.addOrUpdateCustomProfile(
+                    context = context,
+                    title = name,
+                    subtitle = profileDesc.trim(),
+                    conf = confText,
+                )
+                showCreateProfileDialog = false
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.adv_profile_saved, name),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            },
+            dismissText = stringResource(R.string.action_cancel),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = profileName,
+                    onValueChange = { profileName = it },
+                    placeholder = { Text(stringResource(R.string.adv_profile_name_hint), fontSize = 13.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = profileDesc,
+                    onValueChange = { profileDesc = it },
+                    placeholder = { Text(stringResource(R.string.adv_profile_desc_hint), fontSize = 13.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
     if (showImportConfirm) {
         MpxDialog(
             title = stringResource(R.string.adv_import_confirm_title),

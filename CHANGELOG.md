@@ -4,6 +4,13 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.5
+
+- Added **MPV Preset Profiles** + **Custom User Profiles (Create, Share, Export, Import)** in both **Advanced Settings** and the **`mpv.conf` Config Editor**:
+  - 7 built-in Android-tuned presets: **Extreme Power Saver**, **Performance**, **Balanced**, **High Quality**, **Anime (10-bit)**, **Streaming**, and **Constant Seeking** (`hr-seek=no`, 200 MiB forward / 150 MiB back seekable cache)
+  - Save your own `mpv.conf` as a named **Custom Profile** (from Advanced Settings or the Config Editor top bar)
+  - **Share** any profile as JSON via Android Share sheet, **Export** custom profiles as a `.json` bundle, and **Import** `.json` profile bundles or plain `.conf` files
+
 ## v0.4.78-beta.4
 
 - Fixed **mpv.conf Config Editor & Sync**:
