@@ -150,6 +150,34 @@ internal fun PlaybackSheetSubtitleTracksPage(
                     }
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = MpxTheme.colors.borderSubtle, thickness = MpxHairline)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.subtitle_secondary_section),
+                style = MaterialTheme.typography.labelMedium,
+                color = MpxTheme.colors.textSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            PlaybackSheetRadioRow(
+                title = stringResource(R.string.subtitle_secondary_off),
+                subtitle = null,
+                selected = state.selectedSecondarySubtitleTrackIndex == -1,
+                onClick = {
+                    playbackController.selectSecondarySubtitleTrack(null, null)
+                },
+            )
+            state.subtitleTracks.forEachIndexed { idx, track ->
+                val isSecSelected = idx == state.selectedSecondarySubtitleTrackIndex
+                PlaybackSheetRadioRow(
+                    title = track.label,
+                    subtitle = stringResource(R.string.player_track_language, track.language),
+                    selected = isSecSelected,
+                    onClick = {
+                        playbackController.selectSecondarySubtitleTrack(track.groupIndex, track.trackIndex)
+                    },
+                )
+            }
         }
     }
 }
