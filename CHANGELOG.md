@@ -4,6 +4,10 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.6
+
+- Fixed crash when opening **Advanced Settings** (`No ActivityResultRegistryOwner was provided via LocalActivityResultRegistryOwner`) by explicitly providing `LocalActivityResultRegistryOwner` alongside `localizedContext` in `MainActivity`
+
 ## v0.4.78-beta.5
 
 - Added **MPV Preset Profiles** + **Custom User Profiles (Create, Share, Export, Import)** in both **Advanced Settings** and the **`mpv.conf` Config Editor**:
