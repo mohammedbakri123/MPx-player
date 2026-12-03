@@ -121,16 +121,15 @@ fun AppUpdateDialog(
     val confirmLabel = when {
         downloading -> stringResource(R.string.app_update_downloading)
         downloadedFile != null -> stringResource(R.string.app_update_install)
-        failed -> stringResource(R.string.app_update_retry)
         else -> stringResource(R.string.app_update_download)
     }
 
     MpxDialog(
-        title = stringResource(R.string.app_update_dialog_title, release.tag),
+        title = "${stringResource(R.string.app_update_dialog_title)} (${release.tag})",
         onDismiss = { if (!downloading) onDismiss() },
-        confirmLabel = confirmLabel,
-        confirmEnabled = !downloading,
+        confirmText = confirmLabel,
         onConfirm = {
+            if (downloading) return@MpxDialog
             val file = downloadedFile
             if (file != null) {
                 triggerInstall(file)
@@ -138,7 +137,7 @@ fun AppUpdateDialog(
                 startDownload()
             }
         },
-        dismissLabel = stringResource(R.string.action_cancel),
+        dismissText = stringResource(R.string.action_cancel),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
