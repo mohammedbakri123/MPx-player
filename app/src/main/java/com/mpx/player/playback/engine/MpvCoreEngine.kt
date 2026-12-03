@@ -1155,9 +1155,68 @@ internal class MpvCoreEngine(
     internal fun setVolume(percent: Int) {
         if (!mpvInitialized || isReleased) return
         try {
-            port.setPropertyDouble("volume", percent.coerceIn(0, 100).toDouble())
+            port.setPropertyDouble("volume", percent.coerceIn(0, 200).toDouble())
         } catch (e: Exception) {
             Log.w(TAG, "Error setting volume to $percent", e)
+        }
+    }
+
+    internal fun setVideoPan(panX: Float, panY: Float) {
+        if (!mpvInitialized || isReleased) return
+        try {
+            port.setPropertyDouble("video-pan-x", panX.coerceIn(-1f, 1f).toDouble())
+            port.setPropertyDouble("video-pan-y", panY.coerceIn(-1f, 1f).toDouble())
+        } catch (e: Exception) {
+            Log.w(TAG, "Error setting video pan", e)
+        }
+    }
+
+    internal fun setAbLoop(aMs: Long?, bMs: Long?) {
+        if (!mpvInitialized || isReleased) return
+        try {
+            port.setPropertyString("ab-loop-a", if (aMs != null) (aMs / 1000.0).toString() else "no")
+            port.setPropertyString("ab-loop-b", if (bMs != null) (bMs / 1000.0).toString() else "no")
+        } catch (e: Exception) {
+            Log.w(TAG, "Error setting A-B loop", e)
+        }
+    }
+
+    internal fun frameStep() {
+        if (!mpvInitialized || isReleased) return
+        try {
+            port.command("frame-step")
+        } catch (e: Exception) {
+            Log.w(TAG, "Error stepping frame forward", e)
+        }
+    }
+
+    internal fun frameBackStep() {
+        if (!mpvInitialized || isReleased) return
+        try {
+            port.command("frame-back-step")
+        } catch (e: Exception) {
+            Log.w(TAG, "Error stepping frame backward", e)
+        }
+    }
+
+    internal fun takeScreenshot(filePath: String): Boolean {
+        if (!mpvInitialized || isReleased) return false
+        return try {
+            port.command("screenshot-to-file", filePath, "subtitles")
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Error taking screenshot to $filePath", e)
+            false
+        }
+    }
+
+    internal fun getVideoFps(): Double? {
+        if (!mpvInitialized || isReleased) return null
+        return try {
+            port.getPropertyDouble("container-fps")?.takeIf { it > 0.0 && it.isFinite() }
+                ?: port.getPropertyDouble("estimated-vf-fps")?.takeIf { it > 0.0 && it.isFinite() }
+        } catch (_: Exception) {
+            null
         }
     }
 

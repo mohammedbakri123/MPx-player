@@ -99,6 +99,18 @@ internal class MpvEngineConfig(
             if (!core.mpvInitialized || core.isReleased) return
             try {
                 core.setRuntimeProperty("audio-delay", (settings.audioDelayMs / 1000.0).toString())
+                core.setRuntimeProperty("audio-pitch-correction", if (settings.audioPitchCorrection) "yes" else "no")
+                core.setRuntimeProperty("brightness", settings.videoBrightness.coerceIn(-100, 100).toString())
+                core.setRuntimeProperty("contrast", settings.videoContrast.coerceIn(-100, 100).toString())
+                core.setRuntimeProperty("saturation", settings.videoSaturation.coerceIn(-100, 100).toString())
+                core.setRuntimeProperty("gamma", settings.videoGamma.coerceIn(-100, 100).toString())
+                core.setRuntimeProperty("deband", if (settings.videoDeband) "yes" else "no")
+                core.setRuntimeProperty("tone-mapping", settings.hdrToneMapping.ifBlank { "auto" })
+                val filters = buildList {
+                    if (settings.videoMirror) add("hflip")
+                    if (settings.videoFlipVertical) add("vflip")
+                }
+                core.setRuntimeProperty("vf", filters.joinToString(","))
                 if (zoomState.isZoomAspectActive) {
                     // Issue #226: ZOOM owns video-zoom (2x magnification, see
                     // setAspectRatio). An unrelated settings change — audio

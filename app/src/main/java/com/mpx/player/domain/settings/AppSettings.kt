@@ -130,6 +130,25 @@ data class AppSettings(
     val skippedUpdateTag: String = "",
     // Floating island redesign: toggle to show/hide the player quick action strip
     val showPlayerStripMenu: Boolean = true,
+    // Tier 1: Volume boost, pitch correction, gestures & lock enhancements
+    val volumeBoostEnabled: Boolean = true,
+    val audioPitchCorrection: Boolean = true,
+    val rememberBrightness: Boolean = true,
+    val savedBrightness: Float = -1f, // -1f = unset (follow system), 0.01f..1.0f = saved level
+    val swapVolumeBrightness: Boolean = false,
+    val doubleBackToUnlock: Boolean = true,
+    // Tier 2: Video enhancements (mpv EQ, deband, HDR tone mapping, mirror/flip) & refresh rate
+    val videoBrightness: Int = 0, // -100..100
+    val videoContrast: Int = 0, // -100..100
+    val videoSaturation: Int = 0, // -100..100
+    val videoGamma: Int = 0, // -100..100
+    val videoDeband: Boolean = false,
+    val hdrToneMapping: String = "auto", // auto, bt.2446a, hable, reinhard, clip
+    val videoMirror: Boolean = false,
+    val videoFlipVertical: Boolean = false,
+    val matchDisplayRefreshRate: Boolean = false,
+    // Tier 3: Ambient mode glow behind letterbox bars
+    val ambientModeEnabled: Boolean = false,
 ) {
     /**
      * Total number of currently visible music tabs.

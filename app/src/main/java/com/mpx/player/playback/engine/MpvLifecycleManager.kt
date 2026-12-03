@@ -75,6 +75,7 @@ internal class MpvLifecycleManager(
             setOption("opengl-es", "yes")
             setOption("ao", "audiotrack,opensles")
             setOption("audio-buffer", "0.5")
+            setOption("volume-max", "200")
             setOption("keep-open", "yes")
             setOption("ytdl", "no")
             setOption("idle", "yes")

@@ -333,4 +333,31 @@ interface PlayerEngine {
      * Sets dynamic vertical subtitle margin (e.g. to avoid bottom floating islands).
      */
     fun setSubtitleMarginY(margin: Int) = Unit
+
+    /** Sets video pan offset (-1.0..1.0) while zoomed. */
+    fun setVideoPan(panX: Float, panY: Float) = Unit
+
+    /** Resets video pan to center (0, 0). */
+    fun resetVideoPan() = Unit
+
+    /** Sets mpv A-B loop points in milliseconds (null clears that point). */
+    fun setAbLoop(aMs: Long?, bMs: Long?) = Unit
+
+    /** Steps forward one video frame (pauses playback). */
+    fun frameStep() = Unit
+
+    /** Steps backward one video frame (pauses playback). */
+    fun frameBackStep() = Unit
+
+    /** Captures a screenshot of the current video frame (with subtitles) to [filePath]. */
+    fun takeScreenshot(filePath: String): Boolean = false
+
+    /** Selects a secondary subtitle track (mpv secondary-sid), or disables it if null. */
+    fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) = Unit
+
+    /** Returns the mpv track ID of the active secondary subtitle, or null if off. */
+    fun getSecondarySubtitleTrackId(): Int? = null
+
+    /** Returns the video stream frame rate (container-fps / estimated-vf-fps), or null. */
+    fun getVideoFps(): Double? = null
 }
