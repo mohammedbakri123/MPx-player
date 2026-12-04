@@ -245,6 +245,18 @@ internal class MpvCoreEngine(
     internal var pendingAudioUri: String? = null
 
     @Volatile
+    private var lastAppliedMpvConf: String? = null
+
+    private fun resolveSeekMode(): String {
+        val hrSeek = try {
+            port.getPropertyString("hr-seek")
+        } catch (_: Exception) {
+            null
+        }
+        return if (hrSeek.equals("no", ignoreCase = true)) "absolute+keyframes" else "absolute+exact"
+    }
+
+    @Volatile
     private var seekInFlight: Boolean = false
 
     @Volatile
@@ -710,7 +722,7 @@ internal class MpvCoreEngine(
                     try {
                         val dur = cachedDurationMs
                         val clamped = if (dur > 0L) target.coerceIn(0L, dur) else target.coerceAtLeast(0L)
-                        port.command("seek", (clamped / 1000.0).toString(), "absolute+exact")
+                        port.command("seek", (clamped / 1000.0).toString(), resolveSeekMode())
                         cachedPositionMs = clamped
                     } catch (e: Exception) {
                         Log.w(TAG, "Failed applying pending seek $target", e)
@@ -1055,6 +1067,10 @@ internal class MpvCoreEngine(
         // here (video loads without one were deferred above), so restoring
         // vo=gpu before loadfile is safe. Audio-only loads take this branch
         // too; the set is a no-op for them when vo is already gpu.
+        val latestConf = host.loadSettings().mpvConf
+        if (latestConf.isNotBlank() && latestConf != lastAppliedMpvConf) {
+            applyMpvConfSync(latestConf)
+        }
         surfaceManager.restoreVoIfNull("before loadfile")
 
         pendingAudioUri = resolvedTarget.audioUri
@@ -1159,7 +1175,7 @@ internal class MpvCoreEngine(
         try {
             seekInFlight = true
             cachedPositionMs = target
-            port.command("seek", (target / 1000.0).toString(), "absolute+exact")
+            port.command("seek", (target / 1000.0).toString(), resolveSeekMode())
         } catch (e: Exception) {
             seekInFlight = false
             Log.e(TAG, "Error seeking in MPV", e)
@@ -1248,16 +1264,29 @@ internal class MpvCoreEngine(
         if (!mpvInitialized || isReleased) return
         mainHandler.post {
             if (!mpvInitialized || isReleased) return@post
-            for ((key, value) in MpvConfigSync.parseMpvConf(confText)) {
-                try {
-                    if (key.equals("profile", ignoreCase = true)) {
-                        port.command("apply-profile", value)
-                    } else {
-                        setRuntimeProperty(key, value)
+            applyMpvConfSync(confText)
+        }
+    }
+
+    private fun applyMpvConfSync(confText: String) {
+        lastAppliedMpvConf = confText
+        for ((key, value) in MpvConfigSync.parseMpvConf(confText)) {
+            if (key.equals("vo", ignoreCase = true) && value.isNotBlank()) {
+                surfaceManager.preferredVo = value
+            }
+            try {
+                if (key.equals("profile", ignoreCase = true)) {
+                    port.command("apply-profile", value)
+                } else {
+                    try {
+                        port.setPropertyString(key, value)
+                    } catch (_: Exception) {
+                        // Some options in libmpv only accept runtime updates via options/<name>
+                        port.setPropertyString("options/$key", value)
                     }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Failed applying mpv.conf option $key=$value at runtime", e)
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed applying mpv.conf option $key=$value at runtime", e)
             }
         }
     }

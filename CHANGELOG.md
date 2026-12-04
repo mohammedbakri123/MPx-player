@@ -4,6 +4,15 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.78-beta.9
+
+- **Fixed App Icon sizing & adaptive theming:**
+  - Removed outer white background via flood-fill so `ic_launcher_foreground.png` is genuinely transparent, scaled to proper Material Design adaptive safe-zone proportions (`~48%` of `432×432`), added adaptive light/dark `@color/ic_launcher_background`, and added an Android 13+ `<monochrome>` themed icon layer
+- **Fixed `mpv.conf` & Preset engine execution (mpvEx parity):**
+  - `MpvCoreEngine.seekTo()` now respects `hr-seek=no` (`absolute+keyframes` instead of hardcoding `absolute+exact`), making the **Constant Seeking** preset and fast-seek configs genuinely instant
+  - `MpvSurfaceManager` now preserves `vo=` from `mpv.conf` (e.g. `vo=gpu-next`) instead of overwriting it back to `vo=gpu` on surface attach/restore
+  - `MpvCoreEngine.load()` automatically re-applies any updated `mpv.conf` before `loadfile` (with `options/<key>` fallback for runtime option writes)
+
 ## v0.4.78-beta.8
 
 - Updated the **MPx Player app icon** (adaptive foreground/white background + all legacy mipmap densities) with the new M-play emblem

@@ -46,6 +46,10 @@ internal class MpvSurfaceManager(
     @Volatile
     internal var voIsNull: Boolean = false
 
+    /** User-configured video output from mpv.conf (e.g. "gpu" or "gpu-next"). */
+    @Volatile
+    internal var preferredVo: String = "gpu"
+
     /** Saved video track ID when video decoding is disabled on surface detach (background power saving). */
     private var savedVidOnDetach: String? = null
 
@@ -86,7 +90,7 @@ internal class MpvSurfaceManager(
 
             if (voIsNull) {
                 try {
-                    port.setPropertyString("vo", "gpu")
+                    port.setPropertyString("vo", preferredVo)
                     voIsNull = false
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed restoring vo=gpu on attach", e)
@@ -96,7 +100,7 @@ internal class MpvSurfaceManager(
                 // VO against the attached surface; do not touch "vo".
             } else {
                 try {
-                    port.setPropertyString("vo", "gpu")
+                    port.setPropertyString("vo", preferredVo)
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed setting vo=gpu on attach", e)
                 }
@@ -161,7 +165,7 @@ internal class MpvSurfaceManager(
         synchronized(surfaceLock) {
             if (currentSurface != null && voIsNull) {
                 return try {
-                    port.setPropertyString("vo", "gpu")
+                    port.setPropertyString("vo", preferredVo)
                     voIsNull = false
                     true
                 } catch (e: Exception) {
@@ -189,7 +193,7 @@ internal class MpvSurfaceManager(
                 voIsNull = true
                 if (currentSurface != null) {
                     try {
-                        port.setPropertyString("vo", "gpu")
+                        port.setPropertyString("vo", preferredVo)
                         voIsNull = false
                     } catch (e: Exception) {
                         Log.w(TAG, "Failed restoring vo=gpu on vo change", e)
