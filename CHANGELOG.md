@@ -4,72 +4,30 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
-## v0.4.78-beta.9
+## v0.4.78
 
-- **Fixed App Icon sizing & adaptive theming:**
-  - Removed outer white background via flood-fill so `ic_launcher_foreground.png` is genuinely transparent, scaled to proper Material Design adaptive safe-zone proportions (`~48%` of `432×432`), added adaptive light/dark `@color/ic_launcher_background`, and added an Android 13+ `<monochrome>` themed icon layer
-- **Fixed `mpv.conf` & Preset engine execution (mpvEx parity):**
-  - `MpvCoreEngine.seekTo()` now respects `hr-seek=no` (`absolute+keyframes` instead of hardcoding `absolute+exact`), making the **Constant Seeking** preset and fast-seek configs genuinely instant
-  - `MpvSurfaceManager` now preserves `vo=` from `mpv.conf` (e.g. `vo=gpu-next`) instead of overwriting it back to `vo=gpu` on surface attach/restore
-  - `MpvCoreEngine.load()` automatically re-applies any updated `mpv.conf` before `loadfile` (with `options/<key>` fallback for runtime option writes)
-
-## v0.4.78-beta.8
-
-- Updated the **MPx Player app icon** (adaptive foreground/white background + all legacy mipmap densities) with the new M-play emblem
-- Upgraded the **Last Video Played FAB** to match mpvEx:
-  - On the **Home** screen, the FAB expands into a quick-action menu (**Recently Played**, **Open File**, **Open Link** with YouTube support), and **Recently Played** now resolves the exact last played video globally across nested folders, Tree view, File view, and external/network items
-  - Inside any **Folder**, the FAB plays the last played video in that folder (or the first video if none was played there yet)
-
-## v0.4.78-beta.7
-
-- Fixed **mpv.conf / Preset parity with mpvEx**:
-  - Stopped forcing `profile=fast` and `hdr-compute-peak=no` during `libmpv` init when `mpv.conf` is non-empty, so High Quality / Anime / custom profiles aren't downgraded by `fast` defaults
-  - Stopped `MpvCoreEngine.load()` from overwriting `mpv.conf`'s `hwdec=` (e.g. `mediacodec-copy`) on every video load
-  - Stopped `MpvEngineConfig.applyPlaybackTweaks` from overwriting `mpv.conf`'s `deband`, `tone-mapping`, or `vf` when Video Enhancements are at their defaults
-  - Dispatched runtime `applyMpvConf()` on the engine main thread so saving presets/configs updates the live player cleanly
-
-## v0.4.78-beta.6
-
-- Fixed crash when opening **Advanced Settings** (`No ActivityResultRegistryOwner was provided via LocalActivityResultRegistryOwner`) by explicitly providing `LocalActivityResultRegistryOwner` alongside `localizedContext` in `MainActivity`
-
-## v0.4.78-beta.5
-
-- Added **MPV Preset Profiles** + **Custom User Profiles (Create, Share, Export, Import)** in both **Advanced Settings** and the **`mpv.conf` Config Editor**:
-  - 7 built-in Android-tuned presets: **Extreme Power Saver**, **Performance**, **Balanced**, **High Quality**, **Anime (10-bit)**, **Streaming**, and **Constant Seeking** (`hr-seek=no`, 200 MiB forward / 150 MiB back seekable cache)
-  - Save your own `mpv.conf` as a named **Custom Profile** (from Advanced Settings or the Config Editor top bar)
-  - **Share** any profile as JSON via Android Share sheet, **Export** custom profiles as a `.json` bundle, and **Import** `.json` profile bundles or plain `.conf` files
-
-## v0.4.78-beta.4
-
-- Fixed **mpv.conf Config Editor & Sync**:
-  - User `mpv.conf` options now apply **after** MPx's built-in defaults during `libmpv` initialization so custom `demuxer-max-bytes`, `scale`/`cscale`/`dscale`, `sws-fast`, `cache`, `hwdec`, `vo`, and `profile` overrides always take precedence (matching mpvEx)
-  - Saving `mpv.conf` in the Config Editor now immediately pushes runtime-changeable options (`apply-profile`, `scale`, `demuxer-max-bytes`, `cache`, `hwdec`, etc.) to the live `libmpv` instance without requiring an app restart
-  - Fixed SAF `DocumentsContract.createDocument()` parent URI bug in `MpvConfigSync` and added `shaders/` (`.glsl`/`.hook`) folder sync
-
-## v0.4.78-beta.3
-
-- Moved **Video Enhancements** (Color EQ, HDR Tone Mapping, Deband, Mirror, Flip, Ambient) out of the opaque modal sheet into a compact translucent floating overlay at the bottom of the player with zero backdrop scrim so you see live visual feedback while adjusting sliders
-- Upgraded **Seek Preview** reliability: pre-warms `MediaMetadataRetriever` on video load with a multi-stage frame-extraction fallback chain AND adds throttled live `libmpv` keyframe preview scrubbing (`absolute+keyframes`) so local MKV/HEVC/AV1 files and network/YouTube streams always show a live visual preview while seeking
-
-## v0.4.78-beta.2
-
-- Added direct **YouTube URL playback** in the Network tab using NewPipeExtractor (`v0.27.1`, pure JVM, F-Droid friendly) with a quality selector (`2160p`/`1440p`/`1080p`/`720p`/`480p`/`360p`, HLS live streams, and Audio Only) and seamless adaptive video + companion audio (`audio-add`) streaming in libmpv
-
-## v0.4.78-beta.1
-
-- **Tier 1 — Core Playback & Music Enhancements:**
-  - Volume Boost up to `200%` via libmpv (`volume-max=200`) with warm amber boost indicator on the vertical HUD + Audio Pitch Correction toggle
-  - Remember screen brightness across sessions, Swap Volume & Brightness gesture sides, Pan while zoomed (two-finger pinch+pan), and Double-Back to unlock when controls are locked
-  - In-player **A-B Loop** (with live top pill badge), **Frame-by-Frame Stepping** (`Frame -1` / `Frame +1`), and **In-Player Screenshot** saved directly to `Pictures/MPx Player`
-  - **Synced Lyrics** in `MusicPlayerView`: automatic local sibling `.lrc` loading + on-demand LRCLIB lookup with auto-scroll and tap-to-seek
-- **Tier 2 — Enthusiast Video & Subtitles:**
-  - **Dual Subtitles** (`secondary-sid`) primary + secondary subtitle track selection
-  - **Video Enhancements Sheet**: live mpv EQ sliders (Brightness, Contrast, Saturation, Gamma), Deband, HDR-to-SDR Tone Mapping (`Auto`, `BT.2446a`, `Hable`, `Reinhard`, `Clip`), Horizontal Mirror, Vertical Flip, and Reset All
-  - **Dynamic Display Refresh Rate Matching**: automatically switches high-refresh displays to match video FPS and restores default mode on exit
-- **Tier 3 — Network & Cinema Extras:**
-  - **WebDAV & HTTP Directory Browser**: save NAS/media servers with optional Basic Auth, browse folders interactively, and stream with one tap in the Network tab
-  - **Ambient Mode**: subtle thumbnail-sampled cinema glow strictly behind letterbox/pillarbox bars
-  - **Local LAN Streaming / Cast Server**: zero-dependency local HTTP byte-range server for streaming local videos to TVs, VLC, or browsers on the same Wi-Fi (keeps F-Droid builds 100% FOSS)
+- **Core Playback, Gestures & Lock Upgrades:**
+  - Volume Boost up to `200%` via `libmpv` (`volume-max=200`) with warm amber boost indicator on the vertical HUD + Audio Pitch Correction toggle
+  - Remember screen brightness across sessions, Swap Volume & Brightness gesture sides, two-finger Pan while zoomed (`video-pan-x`/`video-pan-y`), and Double-Back to unlock when controls are locked
+  - In-player **A-B Loop** (with live top pill badge), **Frame-by-Frame Stepping** (`Frame -1` / `Frame +1`), and **In-Player Screenshot** saved to `Pictures/MPx Player`
+  - Upgraded **Seek Preview** with pre-warmed `MediaMetadataRetriever` fallback chain plus throttled live `libmpv` keyframe scrubbing (`absolute+keyframes`) so MKV, 10-bit HEVC, AV1, and streams always show a live preview while seeking
+- **Music Player Synced Lyrics:**
+  - Added a **Lyrics** action pill and auto-scrolling modal sheet with tap-to-seek in `MusicPlayerView`, automatically reading local sibling `.lrc` files with optional on-demand **LRCLIB** lookup
+- **Enthusiast Video, Subtitles & Display:**
+  - **Dual Subtitles** (`secondary-sid`) primary + secondary subtitle selection
+  - **Floating Live Video Enhancements Overlay:** compact translucent panel with zero backdrop scrim for real-time Brightness, Contrast, Saturation, Gamma, Deband, HDR-to-SDR Tone Mapping (`Auto`, `BT.2446a`, `Hable`, `Reinhard`, `Clip`), Horizontal Mirror, Vertical Flip, and Ambient Mode
+  - **Dynamic Display Refresh Rate Matching:** matches high-refresh displays to video FPS and restores default mode on exit
+  - **Ambient Mode:** subtle thumbnail-sampled cinema glow strictly inside letterbox/pillarbox bars
+- **Network, YouTube & LAN Streaming:**
+  - **Direct YouTube URL Playback** via NewPipeExtractor (`v0.27.1`, pure JVM, F-Droid safe) with quality selector (`2160p`–`360p`, HLS live, Audio Only) and synced adaptive video + companion audio (`audio-add`)
+  - **WebDAV & HTTP Directory Browser** with saved servers, optional Basic Auth, and interactive folder browsing
+  - **Local LAN Streaming / Cast Server:** zero-dependency local HTTP byte-range server for streaming local files to TVs, VLC, or browsers on the same Wi-Fi
+- **MPV Config Editor, Preset Profiles & Custom Profiles:**
+  - 7 built-in Android-tuned presets (**Extreme Power Saver**, **Performance**, **Balanced**, **High Quality**, **Anime 10-bit**, **Streaming**, **Constant Seeking**) + **Custom User Profiles** with Create, Share, Export (`.json`), and Import (`.json`/`.conf`)
+  - Fixed `mpv.conf` precedence, `hr-seek=no` instant seeking, `vo=` preservation across surface attach/restore, live apply on save, SAF `createDocument` parent URI, `shaders/` sync, and `LocalActivityResultRegistryOwner` in `MainActivity`
+- **App Icon & Home FAB:**
+  - Updated app icon to the new transparent M-play emblem with properly scaled adaptive safe zone, light/dark adaptive background color, and Android 13+ monochrome themed icon
+  - Upgraded Home FAB to an mpvEx-style expandable quick-action menu (**Recently Played**, **Open File**, **Open Link**) with global last-played resolution across nested folders
 
 ## v0.4.77
 
