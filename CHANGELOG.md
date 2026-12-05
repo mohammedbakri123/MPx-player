@@ -4,6 +4,10 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.79
+
+- **Instant System Theme Switching:** Fixed System Dark/Light mode not updating until app restart by tracking the live system `uiMode` before `attachBaseContext()` freezes the activity configuration and updating `LocalConfiguration`, `LocalContext`, and system bars immediately on `onConfigurationChanged`
+
 ## v0.4.78
 
 - **Core Playback, Gestures & Lock Upgrades:**
