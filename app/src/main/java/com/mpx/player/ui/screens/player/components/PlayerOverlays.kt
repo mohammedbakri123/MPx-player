@@ -3,7 +3,17 @@ package com.mpx.player.ui.screens.player.components
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.FastForward
 import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -451,64 +461,139 @@ fun BoxScope.PlayerOverlays(
         }
     }
 
-    // 4. mpvEx-style Long-Press Dynamic Speed Control Pill (Top-Center so it never blocks video)
+    // 4. Clean mpvEx-style Long-Press Speed HUD: compact pill by default, expands to a sleek
+    //    slider track only while sliding left/right and auto-collapses back to the compact pill.
+    var showFullSpeedTrack by remember { mutableStateOf(false) }
+    LaunchedEffect(gestureState.isLongPress2x, gestureState.isLongPressSpeedSwiping, gestureState.longPressSpeed) {
+        if (!gestureState.isLongPress2x) {
+            showFullSpeedTrack = false
+        } else if (gestureState.isLongPressSpeedSwiping) {
+            showFullSpeedTrack = true
+            delay(1500)
+            showFullSpeedTrack = false
+        } else {
+            showFullSpeedTrack = false
+        }
+    }
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.isLongPress2x,
-        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.9f, animationSpec = tween(150)),
-        exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.92f, animationSpec = tween(140)),
+        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.92f, animationSpec = tween(130)),
+        exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.94f, animationSpec = tween(130)),
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
-            .padding(top = if (controlsVisible) 128.dp else 36.dp, start = 16.dp, end = 16.dp),
+            .padding(top = if (controlsVisible) 72.dp else 16.dp, start = 16.dp, end = 16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(24.dp))
-                .background(GesturePillBg)
-                .border(1.dp, GesturePillBorder, RoundedCornerShape(24.dp))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.FastForward,
-                    contentDescription = null,
-                    tint = MpxTheme.colors.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = formatMultiplier(gestureState.longPressSpeed),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 16.sp,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayerGestureThresholds.LONG_PRESS_SPEED_PRESETS.forEach { preset ->
-                    val isActive = kotlin.math.abs(preset - gestureState.longPressSpeed) < 0.01f
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                if (isActive) MpxTheme.colors.primary
-                                else Color.White.copy(alpha = 0.08f),
-                            )
-                            .padding(horizontal = if (isActive) 8.dp else 5.dp, vertical = 3.dp),
+        AnimatedContent(
+            targetState = showFullSpeedTrack,
+            transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(100)) },
+            label = "longPressSpeedHud",
+            modifier = Modifier.animateContentSize(),
+        ) { expanded ->
+            if (!expanded) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.58f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.FastForward,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = formatMultiplier(gestureState.longPressSpeed),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 14.sp,
+                    )
+                }
+            } else {
+                val presets = PlayerGestureThresholds.LONG_PRESS_SPEED_PRESETS
+                val currentIndex = presets.indexOfFirst {
+                    kotlin.math.abs(it - gestureState.longPressSpeed) < 0.05f
+                }.coerceIn(0, presets.lastIndex)
+                val primaryColor = MpxTheme.colors.primary
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.62f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.width(268.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        presets.forEach { preset ->
+                            val isActive = kotlin.math.abs(preset - gestureState.longPressSpeed) < 0.05f
+                            Text(
+                                text = formatMultiplier(preset),
+                                color = if (isActive) primaryColor else Color.White.copy(alpha = 0.68f),
+                                fontSize = if (isActive) 13.sp else 10.sp,
+                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
+                    }
+                    Canvas(
+                        modifier = Modifier
+                            .width(268.dp)
+                            .height(6.dp),
+                    ) {
+                        val trackWidth = size.width
+                        val centerY = size.height / 2f
+                        val strokePx = 3.dp.toPx()
+                        val segmentWidth = trackWidth / (presets.size - 1)
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.28f),
+                            start = Offset(0f, centerY),
+                            end = Offset(trackWidth, centerY),
+                            strokeWidth = strokePx,
+                            cap = StrokeCap.Round,
+                        )
+                        val progressX = currentIndex * segmentWidth
+                        drawLine(
+                            color = primaryColor,
+                            start = Offset(0f, centerY),
+                            end = Offset(progressX, centerY),
+                            strokeWidth = strokePx,
+                            cap = StrokeCap.Round,
+                        )
+                        presets.forEachIndexed { index, _ ->
+                            val tickX = index * segmentWidth
+                            drawCircle(
+                                color = if (index <= currentIndex) primaryColor else Color.White.copy(alpha = 0.65f),
+                                radius = if (index == currentIndex) 3.dp.toPx() else 2.dp.toPx(),
+                                center = Offset(tickX, centerY),
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.FastForward,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(15.dp),
+                        )
                         Text(
-                            text = formatMultiplier(preset),
-                            color = if (isActive) Color.White else Color.White.copy(alpha = 0.62f),
-                            fontSize = if (isActive) 11.sp else 10.sp,
-                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                            text = formatMultiplier(gestureState.longPressSpeed),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp,
                         )
                     }
                 }
