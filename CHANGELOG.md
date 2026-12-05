@@ -4,6 +4,11 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.80
+
+- **Smooth 2× Speed Transitions:** Removed the inflated `audio-buffer=0.5` override in `MpvLifecycleManager` so `libmpv` uses its native `0.2s` default, eliminating the fraction-of-a-second playback stall when entering or leaving `2×` speed
+- **Long-Press 2× HUD Redesign:** Moved the long-press speed pill cleanly near the top edge (`16dp` when controls are hidden, `72dp` when visible) and switched to an unobtrusive compact `>> 2×` pill that only expands into a sleek tick-marked slider track while sliding left/right and auto-collapses back after 1.5 s
+
 ## v0.4.79
 
 - **Instant System Theme Switching:** Fixed System Dark/Light mode not updating until app restart by tracking the live system `uiMode` before `attachBaseContext()` freezes the activity configuration and updating `LocalConfiguration`, `LocalContext`, and system bars immediately on `onConfigurationChanged`

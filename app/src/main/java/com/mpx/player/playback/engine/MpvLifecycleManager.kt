@@ -88,7 +88,8 @@ internal class MpvLifecycleManager(
             if ("gpu-context" !in userKeys) setOption("gpu-context", "android")
             if ("opengl-es" !in userKeys) setOption("opengl-es", "yes")
             if ("ao" !in userKeys) setOption("ao", "audiotrack,opensles")
-            if ("audio-buffer" !in userKeys) setOption("audio-buffer", "0.5")
+            // Keep mpv's native audio-buffer default (0.2s) instead of 0.5s — a 500ms buffer causes a
+            // noticeable freeze when switching 1x <-> 2x while scaletempo2 reinits and drains audio.
             if ("volume-max" !in userKeys) setOption("volume-max", "200")
             setOption("keep-open", "yes")
             setOption("ytdl", "no")
