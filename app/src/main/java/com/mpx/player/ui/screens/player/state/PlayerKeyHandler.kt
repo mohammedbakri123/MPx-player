@@ -177,7 +177,10 @@ internal fun triggerSideSeek(
     val liveState = viewModel.playbackState.value
     if (liveState.currentItem == null || liveState.isPreparing) return
     val liveDuration = if (liveState.durationMs > 0L) liveState.durationMs else fallbackDurationMs
-    val isSameSideChain = chained && gestureState.sideSeekDirection == direction
+    // Accumulate whenever a seek in the same direction arrives while the side-seek
+    // overlay is still active — covers both rapid multi-tap chaining and consecutive
+    // double-taps on the same side (e.g. double-tap right twice -> +20s).
+    val isSameSideChain = gestureState.sideSeekDirection == direction && gestureState.sideSeekDeltaMs != 0L
 
     val targetMs = if (liveDuration > 0L) {
         val baseMs = if (isSameSideChain) gestureState.sideSeekTargetMs else liveState.currentPositionMs
@@ -207,7 +210,7 @@ internal fun triggerSideSeek(
     gestureState.hideSideSeekJob?.cancel()
     if (scope.isActive) {
         gestureState.hideSideSeekJob = scope.launch {
-            delay(1000)
+            delay(1200)
             gestureState.clearSideSeek()
         }
     }
