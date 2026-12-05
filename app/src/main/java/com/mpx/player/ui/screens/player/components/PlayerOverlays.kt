@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -706,99 +707,123 @@ fun BoxScope.PlayerOverlays(
         }
     }
 
-    if (!isInPipMode && (state.resumedFromMs != null || state.userNotification != null)) {
+    // Auto-dismiss transient playback notifications so they don't linger on screen
+    LaunchedEffect(state.resumedFromMs) {
+        if (state.resumedFromMs != null) {
+            delay(4000)
+            viewModel.clearResumedNotification()
+        }
+    }
+    LaunchedEffect(state.userNotification) {
+        val msg = state.userNotification
+        if (msg != null) {
+            val isError = msg.startsWith("Playback error") || msg.startsWith("Playback failed")
+            delay(if (isError) 5000 else 3000)
+            viewModel.clearUserNotification()
+        }
+    }
+
+    AnimatedVisibility(
+        visible = !isInPipMode && (state.resumedFromMs != null || state.userNotification != null),
+        enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.94f, animationSpec = tween(150)),
+        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.96f, animationSpec = tween(150)),
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(bottom = if (controlsVisible) 108.dp else 24.dp, start = 16.dp, end = 16.dp)
+            .consumeUnconsumedPointerEvents(),
+    ) {
         Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = if (controlsVisible) 128.dp else 20.dp, start = 16.dp, end = 16.dp)
-                .consumeUnconsumedPointerEvents(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             state.resumedFromMs?.let { resumeMs ->
-                Surface(
-                    color = MpxTheme.colors.surfaceVariant,
-                    shape = MpxShapes.extraLarge,
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 360.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.68f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                        .padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Text(
+                        text = stringResource(R.string.player_resumed_from, formatTimeMs(resumeMs)),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.player_start_over),
+                        color = MpxTheme.colors.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .mpxFocusHighlight(MpxShapes.small)
+                            .clickable {
+                                viewModel.seekTo(0L)
+                                viewModel.clearResumedNotification()
+                            },
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    IconButton(
+                        onClick = { viewModel.clearResumedNotification() },
+                        modifier = Modifier
+                            .size(28.dp)
+                            .mpxFocusHighlight(CircleShape),
                     ) {
-                        Text(
-                            text = stringResource(R.string.player_resumed_from, formatTimeMs(resumeMs)),
-                            color = MpxTheme.colors.textPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.player_cd_dismiss),
+                            tint = Color.White.copy(alpha = 0.72f),
+                            modifier = Modifier.size(15.dp),
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.player_start_over),
-                            color = MpxTheme.colors.primary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .mpxFocusHighlight(MpxShapes.small)
-                                .clickable {
-                                    viewModel.seekTo(0L)
-                                    viewModel.clearResumedNotification()
-                                },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        IconButton(
-                            onClick = { viewModel.clearResumedNotification() },
-                            modifier = Modifier
-                                .size(32.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.player_cd_dismiss),
-                                tint = MpxTheme.colors.textSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
                     }
                 }
             }
 
             state.userNotification?.let { userMsg ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MpxTheme.colors.surfaceVariant,
-                    shape = MpxShapes.medium,
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 360.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.68f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+                        .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = null,
+                        tint = MpxTheme.colors.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = userMsg,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    IconButton(
+                        onClick = { viewModel.clearUserNotification() },
+                        modifier = Modifier
+                            .size(28.dp)
+                            .mpxFocusHighlight(CircleShape),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = MpxTheme.colors.textSecondary,
-                            modifier = Modifier.size(18.dp),
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.player_cd_dismiss),
+                            tint = Color.White.copy(alpha = 0.72f),
+                            modifier = Modifier.size(15.dp),
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = userMsg,
-                            color = MpxTheme.colors.textPrimary,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        IconButton(
-                            onClick = { viewModel.clearUserNotification() },
-                            modifier = Modifier
-                                .size(32.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.player_cd_dismiss),
-                                tint = MpxTheme.colors.textSecondary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
                     }
                 }
             }

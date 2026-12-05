@@ -4,6 +4,11 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.82
+
+- **Compact Playback Notifications:** Moved playback notifications (`Resumed from…` and status alerts) to a clean bottom-center glass pill above the seekbar (`widthIn(max = 360.dp)` instead of full-width) with automatic 3–4 s fade-out
+- **Accumulative Double-Tap Seeking:** Consecutive double-taps on the right or left side within the active 1.2 s window now accumulate (`+10s` → `+20s` → `+30s` / `-10s` → `-20s` → `-30s`) instead of resetting back to `±10s`
+
 ## v0.4.81
 
 - **Unified Player Top Pill Styling:** Restyled the Player Strip Menu pill (`PlayerTopChrome`) to match the Battery/Time and HW/SW decoder pills (`14dp` rounded corners, translucent white glass fill, `1dp` hairline border, zero drop shadow)
