@@ -4,6 +4,10 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v0.4.81
+
+- **Unified Player Top Pill Styling:** Restyled the Player Strip Menu pill (`PlayerTopChrome`) to match the Battery/Time and HW/SW decoder pills (`14dp` rounded corners, translucent white glass fill, `1dp` hairline border, zero drop shadow)
+
 ## v0.4.80
 
 - **Smooth 2× Speed Transitions:** Removed the inflated `audio-buffer=0.5` override in `MpvLifecycleManager` so `libmpv` uses its native `0.2s` default, eliminating the fraction-of-a-second playback stall when entering or leaving `2×` speed

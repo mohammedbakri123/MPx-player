@@ -218,9 +218,11 @@ fun PlayerTopChrome(
                 contentAlignment = Alignment.Center,
             ) {
                 FloatingIsland(
-                    shape = RoundedCornerShape(28.dp),
-                    backgroundColor = MpxTheme.colors.surfaceElevated.copy(alpha = 0.72f),
-                    elevation = 4.dp,
+                    shape = RoundedCornerShape(14.dp),
+                    backgroundColor = Color.White.copy(alpha = 0.13f),
+                    borderColor = Color.White.copy(alpha = 0.15f),
+                    borderWidth = 1.dp,
+                    elevation = 0.dp,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
