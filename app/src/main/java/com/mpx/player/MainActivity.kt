@@ -176,6 +176,12 @@ class MainActivity : ComponentActivity() {
     // resources.configuration instead of leaving the stale snapshot
     // that isSystemInDarkTheme() reads through LocalConfiguration.
     private var configEpoch by mutableStateOf(0)
+    // Live system uiMode captured before attachBaseContext() freezes
+    // resources.configuration via createConfigurationContext(), and
+    // updated on every onConfigurationChanged(newConfig). This lets
+    // "System" theme and system bars flip immediately when the device's
+    // Dark/Light mode changes without restarting the app.
+    private var liveSystemUiMode by mutableStateOf(Configuration.UI_MODE_NIGHT_UNDEFINED)
     // Issue #206: the NavHost's current route, mirrored from MpxApp via
     // onDestinationChanged. onUserLeaveHint gates Home-press PiP on it —
     // without this the activity cannot tell whether the Player is visible.
@@ -222,6 +228,7 @@ class MainActivity : ComponentActivity() {
     ) { uri -> settingsImportHandler.invoke(uri) }
 
     override fun attachBaseContext(newBase: Context) {
+        liveSystemUiMode = newBase.resources.configuration.uiMode
         // #437: apply the stored app theme's night mode first, so the
         // launch (splash) theme and all night-qualified resources
         // follow MPx's theme setting, not the phone's system theme.
@@ -273,10 +280,15 @@ class MainActivity : ComponentActivity() {
             // code drew dark icons over a black video. currentRoute
             // is activity state, so a route change recomposes this
             // and the SideEffect below re-runs with the right style.
+            val systemIsDark = when (liveSystemUiMode and Configuration.UI_MODE_NIGHT_MASK) {
+                Configuration.UI_MODE_NIGHT_YES -> true
+                Configuration.UI_MODE_NIGHT_NO -> false
+                else -> isSystemInDarkTheme()
+            }
             val isDarkTheme = when (currentTheme) {
                 "Light" -> false
                 "Dark", "Midnight", "Classic" -> true
-                else -> isSystemInDarkTheme()
+                else -> systemIsDark
             }
             val isPlayerRoute = currentRoute == Screen.Player.route
             val useDarkBars = isPlayerRoute || isDarkTheme
@@ -301,14 +313,18 @@ class MainActivity : ComponentActivity() {
             // resources.configuration. Without the key they would keep
             // the snapshot taken at first composition and the "System"
             // theme would never follow the system.
-            val localizedContext = remember(this, targetLocale, configEpoch) {
-                LocaleHelper.createLocalizedContext(this, targetLocale)
-            }
-            val localizedConfig = remember(this, targetLocale, configEpoch) {
+            val localizedConfig = remember(this, targetLocale, configEpoch, liveSystemUiMode) {
                 Configuration(resources.configuration).apply {
                     setLocale(targetLocale)
                     setLayoutDirection(targetLocale)
+                    val nightBits = liveSystemUiMode and Configuration.UI_MODE_NIGHT_MASK
+                    if (nightBits != Configuration.UI_MODE_NIGHT_UNDEFINED) {
+                        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightBits
+                    }
                 }
+            }
+            val localizedContext = remember(this, localizedConfig) {
+                createConfigurationContext(localizedConfig)
             }
             val isTv = remember(this, configEpoch) {
                 TvUtils.isTelevisionDevice(this)
@@ -481,6 +497,7 @@ class MainActivity : ComponentActivity() {
     // is called. No playback state is touched here.
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        liveSystemUiMode = newConfig.uiMode
         configEpoch++
     }
 
