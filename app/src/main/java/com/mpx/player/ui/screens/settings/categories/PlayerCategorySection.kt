@@ -86,8 +86,16 @@ fun PlayerCategorySection(
             color = MpxTheme.colors.textSecondary,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
-        ToggleRow(stringResource(R.string.player_auto_rotation), settings.autoScreenRotation) {
-            onUpdate(settings.copy(autoScreenRotation = it))
+        ToggleRow(stringResource(R.string.player_auto_rotation), settings.autoScreenRotation) { enabled ->
+            val nextOrientation = if (!enabled &&
+                !settings.screenOrientation.equals("landscape", ignoreCase = true) &&
+                !settings.screenOrientation.equals("portrait", ignoreCase = true)
+            ) {
+                "portrait"
+            } else {
+                settings.screenOrientation
+            }
+            onUpdate(settings.copy(autoScreenRotation = enabled, screenOrientation = nextOrientation))
         }
         Text(
             stringResource(R.string.player_auto_rotation_desc),
