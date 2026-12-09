@@ -70,6 +70,10 @@ data class AppSettings(
     // videoGridColumns, 1-4). List rows are unaffected.
     val folderGridColumns: Int = 2,
     val videoGridColumns: Int = 2,
+    // Issue #532: Thumbnail size preset ("Small", "Medium", "Large").
+    // Default "Medium" keeps existing list/grid proportions unchanged while
+    // allowing larger list rows and taller grid cards.
+    val thumbnailSize: String = "Medium",
     val showFullName: Boolean = false,
     val separateViewLayout: Boolean = true,
     val musicViewMode: String = "LIST", // LIST, GRID
@@ -194,6 +198,20 @@ data class AppSettings(
             else -> this
         }
     }
+}
+
+/** Thumbnail size options (#532). */
+enum class ThumbnailSize(val key: String) {
+    SMALL("Small"),
+    MEDIUM("Medium"),
+    LARGE("Large"),
+}
+
+/** Parses a stored thumbnail size string; unknown values fall back to [ThumbnailSize.MEDIUM]. */
+fun parseThumbnailSize(raw: String): ThumbnailSize = when (raw.lowercase()) {
+    "small" -> ThumbnailSize.SMALL
+    "large" -> ThumbnailSize.LARGE
+    else -> ThumbnailSize.MEDIUM
 }
 
 interface AppSettingsRepository {

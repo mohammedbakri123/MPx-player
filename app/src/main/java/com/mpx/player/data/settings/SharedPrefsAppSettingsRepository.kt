@@ -93,6 +93,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         localTreeMode = prefs.getBoolean("local_tree_mode", false),
         folderGridColumns = prefs.getInt("folder_grid_columns", 2),
         videoGridColumns = prefs.getInt("video_grid_columns", 2),
+        thumbnailSize = prefs.getString("thumbnail_size", "Medium") ?: "Medium",
         showFullName = prefs.getBoolean("show_full_name", false),
         separateViewLayout = prefs.getBoolean("separate_view_layout", true),
         musicViewMode = prefs.getString("music_view_mode", "LIST") ?: "LIST",
@@ -224,6 +225,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("local_tree_mode", settings.localTreeMode)
             .putInt("folder_grid_columns", settings.folderGridColumns)
             .putInt("video_grid_columns", settings.videoGridColumns)
+            .putString("thumbnail_size", settings.thumbnailSize)
             .putBoolean("show_full_name", settings.showFullName)
             .putBoolean("separate_view_layout", settings.separateViewLayout)
             .putString("music_view_mode", settings.musicViewMode)

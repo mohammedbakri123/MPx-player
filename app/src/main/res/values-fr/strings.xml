@@ -1127,4 +1127,8 @@
     <string name="pref_folders_select_all">Tout sélectionner</string>
     <string name="pref_folders_deselect_all">Tout désélectionner</string>
     <string name="share_no_link">Aucun lien trouvé dans le texte partagé</string>
+    <string name="list_thumbnail_size">Taille des miniatures</string>
+    <string name="thumbnail_size_small">Petit</string>
+    <string name="thumbnail_size_medium">Moyen</string>
+    <string name="thumbnail_size_large">Grand</string>
 </resources>

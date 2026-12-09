@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.model.MediaFolder
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.ui.components.AsyncFolderThumbnail
 import com.mpx.player.ui.screens.local.components.formatSize
 import java.text.SimpleDateFormat
@@ -42,6 +44,12 @@ import java.util.Locale
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.mpxFocusHighlight
+
+internal fun folderDividerStart(size: ThumbnailSize): androidx.compose.ui.unit.Dp = when (size) {
+    ThumbnailSize.SMALL -> 68.dp
+    ThumbnailSize.MEDIUM -> 76.dp
+    ThumbnailSize.LARGE -> 96.dp
+}
 
 private fun formatFolderDate(epochMillis: Long): String {
     if (epochMillis <= 0L) return ""
@@ -63,11 +71,23 @@ fun FolderItemRow(
     showCount: Boolean = true,
     showFullName: Boolean = false,
     showThumbnails: Boolean = true,
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val thumbBoxSize = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 44.dp
+        ThumbnailSize.MEDIUM -> 52.dp
+        ThumbnailSize.LARGE -> 72.dp
+    }
+    val thumbIconSize = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 24.dp
+        ThumbnailSize.MEDIUM -> 28.dp
+        ThumbnailSize.LARGE -> 36.dp
+    }
+    val decodeSize = if (thumbnailSize == ThumbnailSize.LARGE) 360 else 240
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -83,7 +103,7 @@ fun FolderItemRow(
         // Real MediaStore folder thumbnail with honest vector fallback and caching.
         // Borderless tile (#143): no thumbnail border, no count badge.
         Box(
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(thumbBoxSize),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -96,8 +116,10 @@ fun FolderItemRow(
                 AsyncFolderThumbnail(
                     folder = folder,
                     modifier = Modifier.fillMaxSize(),
-                    iconSize = 28.dp,
+                    iconSize = thumbIconSize,
                     showThumbnails = showThumbnails,
+                    decodeWidth = decodeSize,
+                    decodeHeight = decodeSize,
                 )
             }
 
@@ -232,11 +254,14 @@ fun FolderItemGridCard(
     showCount: Boolean = true,
     showFullName: Boolean = false,
     showThumbnails: Boolean = true,
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
+    gridColumns: Int = 2,
     isSelected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val (decodeW, decodeH) = gridDecodeDimensions(thumbnailSize, gridColumns)
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -255,7 +280,7 @@ fun FolderItemGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp)
+                    .aspectRatio(gridThumbnailAspectRatio(thumbnailSize))
                     .clip(MpxShapes.small)
                     .background(MpxTheme.colors.black),
                 contentAlignment = Alignment.Center,
@@ -263,8 +288,10 @@ fun FolderItemGridCard(
                 AsyncFolderThumbnail(
                     folder = folder,
                     modifier = Modifier.fillMaxSize(),
-                    iconSize = 40.dp,
+                    iconSize = if (thumbnailSize == ThumbnailSize.LARGE || gridColumns <= 1) 48.dp else 40.dp,
                     showThumbnails = showThumbnails,
+                    decodeWidth = decodeW,
+                    decodeHeight = decodeH,
                 )
                 if (isSelected) {
                     // #144: check badge (TopEnd — the SD badge owns TopStart).

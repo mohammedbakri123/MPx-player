@@ -233,6 +233,12 @@ fun LocalDialogs(
                         viewModel.updateSettings(commit = true) { it.copy(videoGridColumns = columns) }
                     }
                 },
+                thumbnailSize = appSettings.thumbnailSize,
+                onThumbnailSizeChange = { size ->
+                    if (size != appSettings.thumbnailSize) {
+                        viewModel.updateSettings(commit = true) { it.copy(thumbnailSize = size) }
+                    }
+                },
                 showFullName = appSettings.showFullName,
                 onShowFullNameChange = { show ->
                     viewModel.updateSettings(commit = true) { it.copy(showFullName = show) }
@@ -289,6 +295,12 @@ fun LocalDialogs(
                 onVideoGridColumnsChange = { columns ->
                     if (columns != appSettings.videoGridColumns) {
                         viewModel.updateSettings(commit = true) { it.copy(videoGridColumns = columns) }
+                    }
+                },
+                thumbnailSize = appSettings.thumbnailSize,
+                onThumbnailSizeChange = { size ->
+                    if (size != appSettings.thumbnailSize) {
+                        viewModel.updateSettings(commit = true) { it.copy(thumbnailSize = size) }
                     }
                 },
                 showFullName = appSettings.showFullName,
