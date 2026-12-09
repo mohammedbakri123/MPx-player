@@ -734,10 +734,22 @@ class LocalViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     /** Observed playback history, newest first — powers the #378
-     * quick-play FAB (resume the last played video). */
+     * quick-play FAB and #534 Continue Watching action. */
     val history: StateFlow<List<PlaybackHistoryItem>> =
         persistence.observeHistory()
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * Issue #534: most recently played video from playback history, or null when
+     * no video has been played yet. Never falls back to an arbitrary library video.
+     */
+    val lastPlayedVideo: StateFlow<PlaybackHistoryItem?> = history.map { entries ->
+        entries.firstOrNull { it.isPlayableVideoEntry() }
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        history.value.firstOrNull { it.isPlayableVideoEntry() },
+    )
 
     /** Observed custom playlists, for the add-to-playlist dialog. */
     val customPlaylists: StateFlow<List<CustomPlaylist>> =
@@ -751,12 +763,27 @@ class LocalViewModel(
     fun lastPlayedIn(videos: List<VideoFile>): VideoFile? {
         for (entry in history.value) {
             if (!entry.isVideo) continue
-            val match = videos.firstOrNull {
-                it.id == entry.mediaId || it.path == entry.mediaUri
-            }
+            val match = videos.firstOrNull { entry.matchesVideo(it) }
             if (match != null) return match
         }
         return null
+    }
+
+    /**
+     * Issue #534: resolves the newest video in [history] to a scanned [VideoFile]
+     * in [allVideos] (preserving folder-queue context) or a direct [PlaybackHistoryItem]
+     * for external/network streams. Returns null when history has no video entry.
+     */
+    fun resolveContinueWatchingTarget(): ContinueWatchingTarget? {
+        val entry = lastPlayedVideo.value
+            ?: history.value.firstOrNull { it.isPlayableVideoEntry() }
+            ?: return null
+        val match = allVideos.value.firstOrNull { entry.matchesVideo(it) }
+        return if (match != null) {
+            ContinueWatchingTarget.LocalVideo(match)
+        } else {
+            ContinueWatchingTarget.DirectMedia(entry)
+        }
     }
 
     // Issue #235: single-video favourite toggle for the grid card
@@ -979,6 +1006,18 @@ sealed interface CreatePlaylistOutcome {
     /** Creation failed; the pending videos were kept and the add dialog put back. */
     data object Failed : CreatePlaylistOutcome
 }
+
+/** Resolved playback target for the #534 Continue Watching action. */
+sealed interface ContinueWatchingTarget {
+    data class LocalVideo(val video: VideoFile) : ContinueWatchingTarget
+    data class DirectMedia(val entry: PlaybackHistoryItem) : ContinueWatchingTarget
+}
+
+private fun PlaybackHistoryItem.isPlayableVideoEntry(): Boolean =
+    isVideo && (mediaUri.isNotBlank() || mediaId.isNotBlank())
+
+private fun PlaybackHistoryItem.matchesVideo(video: VideoFile): Boolean =
+    video.id == mediaId || video.path == mediaUri
 
 private fun parseSortField(name: String, default: SortField): SortField =
     try {
