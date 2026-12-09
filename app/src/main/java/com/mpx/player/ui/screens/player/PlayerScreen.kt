@@ -60,6 +60,7 @@ import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
+import com.mpx.player.playback.resolvedSubtitleMarginY
 import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.screens.player.components.AmbientLetterboxOverlay
 import com.mpx.player.ui.screens.player.components.MusicPlayerView
@@ -464,17 +465,12 @@ fun PlayerScreen(
     // Keyed on currentSettings so unrelated settings updates pushed via PlayerVideoSurface cannot
     // leave sub-margin-y overwritten with the portrait value.
     LaunchedEffect(controlsVisible, isLandscapeOrientation, currentSettings) {
-        if (isLandscapeOrientation) {
-            val margin = if (controlsVisible) 115 else 35
-            viewModel.setSubtitleMarginY(margin)
-        } else {
-            val normalMargin = when (currentSettings.subtitleBottomPadding.lowercase()) {
-                "small" -> 25
-                "large" -> 100
-                else -> 50
-            }
-            viewModel.setSubtitleMarginY(normalMargin)
-        }
+        val margin = resolvedSubtitleMarginY(
+            bottomPadding = currentSettings.subtitleBottomPadding,
+            isLandscape = isLandscapeOrientation,
+            controlsVisible = controlsVisible,
+        )
+        viewModel.setSubtitleMarginY(margin)
     }
 
     // System bars lifecycle: configure cutout mode once per screen lifetime and restore on exit.
