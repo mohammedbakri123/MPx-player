@@ -155,6 +155,8 @@
     <string name="player_resume_playback">प्लेबैक फिर से शुरू करें</string>
     <string name="player_show_strip_menu">एक्शन स्ट्रिप दिखाएं</string>
     <string name="player_show_strip_menu_desc">हेडर के नीचे फ्लोटिंग त्वरित एक्शन स्ट्रिप दिखाएं</string>
+    <string name="player_hide_controls_bg">बटन और सीकबार पृष्ठभूमि छिपाएँ</string>
+    <string name="player_hide_controls_bg_desc">बिना गहरे रंग की पट्टी के प्लेयर नियंत्रण और सीकबार दिखाएँ</string>
     <string name="player_cd_expand">एक्शन विस्तृत करें</string>
     <string name="player_cd_collapse">एक्शन संक्षिप्त करें</string>
     <string name="player_background_play">बैकग्राउंड प्ले</string>

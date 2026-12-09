@@ -155,6 +155,8 @@
     <string name="player_resume_playback">Reanudar reproducción</string>
     <string name="player_show_strip_menu">Mostrar barra de acciones</string>
     <string name="player_show_strip_menu_desc">Mostrar la barra flotante de acciones rápidas debajo del encabezado</string>
+    <string name="player_hide_controls_bg">Ocultar fondo de botones y barra</string>
+    <string name="player_hide_controls_bg_desc">Mostrar los controles y la barra de búsqueda sin la barra oscura</string>
     <string name="player_cd_expand">Expandir acciones</string>
     <string name="player_cd_collapse">Contraer acciones</string>
     <string name="player_background_play">Reproducción en segundo plano</string>

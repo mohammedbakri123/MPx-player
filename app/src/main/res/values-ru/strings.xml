@@ -155,6 +155,8 @@
     <string name="player_resume_playback">Продолжить воспроизведение</string>
     <string name="player_show_strip_menu">Показывать панель действий</string>
     <string name="player_show_strip_menu_desc">Показывать плавающую панель быстрых действий под заголовком</string>
+    <string name="player_hide_controls_bg">Скрыть фон кнопок и полосы перемотки</string>
+    <string name="player_hide_controls_bg_desc">Показывать кнопки управления и полосу перемотки без тёмного фона</string>
     <string name="player_cd_expand">Развернуть действия</string>
     <string name="player_cd_collapse">Свернуть действия</string>
     <string name="player_background_play">Фоновое воспроизведение</string>

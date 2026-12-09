@@ -155,6 +155,8 @@
     <string name="player_resume_playback">Reprendre la lecture</string>
     <string name="player_show_strip_menu">Afficher la barre d\'actions</string>
     <string name="player_show_strip_menu_desc">Afficher la barre flottante d\'actions rapides sous l\'en-tête</string>
+    <string name="player_hide_controls_bg">Masquer le fond des boutons et de la barre</string>
+    <string name="player_hide_controls_bg_desc">Afficher les contrôles et la barre de progression sans le bandeau sombre</string>
     <string name="player_cd_expand">Développer les actions</string>
     <string name="player_cd_collapse">Réduire les actions</string>
     <string name="player_background_play">Lecture en arrière-plan</string>

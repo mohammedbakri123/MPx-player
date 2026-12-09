@@ -130,6 +130,9 @@ data class AppSettings(
     val skippedUpdateTag: String = "",
     // Floating island redesign: toggle to show/hide the player quick action strip
     val showPlayerStripMenu: Boolean = true,
+    // Controls scrim option (issue #538): black bar is ON by default; when true, hides the
+    // dark background bar and pill containers behind player controls and seekbar.
+    val hidePlayerControlsBackground: Boolean = false,
     // Tier 1: Volume boost, pitch correction, gestures & lock enhancements
     val volumeBoostEnabled: Boolean = true,
     val audioPitchCorrection: Boolean = true,

@@ -155,6 +155,8 @@
     <string name="player_resume_playback">استئناف التشغيل</string>
     <string name="player_show_strip_menu">إظهار شريط الإجراءات</string>
     <string name="player_show_strip_menu_desc">إظهار شريط الإجراءات السريعة العائم أسفل العنوان</string>
+    <string name="player_hide_controls_bg">إخفاء خلفية الأزرار وشريط التمرير</string>
+    <string name="player_hide_controls_bg_desc">إظهار أزرار التحكم وشريط التمرير بدون الشريط الداكن</string>
     <string name="player_cd_expand">توسيع الإجراءات</string>
     <string name="player_cd_collapse">طي الإجراءات</string>
     <string name="player_background_play">التشغيل في الخلفية</string>

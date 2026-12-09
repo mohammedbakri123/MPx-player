@@ -133,6 +133,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             appUpdateIncludeBeta = prefs.getBoolean("app_update_include_beta", false),
             skippedUpdateTag = prefs.getString("skipped_update_tag", "") ?: "",
             showPlayerStripMenu = prefs.getBoolean("show_player_strip_menu", true),
+            hidePlayerControlsBackground = prefs.getBoolean("hide_player_controls_background", false),
             volumeBoostEnabled = prefs.getBoolean("volume_boost_enabled", true),
             audioPitchCorrection = prefs.getBoolean("audio_pitch_correction", true),
             rememberBrightness = prefs.getBoolean("remember_brightness", true),
@@ -264,6 +265,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("app_update_include_beta", settings.appUpdateIncludeBeta)
             .putString("skipped_update_tag", settings.skippedUpdateTag)
             .putBoolean("show_player_strip_menu", settings.showPlayerStripMenu)
+            .putBoolean("hide_player_controls_background", settings.hidePlayerControlsBackground)
             .putBoolean("volume_boost_enabled", settings.volumeBoostEnabled)
             .putBoolean("audio_pitch_correction", settings.audioPitchCorrection)
             .putBoolean("remember_brightness", settings.rememberBrightness)

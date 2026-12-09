@@ -155,6 +155,8 @@
     <string name="player_resume_playback">续播</string>
     <string name="player_show_strip_menu">显示快捷动作栏</string>
     <string name="player_show_strip_menu_desc">在顶部标题栏下方显示悬浮快捷动作栏</string>
+    <string name="player_hide_controls_bg">隐藏按钮和进度条背景</string>
+    <string name="player_hide_controls_bg_desc">不显示深色背景栏，直接显示播放器控制按钮和进度条</string>
     <string name="player_cd_expand">展开动作</string>
     <string name="player_cd_collapse">折叠动作</string>
     <string name="player_background_play">后台播放</string>
