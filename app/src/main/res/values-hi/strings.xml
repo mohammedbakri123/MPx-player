@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">सिस्टम, डार्क, लाइट</string>
     <string name="settings_category_pip">कस्टम पॉप-अप प्ले</string>
     <string name="settings_category_pip_sub">पिक्चर-इन-पिक्चर नियंत्रण और बैकग्राउंड प्ले</string>
-    <string name="settings_category_tabs">संगीत टैब</string>
-    <string name="settings_category_tabs_sub">ट्रैक, प्लेलिस्ट, एल्बम, कलाकार, फ़ोल्डर दिखाएँ या छिपाएँ</string>
+    <string name="settings_category_tabs">टैब</string>
+    <string name="settings_category_tabs_sub">नेविगेशन टैब और संगीत टैब दिखाएँ या छिपाएँ</string>
     <string name="settings_category_list">सूची</string>
     <string name="settings_category_list_sub">फ़ोल्डर दृश्य, छिपी फ़ाइलें, थंबनेल, संगीत टैब</string>
     <string name="settings_category_player">प्लेयर</string>
@@ -393,6 +393,8 @@
     <string name="music_tab_albums">एल्बम</string>
     <string name="music_tab_artists">कलाकार</string>
     <string name="music_tab_folders">फ़ोल्डर</string>
+    <string name="settings_nav_tabs_header">नेविगेशन टैब</string>
+    <string name="settings_nav_tabs_desc">चुनें कि निचले नेविगेशन बार में कौन से टैब दिखें। कम से कम एक टैब हमेशा दिखाई देना चाहिए।</string>
     <string name="settings_tabs_header">संगीत टैब</string>
     <string name="settings_tabs_desc">चुनें कि संगीत स्क्रीन पर कौन से टैब दिखें। कम से कम एक टैब हमेशा दिखाई देना चाहिए।</string>
     <string name="settings_tab_min_one_required">कम से कम एक टैब दिखाई देना चाहिए।</string>

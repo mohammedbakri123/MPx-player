@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">Sistema, Escuro, Claro</string>
     <string name="settings_category_pip">Reprodução em janela personalizada</string>
     <string name="settings_category_pip_sub">Controles de picture-in-picture e reprodução em segundo plano</string>
-    <string name="settings_category_tabs">Abas de música</string>
-    <string name="settings_category_tabs_sub">Mostrar ou ocultar Faixas, Playlists, Álbuns, Artistas, Pastas</string>
+    <string name="settings_category_tabs">Abas</string>
+    <string name="settings_category_tabs_sub">Mostrar ou ocultar abas de navegação e de música</string>
     <string name="settings_category_list">Lista</string>
     <string name="settings_category_list_sub">Visualização de pastas, arquivos ocultos, miniaturas, abas de música</string>
     <string name="settings_category_player">Player</string>
@@ -393,6 +393,8 @@
     <string name="music_tab_albums">Álbuns</string>
     <string name="music_tab_artists">Artistas</string>
     <string name="music_tab_folders">Pastas</string>
+    <string name="settings_nav_tabs_header">Abas de navegação</string>
+    <string name="settings_nav_tabs_desc">Selecione quais abas aparecem na barra de navegação inferior. Pelo menos uma aba deve permanecer visível.</string>
     <string name="settings_tabs_header">Abas de música</string>
     <string name="settings_tabs_desc">Selecione quais abas aparecem na tela Música. Pelo menos uma aba deve sempre permanecer visível.</string>
     <string name="settings_tab_min_one_required">Pelo menos uma aba deve permanecer visível.</string>

@@ -209,6 +209,16 @@ fun SettingsScreen(
         }
     }
 
+    fun toggleMainTab(route: String, currentVal: Boolean) {
+        if (!viewModel.toggleMainTab(route, currentVal)) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.settings_tab_min_one_required),
+                )
+            }
+        }
+    }
+
     val activeLanguage = viewModel.activeLanguage(currentLanguage)
     // Issue #231: one shared language list — the display name comes from
     // LocaleHelper.languageTitleRes, the same mapping the Me screen uses.
@@ -335,6 +345,7 @@ fun SettingsScreen(
                         )
                         "tabs" -> TabsCategorySection(
                             settings = settings,
+                            onToggleMainTab = ::toggleMainTab,
                             onToggleTab = ::toggleMusicTab,
                         )
                         "list" -> ListCategorySection(

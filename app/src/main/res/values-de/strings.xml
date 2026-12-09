@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">System, Dunkel, Hell</string>
     <string name="settings_category_pip">Benutzerdefinierte Pop-up-Wiedergabe</string>
     <string name="settings_category_pip_sub">Bild-in-Bild-Steuerung und Hintergrundwiedergabe</string>
-    <string name="settings_category_tabs">Musik-Tabs</string>
-    <string name="settings_category_tabs_sub">Titel, Wiedergabelisten, Alben, Künstler, Ordner ein- oder ausblenden</string>
+    <string name="settings_category_tabs">Tabs</string>
+    <string name="settings_category_tabs_sub">Navigations-Tabs und Musik-Tabs ein- oder ausblenden</string>
     <string name="settings_category_list">Liste</string>
     <string name="settings_category_list_sub">Ordneransicht, versteckte Dateien, Vorschaubilder, Musik-Tabs</string>
     <string name="settings_category_player">Player</string>
@@ -393,6 +393,8 @@
     <string name="music_tab_albums">Alben</string>
     <string name="music_tab_artists">Künstler</string>
     <string name="music_tab_folders">Ordner</string>
+    <string name="settings_nav_tabs_header">Navigations-Tabs</string>
+    <string name="settings_nav_tabs_desc">Wählen Sie, welche Tabs in der unteren Navigationsleiste erscheinen. Mindestens ein Tab muss immer sichtbar bleiben.</string>
     <string name="settings_tabs_header">Musik-Tabs</string>
     <string name="settings_tabs_desc">Wählen Sie, welche Tabs auf dem Musik-Bildschirm erscheinen. Mindestens ein Tab muss immer sichtbar bleiben.</string>
     <string name="settings_tab_min_one_required">Mindestens ein Tab muss sichtbar bleiben.</string>

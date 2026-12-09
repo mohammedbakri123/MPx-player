@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">Système, Sombre, Clair</string>
     <string name="settings_category_pip">Fenêtre flottante personnalisée</string>
     <string name="settings_category_pip_sub">Contrôles d’image dans l’image et lecture en arrière-plan</string>
-    <string name="settings_category_tabs">Onglets de musique</string>
-    <string name="settings_category_tabs_sub">Afficher ou masquer Pistes, Listes, Albums, Artistes, Dossiers</string>
+    <string name="settings_category_tabs">Onglets</string>
+    <string name="settings_category_tabs_sub">Afficher ou masquer les onglets de navigation et de musique</string>
     <string name="settings_category_list">Liste</string>
     <string name="settings_category_list_sub">Vue des dossiers, fichiers masqués, miniatures, onglets de musique</string>
     <string name="settings_category_player">Lecteur</string>
@@ -393,6 +393,8 @@
     <string name="music_tab_albums">Albums</string>
     <string name="music_tab_artists">Artistes</string>
     <string name="music_tab_folders">Dossiers</string>
+    <string name="settings_nav_tabs_header">Onglets de navigation</string>
+    <string name="settings_nav_tabs_desc">Choisissez les onglets affichés dans la barre de navigation inférieure. Au moins un onglet doit toujours rester visible.</string>
     <string name="settings_tabs_header">Onglets de musique</string>
     <string name="settings_tabs_desc">Choisissez les onglets qui apparaissent sur l’écran Musique. Au moins un onglet doit toujours rester visible.</string>
     <string name="settings_tab_min_one_required">Au moins un onglet doit rester visible.</string>

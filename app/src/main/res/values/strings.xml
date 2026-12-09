@@ -71,8 +71,8 @@
     <string name="settings_category_theme_sub">System, Dark, Light</string>
     <string name="settings_category_pip">Custom Pop-up Play</string>
     <string name="settings_category_pip_sub">Picture-in-Picture controls and background play</string>
-    <string name="settings_category_tabs">Music Tabs</string>
-    <string name="settings_category_tabs_sub">Show or hide Tracks, Playlists, Albums, Artists, Folders</string>
+    <string name="settings_category_tabs">Tabs</string>
+    <string name="settings_category_tabs_sub">Show or hide navigation tabs and Music tabs</string>
     <string name="settings_category_list">List</string>
     <string name="settings_category_list_sub">Folder view, hidden files, thumbnails, music tabs</string>
     <string name="settings_category_player">Player</string>
@@ -416,6 +416,8 @@
     <string name="music_tab_albums">Albums</string>
     <string name="music_tab_artists">Artists</string>
     <string name="music_tab_folders">Folders</string>
+    <string name="settings_nav_tabs_header">Navigation Tabs</string>
+    <string name="settings_nav_tabs_desc">Select which tabs appear in the bottom navigation bar. At least one tab must always remain visible.</string>
     <string name="settings_tabs_header">Music Tabs</string>
     <string name="settings_tabs_desc">Select which tabs appear on the Music screen. At least one tab must always be kept visible.</string>
     <string name="settings_tab_min_one_required">At least one tab must remain visible.</string>

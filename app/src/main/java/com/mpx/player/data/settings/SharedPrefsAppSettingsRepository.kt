@@ -30,6 +30,14 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             tracks = true
         }
 
+        var localTab = prefs.getBoolean("show_local_tab", true)
+        val musicTab = prefs.getBoolean("show_music_tab", true)
+        val networkTab = prefs.getBoolean("show_network_tab", true)
+        val meTab = prefs.getBoolean("show_me_tab", true)
+        if (!localTab && !musicTab && !networkTab && !meTab) {
+            localTab = true
+        }
+
         val settings = AppSettings(
 
         showHiddenFiles = prefs.getBoolean("show_hidden_files", false),
@@ -119,6 +127,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             showMusicAlbumsTab = albums,
             showMusicArtistsTab = artists,
             showMusicFoldersTab = folders,
+            showLocalTab = localTab,
+            showMusicTab = musicTab,
+            showNetworkTab = networkTab,
+            showMeTab = meTab,
         lastTabRoute = prefs.getString("last_tab_route", "local") ?: "local",
             blacklistedFolders = prefs.getStringSet("blacklisted_folders", emptySet())?.toSet() ?: emptySet(),
             playerMenuLayout = prefs.getString("player_menu_layout", DEFAULT_PLAYER_MENU_LAYOUT) ?: DEFAULT_PLAYER_MENU_LAYOUT,
@@ -250,6 +262,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("show_music_albums_tab", settings.showMusicAlbumsTab)
             .putBoolean("show_music_artists_tab", settings.showMusicArtistsTab)
             .putBoolean("show_music_folders_tab", settings.showMusicFoldersTab)
+            .putBoolean("show_local_tab", settings.showLocalTab)
+            .putBoolean("show_music_tab", settings.showMusicTab)
+            .putBoolean("show_network_tab", settings.showNetworkTab)
+            .putBoolean("show_me_tab", settings.showMeTab)
             .putString("last_tab_route", settings.lastTabRoute)
             .putStringSet("blacklisted_folders", settings.blacklistedFolders)
             .putString("player_menu_layout", settings.playerMenuLayout)

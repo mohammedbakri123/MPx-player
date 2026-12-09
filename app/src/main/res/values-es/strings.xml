@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">Sistema, Oscuro, Claro</string>
     <string name="settings_category_pip">Ventana flotante personalizada</string>
     <string name="settings_category_pip_sub">Controles de imagen en imagen y reproducción en segundo plano</string>
-    <string name="settings_category_tabs">Pestañas de música</string>
-    <string name="settings_category_tabs_sub">Mostrar u ocultar Pistas, Listas, Álbumes, Artistas, Carpetas</string>
+    <string name="settings_category_tabs">Pestañas</string>
+    <string name="settings_category_tabs_sub">Mostrar u ocultar pestañas de navegación y de música</string>
     <string name="settings_category_list">Lista</string>
     <string name="settings_category_list_sub">Vista de carpetas, archivos ocultos, miniaturas, pestañas de música</string>
     <string name="settings_category_player">Reproductor</string>
@@ -393,6 +393,8 @@
     <string name="music_tab_albums">Álbumes</string>
     <string name="music_tab_artists">Artistas</string>
     <string name="music_tab_folders">Carpetas</string>
+    <string name="settings_nav_tabs_header">Pestañas de navegación</string>
+    <string name="settings_nav_tabs_desc">Elige qué pestañas aparecen en la barra de navegación inferior. Siempre debe mantenerse visible al menos una pestaña.</string>
     <string name="settings_tabs_header">Pestañas de música</string>
     <string name="settings_tabs_desc">Elige qué pestañas aparecen en la pantalla Música. Siempre debe mantenerse visible al menos una pestaña.</string>
     <string name="settings_tab_min_one_required">Debe mantenerse visible al menos una pestaña.</string>
