@@ -1,6 +1,8 @@
 package com.mpx.player.ui.screens.local
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,21 +18,25 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.ui.screens.local.components.formatSize
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFastTween
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import java.util.Locale
 
@@ -417,6 +423,7 @@ fun LocalFolderTree(
     val visibleRows = remember(roots, expandedKeys) {
         flattenVisibleTree(roots, expandedKeys)
     }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -428,51 +435,70 @@ fun LocalFolderTree(
                 key = { treeKey(it.folder) },
                 contentType = { "folder_tree_row" },
             ) { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(
+                            fadeInSpec = mpxFastTween(),
+                            placementSpec = mpxFastTween(),
+                            fadeOutSpec = mpxFastTween(),
+                        ),
                 ) {
-                    Spacer(Modifier.width(treeIndentStep * row.depth))
-                    if (row.hasChildren) {
-                        IconButton(
-                            onClick = { onToggleExpand(row.folder) },
-                            modifier = Modifier
-                                .size(treeExpanderSize)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = if (row.expanded) Icons.Filled.KeyboardArrowDown
-                                else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = stringResource(
-                                    if (row.expanded) R.string.tree_collapse
-                                    else R.string.tree_expand
-                                ),
-                                tint = MpxTheme.colors.textSecondary,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Spacer(Modifier.width(treeIndentStep * row.depth))
+                        if (row.hasChildren) {
+                            val chevronRotation by animateFloatAsState(
+                                targetValue = when {
+                                    !row.expanded -> 0f
+                                    isRtl -> -90f
+                                    else -> 90f
+                                },
+                                animationSpec = mpxFastTween(),
+                                label = "treeChevronRotation",
                             )
+                            IconButton(
+                                onClick = { onToggleExpand(row.folder) },
+                                modifier = Modifier
+                                    .size(treeExpanderSize)
+                                    .mpxFocusHighlight(CircleShape),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = stringResource(
+                                        if (row.expanded) R.string.tree_collapse
+                                        else R.string.tree_expand
+                                    ),
+                                    tint = MpxTheme.colors.textSecondary,
+                                    modifier = Modifier.rotate(chevronRotation),
+                                )
+                            }
+                        } else {
+                            Spacer(Modifier.width(treeExpanderSize))
                         }
-                    } else {
-                        Spacer(Modifier.width(treeExpanderSize))
+                        FolderItemRow(
+                            folder = row.folder,
+                            showThumbnails = showThumbnails,
+                            showSize = showSize,
+                            showDate = showDate,
+                            isSelected = isSelected(row.folder),
+                            onLongClick = { onLongClick(row.folder) },
+                            showCount = showCount,
+                            showFullName = showFullName,
+                            onClick = { onClick(row.folder) },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
-                    FolderItemRow(
-                        folder = row.folder,
-                        showThumbnails = showThumbnails,
-                        showSize = showSize,
-                        showDate = showDate,
-                        isSelected = isSelected(row.folder),
-                        onLongClick = { onLongClick(row.folder) },
-                        showCount = showCount,
-                        showFullName = showFullName,
-                        onClick = { onClick(row.folder) },
-                        modifier = Modifier.weight(1f),
+                    HorizontalDivider(
+                        modifier = Modifier.padding(
+                            start = 76.dp + treeExpanderSize + treeIndentStep * row.depth
+                        ),
+                        color = MpxTheme.colors.border,
+                        thickness = MpxHairline,
                     )
                 }
-                HorizontalDivider(
-                    modifier = Modifier.padding(
-                        start = 76.dp + treeExpanderSize + treeIndentStep * row.depth
-                    ),
-                    color = MpxTheme.colors.border,
-                    thickness = MpxHairline,
-                )
             }
         }
     }

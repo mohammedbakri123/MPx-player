@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.local.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.LazyListState
@@ -44,6 +45,9 @@ import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFastFadeTransform
+
+private enum class RootFolderLayoutMode { TREE, LIST, GRID }
 
 @Composable
 fun LocalRootContent(
@@ -127,7 +131,13 @@ fun LocalRootContent(
                 sortLabel = stringResource(R.string.local_sort_label, sortLabelText),
                 onSortClick = onOpenSortDialog,
             )
-            if (viewMode == ViewMode.LIST) {
+            AnimatedContent(
+                targetState = viewMode,
+                transitionSpec = { mpxFastFadeTransform() },
+                label = "localRootFileViewMode",
+                modifier = Modifier.fillMaxSize(),
+            ) { activeViewMode ->
+            if (activeViewMode == ViewMode.LIST) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = videoListState,
@@ -209,6 +219,7 @@ fun LocalRootContent(
                     }
                 }
             }
+            }
         } else {
             LocalPathBreadcrumb(
                 segments = listOf(
@@ -218,118 +229,134 @@ fun LocalRootContent(
             )
 
 
-            if (viewMode == ViewMode.LIST && isTreeMode) {
-                val treeComparator = remember(
-                    sortField,
-                    secondarySortField,
-                    appSettings.sortReverse,
-                    appSettings.sortSecondaryReverse,
-                    appSettings.sortNumeric,
-                    appSettings.sortCaseSensitive,
-                ) {
-                    MediaSortComparator.folderComparator(
-                        primary = sortField,
-                        secondary = secondarySortField,
-                        reverse = appSettings.sortReverse,
-                        secondaryReverse = appSettings.sortSecondaryReverse,
-                        numeric = appSettings.sortNumeric,
-                        caseSensitive = appSettings.sortCaseSensitive,
+            val folderLayoutMode = when {
+                viewMode == ViewMode.LIST && isTreeMode -> RootFolderLayoutMode.TREE
+                viewMode == ViewMode.LIST -> RootFolderLayoutMode.LIST
+                else -> RootFolderLayoutMode.GRID
+            }
+            AnimatedContent(
+                targetState = folderLayoutMode,
+                transitionSpec = { mpxFastFadeTransform() },
+                label = "localRootFolderLayoutMode",
+                modifier = Modifier.fillMaxSize(),
+            ) { activeMode ->
+            when (activeMode) {
+                RootFolderLayoutMode.TREE -> {
+                    val treeComparator = remember(
+                        sortField,
+                        secondarySortField,
+                        appSettings.sortReverse,
+                        appSettings.sortSecondaryReverse,
+                        appSettings.sortNumeric,
+                        appSettings.sortCaseSensitive,
+                    ) {
+                        MediaSortComparator.folderComparator(
+                            primary = sortField,
+                            secondary = secondarySortField,
+                            reverse = appSettings.sortReverse,
+                            secondaryReverse = appSettings.sortSecondaryReverse,
+                            numeric = appSettings.sortNumeric,
+                            caseSensitive = appSettings.sortCaseSensitive,
+                        )
+                    }
+                    LocalFolderTree(
+                        folders = filteredFolders,
+                        folderComparator = treeComparator,
+                        listState = treeListState,
+                        expandedKeys = expandedTreeFolders,
+                        onToggleExpand = onToggleTreeFolder,
+                        showThumbnails = appSettings.showThumbnails,
+                        showSize = appSettings.showFieldSize,
+                        showDate = appSettings.showFieldDate,
+                        showCount = appSettings.showFieldCount,
+                        showFullName = appSettings.showFullName,
+                        isSelected = { folder ->
+                            selectedFolderIds.contains(folder.id.ifBlank { folder.path })
+                        },
+                        onLongClick = onToggleFolderSelection,
+                        onClick = { folder ->
+                            if (isSelectionMode) onToggleFolderSelection(folder)
+                            else onOpenFolder(folder)
+                        },
                     )
                 }
-                LocalFolderTree(
-                    folders = filteredFolders,
-                    folderComparator = treeComparator,
-                    listState = treeListState,
-                    expandedKeys = expandedTreeFolders,
-                    onToggleExpand = onToggleTreeFolder,
-                    showThumbnails = appSettings.showThumbnails,
-                    showSize = appSettings.showFieldSize,
-                    showDate = appSettings.showFieldDate,
-                    showCount = appSettings.showFieldCount,
-                    showFullName = appSettings.showFullName,
-                    isSelected = { folder ->
-                        selectedFolderIds.contains(folder.id.ifBlank { folder.path })
-                    },
-                    onLongClick = onToggleFolderSelection,
-                    onClick = { folder ->
-                        if (isSelectionMode) onToggleFolderSelection(folder)
-                        else onOpenFolder(folder)
-                    },
-                )
-            } else if (viewMode == ViewMode.LIST) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = folderListState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 80.dp),
-                    ) {
-                        items(
-                            items = filteredFolders,
-                            key = { it.id.ifBlank { it.path } },
-                            contentType = { "folder_item_row" },
-                        ) { folder ->
-                            FolderItemRow(
-                                folder = folder,
-                                showThumbnails = appSettings.showThumbnails,
-                                showSize = appSettings.showFieldSize,
-                                showDate = appSettings.showFieldDate,
-                                isSelected = selectedFolderIds.contains(
-                                    folder.id.ifBlank { folder.path }
-                                ),
-                                onLongClick = { onToggleFolderSelection(folder) },
-                                showCount = appSettings.showFieldCount,
-                                showFullName = appSettings.showFullName,
-                                onClick = {
-                                    if (isSelectionMode) onToggleFolderSelection(folder)
-                                    else onOpenFolder(folder)
-                                },
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 76.dp),
-                                color = MpxTheme.colors.border,
-                                thickness = MpxHairline,
-                            )
+                RootFolderLayoutMode.LIST -> {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            state = folderListState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 80.dp),
+                        ) {
+                            items(
+                                items = filteredFolders,
+                                key = { it.id.ifBlank { it.path } },
+                                contentType = { "folder_item_row" },
+                            ) { folder ->
+                                FolderItemRow(
+                                    folder = folder,
+                                    showThumbnails = appSettings.showThumbnails,
+                                    showSize = appSettings.showFieldSize,
+                                    showDate = appSettings.showFieldDate,
+                                    isSelected = selectedFolderIds.contains(
+                                        folder.id.ifBlank { folder.path }
+                                    ),
+                                    onLongClick = { onToggleFolderSelection(folder) },
+                                    showCount = appSettings.showFieldCount,
+                                    showFullName = appSettings.showFullName,
+                                    onClick = {
+                                        if (isSelectionMode) onToggleFolderSelection(folder)
+                                        else onOpenFolder(folder)
+                                    },
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 76.dp),
+                                    color = MpxTheme.colors.border,
+                                    thickness = MpxHairline,
+                                )
+                            }
                         }
                     }
                 }
-            } else {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    val isTv = LocalIsTv.current
-                    LazyVerticalGrid(
-                        state = folderGridState,
-                        columns = GridCells.Fixed(
-                            if (isTv) appSettings.folderGridColumns.coerceIn(3, 4)
-                            else appSettings.folderGridColumns.coerceIn(1, 4),
-                        ),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(
-                            items = filteredFolders,
-                            key = { it.id.ifBlank { it.path } },
-                            contentType = { "folder_item_grid" },
-                        ) { folder ->
-                            FolderItemGridCard(
-                                folder = folder,
-                                showThumbnails = appSettings.showThumbnails,
-                                showSize = appSettings.showFieldSize,
-                                showDate = appSettings.showFieldDate,
-                                isSelected = selectedFolderIds.contains(
-                                    folder.id.ifBlank { folder.path }
-                                ),
-                                onLongClick = { onToggleFolderSelection(folder) },
-                                showCount = appSettings.showFieldCount,
-                                showFullName = appSettings.showFullName,
-                                onClick = {
-                                    if (isSelectionMode) onToggleFolderSelection(folder)
-                                    else onOpenFolder(folder)
-                                },
-                            )
+                RootFolderLayoutMode.GRID -> {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val isTv = LocalIsTv.current
+                        LazyVerticalGrid(
+                            state = folderGridState,
+                            columns = GridCells.Fixed(
+                                if (isTv) appSettings.folderGridColumns.coerceIn(3, 4)
+                                else appSettings.folderGridColumns.coerceIn(1, 4),
+                            ),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(
+                                items = filteredFolders,
+                                key = { it.id.ifBlank { it.path } },
+                                contentType = { "folder_item_grid" },
+                            ) { folder ->
+                                FolderItemGridCard(
+                                    folder = folder,
+                                    showThumbnails = appSettings.showThumbnails,
+                                    showSize = appSettings.showFieldSize,
+                                    showDate = appSettings.showFieldDate,
+                                    isSelected = selectedFolderIds.contains(
+                                        folder.id.ifBlank { folder.path }
+                                    ),
+                                    onLongClick = { onToggleFolderSelection(folder) },
+                                    showCount = appSettings.showFieldCount,
+                                    showFullName = appSettings.showFullName,
+                                    onClick = {
+                                        if (isSelectionMode) onToggleFolderSelection(folder)
+                                        else onOpenFolder(folder)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
+            }
             }
         }
     }

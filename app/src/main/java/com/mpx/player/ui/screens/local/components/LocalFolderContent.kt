@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.local.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.key
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +44,7 @@ import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFastFadeTransform
 
 @Composable
 fun LocalFolderContent(
@@ -114,7 +116,13 @@ fun LocalFolderContent(
             val folderKey = folder.id.ifBlank { folder.path }
             val videoListState = key(folderKey) { rememberLazyListState() }
             val videoGridState = key(folderKey) { rememberLazyGridState() }
-            if (viewMode == ViewMode.LIST) {
+            AnimatedContent(
+                targetState = viewMode,
+                transitionSpec = { mpxFastFadeTransform() },
+                label = "localFolderViewMode",
+                modifier = Modifier.fillMaxSize(),
+            ) { activeViewMode ->
+            if (activeViewMode == ViewMode.LIST) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = videoListState,
@@ -240,6 +248,7 @@ fun LocalFolderContent(
                         }
                     }
                 }
+            }
             }
         }
     }
