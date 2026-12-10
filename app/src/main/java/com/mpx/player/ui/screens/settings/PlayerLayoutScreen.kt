@@ -8,23 +8,56 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.ui.components.MpxSecondaryButton
@@ -32,29 +65,31 @@ import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxTheme
 
+private enum class PlayerLayoutSection {
+    TRANSPORT,
+    HEADER,
+    MENU,
+}
+
 /**
- * Player Layout editor (#158, mpvEx parity): a basic, working editor for
- * the Player Menu rows — visibility toggles + up/down reorder, persisted
- * in [AppSettings.playerMenuLayout] (visible ids) and
- * [AppSettings.hiddenPlayerMenuIds] (explicitly hidden ids, #201) and
- * applied by the Playback sheet and the top-bar actions (#160): the sheet
- * renders the rows in this order the next time it opens, and the top bar
- * follows it live.
- *
- * Limitation vs mpvEx: mpvEx's editor is a full drag-to-arrange editor
- * covering every player button including the transport row and double-tap
- * zones. This editor covers the 13 Player Menu rows only; the transport
- * row stays fixed and the full drag-to-arrange editor is a follow-up.
+ * Player Layout editor (#158, #201, #540): reorder and toggle visibility of
+ * the bottom transport buttons, top header items, and quick-action strip /
+ * playback sheet rows. State and persistence live in [SettingsViewModel].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerLayoutScreen(
     viewModel: SettingsViewModel,
 ) {
-    // Migration Phase 2e: the visible/hidden lists and the
-    // reorder/hide/show/reset logic live in the ViewModel — this
-    // screen only renders them.
-    val visible by viewModel.visibleMenuItems.collectAsState()
-    val hidden by viewModel.hiddenMenuItems.collectAsState()
+    val visibleTransport by viewModel.visibleTransportButtons.collectAsState()
+    val hiddenTransport by viewModel.hiddenTransportButtons.collectAsState()
+    val visibleHeader by viewModel.visibleHeaderItems.collectAsState()
+    val hiddenHeader by viewModel.hiddenHeaderItems.collectAsState()
+    val visibleMenu by viewModel.visibleMenuItems.collectAsState()
+    val hiddenMenu by viewModel.hiddenMenuItems.collectAsState()
+
+    var selectedSection by rememberSaveable { mutableStateOf(PlayerLayoutSection.TRANSPORT) }
+    val sections = PlayerLayoutSection.entries
 
     Column(
         modifier = Modifier
@@ -62,99 +97,270 @@ fun PlayerLayoutScreen(
             .verticalScroll(rememberScrollState())
             .padding(vertical = MpxSpaceL),
     ) {
-        Text(
-            text = stringResource(R.string.pref_layout_editor_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MpxTheme.colors.textSecondary,
-            modifier = Modifier.padding(horizontal = MpxSpaceL),
-        )
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MpxSpaceL),
+        ) {
+            sections.forEachIndexed { index, section ->
+                val labelRes = when (section) {
+                    PlayerLayoutSection.TRANSPORT -> R.string.pref_layout_tab_transport
+                    PlayerLayoutSection.HEADER -> R.string.pref_layout_tab_header
+                    PlayerLayoutSection.MENU -> R.string.pref_layout_tab_menu
+                }
+                SegmentedButton(
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = sections.size,
+                    ),
+                    onClick = { selectedSection = section },
+                    selected = selectedSection == section,
+                    icon = {},
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = MpxTheme.colors.primary,
+                        activeContentColor = Color.White,
+                        activeBorderColor = MpxTheme.colors.primary,
+                        inactiveContainerColor = MpxTheme.colors.surfaceVariant,
+                        inactiveContentColor = MpxTheme.colors.textSecondary,
+                        inactiveBorderColor = MpxTheme.colors.border,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(MpxSpaceL))
 
-        PreferenceSectionHeader(text = stringResource(R.string.pref_layout_visible_header))
+        when (selectedSection) {
+            PlayerLayoutSection.TRANSPORT -> PlayerLayoutSectionEditor(
+                description = stringResource(R.string.pref_layout_transport_desc),
+                visibleHeader = stringResource(R.string.pref_layout_transport_visible_header),
+                visibleIds = visibleTransport,
+                hiddenIds = hiddenTransport,
+                labelResForId = ::playerTransportButtonLabelRes,
+                iconForId = ::transportButtonIcon,
+                isRequired = ::isPlayerTransportButtonRequired,
+                onMoveUp = viewModel::moveTransportButtonUp,
+                onMoveDown = viewModel::moveTransportButtonDown,
+                onHide = viewModel::hideTransportButton,
+                onShow = viewModel::showTransportButton,
+                onReset = viewModel::resetTransportLayout,
+            )
+            PlayerLayoutSection.HEADER -> PlayerLayoutSectionEditor(
+                description = stringResource(R.string.pref_layout_header_desc),
+                visibleHeader = stringResource(R.string.pref_layout_header_visible_header),
+                visibleIds = visibleHeader,
+                hiddenIds = hiddenHeader,
+                labelResForId = ::playerHeaderItemLabelRes,
+                iconForId = ::headerItemIcon,
+                isRequired = { false },
+                onMoveUp = viewModel::moveHeaderItemUp,
+                onMoveDown = viewModel::moveHeaderItemDown,
+                onHide = viewModel::hideHeaderItem,
+                onShow = viewModel::showHeaderItem,
+                onReset = viewModel::resetHeaderLayout,
+            )
+            PlayerLayoutSection.MENU -> PlayerLayoutSectionEditor(
+                description = stringResource(R.string.pref_layout_editor_desc),
+                visibleHeader = stringResource(R.string.pref_layout_visible_header),
+                visibleIds = visibleMenu,
+                hiddenIds = hiddenMenu,
+                labelResForId = ::playerMenuRowLabelRes,
+                iconForId = ::menuRowIcon,
+                isRequired = { false },
+                onMoveUp = viewModel::moveMenuItemUp,
+                onMoveDown = viewModel::moveMenuItemDown,
+                onHide = viewModel::hideMenuItem,
+                onShow = viewModel::showMenuItem,
+                onReset = viewModel::resetMenuLayout,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerLayoutSectionEditor(
+    description: String,
+    visibleHeader: String,
+    visibleIds: List<String>,
+    hiddenIds: List<String>,
+    labelResForId: (String) -> Int,
+    iconForId: (String) -> ImageVector,
+    isRequired: (String) -> Boolean,
+    onMoveUp: (String) -> Unit,
+    onMoveDown: (String) -> Unit,
+    onHide: (String) -> Unit,
+    onShow: (String) -> Unit,
+    onReset: () -> Unit,
+) {
+    Text(
+        text = description,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MpxTheme.colors.textSecondary,
+        modifier = Modifier.padding(horizontal = MpxSpaceL),
+    )
+    Spacer(modifier = Modifier.height(MpxSpaceL))
+
+    if (visibleIds.isNotEmpty()) {
+        PreferenceSectionHeader(text = visibleHeader)
         PreferenceCard {
-            visible.forEachIndexed { index, id ->
+            visibleIds.forEachIndexed { index, id ->
+                val required = isRequired(id)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = MpxSpaceL, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(playerMenuRowLabelRes(id)),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MpxTheme.colors.textPrimary,
-                        modifier = Modifier.weight(1f),
+                    Icon(
+                        imageVector = iconForId(id),
+                        contentDescription = null,
+                        tint = if (required) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
+                        modifier = Modifier.size(20.dp),
                     )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(labelResForId(id)),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MpxTheme.colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (required) {
+                            Text(
+                                text = stringResource(R.string.pref_layout_required_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MpxTheme.colors.primary,
+                            )
+                        }
+                    }
                     IconButton(
-                        onClick = { viewModel.moveMenuItemUp(id) },
+                        onClick = { onMoveUp(id) },
                         enabled = index > 0,
                     ) {
                         Icon(
                             Icons.Filled.KeyboardArrowUp,
                             contentDescription = stringResource(R.string.pref_layout_move_up),
-                            tint = MpxTheme.colors.textSecondary,
+                            tint = if (index > 0) MpxTheme.colors.textSecondary else MpxTheme.colors.textMuted.copy(alpha = 0.4f),
                         )
                     }
                     IconButton(
-                        onClick = { viewModel.moveMenuItemDown(id) },
-                        enabled = index < visible.lastIndex,
+                        onClick = { onMoveDown(id) },
+                        enabled = index < visibleIds.lastIndex,
                     ) {
                         Icon(
                             Icons.Filled.KeyboardArrowDown,
                             contentDescription = stringResource(R.string.pref_layout_move_down),
-                            tint = MpxTheme.colors.textSecondary,
+                            tint = if (index < visibleIds.lastIndex) MpxTheme.colors.textSecondary else MpxTheme.colors.textMuted.copy(alpha = 0.4f),
                         )
                     }
-                    IconButton(onClick = { viewModel.hideMenuItem(id) }) {
-                        Icon(
-                            Icons.Filled.VisibilityOff,
-                            contentDescription = stringResource(R.string.pref_layout_hide),
-                            tint = MpxTheme.colors.textSecondary,
-                        )
-                    }
-                }
-                if (index < visible.lastIndex) PreferenceDivider()
-            }
-        }
-
-        if (hidden.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(MpxSpaceL))
-            PreferenceSectionHeader(text = stringResource(R.string.pref_layout_hidden_header))
-            PreferenceCard {
-                hidden.forEachIndexed { index, id ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = MpxSpaceL, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    IconButton(
+                        onClick = { onHide(id) },
+                        enabled = !required,
                     ) {
-                        Text(
-                            text = stringResource(playerMenuRowLabelRes(id)),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MpxTheme.colors.textMuted,
-                            modifier = Modifier.weight(1f),
+                        Icon(
+                            imageVector = if (required) Icons.Filled.Lock else Icons.Filled.VisibilityOff,
+                            contentDescription = stringResource(
+                                if (required) R.string.pref_layout_required_badge else R.string.pref_layout_hide,
+                            ),
+                            tint = if (required) MpxTheme.colors.textMuted.copy(alpha = 0.5f) else MpxTheme.colors.textSecondary,
                         )
-                        IconButton(onClick = { viewModel.showMenuItem(id) }) {
-                            Icon(
-                                Icons.Filled.Visibility,
-                                contentDescription = stringResource(R.string.pref_layout_show),
-                                tint = MpxTheme.colors.textSecondary,
-                            )
-                        }
                     }
-                    if (index < hidden.lastIndex) PreferenceDivider()
                 }
+                if (index < visibleIds.lastIndex) PreferenceDivider()
             }
         }
-
-        Spacer(modifier = Modifier.height(MpxSpaceL))
-        MpxSecondaryButton(
-            text = stringResource(R.string.pref_layout_reset),
-            onClick = { viewModel.resetMenuLayout() },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MpxSpaceL),
-        )
-        Spacer(modifier = Modifier.size(MpxSpaceM))
     }
+
+    if (hiddenIds.isNotEmpty()) {
+        if (visibleIds.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(MpxSpaceL))
+        }
+        PreferenceSectionHeader(text = stringResource(R.string.pref_layout_hidden_header))
+        PreferenceCard {
+            hiddenIds.forEachIndexed { index, id ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = MpxSpaceL, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = iconForId(id),
+                        contentDescription = null,
+                        tint = MpxTheme.colors.textMuted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(labelResForId(id)),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MpxTheme.colors.textMuted,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(onClick = { onShow(id) }) {
+                        Icon(
+                            Icons.Filled.Visibility,
+                            contentDescription = stringResource(R.string.pref_layout_show),
+                            tint = MpxTheme.colors.textSecondary,
+                        )
+                    }
+                }
+                if (index < hiddenIds.lastIndex) PreferenceDivider()
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(MpxSpaceL))
+    MpxSecondaryButton(
+        text = stringResource(R.string.pref_layout_reset),
+        onClick = onReset,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MpxSpaceL),
+    )
+    Spacer(modifier = Modifier.size(MpxSpaceM))
+}
+
+private fun transportButtonIcon(id: String): ImageVector = when (id) {
+    "lock" -> Icons.Filled.LockOpen
+    "previous" -> Icons.Filled.SkipPrevious
+    "play_pause" -> Icons.Filled.PlayArrow
+    "next" -> Icons.Filled.SkipNext
+    "rotation" -> Icons.Filled.ScreenRotation
+    else -> Icons.Filled.PlayArrow
+}
+
+private fun headerItemIcon(id: String): ImageVector = when (id) {
+    "back" -> Icons.AutoMirrored.Filled.ArrowBack
+    "title" -> Icons.Filled.Title
+    "clock_battery" -> Icons.Filled.Schedule
+    "decoder" -> Icons.Filled.Memory
+    "more" -> Icons.Filled.MoreVert
+    else -> Icons.AutoMirrored.Filled.ArrowBack
+}
+
+private fun menuRowIcon(id: String): ImageVector = when (id) {
+    "decoder" -> Icons.Filled.Memory
+    "audio" -> Icons.Filled.Audiotrack
+    "subtitles" -> Icons.Filled.Subtitles
+    "favourite" -> Icons.Filled.Favorite
+    "shuffle" -> Icons.Filled.Shuffle
+    "repeat" -> Icons.Filled.Repeat
+    "pip" -> Icons.Filled.PictureInPictureAlt
+    "background" -> Icons.Filled.Headphones
+    "speed" -> Icons.Filled.Speed
+    "aspect" -> Icons.Filled.AspectRatio
+    "rotation" -> Icons.Filled.ScreenRotation
+    "sleep" -> Icons.Filled.Timer
+    "playlist" -> Icons.AutoMirrored.Filled.PlaylistAdd
+    else -> Icons.Filled.Memory
 }
