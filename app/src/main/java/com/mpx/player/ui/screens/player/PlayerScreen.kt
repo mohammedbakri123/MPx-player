@@ -844,6 +844,7 @@ fun PlayerScreen(
                 isScrubbingSlider = isScrubbingSlider,
                 seekPreviewBitmap = seekPreviewBitmap,
                 playPauseFocusRequester = playPauseFocusRequester,
+                hideControlsBackground = currentSettings.hidePlayerControlsBackground,
                 onDpadSeek = { direction ->
                     keyInteractionEpoch++
                     triggerSideSeek(

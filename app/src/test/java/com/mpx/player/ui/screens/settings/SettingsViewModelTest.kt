@@ -97,6 +97,22 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `hidePlayerControlsBackground defaults false and persists updates`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        // Black bar behind buttons/seekbar must stay ON by default (#538).
+        assertFalse(viewModel.settings.value.hidePlayerControlsBackground)
+
+        viewModel.updateSettings(
+            viewModel.settings.value.copy(hidePlayerControlsBackground = true),
+        )
+
+        assertTrue(settingsRepo.stored.hidePlayerControlsBackground)
+        assertTrue(viewModel.settings.value.hidePlayerControlsBackground)
+    }
+
+    @Test
     fun `reloadSettings picks up changes made in another destination`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()

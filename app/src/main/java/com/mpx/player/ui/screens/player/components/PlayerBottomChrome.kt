@@ -106,6 +106,7 @@ fun PlayerBottomChrome(
     isScrubbingSlider: Boolean = false,
     seekPreviewBitmap: Bitmap? = null,
     playPauseFocusRequester: FocusRequester? = null,
+    hideControlsBackground: Boolean = false,
     onDpadSeek: ((SideSeekDirection) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -132,15 +133,7 @@ fun PlayerBottomChrome(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.Black.copy(alpha = 0.52f),
-                        Color.Black.copy(alpha = 0.82f),
-                    ),
-                ),
-            )
+            .playerControlsScrim(hideBackground = hideControlsBackground, isTop = false)
             .navigationBarsPadding()
             .padding(top = 28.dp, bottom = if (isLandscapeOrientation) 20.dp else 14.dp),
         contentAlignment = Alignment.BottomCenter,

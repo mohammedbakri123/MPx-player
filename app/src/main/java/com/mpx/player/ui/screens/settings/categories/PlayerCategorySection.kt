@@ -36,6 +36,15 @@ fun PlayerCategorySection(
             color = MpxTheme.colors.textSecondary,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
+        ToggleRow(stringResource(R.string.player_hide_controls_bg), settings.hidePlayerControlsBackground) {
+            onUpdate(settings.copy(hidePlayerControlsBackground = it))
+        }
+        Text(
+            stringResource(R.string.player_hide_controls_bg_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpxTheme.colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
         ToggleRow(stringResource(R.string.player_background_play), settings.backgroundPlay) { enabled ->
             onUpdate(settings.copy(backgroundPlay = enabled))
             if (!enabled) {

@@ -155,6 +155,8 @@
     <string name="player_resume_playback">Wiedergabe fortsetzen</string>
     <string name="player_show_strip_menu">Aktionsleiste anzeigen</string>
     <string name="player_show_strip_menu_desc">Schwebende Schnellaktionsleiste unter der Kopfzeile anzeigen</string>
+    <string name="player_hide_controls_bg">Hintergrund von Tasten &amp; Suchleiste ausblenden</string>
+    <string name="player_hide_controls_bg_desc">Player-Steuerung und Suchleiste ohne den dunklen Hintergrundbalken anzeigen</string>
     <string name="player_cd_expand">Aktionen erweitern</string>
     <string name="player_cd_collapse">Aktionen einklappen</string>
     <string name="player_background_play">Hintergrundwiedergabe</string>
