@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.Handler
+import android.os.Looper
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -148,10 +151,34 @@ fun PlayerScreen(
         }
     }
 
+    // Snapshot pre-player orientation so exiting a landscape video returns cleanly
+    // to portrait if the user launched playback from portrait, then releases back
+    // to the original requestedOrientation once the screen settles.
+    val prePlayerRequestedOrientation = remember(activity) {
+        activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    val enteredFromPortrait = remember(activity) {
+        activity?.resources?.configuration?.orientation == Configuration.ORIENTATION_PORTRAIT
+    }
+
     DisposableEffect(activity, isTv) {
         onDispose {
-            if (!isTv) {
-                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            if (!isTv && activity != null) {
+                if (enteredFromPortrait && prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    Handler(Looper.getMainLooper()).postDelayed(
+                        {
+                            if (!activity.isDestroyed && !activity.isFinishing &&
+                                activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                            ) {
+                                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                            }
+                        },
+                        1200L,
+                    )
+                } else {
+                    activity.requestedOrientation = prePlayerRequestedOrientation
+                }
             }
         }
     }
