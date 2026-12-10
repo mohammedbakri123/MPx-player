@@ -67,6 +67,7 @@ import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
 import com.mpx.player.ui.screens.settings.parsePlayerHeaderLayout
+import com.mpx.player.ui.screens.settings.parsePlayerMenuLayout
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
@@ -216,7 +217,16 @@ fun PlayerTopChrome(
         // the Column's centering for this child only; the start padding
         // puts its left edge at the header's inset. Expanding in
         // landscape grows to the right from that left edge.
-        if (currentSettings.showPlayerStripMenu && !minimalUi) {
+        val visibleStripIds = remember(
+            currentSettings.playerMenuLayout,
+            currentSettings.hiddenPlayerMenuIds,
+        ) {
+            parsePlayerMenuLayout(
+                currentSettings.playerMenuLayout,
+                currentSettings.hiddenPlayerMenuIds,
+            )
+        }
+        if (currentSettings.showPlayerStripMenu && !minimalUi && visibleStripIds.isNotEmpty()) {
             if (renderedHeaderIds.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
             }
@@ -257,6 +267,7 @@ fun PlayerTopChrome(
                             playbackController = viewModel,
                         )
 
+                        if (visibleStripIds.size > 1) {
                         IconButton(
                             onClick = { isStripExpanded = !isStripExpanded },
                             modifier = Modifier
@@ -275,6 +286,7 @@ fun PlayerTopChrome(
                                 tint = MpxTheme.colors.textPrimary,
                                 modifier = Modifier.size(20.dp),
                             )
+                        }
                         }
                     }
                 }
