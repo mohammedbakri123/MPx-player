@@ -27,15 +27,26 @@ fun PlayerCategorySection(
         ToggleRow(stringResource(R.string.player_resume_playback), settings.resumePlayback) {
             onUpdate(settings.copy(resumePlayback = it))
         }
-        ToggleRow(stringResource(R.string.player_show_strip_menu), settings.showPlayerStripMenu) {
-            onUpdate(settings.copy(showPlayerStripMenu = it))
+        ToggleRow(stringResource(R.string.player_minimal_ui), settings.minimalPlayerUi) {
+            onUpdate(settings.copy(minimalPlayerUi = it))
         }
         Text(
-            stringResource(R.string.player_show_strip_menu_desc),
+            stringResource(R.string.player_minimal_ui_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MpxTheme.colors.textSecondary,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
+        if (!settings.minimalPlayerUi) {
+            ToggleRow(stringResource(R.string.player_show_strip_menu), settings.showPlayerStripMenu) {
+                onUpdate(settings.copy(showPlayerStripMenu = it))
+            }
+            Text(
+                stringResource(R.string.player_show_strip_menu_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpxTheme.colors.textSecondary,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            )
+        }
         ToggleRow(stringResource(R.string.player_hide_controls_bg), settings.hidePlayerControlsBackground) {
             onUpdate(settings.copy(hidePlayerControlsBackground = it))
         }
