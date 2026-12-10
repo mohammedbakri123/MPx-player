@@ -8,6 +8,7 @@ import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_SECTIONS
 import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_TILES
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
+import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
 
 /**
  * SharedPreferences implementation. Simple, real persistence with no
@@ -151,7 +152,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             doubleTapSeekSeconds = prefs.getInt("double_tap_seek_seconds", 10),
             // Issue #430-433: Advanced settings (mpvEx parity).
             mpvConfStorageUri = prefs.getString("mpv_conf_storage_uri", "") ?: "",
-            mpvConf = prefs.getString("mpv_conf", "") ?: "",
+            mpvConf = if (prefs.contains("mpv_conf")) (prefs.getString("mpv_conf", "") ?: "") else DEFAULT_MPV_CONF,
             inputConf = prefs.getString("input_conf", "") ?: "",
             enableLuaScripts = prefs.getBoolean("enable_lua_scripts", true),
             appUpdateAutoCheck = prefs.getBoolean("app_update_auto_check", true),
