@@ -113,6 +113,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `minimalPlayerUi defaults false and persists updates`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        assertFalse(viewModel.settings.value.minimalPlayerUi)
+
+        viewModel.updateSettings(
+            viewModel.settings.value.copy(minimalPlayerUi = true),
+        )
+
+        assertTrue(settingsRepo.stored.minimalPlayerUi)
+        assertTrue(viewModel.settings.value.minimalPlayerUi)
+    }
+    @Test
     fun `reloadSettings picks up changes made in another destination`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()
