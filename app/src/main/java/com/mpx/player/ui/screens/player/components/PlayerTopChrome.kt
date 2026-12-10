@@ -93,6 +93,7 @@ fun PlayerTopChrome(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val hideControlsBackground = currentSettings.hidePlayerControlsBackground
     val edgeInset = if (isLandscapeOrientation) 24.dp else 16.dp
     var isStripExpanded by remember { mutableStateOf(false) }
 
@@ -109,15 +110,7 @@ fun PlayerTopChrome(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = 0.72f),
-                        Color.Black.copy(alpha = 0.36f),
-                        Color.Transparent,
-                    ),
-                ),
-            )
+            .playerControlsScrim(hideBackground = hideControlsBackground, isTop = true)
             .displayCutoutPadding()
             .padding(top = 12.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -157,15 +150,16 @@ fun PlayerTopChrome(
             )
 
             if (state.currentItem?.isVideo == true) {
-                PlayerStatusClockBatteryPill(context = context)
+                PlayerStatusClockBatteryPill(
+                    context = context,
+                    hideBackground = hideControlsBackground,
+                )
             }
 
             if (state.currentItem?.isVideo == true) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+                        .playerPillSurface(hideControlsBackground, fillAlpha = 0.14f, borderAlpha = 0.16f)
                         .mpxFocusHighlight(RoundedCornerShape(14.dp))
                         .clickable { onOpenSheet(PlaybackSheetPage.Decoder) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -219,9 +213,9 @@ fun PlayerTopChrome(
             ) {
                 FloatingIsland(
                     shape = RoundedCornerShape(14.dp),
-                    backgroundColor = Color.White.copy(alpha = 0.13f),
-                    borderColor = Color.White.copy(alpha = 0.15f),
-                    borderWidth = 1.dp,
+                    backgroundColor = if (hideControlsBackground) Color.Transparent else Color.White.copy(alpha = 0.13f),
+                    borderColor = if (hideControlsBackground) Color.Transparent else Color.White.copy(alpha = 0.15f),
+                    borderWidth = if (hideControlsBackground) 0.dp else 1.dp,
                     elevation = 0.dp,
                 ) {
                     Row(
@@ -270,7 +264,10 @@ fun PlayerTopChrome(
 }
 
 @Composable
-private fun PlayerStatusClockBatteryPill(context: Context) {
+private fun PlayerStatusClockBatteryPill(
+    context: Context,
+    hideBackground: Boolean = false,
+) {
     var timeText by remember {
         mutableStateOf(DateFormat.getTimeFormat(context).format(Date()))
     }
@@ -320,9 +317,7 @@ private fun PlayerStatusClockBatteryPill(context: Context) {
 
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.12f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+            .playerPillSurface(hideBackground, fillAlpha = 0.12f, borderAlpha = 0.14f)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

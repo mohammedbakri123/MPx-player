@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">Sistema, Oscuro, Claro</string>
     <string name="settings_category_pip">Ventana flotante personalizada</string>
     <string name="settings_category_pip_sub">Controles de imagen en imagen y reproducción en segundo plano</string>
-    <string name="settings_category_tabs">Pestañas de música</string>
-    <string name="settings_category_tabs_sub">Mostrar u ocultar Pistas, Listas, Álbumes, Artistas, Carpetas</string>
+    <string name="settings_category_tabs">Pestañas</string>
+    <string name="settings_category_tabs_sub">Mostrar u ocultar pestañas de navegación y de música</string>
     <string name="settings_category_list">Lista</string>
     <string name="settings_category_list_sub">Vista de carpetas, archivos ocultos, miniaturas, pestañas de música</string>
     <string name="settings_category_player">Reproductor</string>
@@ -155,6 +155,8 @@
     <string name="player_resume_playback">Reanudar reproducción</string>
     <string name="player_show_strip_menu">Mostrar barra de acciones</string>
     <string name="player_show_strip_menu_desc">Mostrar la barra flotante de acciones rápidas debajo del encabezado</string>
+    <string name="player_hide_controls_bg">Ocultar fondo de botones y barra</string>
+    <string name="player_hide_controls_bg_desc">Mostrar los controles y la barra de búsqueda sin la barra oscura</string>
     <string name="player_cd_expand">Expandir acciones</string>
     <string name="player_cd_collapse">Contraer acciones</string>
     <string name="player_background_play">Reproducción en segundo plano</string>
@@ -393,6 +395,8 @@
     <string name="music_tab_albums">Álbumes</string>
     <string name="music_tab_artists">Artistas</string>
     <string name="music_tab_folders">Carpetas</string>
+    <string name="settings_nav_tabs_header">Pestañas de navegación</string>
+    <string name="settings_nav_tabs_desc">Elige qué pestañas aparecen en la barra de navegación inferior. Siempre debe mantenerse visible al menos una pestaña.</string>
     <string name="settings_tabs_header">Pestañas de música</string>
     <string name="settings_tabs_desc">Elige qué pestañas aparecen en la pantalla Música. Siempre debe mantenerse visible al menos una pestaña.</string>
     <string name="settings_tab_min_one_required">Debe mantenerse visible al menos una pestaña.</string>
@@ -1127,4 +1131,10 @@
     <string name="pref_folders_select_all">Seleccionar todo</string>
     <string name="pref_folders_deselect_all">Deseleccionar todo</string>
     <string name="share_no_link">No se encontró ningún enlace en el texto compartido</string>
+    <string name="continue_watching">Seguir viendo</string>
+    <string name="list_thumbnail_size">Tamaño de miniaturas</string>
+    <string name="thumbnail_size_small">Pequeño</string>
+    <string name="thumbnail_size_medium">Mediano</string>
+    <string name="thumbnail_size_large">Grande</string>
+    <string name="subtitle_preview_sample">Texto de subtítulo de ejemplo</string>
 </resources>

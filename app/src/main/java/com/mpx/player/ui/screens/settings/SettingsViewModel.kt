@@ -188,6 +188,14 @@ class SettingsViewModel(
         return true
     }
 
+    /** Toggles one bottom-navigation tab; returns false when the last visible tab may not be turned off. */
+    fun toggleMainTab(route: String, currentVal: Boolean): Boolean {
+        val next = _settings.value.withMainTabToggled(route, !currentVal)
+        if (next == _settings.value) return false
+        updateSettings(next, commit = true)
+        return true
+    }
+
     // -- Player menu layout (#158, #201) ------------------------------------
     //
     // Visible ids in display order, parsed from the two stored

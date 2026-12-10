@@ -16,6 +16,8 @@ import com.mpx.player.domain.repository.MediaPersistenceRepository
 import com.mpx.player.domain.repository.MediaRepository
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.AppSettingsRepository
+import com.mpx.player.domain.settings.ThumbnailSize
+import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.fakes.FakeMediaPersistenceRepository
 import com.mpx.player.fakes.FakeSettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -304,6 +306,58 @@ class LocalViewModelTest {
     }
 
     @Test
+    fun `lastPlayedVideo and resolveContinueWatchingTarget return null when history has no video`() = runTest {
+        setTestMainDispatcher()
+        val v1 = video("v1", "/Movies/a.mp4", "b1")
+        media.videos = listOf(v1)
+        persistence.historyFlow.value = listOf(
+            PlaybackHistoryItem(mediaUri = "/Music/song.mp3", mediaId = "a1", title = "Song", isVideo = false),
+        )
+        val viewModel = createViewModel()
+        viewModel.reloadFolders()
+
+        // Must never fall back silently to the first library video.
+        assertEquals(listOf(v1), viewModel.allVideos.value)
+        assertEquals(null, viewModel.lastPlayedVideo.value)
+        assertEquals(null, viewModel.resolveContinueWatchingTarget())
+    }
+
+    @Test
+    fun `resolveContinueWatchingTarget prefers scanned VideoFile and supports direct stream URIs`() = runTest {
+        setTestMainDispatcher()
+        val v1 = video("v1", "/Movies/a.mp4", "b1")
+        media.videos = listOf(v1)
+        val localEntry = PlaybackHistoryItem(
+            mediaUri = "/Movies/a.mp4",
+            mediaId = "v1",
+            title = "A",
+            isVideo = true,
+            playbackPositionMs = 15_000L,
+            durationMs = 60_000L,
+        )
+        persistence.historyFlow.value = listOf(localEntry)
+        val viewModel = createViewModel()
+        viewModel.reloadFolders()
+
+        assertEquals(localEntry, viewModel.lastPlayedVideo.value)
+        assertEquals(ContinueWatchingTarget.LocalVideo(v1), viewModel.resolveContinueWatchingTarget())
+
+        // Newer stream/external video takes precedence over older local video in history.
+        val streamEntry = PlaybackHistoryItem(
+            mediaUri = "https://example.com/stream.mp4",
+            mediaId = "stream1",
+            title = "Stream",
+            isVideo = true,
+        )
+        persistence.historyFlow.value = listOf(streamEntry, localEntry)
+        assertEquals(streamEntry, viewModel.lastPlayedVideo.value)
+        assertEquals(
+            ContinueWatchingTarget.DirectMedia(streamEntry),
+            viewModel.resolveContinueWatchingTarget(),
+        )
+    }
+
+    @Test
     fun `reloadSettings picks up changes made outside Local`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()
@@ -546,6 +600,34 @@ class LocalViewModelTest {
         assertEquals(SortField.NAME, viewModel.secondarySortField.value)
         assertEquals(SortField.DATE, viewModel.folderSortField.value)
         assertEquals(ViewMode.LIST, viewModel.viewMode.value)
+    }
+
+    @Test
+    fun `thumbnailSize defaults and grid helpers resolve correctly`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        // Defaults remain unchanged (#532).
+        assertEquals(2, viewModel.settings.value.folderGridColumns)
+        assertEquals(2, viewModel.settings.value.videoGridColumns)
+        assertEquals("Medium", viewModel.settings.value.thumbnailSize)
+
+        assertEquals(ThumbnailSize.SMALL, parseThumbnailSize("small"))
+        assertEquals(ThumbnailSize.MEDIUM, parseThumbnailSize("Medium"))
+        assertEquals(ThumbnailSize.LARGE, parseThumbnailSize("LARGE"))
+        assertEquals(ThumbnailSize.MEDIUM, parseThumbnailSize("corrupt_value"))
+
+        // Larger thumbnail size uses a taller aspect ratio and higher decode size.
+        assertTrue(gridThumbnailAspectRatio(ThumbnailSize.LARGE) < gridThumbnailAspectRatio(ThumbnailSize.MEDIUM))
+        assertEquals(640 to 480, gridDecodeDimensions(ThumbnailSize.LARGE, columns = 2))
+        assertEquals(640 to 480, gridDecodeDimensions(ThumbnailSize.MEDIUM, columns = 1))
+        assertEquals(320 to 240, gridDecodeDimensions(ThumbnailSize.MEDIUM, columns = 2))
+
+        viewModel.updateSettings(commit = true) {
+            it.copy(thumbnailSize = ThumbnailSize.LARGE.key, videoGridColumns = 1)
+        }
+        assertEquals("Large", settingsRepo.stored.thumbnailSize)
+        assertEquals(1, settingsRepo.stored.videoGridColumns)
     }
 
     private fun folder(id: String, path: String, name: String = path.substringAfterLast('/')) =

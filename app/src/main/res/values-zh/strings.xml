@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">系统、深色、浅色</string>
     <string name="settings_category_pip">自定义画中画播放</string>
     <string name="settings_category_pip_sub">画中画控制和后台播放</string>
-    <string name="settings_category_tabs">音乐标签页</string>
-    <string name="settings_category_tabs_sub">显示或隐藏曲目、播放列表、专辑、艺术家、文件夹</string>
+    <string name="settings_category_tabs">标签页</string>
+    <string name="settings_category_tabs_sub">显示或隐藏导航栏标签页和音乐标签页</string>
     <string name="settings_category_list">列表</string>
     <string name="settings_category_list_sub">文件夹视图、隐藏文件、缩略图、音乐标签页</string>
     <string name="settings_category_player">播放器</string>
@@ -155,6 +155,8 @@
     <string name="player_resume_playback">续播</string>
     <string name="player_show_strip_menu">显示快捷动作栏</string>
     <string name="player_show_strip_menu_desc">在顶部标题栏下方显示悬浮快捷动作栏</string>
+    <string name="player_hide_controls_bg">隐藏按钮和进度条背景</string>
+    <string name="player_hide_controls_bg_desc">不显示深色背景栏，直接显示播放器控制按钮和进度条</string>
     <string name="player_cd_expand">展开动作</string>
     <string name="player_cd_collapse">折叠动作</string>
     <string name="player_background_play">后台播放</string>
@@ -393,6 +395,8 @@
     <string name="music_tab_albums">专辑</string>
     <string name="music_tab_artists">艺术家</string>
     <string name="music_tab_folders">文件夹</string>
+    <string name="settings_nav_tabs_header">导航标签页</string>
+    <string name="settings_nav_tabs_desc">选择底部导航栏中显示的标签页。至少必须保持一个标签页可见。</string>
     <string name="settings_tabs_header">音乐标签页</string>
     <string name="settings_tabs_desc">选择在音乐屏幕上显示哪些标签页。至少必须保持一个标签页可见。</string>
     <string name="settings_tab_min_one_required">至少必须保持一个标签页可见。</string>
@@ -1127,4 +1131,10 @@
     <string name="pref_folders_select_all">全选</string>
     <string name="pref_folders_deselect_all">取消全选</string>
     <string name="share_no_link">分享的文本中未找到链接</string>
+    <string name="continue_watching">继续观看</string>
+    <string name="list_thumbnail_size">缩略图大小</string>
+    <string name="thumbnail_size_small">小</string>
+    <string name="thumbnail_size_medium">中</string>
+    <string name="thumbnail_size_large">大</string>
+    <string name="subtitle_preview_sample">示例字幕文本</string>
 </resources>

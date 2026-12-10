@@ -82,6 +82,34 @@ class SettingsViewModelTest {
 
         assertEquals("ar", settingsRepo.stored.appLanguage)
         assertEquals("ar", viewModel.settings.value.appLanguage)
+
+        viewModel.updateSettings(
+            viewModel.settings.value.copy(
+                thumbnailSize = "Large",
+                folderGridColumns = 1,
+                videoGridColumns = 1,
+            ),
+            commit = true,
+        )
+        assertEquals("Large", settingsRepo.stored.thumbnailSize)
+        assertEquals(1, settingsRepo.stored.folderGridColumns)
+        assertEquals(1, settingsRepo.stored.videoGridColumns)
+    }
+
+    @Test
+    fun `hidePlayerControlsBackground defaults false and persists updates`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        // Black bar behind buttons/seekbar must stay ON by default (#538).
+        assertFalse(viewModel.settings.value.hidePlayerControlsBackground)
+
+        viewModel.updateSettings(
+            viewModel.settings.value.copy(hidePlayerControlsBackground = true),
+        )
+
+        assertTrue(settingsRepo.stored.hidePlayerControlsBackground)
+        assertTrue(viewModel.settings.value.hidePlayerControlsBackground)
     }
 
     @Test
@@ -153,6 +181,46 @@ class SettingsViewModelTest {
         // Enabling a hidden tab always succeeds.
         assertTrue(viewModel.toggleMusicTab("albums", false))
         assertTrue(viewModel.settings.value.showMusicAlbumsTab)
+    }
+
+    @Test
+    fun `toggleMainTab blocks disabling the last visible bottom tab`() = runTest {
+        setTestMainDispatcher()
+        settingsRepo.stored = settingsRepo.stored.copy(
+            showLocalTab = false,
+            showMusicTab = false,
+            showNetworkTab = true,
+            showMeTab = false,
+        )
+        val viewModel = createViewModel()
+
+        assertFalse(viewModel.toggleMainTab("network", true))
+        assertTrue(viewModel.settings.value.showNetworkTab)
+        assertEquals(settingsRepo.stored, viewModel.settings.value)
+    }
+
+    @Test
+    fun `toggleMainTab toggles dock tabs and moves lastTabRoute off hidden tab`() = runTest {
+        setTestMainDispatcher()
+        settingsRepo.stored = settingsRepo.stored.copy(lastTabRoute = "local")
+        val viewModel = createViewModel()
+        assertEquals(4, viewModel.settings.value.visibleMainTabsCount)
+
+        // Hiding the active lastTabRoute updates it to the first remaining visible tab.
+        assertTrue(viewModel.toggleMainTab("local", true))
+        assertFalse(viewModel.settings.value.showLocalTab)
+        assertFalse(settingsRepo.stored.showLocalTab)
+        assertEquals("music", viewModel.settings.value.lastTabRoute)
+        assertEquals(3, viewModel.settings.value.visibleMainTabsCount)
+
+        // Hiding another tab succeeds cleanly while >= 1 remains.
+        assertTrue(viewModel.toggleMainTab("me", true))
+        assertFalse(viewModel.settings.value.showMeTab)
+        assertEquals(2, viewModel.settings.value.visibleMainTabsCount)
+
+        // Re-enabling succeeds cleanly.
+        assertTrue(viewModel.toggleMainTab("local", false))
+        assertTrue(viewModel.settings.value.showLocalTab)
     }
 
     @Test

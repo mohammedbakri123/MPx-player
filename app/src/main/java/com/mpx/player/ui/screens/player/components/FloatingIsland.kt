@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -57,6 +58,52 @@ internal fun Modifier.consumeUnconsumedPointerEvents(): Modifier = this.pointerI
 }
 
 /**
+ * Returns the vertical gradient stops for the top or bottom player controls scrim, or `null` when
+ * [hideBackground] is enabled so player buttons and seekbar render cleanly without the black bar.
+ */
+internal fun playerControlsScrimColors(
+    hideBackground: Boolean,
+    isTop: Boolean,
+): List<Color>? {
+    if (hideBackground) return null
+    return if (isTop) {
+        listOf(
+            Color.Black.copy(alpha = 0.72f),
+            Color.Black.copy(alpha = 0.36f),
+            Color.Transparent,
+        )
+    } else {
+        listOf(
+            Color.Transparent,
+            Color.Black.copy(alpha = 0.52f),
+            Color.Black.copy(alpha = 0.82f),
+        )
+    }
+}
+
+internal fun Modifier.playerControlsScrim(
+    hideBackground: Boolean,
+    isTop: Boolean,
+): Modifier {
+    val stops = playerControlsScrimColors(hideBackground = hideBackground, isTop = isTop)
+        ?: return this
+    return this.background(Brush.verticalGradient(colors = stops))
+}
+
+internal fun Modifier.playerPillSurface(
+    hideBackground: Boolean,
+    fillAlpha: Float = 0.14f,
+    borderAlpha: Float = 0.16f,
+): Modifier {
+    val shape = RoundedCornerShape(14.dp)
+    if (hideBackground) return this.clip(shape)
+    return this
+        .clip(shape)
+        .background(Color.White.copy(alpha = fillAlpha))
+        .border(1.dp, Color.White.copy(alpha = borderAlpha), shape)
+}
+
+/**
  * Shared island material for floating pills/islands in PlayerScreen.
  *
  * Requirements:
@@ -82,16 +129,24 @@ fun FloatingIsland(
         modifier = (if (consumeTouches) Modifier.consumeUnconsumedPointerEvents() else Modifier)
             .then(modifier)
             .shadow(elevation = elevation, shape = shape, clip = false)
-            .border(width = borderWidth, color = borderColor, shape = shape)
+            .then(
+                if (borderWidth > 0.dp && borderColor.alpha > 0f) {
+                    Modifier.border(width = borderWidth, color = borderColor, shape = shape)
+                } else {
+                    Modifier
+                },
+            )
             .clip(shape),
         contentAlignment = contentAlignment,
     ) {
-        // Translucent surface backdrop layer
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(backgroundColor),
-        )
+        if (backgroundColor.alpha > 0f) {
+            // Translucent surface backdrop layer
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(backgroundColor),
+            )
+        }
 
         // Island content on top (sharp and responsive)
         content()

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.model.VideoFile
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.ui.components.AsyncVideoThumbnail
 import com.mpx.player.ui.screens.local.components.formatDuration
 import com.mpx.player.ui.screens.local.components.formatSize
@@ -60,6 +62,21 @@ private fun formatVideoDate(epochSeconds: Long): String {
     return sdf.format(Date(millis))
 }
 
+internal fun gridThumbnailAspectRatio(size: ThumbnailSize): Float = when (size) {
+    ThumbnailSize.SMALL -> 16f / 9f
+    ThumbnailSize.MEDIUM -> 1.6f
+    ThumbnailSize.LARGE -> 4f / 3f
+}
+
+internal fun gridDecodeDimensions(size: ThumbnailSize, columns: Int): Pair<Int, Int> =
+    if (size == ThumbnailSize.LARGE || columns <= 1) 640 to 480 else 320 to 240
+
+internal fun videoDividerStart(size: ThumbnailSize): androidx.compose.ui.unit.Dp = when (size) {
+    ThumbnailSize.SMALL -> 116.dp
+    ThumbnailSize.MEDIUM -> 128.dp
+    ThumbnailSize.LARGE -> 176.dp
+}
+
 /**
  * #144: isSelected tints the row and shows a check on the thumbnail;
  * onLongClick enters/toggles multi-select. While selected the 3-dot menu
@@ -74,6 +91,7 @@ fun VideoItemRow(
     showDuration: Boolean = true,
     showLocation: Boolean = true,
     showThumbnails: Boolean = true,
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
@@ -81,6 +99,22 @@ fun VideoItemRow(
     onToggleFavourite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val thumbWidth = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 56.dp
+        ThumbnailSize.MEDIUM -> 68.dp
+        ThumbnailSize.LARGE -> 116.dp
+    }
+    val thumbHeight = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 40.dp
+        ThumbnailSize.MEDIUM -> MpxTouchTarget
+        ThumbnailSize.LARGE -> 66.dp
+    }
+    val iconSize = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 20.dp
+        ThumbnailSize.MEDIUM -> MpxIconSize
+        ThumbnailSize.LARGE -> 32.dp
+    }
+    val (decodeW, decodeH) = if (thumbnailSize == ThumbnailSize.LARGE) 480 to 320 else 320 to 240
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -96,7 +130,7 @@ fun VideoItemRow(
         // Video thumbnail with duration overlay
         Box(
             modifier = Modifier
-                .size(width = 68.dp, height = MpxTouchTarget)
+                .size(width = thumbWidth, height = thumbHeight)
                 .clip(MpxShapes.small)
                 .background(MpxTheme.colors.surfaceVariant),
             contentAlignment = Alignment.Center,
@@ -104,8 +138,10 @@ fun VideoItemRow(
             AsyncVideoThumbnail(
                 video = video,
                 modifier = Modifier.fillMaxSize(),
-                iconSize = MpxIconSize,
+                iconSize = iconSize,
                 showThumbnails = showThumbnails,
+                decodeWidth = decodeW,
+                decodeHeight = decodeH,
             )
 
             if (isSelected) {
@@ -252,6 +288,8 @@ fun VideoItemGridCard(
     showDuration: Boolean = true,
     showLocation: Boolean = true,
     showThumbnails: Boolean = true,
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
+    gridColumns: Int = 2,
     isSelected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
@@ -259,6 +297,7 @@ fun VideoItemGridCard(
     onToggleFavourite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val (decodeW, decodeH) = gridDecodeDimensions(thumbnailSize, gridColumns)
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -277,7 +316,7 @@ fun VideoItemGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp)
+                    .aspectRatio(gridThumbnailAspectRatio(thumbnailSize))
                     .clip(MpxShapes.small)
                     .background(MpxTheme.colors.surfaceVariant),
                 contentAlignment = Alignment.Center,
@@ -285,8 +324,10 @@ fun VideoItemGridCard(
                 AsyncVideoThumbnail(
                     video = video,
                     modifier = Modifier.fillMaxSize(),
-                    iconSize = 36.dp,
+                    iconSize = if (thumbnailSize == ThumbnailSize.LARGE || gridColumns <= 1) 44.dp else 36.dp,
                     showThumbnails = showThumbnails,
+                    decodeWidth = decodeW,
+                    decodeHeight = decodeH,
                 )
 
                 // #315: durationMs 0 means unknown — no badge, not "0:00".

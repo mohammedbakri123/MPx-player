@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">Системная, Тёмная, Светлая</string>
     <string name="settings_category_pip">Пользовательский режим «картинка в картинке»</string>
     <string name="settings_category_pip_sub">Элементы управления «картинка в картинке» и фоновое воспроизведение</string>
-    <string name="settings_category_tabs">Музыкальные вкладки</string>
-    <string name="settings_category_tabs_sub">Показывать или скрывать треки, плейлисты, альбомы, исполнителей, папки</string>
+    <string name="settings_category_tabs">Вкладки</string>
+    <string name="settings_category_tabs_sub">Показывать или скрывать вкладки навигации и музыки</string>
     <string name="settings_category_list">Список</string>
     <string name="settings_category_list_sub">Вид папок, скрытые файлы, миниатюры, музыкальные вкладки</string>
     <string name="settings_category_player">Плеер</string>
@@ -155,6 +155,8 @@
     <string name="player_resume_playback">Продолжить воспроизведение</string>
     <string name="player_show_strip_menu">Показывать панель действий</string>
     <string name="player_show_strip_menu_desc">Показывать плавающую панель быстрых действий под заголовком</string>
+    <string name="player_hide_controls_bg">Скрыть фон кнопок и полосы перемотки</string>
+    <string name="player_hide_controls_bg_desc">Показывать кнопки управления и полосу перемотки без тёмного фона</string>
     <string name="player_cd_expand">Развернуть действия</string>
     <string name="player_cd_collapse">Свернуть действия</string>
     <string name="player_background_play">Фоновое воспроизведение</string>
@@ -393,6 +395,8 @@
     <string name="music_tab_albums">Альбомы</string>
     <string name="music_tab_artists">Исполнители</string>
     <string name="music_tab_folders">Папки</string>
+    <string name="settings_nav_tabs_header">Вкладки навигации</string>
+    <string name="settings_nav_tabs_desc">Выберите, какие вкладки отображаются на нижней панели навигации. Как минимум одна вкладка всегда должна оставаться видимой.</string>
     <string name="settings_tabs_header">Музыкальные вкладки</string>
     <string name="settings_tabs_desc">Выберите, какие вкладки отображаются на экране «Музыка». Как минимум одна вкладка всегда должна оставаться видимой.</string>
     <string name="settings_tab_min_one_required">Как минимум одна вкладка должна оставаться видимой.</string>
@@ -1127,4 +1131,10 @@
     <string name="pref_folders_select_all">Выбрать все</string>
     <string name="pref_folders_deselect_all">Снять выбор</string>
     <string name="share_no_link">В переданном тексте ссылка не найдена</string>
+    <string name="continue_watching">Продолжить просмотр</string>
+    <string name="list_thumbnail_size">Размер миниатюр</string>
+    <string name="thumbnail_size_small">Малый</string>
+    <string name="thumbnail_size_medium">Средний</string>
+    <string name="thumbnail_size_large">Крупный</string>
+    <string name="subtitle_preview_sample">Пример текста субтитров</string>
 </resources>

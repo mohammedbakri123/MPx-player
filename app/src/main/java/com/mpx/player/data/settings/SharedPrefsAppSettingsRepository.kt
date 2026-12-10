@@ -30,6 +30,14 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             tracks = true
         }
 
+        var localTab = prefs.getBoolean("show_local_tab", true)
+        val musicTab = prefs.getBoolean("show_music_tab", true)
+        val networkTab = prefs.getBoolean("show_network_tab", true)
+        val meTab = prefs.getBoolean("show_me_tab", true)
+        if (!localTab && !musicTab && !networkTab && !meTab) {
+            localTab = true
+        }
+
         val settings = AppSettings(
 
         showHiddenFiles = prefs.getBoolean("show_hidden_files", false),
@@ -93,6 +101,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         localTreeMode = prefs.getBoolean("local_tree_mode", false),
         folderGridColumns = prefs.getInt("folder_grid_columns", 2),
         videoGridColumns = prefs.getInt("video_grid_columns", 2),
+        thumbnailSize = prefs.getString("thumbnail_size", "Medium") ?: "Medium",
         showFullName = prefs.getBoolean("show_full_name", false),
         separateViewLayout = prefs.getBoolean("separate_view_layout", true),
         musicViewMode = prefs.getString("music_view_mode", "LIST") ?: "LIST",
@@ -119,6 +128,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             showMusicAlbumsTab = albums,
             showMusicArtistsTab = artists,
             showMusicFoldersTab = folders,
+            showLocalTab = localTab,
+            showMusicTab = musicTab,
+            showNetworkTab = networkTab,
+            showMeTab = meTab,
         lastTabRoute = prefs.getString("last_tab_route", "local") ?: "local",
             blacklistedFolders = prefs.getStringSet("blacklisted_folders", emptySet())?.toSet() ?: emptySet(),
             playerMenuLayout = prefs.getString("player_menu_layout", DEFAULT_PLAYER_MENU_LAYOUT) ?: DEFAULT_PLAYER_MENU_LAYOUT,
@@ -133,6 +146,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             appUpdateIncludeBeta = prefs.getBoolean("app_update_include_beta", false),
             skippedUpdateTag = prefs.getString("skipped_update_tag", "") ?: "",
             showPlayerStripMenu = prefs.getBoolean("show_player_strip_menu", true),
+            hidePlayerControlsBackground = prefs.getBoolean("hide_player_controls_background", false),
             volumeBoostEnabled = prefs.getBoolean("volume_boost_enabled", true),
             audioPitchCorrection = prefs.getBoolean("audio_pitch_correction", true),
             rememberBrightness = prefs.getBoolean("remember_brightness", true),
@@ -224,6 +238,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("local_tree_mode", settings.localTreeMode)
             .putInt("folder_grid_columns", settings.folderGridColumns)
             .putInt("video_grid_columns", settings.videoGridColumns)
+            .putString("thumbnail_size", settings.thumbnailSize)
             .putBoolean("show_full_name", settings.showFullName)
             .putBoolean("separate_view_layout", settings.separateViewLayout)
             .putString("music_view_mode", settings.musicViewMode)
@@ -250,6 +265,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("show_music_albums_tab", settings.showMusicAlbumsTab)
             .putBoolean("show_music_artists_tab", settings.showMusicArtistsTab)
             .putBoolean("show_music_folders_tab", settings.showMusicFoldersTab)
+            .putBoolean("show_local_tab", settings.showLocalTab)
+            .putBoolean("show_music_tab", settings.showMusicTab)
+            .putBoolean("show_network_tab", settings.showNetworkTab)
+            .putBoolean("show_me_tab", settings.showMeTab)
             .putString("last_tab_route", settings.lastTabRoute)
             .putStringSet("blacklisted_folders", settings.blacklistedFolders)
             .putString("player_menu_layout", settings.playerMenuLayout)
@@ -264,6 +283,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("app_update_include_beta", settings.appUpdateIncludeBeta)
             .putString("skipped_update_tag", settings.skippedUpdateTag)
             .putBoolean("show_player_strip_menu", settings.showPlayerStripMenu)
+            .putBoolean("hide_player_controls_background", settings.hidePlayerControlsBackground)
             .putBoolean("volume_boost_enabled", settings.volumeBoostEnabled)
             .putBoolean("audio_pitch_correction", settings.audioPitchCorrection)
             .putBoolean("remember_brightness", settings.rememberBrightness)

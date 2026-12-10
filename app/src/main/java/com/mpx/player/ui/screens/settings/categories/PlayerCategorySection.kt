@@ -36,6 +36,15 @@ fun PlayerCategorySection(
             color = MpxTheme.colors.textSecondary,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
+        ToggleRow(stringResource(R.string.player_hide_controls_bg), settings.hidePlayerControlsBackground) {
+            onUpdate(settings.copy(hidePlayerControlsBackground = it))
+        }
+        Text(
+            stringResource(R.string.player_hide_controls_bg_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpxTheme.colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
         ToggleRow(stringResource(R.string.player_background_play), settings.backgroundPlay) { enabled ->
             onUpdate(settings.copy(backgroundPlay = enabled))
             if (!enabled) {
@@ -86,8 +95,16 @@ fun PlayerCategorySection(
             color = MpxTheme.colors.textSecondary,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
-        ToggleRow(stringResource(R.string.player_auto_rotation), settings.autoScreenRotation) {
-            onUpdate(settings.copy(autoScreenRotation = it))
+        ToggleRow(stringResource(R.string.player_auto_rotation), settings.autoScreenRotation) { enabled ->
+            val nextOrientation = if (!enabled &&
+                !settings.screenOrientation.equals("landscape", ignoreCase = true) &&
+                !settings.screenOrientation.equals("portrait", ignoreCase = true)
+            ) {
+                "portrait"
+            } else {
+                settings.screenOrientation
+            }
+            onUpdate(settings.copy(autoScreenRotation = enabled, screenOrientation = nextOrientation))
         }
         Text(
             stringResource(R.string.player_auto_rotation_desc),

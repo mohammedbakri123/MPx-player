@@ -79,6 +79,8 @@ import org.koin.android.ext.android.inject
 import com.mpx.player.ui.components.player.MiniPlayer
 import com.mpx.player.ui.navigation.Screen
 import com.mpx.player.ui.navigation.navigationTabs
+import com.mpx.player.ui.navigation.resolveStartTabRoute
+import com.mpx.player.ui.navigation.visibleNavigationTabs
 import com.mpx.player.ui.screens.about.AboutBetaScreen
 import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.screens.local.FileMediaInfoScreen
@@ -665,16 +667,23 @@ fun MpxApp(
 
     val isTv = LocalIsTv.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val tabOrder = remember(navigationTabs) { navigationTabs.map { it.route } }
-    val showDock = !isInPipMode && currentDestination?.route in tabOrder
+    var currentSettings by remember { mutableStateOf(settingsRepository.load()) }
+    val allTabRoutes = remember { navigationTabs.map { it.route } }
+    val visibleTabs = remember(currentSettings) { visibleNavigationTabs(currentSettings) }
+    val visibleTabOrder = remember(visibleTabs) { visibleTabs.map { it.route } }
+    val showDock = !isInPipMode && currentDestination?.route in allTabRoutes
 
-    LaunchedEffect(currentDestination?.route) {
-        val route = currentDestination?.route
-        if (route != null && route in tabOrder) {
-            val current = settingsRepository.load()
-            if (current.lastTabRoute != route) {
-                settingsRepository.save(current.copy(lastTabRoute = route), commit = false)
-            }
+    LaunchedEffect(currentDestination?.route, sharedNetworkUrl) {
+        val reloaded = settingsRepository.load()
+        if (reloaded != currentSettings) {
+            currentSettings = reloaded
+        }
+        val latestVisibleOrder = visibleNavigationTabs(reloaded).map { it.route }
+        val route = currentDestination?.route ?: return@LaunchedEffect
+        if (route in allTabRoutes && route !in latestVisibleOrder && sharedNetworkUrl == null) {
+            navigateToTab(latestVisibleOrder.first())
+        } else if (route in latestVisibleOrder && reloaded.lastTabRoute != route) {
+            settingsRepository.save(reloaded.copy(lastTabRoute = route), commit = false)
         }
     }
 
@@ -690,7 +699,7 @@ fun MpxApp(
                 ) { if (isRtl) it else -it },
             ) {
                 MpxNavigationRail {
-                    navigationTabs.forEach { tab ->
+                    visibleTabs.forEach { tab ->
                         val selected = currentDestination?.hierarchy?.any {
                             it.route == tab.route
                         } == true
@@ -738,7 +747,7 @@ fun MpxApp(
                             // tabs, tap-only. The selected tab is persisted
                             // (AppSettings.lastTabRoute) so the app reopens on it.
                             MpxBottomBar {
-                                navigationTabs.forEach { tab ->
+                                visibleTabs.forEach { tab ->
                                     val selected = currentDestination?.hierarchy?.any {
                                         it.route == tab.route
                                     } == true
@@ -755,10 +764,11 @@ fun MpxApp(
                 }
             },
         ) { padding ->
-        // #157: reopen on the last dock tab (persisted on every tab tap).
+        // #157 / #539: reopen on the last dock tab if still visible, else first visible tab.
         val startTabRoute = remember {
-            settingsRepository.load().lastTabRoute
-        }.takeIf { it in tabOrder } ?: Screen.Local.route
+            val initial = settingsRepository.load()
+            resolveStartTabRoute(initial.lastTabRoute, visibleNavigationTabs(initial))
+        }
 
         // #157: density is captured here (composable scope) because
         // AnimatedContentTransitionScope has no density in this Compose
@@ -800,24 +810,24 @@ fun MpxApp(
                 .consumeWindowInsets(if (currentDestination?.route == Screen.Player.route) PaddingValues(0.dp) else padding)
                 .fillMaxSize()
                 .then(
-                    if (isTv || currentDestination?.route !in tabOrder || isLocalSearchOpen) {
+                    if (isTv || currentDestination?.route !in visibleTabOrder || isLocalSearchOpen) {
                         Modifier
                     } else {
-                        Modifier.pointerInput(tabOrder, currentDestination?.route, isLocalSearchOpen, isRtl) {
+                        Modifier.pointerInput(visibleTabOrder, currentDestination?.route, isLocalSearchOpen, isRtl) {
                             var totalDrag = 0f
                             detectHorizontalDragGestures(
                                 onHorizontalDrag = { _, dragAmount ->
                                     totalDrag += dragAmount
                                 },
                                 onDragEnd = {
-                                    val currentIndex = tabOrder.indexOf(currentDestination?.route)
+                                    val currentIndex = visibleTabOrder.indexOf(currentDestination?.route)
                                     if (currentIndex >= 0 && !isLocalSearchOpen) {
                                         val effectiveDrag = if (isRtl) -totalDrag else totalDrag
                                         when {
-                                            effectiveDrag < -swipeThresholdPx && currentIndex < tabOrder.lastIndex ->
-                                                navigateToTab(tabOrder[currentIndex + 1])
+                                            effectiveDrag < -swipeThresholdPx && currentIndex < visibleTabOrder.lastIndex ->
+                                                navigateToTab(visibleTabOrder[currentIndex + 1])
                                             effectiveDrag > swipeThresholdPx && currentIndex > 0 ->
-                                                navigateToTab(tabOrder[currentIndex - 1])
+                                                navigateToTab(visibleTabOrder[currentIndex - 1])
                                         }
                                     }
                                     totalDrag = 0f
@@ -832,10 +842,10 @@ fun MpxApp(
                 navController = navController,
                 startDestination = startTabRoute,
                 modifier = Modifier.fillMaxSize(),
-            enterTransition = { mpxTabEnter(tabOrder, density, isRtl) },
-            exitTransition = { mpxTabExit(tabOrder, density, isRtl) },
-            popEnterTransition = { mpxTabEnter(tabOrder, density, isRtl) },
-            popExitTransition = { mpxTabExit(tabOrder, density, isRtl) },
+            enterTransition = { mpxTabEnter(allTabRoutes, density, isRtl) },
+            exitTransition = { mpxTabExit(allTabRoutes, density, isRtl) },
+            popEnterTransition = { mpxTabEnter(allTabRoutes, density, isRtl) },
+            popExitTransition = { mpxTabExit(allTabRoutes, density, isRtl) },
         ) {
             composable(Screen.Local.route) {
                 LocalScreen(

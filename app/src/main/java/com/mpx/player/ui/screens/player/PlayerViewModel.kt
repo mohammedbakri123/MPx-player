@@ -154,15 +154,15 @@ class PlayerViewModel(
     override val videoWidth: Int get() = playback.videoWidth
     override val videoHeight: Int get() = playback.videoHeight
 
-    // -- Rotation (issue #363) -------------------------------------------
+    // -- Rotation (issues #363, #536) -------------------------------------
     //
-    // MX-style rotation: every video starts in portrait, and the
-    // transport row's rotation button toggles landscape directly, no
-    // menu. In Auto mode the target is SENSOR_PORTRAIT whatever the
-    // video's aspect. The toggle is a per-video session override:
-    // it resets when the current item changes, so the next video
-    // starts in portrait again. An explicit Portrait/Landscape lock
-    // in Settings still wins as the default the override starts from.
+    // In Adaptive Rotation (Auto) mode, orientation follows the active
+    // video's display aspect: landscape videos (videoWidth > videoHeight)
+    // go SENSOR_LANDSCAPE and portrait/square videos stay SENSOR_PORTRAIT.
+    // The transport row's rotation button sets a per-video session override
+    // (which resets when the item changes), and an explicit Portrait or
+    // Landscape lock in Settings (`autoScreenRotation = false`) always wins
+    // over video aspect.
 
     private val _rotationOverride = MutableStateFlow<String?>(null)
     /** "landscape" / "portrait" while the user has toggled, null otherwise. */
@@ -170,23 +170,35 @@ class PlayerViewModel(
 
     private val _isTelevision = MutableStateFlow(false)
 
+    private val _autoVideoLandscape = MutableStateFlow(
+        initialAutoVideoLandscape(playbackState.value),
+    )
+
     /** Reports whether the host window is an Android TV / Leanback display. */
     fun setTelevisionMode(isTv: Boolean) {
         _isTelevision.value = isTv
     }
 
-    /** Effective orientation the transport toggle shows (override,
-     * else the persisted setting; Auto means portrait, TV is always landscape). */
+    /**
+     * Effective orientation the transport toggle shows (per-video override,
+     * else video orientation in Auto mode, else persisted lock; TV is always landscape).
+     */
     val isLandscapeOrientation: StateFlow<Boolean> = combine(
         _rotationOverride,
         _settings,
         _isTelevision,
-    ) { override, settings, isTv ->
-        resolveIsLandscape(override, settings, isTv)
+        _autoVideoLandscape,
+    ) { override, settings, isTv, autoLandscape ->
+        resolveIsLandscape(override, settings, isTv, autoLandscape)
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
-        resolveIsLandscape(_rotationOverride.value, _settings.value, _isTelevision.value),
+        resolveIsLandscape(
+            _rotationOverride.value,
+            _settings.value,
+            _isTelevision.value,
+            _autoVideoLandscape.value,
+        ),
     )
 
     /** Activity orientation the screen applies via `requestedOrientation`. */
@@ -194,12 +206,18 @@ class PlayerViewModel(
         _rotationOverride,
         _settings,
         _isTelevision,
-    ) { override, settings, isTv ->
-        resolveTargetOrientation(override, settings, isTv)
+        _autoVideoLandscape,
+    ) { override, settings, isTv, autoLandscape ->
+        resolveTargetOrientation(override, settings, isTv, autoLandscape)
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
-        resolveTargetOrientation(_rotationOverride.value, _settings.value, _isTelevision.value),
+        resolveTargetOrientation(
+            _rotationOverride.value,
+            _settings.value,
+            _isTelevision.value,
+            _autoVideoLandscape.value,
+        ),
     )
 
     /** The transport row's rotation button: portrait <-> landscape. */
@@ -210,16 +228,24 @@ class PlayerViewModel(
     }
 
     init {
-        // The override is keyed to the current item: the next video
-        // starts in portrait again. Mirrors the screen's old
-        // `remember(state.currentItem?.id)` reset.
+        // The per-video override is keyed to the current item so the next
+        // video returns to auto/locked orientation rules cleanly.
         viewModelScope.launch {
             var lastItemId: String? = playbackState.value.currentItem?.id
             playbackState.collect { state ->
                 val itemId = state.currentItem?.id
                 if (itemId != lastItemId) {
                     lastItemId = itemId
+                    val hadOverride = _rotationOverride.value != null
                     _rotationOverride.value = null
+                    if (hadOverride && (state.videoWidth <= 0 || state.videoHeight <= 0)) {
+                        _autoVideoLandscape.value = false
+                    }
+                }
+                if (state.currentItem == null || !state.currentItem.isVideo) {
+                    _autoVideoLandscape.value = false
+                } else if (state.videoWidth > 0 && state.videoHeight > 0) {
+                    _autoVideoLandscape.value = state.videoWidth > state.videoHeight
                 }
             }
         }
@@ -380,30 +406,43 @@ class PlayerViewModel(
     }
 }
 
-/** Pure rotation resolution, kept testable through the ViewModel's flows. */
-private fun resolveIsLandscape(override: String?, settings: AppSettings, isTv: Boolean): Boolean =
-    if (isTv) {
-        true
-    } else {
-        override?.equals("landscape", ignoreCase = true) == true ||
-            (override == null && !settings.autoScreenRotation &&
-                settings.screenOrientation.equals("landscape", ignoreCase = true))
-    }
+private fun initialAutoVideoLandscape(state: PlaybackState): Boolean =
+    state.currentItem?.isVideo == true &&
+        state.videoWidth > 0 &&
+        state.videoHeight > 0 &&
+        state.videoWidth > state.videoHeight
 
-private fun resolveTargetOrientation(override: String?, settings: AppSettings, isTv: Boolean): Int =
-    when {
-        isTv -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        override.equals("landscape", ignoreCase = true) ->
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        override.equals("portrait", ignoreCase = true) ->
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        settings.autoScreenRotation || settings.screenOrientation.equals("auto", ignoreCase = true) ||
-            settings.screenOrientation.equals("sensor", ignoreCase = true) ->
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        settings.screenOrientation.equals("portrait", ignoreCase = true) ->
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        else -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-    }
+/** Pure rotation resolution, kept testable through the ViewModel's flows. */
+internal fun resolveIsLandscape(
+    override: String?,
+    settings: AppSettings,
+    isTv: Boolean,
+    autoVideoLandscape: Boolean = false,
+): Boolean = when {
+    isTv -> true
+    override != null -> override.equals("landscape", ignoreCase = true)
+    settings.autoScreenRotation -> autoVideoLandscape
+    else -> settings.screenOrientation.equals("landscape", ignoreCase = true)
+}
+
+internal fun resolveTargetOrientation(
+    override: String?,
+    settings: AppSettings,
+    isTv: Boolean,
+    autoVideoLandscape: Boolean = false,
+): Int = when {
+    isTv -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    override.equals("landscape", ignoreCase = true) ->
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    override.equals("portrait", ignoreCase = true) ->
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    settings.autoScreenRotation ->
+        if (autoVideoLandscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    settings.screenOrientation.equals("landscape", ignoreCase = true) ->
+        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+}
 
 private fun resolveKeepScreenOn(state: PlaybackState, inPipMode: Boolean): Boolean =
     state.currentItem?.isVideo == true && !inPipMode &&

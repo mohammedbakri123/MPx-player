@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">सिस्टम, डार्क, लाइट</string>
     <string name="settings_category_pip">कस्टम पॉप-अप प्ले</string>
     <string name="settings_category_pip_sub">पिक्चर-इन-पिक्चर नियंत्रण और बैकग्राउंड प्ले</string>
-    <string name="settings_category_tabs">संगीत टैब</string>
-    <string name="settings_category_tabs_sub">ट्रैक, प्लेलिस्ट, एल्बम, कलाकार, फ़ोल्डर दिखाएँ या छिपाएँ</string>
+    <string name="settings_category_tabs">टैब</string>
+    <string name="settings_category_tabs_sub">नेविगेशन टैब और संगीत टैब दिखाएँ या छिपाएँ</string>
     <string name="settings_category_list">सूची</string>
     <string name="settings_category_list_sub">फ़ोल्डर दृश्य, छिपी फ़ाइलें, थंबनेल, संगीत टैब</string>
     <string name="settings_category_player">प्लेयर</string>
@@ -155,6 +155,8 @@
     <string name="player_resume_playback">प्लेबैक फिर से शुरू करें</string>
     <string name="player_show_strip_menu">एक्शन स्ट्रिप दिखाएं</string>
     <string name="player_show_strip_menu_desc">हेडर के नीचे फ्लोटिंग त्वरित एक्शन स्ट्रिप दिखाएं</string>
+    <string name="player_hide_controls_bg">बटन और सीकबार पृष्ठभूमि छिपाएँ</string>
+    <string name="player_hide_controls_bg_desc">बिना गहरे रंग की पट्टी के प्लेयर नियंत्रण और सीकबार दिखाएँ</string>
     <string name="player_cd_expand">एक्शन विस्तृत करें</string>
     <string name="player_cd_collapse">एक्शन संक्षिप्त करें</string>
     <string name="player_background_play">बैकग्राउंड प्ले</string>
@@ -393,6 +395,8 @@
     <string name="music_tab_albums">एल्बम</string>
     <string name="music_tab_artists">कलाकार</string>
     <string name="music_tab_folders">फ़ोल्डर</string>
+    <string name="settings_nav_tabs_header">नेविगेशन टैब</string>
+    <string name="settings_nav_tabs_desc">चुनें कि निचले नेविगेशन बार में कौन से टैब दिखें। कम से कम एक टैब हमेशा दिखाई देना चाहिए।</string>
     <string name="settings_tabs_header">संगीत टैब</string>
     <string name="settings_tabs_desc">चुनें कि संगीत स्क्रीन पर कौन से टैब दिखें। कम से कम एक टैब हमेशा दिखाई देना चाहिए।</string>
     <string name="settings_tab_min_one_required">कम से कम एक टैब दिखाई देना चाहिए।</string>
@@ -1127,4 +1131,10 @@
     <string name="pref_folders_select_all">सभी चुनें</string>
     <string name="pref_folders_deselect_all">सभी का चयन हटाएँ</string>
     <string name="share_no_link">साझा किए गए टेक्स्ट में कोई लिंक नहीं मिला</string>
+    <string name="continue_watching">देखना जारी रखें</string>
+    <string name="list_thumbnail_size">थंबनेल आकार</string>
+    <string name="thumbnail_size_small">छोटा</string>
+    <string name="thumbnail_size_medium">मध्यम</string>
+    <string name="thumbnail_size_large">बड़ा</string>
+    <string name="subtitle_preview_sample">नमूना उपशीर्षक पाठ</string>
 </resources>

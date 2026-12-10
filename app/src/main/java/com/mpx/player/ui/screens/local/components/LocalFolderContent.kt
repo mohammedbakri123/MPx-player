@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.local.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.key
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,6 +33,7 @@ import com.mpx.player.R
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.EmptyStateView
 import com.mpx.player.ui.components.MpxLoadingIndicator
 import com.mpx.player.ui.screens.local.FolderItemRow
@@ -40,9 +42,12 @@ import com.mpx.player.ui.screens.local.PathSegment
 import com.mpx.player.ui.screens.local.VideoItemGridCard
 import com.mpx.player.ui.screens.local.VideoItemRow
 import com.mpx.player.ui.screens.local.ViewMode
+import com.mpx.player.ui.screens.local.folderDividerStart
+import com.mpx.player.ui.screens.local.videoDividerStart
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFastFadeTransform
 
 @Composable
 fun LocalFolderContent(
@@ -111,10 +116,17 @@ fun LocalFolderContent(
                 onActionClick = onGoToRoot,
             )
         } else {
+            val thumbnailSize = parseThumbnailSize(appSettings.thumbnailSize)
             val folderKey = folder.id.ifBlank { folder.path }
             val videoListState = key(folderKey) { rememberLazyListState() }
             val videoGridState = key(folderKey) { rememberLazyGridState() }
-            if (viewMode == ViewMode.LIST) {
+            AnimatedContent(
+                targetState = viewMode,
+                transitionSpec = { mpxFastFadeTransform() },
+                label = "localFolderViewMode",
+                modifier = Modifier.fillMaxSize(),
+            ) { activeViewMode ->
+            if (activeViewMode == ViewMode.LIST) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = videoListState,
@@ -129,6 +141,7 @@ fun LocalFolderContent(
                             FolderItemRow(
                                 folder = subfolder,
                                 showThumbnails = appSettings.showThumbnails,
+                                thumbnailSize = thumbnailSize,
                                 showSize = appSettings.showFieldSize,
                                 showDate = appSettings.showFieldDate,
                                 isSelected = false,
@@ -138,7 +151,7 @@ fun LocalFolderContent(
                                 onClick = { if (!isSelectionMode) onOpenFolder(subfolder) },
                             )
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 76.dp),
+                                modifier = Modifier.padding(start = folderDividerStart(thumbnailSize)),
                                 color = MpxTheme.colors.border,
                                 thickness = MpxHairline,
                             )
@@ -151,6 +164,7 @@ fun LocalFolderContent(
                             VideoItemRow(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,
+                                thumbnailSize = thumbnailSize,
                                 isFavourite = video.path in favouriteUris,
                                 onToggleFavourite = { onToggleVideoFavourite(video) },
                                 showSize = appSettings.showFieldSize,
@@ -171,7 +185,7 @@ fun LocalFolderContent(
                                 },
                             )
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 130.dp),
+                                modifier = Modifier.padding(start = videoDividerStart(thumbnailSize)),
                                 color = MpxTheme.colors.border,
                                 thickness = MpxHairline,
                             )
@@ -181,12 +195,11 @@ fun LocalFolderContent(
             } else {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val isTv = LocalIsTv.current
+                    val resolvedVideoGridColumns = if (isTv) appSettings.videoGridColumns.coerceIn(3, 4)
+                    else appSettings.videoGridColumns.coerceIn(1, 4)
                     LazyVerticalGrid(
                         state = videoGridState,
-                        columns = GridCells.Fixed(
-                            if (isTv) appSettings.videoGridColumns.coerceIn(3, 4)
-                            else appSettings.videoGridColumns.coerceIn(1, 4),
-                        ),
+                        columns = GridCells.Fixed(resolvedVideoGridColumns),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -201,6 +214,7 @@ fun LocalFolderContent(
                             FolderItemRow(
                                 folder = subfolder,
                                 showThumbnails = appSettings.showThumbnails,
+                                thumbnailSize = thumbnailSize,
                                 showSize = appSettings.showFieldSize,
                                 showDate = appSettings.showFieldDate,
                                 isSelected = false,
@@ -218,6 +232,8 @@ fun LocalFolderContent(
                             VideoItemGridCard(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,
+                                thumbnailSize = thumbnailSize,
+                                gridColumns = resolvedVideoGridColumns,
                                 isFavourite = video.path in favouriteUris,
                                 onToggleFavourite = { onToggleVideoFavourite(video) },
                                 showSize = appSettings.showFieldSize,
@@ -240,6 +256,7 @@ fun LocalFolderContent(
                         }
                     }
                 }
+            }
             }
         }
     }

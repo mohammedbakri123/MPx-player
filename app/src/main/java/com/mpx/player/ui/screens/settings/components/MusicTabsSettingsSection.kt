@@ -22,6 +22,51 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.ui.theme.MpxTheme
 
 @Composable
+fun MainTabsSettingsSection(
+    settings: AppSettings,
+    onToggleMainTab: (route: String, currentVal: Boolean) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.settings_nav_tabs_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MpxTheme.colors.textSecondary,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+
+    val lastActiveSub = stringResource(R.string.settings_tab_last_active_sub)
+    val isOnlyOneVisible = settings.visibleMainTabsCount <= 1
+
+    TabToggleRow(
+        label = stringResource(R.string.nav_local),
+        checked = settings.showLocalTab,
+        isLastVisible = isOnlyOneVisible && settings.showLocalTab,
+        subtitle = lastActiveSub,
+        onToggle = { onToggleMainTab("local", settings.showLocalTab) },
+    )
+    TabToggleRow(
+        label = stringResource(R.string.nav_music),
+        checked = settings.showMusicTab,
+        isLastVisible = isOnlyOneVisible && settings.showMusicTab,
+        subtitle = lastActiveSub,
+        onToggle = { onToggleMainTab("music", settings.showMusicTab) },
+    )
+    TabToggleRow(
+        label = stringResource(R.string.nav_network),
+        checked = settings.showNetworkTab,
+        isLastVisible = isOnlyOneVisible && settings.showNetworkTab,
+        subtitle = lastActiveSub,
+        onToggle = { onToggleMainTab("network", settings.showNetworkTab) },
+    )
+    TabToggleRow(
+        label = stringResource(R.string.nav_me),
+        checked = settings.showMeTab,
+        isLastVisible = isOnlyOneVisible && settings.showMeTab,
+        subtitle = lastActiveSub,
+        onToggle = { onToggleMainTab("me", settings.showMeTab) },
+    )
+}
+
+@Composable
 fun MusicTabsSettingsSection(
     settings: AppSettings,
     onToggleTab: (tabId: String, currentVal: Boolean) -> Unit,

@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">Système, Sombre, Clair</string>
     <string name="settings_category_pip">Fenêtre flottante personnalisée</string>
     <string name="settings_category_pip_sub">Contrôles d’image dans l’image et lecture en arrière-plan</string>
-    <string name="settings_category_tabs">Onglets de musique</string>
-    <string name="settings_category_tabs_sub">Afficher ou masquer Pistes, Listes, Albums, Artistes, Dossiers</string>
+    <string name="settings_category_tabs">Onglets</string>
+    <string name="settings_category_tabs_sub">Afficher ou masquer les onglets de navigation et de musique</string>
     <string name="settings_category_list">Liste</string>
     <string name="settings_category_list_sub">Vue des dossiers, fichiers masqués, miniatures, onglets de musique</string>
     <string name="settings_category_player">Lecteur</string>
@@ -155,6 +155,8 @@
     <string name="player_resume_playback">Reprendre la lecture</string>
     <string name="player_show_strip_menu">Afficher la barre d\'actions</string>
     <string name="player_show_strip_menu_desc">Afficher la barre flottante d\'actions rapides sous l\'en-tête</string>
+    <string name="player_hide_controls_bg">Masquer le fond des boutons et de la barre</string>
+    <string name="player_hide_controls_bg_desc">Afficher les contrôles et la barre de progression sans le bandeau sombre</string>
     <string name="player_cd_expand">Développer les actions</string>
     <string name="player_cd_collapse">Réduire les actions</string>
     <string name="player_background_play">Lecture en arrière-plan</string>
@@ -393,6 +395,8 @@
     <string name="music_tab_albums">Albums</string>
     <string name="music_tab_artists">Artistes</string>
     <string name="music_tab_folders">Dossiers</string>
+    <string name="settings_nav_tabs_header">Onglets de navigation</string>
+    <string name="settings_nav_tabs_desc">Choisissez les onglets affichés dans la barre de navigation inférieure. Au moins un onglet doit toujours rester visible.</string>
     <string name="settings_tabs_header">Onglets de musique</string>
     <string name="settings_tabs_desc">Choisissez les onglets qui apparaissent sur l’écran Musique. Au moins un onglet doit toujours rester visible.</string>
     <string name="settings_tab_min_one_required">Au moins un onglet doit rester visible.</string>
@@ -1127,4 +1131,10 @@
     <string name="pref_folders_select_all">Tout sélectionner</string>
     <string name="pref_folders_deselect_all">Tout désélectionner</string>
     <string name="share_no_link">Aucun lien trouvé dans le texte partagé</string>
+    <string name="continue_watching">Reprendre la lecture</string>
+    <string name="list_thumbnail_size">Taille des miniatures</string>
+    <string name="thumbnail_size_small">Petit</string>
+    <string name="thumbnail_size_medium">Moyen</string>
+    <string name="thumbnail_size_large">Grand</string>
+    <string name="subtitle_preview_sample">Exemple de sous-titre</string>
 </resources>

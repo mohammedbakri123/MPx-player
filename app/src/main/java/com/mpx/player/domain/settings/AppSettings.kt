@@ -70,6 +70,10 @@ data class AppSettings(
     // videoGridColumns, 1-4). List rows are unaffected.
     val folderGridColumns: Int = 2,
     val videoGridColumns: Int = 2,
+    // Issue #532: Thumbnail size preset ("Small", "Medium", "Large").
+    // Default "Medium" keeps existing list/grid proportions unchanged while
+    // allowing larger list rows and taller grid cards.
+    val thumbnailSize: String = "Medium",
     val showFullName: Boolean = false,
     val separateViewLayout: Boolean = true,
     val musicViewMode: String = "LIST", // LIST, GRID
@@ -101,6 +105,11 @@ data class AppSettings(
     val showMusicAlbumsTab: Boolean = true,
     val showMusicArtistsTab: Boolean = true,
     val showMusicFoldersTab: Boolean = true,
+    // Bottom navigation tabs (#539): power-user option to hide dock tabs; at least one must remain visible.
+    val showLocalTab: Boolean = true,
+    val showMusicTab: Boolean = true,
+    val showNetworkTab: Boolean = true,
+    val showMeTab: Boolean = true,
     val lastTabRoute: String = "local", // Last dock tab (#157): the app reopens on it
     // Folder blacklist (#158, mpvEx parity): folder paths hidden from
     // Local. Applied in LocalScreen when folders/videos are loaded.
@@ -130,6 +139,9 @@ data class AppSettings(
     val skippedUpdateTag: String = "",
     // Floating island redesign: toggle to show/hide the player quick action strip
     val showPlayerStripMenu: Boolean = true,
+    // Controls scrim option (issue #538): black bar is ON by default; when true, hides the
+    // dark background bar and pill containers behind player controls and seekbar.
+    val hidePlayerControlsBackground: Boolean = false,
     // Tier 1: Volume boost, pitch correction, gestures & lock enhancements
     val volumeBoostEnabled: Boolean = true,
     val audioPitchCorrection: Boolean = true,
@@ -194,6 +206,67 @@ data class AppSettings(
             else -> this
         }
     }
+
+    /** Total number of currently visible main bottom-navigation tabs. */
+    val visibleMainTabsCount: Int
+        get() = (if (showLocalTab) 1 else 0) +
+                (if (showMusicTab) 1 else 0) +
+                (if (showNetworkTab) 1 else 0) +
+                (if (showMeTab) 1 else 0)
+
+    /** Returns true if the given main bottom-navigation [route] is visible. */
+    fun isMainTabVisible(route: String): Boolean = when (route) {
+        "local" -> showLocalTab
+        "music" -> showMusicTab
+        "network" -> showNetworkTab
+        "me" -> showMeTab
+        else -> true
+    }
+
+    /** Returns true if the given main bottom-navigation [route] can be disabled (>=1 remains). */
+    fun canDisableMainTab(route: String): Boolean {
+        if (visibleMainTabsCount > 1) return true
+        return !isMainTabVisible(route)
+    }
+
+    /**
+     * Safely updates visibility of a main bottom-navigation tab, enforcing the minimum of 1
+     * visible tab and moving [lastTabRoute] away from a newly hidden tab.
+     */
+    fun withMainTabToggled(route: String, enabled: Boolean): AppSettings {
+        if (!enabled && !canDisableMainTab(route)) {
+            return this
+        }
+        val updated = when (route) {
+            "local" -> copy(showLocalTab = enabled)
+            "music" -> copy(showMusicTab = enabled)
+            "network" -> copy(showNetworkTab = enabled)
+            "me" -> copy(showMeTab = enabled)
+            else -> return this
+        }
+        return if (!enabled && updated.lastTabRoute == route) {
+            val fallbackRoute = listOf("local", "music", "network", "me")
+                .firstOrNull { updated.isMainTabVisible(it) }
+                ?: "local"
+            updated.copy(lastTabRoute = fallbackRoute)
+        } else {
+            updated
+        }
+    }
+}
+
+/** Thumbnail size options (#532). */
+enum class ThumbnailSize(val key: String) {
+    SMALL("Small"),
+    MEDIUM("Medium"),
+    LARGE("Large"),
+}
+
+/** Parses a stored thumbnail size string; unknown values fall back to [ThumbnailSize.MEDIUM]. */
+fun parseThumbnailSize(raw: String): ThumbnailSize = when (raw.lowercase()) {
+    "small" -> ThumbnailSize.SMALL
+    "large" -> ThumbnailSize.LARGE
+    else -> ThumbnailSize.MEDIUM
 }
 
 interface AppSettingsRepository {

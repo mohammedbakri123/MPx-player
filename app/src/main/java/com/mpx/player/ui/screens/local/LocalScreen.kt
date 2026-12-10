@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,8 +73,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -91,6 +95,8 @@ import com.mpx.player.ui.screens.local.components.LocalSelectionTopBar
 import com.mpx.player.ui.screens.local.components.LocalStatusStrip
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxDrillTransform
+import com.mpx.player.ui.theme.mpxFastFadeTransform
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.FileMediaInfoReader
 import com.mpx.player.util.MediaPermissions
@@ -231,7 +237,7 @@ fun LocalScreen(
     val favourites by viewModel.favourites.collectAsState()
     val favouriteUris by viewModel.favouriteUris.collectAsState()
     val customPlaylists by viewModel.customPlaylists.collectAsState()
-    val history by viewModel.history.collectAsState()
+    val lastPlayedVideo by viewModel.lastPlayedVideo.collectAsState()
     val sortedFolders by viewModel.sortedFolders.collectAsState()
     val sortedVideos by viewModel.sortedVideos.collectAsState()
     val sortedFolderVideos by viewModel.sortedFolderVideos.collectAsState()
@@ -416,148 +422,117 @@ fun LocalScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (isSelectionMode) {
-                LocalSelectionTopBar(
-                    selectionCount = selectionCount,
-                    onClearSelection = actions::clearSelection,
-                    showMediaInfo = selectedVideoIds.size == 1 && selectedFolderIds.isEmpty(),
-                    // File-list Media Information (mpvEx-style): the
-                    // Info icon is only shown when exactly one video
-                    // is selected. Pass contentUri first (falling back
-                    // to path): on Android 10 scoped storage is active
-                    // without FUSE path redirection while MediaStore
-                    // DATA is still non-blank, so raw filesystem paths
-                    // fail with EACCES whereas content:// succeeds.
-                    onShowMediaInfo = {
-                        val selected = viewModel.selectedVideosInView(
-                            currentFolder,
-                            showSearchPage,
+            val topBarState: LocalTopBarState = when {
+                isSelectionMode -> LocalTopBarState.Selection
+                showSearchPage -> LocalTopBarState.Search
+                currentFolder != null -> LocalTopBarState.Folder(currentFolder!!)
+                else -> LocalTopBarState.Root
+            }
+            AnimatedContent(
+                targetState = topBarState,
+                contentKey = { state ->
+                    when (state) {
+                        LocalTopBarState.Selection -> "selection"
+                        LocalTopBarState.Search -> "search"
+                        is LocalTopBarState.Folder -> "folder:${state.folder.path}"
+                        LocalTopBarState.Root -> "root"
+                    }
+                },
+                transitionSpec = { mpxFastFadeTransform() },
+                label = "localTopBar",
+            ) { activeTopBar ->
+                when (activeTopBar) {
+                    LocalTopBarState.Selection -> {
+                        LocalSelectionTopBar(
+                            selectionCount = selectionCount,
+                            onClearSelection = actions::clearSelection,
+                            showMediaInfo = selectedVideoIds.size == 1 && selectedFolderIds.isEmpty(),
+                            // File-list Media Information (mpvEx-style): the
+                            // Info icon is only shown when exactly one video
+                            // is selected. Pass contentUri first (falling back
+                            // to path): on Android 10 scoped storage is active
+                            // without FUSE path redirection while MediaStore
+                            // DATA is still non-blank, so raw filesystem paths
+                            // fail with EACCES whereas content:// succeeds.
+                            onShowMediaInfo = {
+                                val selected = viewModel.selectedVideosInView(
+                                    currentFolder,
+                                    showSearchPage,
+                                )
+                                if (selected.size == 1) {
+                                    onOpenFileMediaInfo(FileMediaInfoReader.preferredSourceFor(selected.first()))
+                                    viewModel.clearSelection()
+                                }
+                            },
                         )
-                        if (selected.size == 1) {
-                            onOpenFileMediaInfo(FileMediaInfoReader.preferredSourceFor(selected.first()))
-                            viewModel.clearSelection()
-                        }
-                    },
-                )
-            } else if (showSearchPage) {
-                // #142: the search page draws its own header (back + field).
-            } else if (currentFolder != null) {
-                LocalFolderTopBar(
-                    folder = currentFolder!!,
-                    isFolderSearching = isFolderSearching,
-                    folderSearchQuery = folderSearchQuery,
-                    filteredFolderVideos = filteredFolderVideos,
-                    isFolderLoading = isFolderLoading,
-                    onBackToParent = actions::goToParentFolder,
-                    onFolderSearchQueryChange = { viewModel.setFolderSearchQuery(it) },
-                    onStartFolderSearching = { viewModel.setFolderSearching(true) },
-                    onCloseFolderSearching = {
-                        viewModel.setFolderSearching(false)
-                        viewModel.setFolderSearchQuery("")
-                    },
-                    onOpenSortPopup = {
-                        popupFolderScope = true
-                        showSortPopup = true
-                    },
-                    onPlayAll = {
-                        if (filteredFolderVideos.isNotEmpty()) {
-                            playbackCoordinator?.playVideoFiles(filteredFolderVideos, startIndex = 0)
-                            onOpenPlayer()
-                        }
-                    },
-                )
-            } else {
-                LocalRootTopBar(
-                    onOpenSortPopup = {
-                        popupFolderScope = false
-                        showSortPopup = true
-                    },
-                    onOpenSearchPage = { showSearchPage = true },
-                )
+                    }
+                    LocalTopBarState.Search -> {
+                        // #142: the search page draws its own header (back + field).
+                    }
+                    is LocalTopBarState.Folder -> {
+                        LocalFolderTopBar(
+                            folder = activeTopBar.folder,
+                            isFolderSearching = isFolderSearching,
+                            folderSearchQuery = folderSearchQuery,
+                            filteredFolderVideos = filteredFolderVideos,
+                            isFolderLoading = isFolderLoading,
+                            onBackToParent = actions::goToParentFolder,
+                            onFolderSearchQueryChange = { viewModel.setFolderSearchQuery(it) },
+                            onStartFolderSearching = { viewModel.setFolderSearching(true) },
+                            onCloseFolderSearching = {
+                                viewModel.setFolderSearching(false)
+                                viewModel.setFolderSearchQuery("")
+                            },
+                            onOpenSortPopup = {
+                                popupFolderScope = true
+                                showSortPopup = true
+                            },
+                            onPlayAll = {
+                                if (filteredFolderVideos.isNotEmpty()) {
+                                    playbackCoordinator?.playVideoFiles(filteredFolderVideos, startIndex = 0)
+                                    onOpenPlayer()
+                                }
+                            },
+                        )
+                    }
+                    LocalTopBarState.Root -> {
+                        LocalRootTopBar(
+                            onOpenSortPopup = {
+                                popupFolderScope = false
+                                showSortPopup = true
+                            },
+                            onOpenSearchPage = { showSearchPage = true },
+                        )
+                    }
+                }
             }
         },
         floatingActionButton = {
             val showFolderFab = currentFolder != null && hasPermission && filteredFolderVideos.isNotEmpty()
             val showRootFab = currentFolder == null
-            if (!isSelectionMode && !showSearchPage && (showFolderFab || showRootFab)) {
-                if (currentFolder != null) {
-                    FloatingActionButton(
-                        onClick = {
-                            val target = actions.lastPlayedIn(filteredFolderVideos)
-                                ?: filteredFolderVideos.first()
-                            playbackCoordinator?.playVideoFiles(
-                                filteredFolderVideos,
-                                startIndex = filteredFolderVideos.indexOf(target),
-                            )
-                            onOpenPlayer()
-                        },
-                        containerColor = MpxTheme.colors.primary,
-                        contentColor = Color.White,
-                        shape = MpxShapes.large,
-                        modifier = Modifier.mpxFocusHighlight(
-                            shape = MpxShapes.large,
-                            showBackgroundTint = false,
-                            focusedColor = Color.White,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = stringResource(R.string.cd_quick_play),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        AnimatedVisibility(
-                            visible = fabExpanded,
-                            enter = fadeIn() + scaleIn(initialScale = 0.85f),
-                            exit = fadeOut() + scaleOut(targetScale = 0.85f),
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                LocalFabMenuItem(
-                                    label = stringResource(R.string.fab_open_link),
-                                    icon = Icons.Filled.Link,
-                                    onClick = {
-                                        fabExpanded = false
-                                        showOpenLinkDialog = true
-                                    },
-                                )
-                                LocalFabMenuItem(
-                                    label = stringResource(R.string.fab_recently_played),
-                                    icon = Icons.Filled.History,
-                                    onClick = {
-                                        fabExpanded = false
-                                        val ok = actions.playRecentlyPlayedGlobal(
-                                            filteredVideos.ifEmpty { allVideos },
-                                        )
-                                        if (!ok) {
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    context.getString(R.string.empty_videos_title),
-                                                )
-                                            }
-                                        }
-                                    },
-                                )
-                                LocalFabMenuItem(
-                                    label = stringResource(R.string.fab_open_file),
-                                    icon = Icons.Filled.FolderOpen,
-                                    onClick = {
-                                        fabExpanded = false
-                                        openFileLauncher.launch(arrayOf("video/*", "*/*"))
-                                    },
-                                )
-                            }
-                        }
-
+            val fabState = when {
+                isSelectionMode || showSearchPage -> LocalFabState.NONE
+                showFolderFab -> LocalFabState.FOLDER
+                showRootFab -> LocalFabState.ROOT
+                else -> LocalFabState.NONE
+            }
+            AnimatedContent(
+                targetState = fabState,
+                transitionSpec = { mpxFastFadeTransform() },
+                label = "localFab",
+            ) { activeFab ->
+                when (activeFab) {
+                    LocalFabState.FOLDER -> {
                         FloatingActionButton(
-                            onClick = { fabExpanded = !fabExpanded },
+                            onClick = {
+                                val target = actions.lastPlayedIn(filteredFolderVideos)
+                                    ?: filteredFolderVideos.first()
+                                playbackCoordinator?.playVideoFiles(
+                                    filteredFolderVideos,
+                                    startIndex = filteredFolderVideos.indexOf(target),
+                                )
+                                onOpenPlayer()
+                            },
                             containerColor = MpxTheme.colors.primary,
                             contentColor = Color.White,
                             shape = MpxShapes.large,
@@ -568,29 +543,113 @@ fun LocalScreen(
                             ),
                         ) {
                             Icon(
-                                imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.PlayArrow,
+                                imageVector = Icons.Filled.PlayArrow,
                                 contentDescription = stringResource(R.string.cd_quick_play),
                                 modifier = Modifier.size(28.dp),
                             )
                         }
                     }
+                    LocalFabState.ROOT -> {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AnimatedVisibility(
+                                visible = fabExpanded,
+                                enter = fadeIn() + scaleIn(initialScale = 0.85f),
+                                exit = fadeOut() + scaleOut(targetScale = 0.85f),
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    LocalFabMenuItem(
+                                        label = stringResource(R.string.fab_open_link),
+                                        icon = Icons.Filled.Link,
+                                        onClick = {
+                                            fabExpanded = false
+                                            showOpenLinkDialog = true
+                                        },
+                                    )
+                                    if (lastPlayedVideo != null) {
+                                        LocalFabMenuItem(
+                                            label = stringResource(R.string.fab_recently_played),
+                                            icon = Icons.Filled.History,
+                                            onClick = {
+                                                fabExpanded = false
+                                                if (!actions.playRecentlyPlayedGlobal()) {
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            context.getString(R.string.history_empty_title),
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                        )
+                                    }
+                                    LocalFabMenuItem(
+                                        label = stringResource(R.string.fab_open_file),
+                                        icon = Icons.Filled.FolderOpen,
+                                        onClick = {
+                                            fabExpanded = false
+                                            openFileLauncher.launch(arrayOf("video/*", "*/*"))
+                                        },
+                                    )
+                                }
+                            }
+
+                            FloatingActionButton(
+                                onClick = { fabExpanded = !fabExpanded },
+                                containerColor = MpxTheme.colors.primary,
+                                contentColor = Color.White,
+                                shape = MpxShapes.large,
+                                modifier = Modifier.mpxFocusHighlight(
+                                    shape = MpxShapes.large,
+                                    showBackgroundTint = false,
+                                    focusedColor = Color.White,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.PlayArrow,
+                                    contentDescription = stringResource(R.string.cd_quick_play),
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                        }
+                    }
+                    LocalFabState.NONE -> Unit
                 }
             }
         },
         bottomBar = {
-            if (isSelectionMode) {
-                LocalSelectionBar(
-                    onPlaySelection = actions::playSelection,
-                    onPlaySelectionFolder = actions::playSelectionFolder,
-                    onAddSelectionToPlaylist = actions::addSelectionToPlaylist,
-                    onToggleSelectionFavourite = actions::toggleSelectionFavourite,
-                )
-            } else if (currentFolder == null && !showSearchPage) {
-                LocalStatusStrip(
-                    isFileView = appSettings.fileView,
-                    filteredVideosCount = filteredVideos.size,
-                    filteredFolders = filteredFolders,
-                )
+            val bottomBarState = when {
+                isSelectionMode -> LocalBottomBarState.SELECTION
+                currentFolder == null && !showSearchPage -> LocalBottomBarState.STATUS
+                else -> LocalBottomBarState.NONE
+            }
+            AnimatedContent(
+                targetState = bottomBarState,
+                transitionSpec = { mpxFastFadeTransform() },
+                label = "localBottomBar",
+            ) { activeBottomBar ->
+                when (activeBottomBar) {
+                    LocalBottomBarState.SELECTION -> {
+                        LocalSelectionBar(
+                            onPlaySelection = actions::playSelection,
+                            onPlaySelectionFolder = actions::playSelectionFolder,
+                            onAddSelectionToPlaylist = actions::addSelectionToPlaylist,
+                            onToggleSelectionFavourite = actions::toggleSelectionFavourite,
+                        )
+                    }
+                    LocalBottomBarState.STATUS -> {
+                        LocalStatusStrip(
+                            isFileView = appSettings.fileView,
+                            filteredVideosCount = filteredVideos.size,
+                            filteredFolders = filteredFolders,
+                        )
+                    }
+                    LocalBottomBarState.NONE -> Unit
+                }
             }
         },
     ) { padding ->
@@ -609,120 +668,162 @@ fun LocalScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (showSearchPage) {
-                    LocalSearchScreen(
-                        folders = folders,
-                        videos = allVideos,
-                        hasPermission = hasPermission,
-                        onRequestPermission = {
-                            permissionLauncher.launch(MediaPermissions.videoPermission())
-                        },
-                        showThumbnails = appSettings.showThumbnails,
-                        showFieldSize = appSettings.showFieldSize,
-                        showFieldDuration = appSettings.showFieldDuration,
-                        showFieldCount = appSettings.showFieldCount,
-                        showFieldDate = appSettings.showFieldDate,
-                        showFieldLocation = appSettings.showFieldLocation,
-                        showFullName = appSettings.showFullName,
-                        query = searchQuery,
-                        onQueryChange = { viewModel.setSearchQuery(it) },
-                        selectedFolderIds = selectedFolderIds,
-                        selectedVideoIds = selectedVideoIds,
-                        isSelectionMode = isSelectionMode,
-                        onToggleFolderSelection = actions::toggleFolderSelection,
-                        onToggleVideoSelection = actions::toggleVideoSelection,
-                        favourites = favourites,
-                        onToggleVideoFavourite = actions::toggleVideoFavourite,
-                        onFolderClick = { folder ->
-                            showSearchPage = false
-                            actions.openFolder(folder)
-                        },
-                        onVideoClick = { video -> actions.playVideoWithFolder(video) },
-                        onBack = {
-                            actions.clearSelection()
-                            showSearchPage = false
-                        },
-                    )
-                } else if (currentFolder != null) {
-                    val ancestorFolders = remember(sortedFolders, currentFolder) {
-                        val chain = mutableListOf<MediaFolder>()
-                        var cursor = currentFolder
-                        val visited = mutableSetOf<String>()
-                        while (cursor != null) {
-                            val parent = parentFolderOf(sortedFolders, cursor.path)
-                            if (parent == null || !visited.add(parent.path)) break
-                            chain.add(0, parent)
-                            cursor = parent
-                        }
-                        chain
+            val density = LocalDensity.current
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val slide24Px = with(density) { 24.dp.roundToPx() }
+            val paneState: LocalPaneState = when {
+                showSearchPage -> LocalPaneState.Search
+                currentFolder != null -> LocalPaneState.Folder(currentFolder!!)
+                else -> LocalPaneState.Root
+            }
+            AnimatedContent(
+                targetState = paneState,
+                contentKey = { state ->
+                    when (state) {
+                        LocalPaneState.Search -> "search"
+                        is LocalPaneState.Folder -> "folder:${state.folder.path}"
+                        LocalPaneState.Root -> "root"
                     }
-                    LocalFolderContent(
-                        folder = currentFolder!!,
-                        ancestorFolders = ancestorFolders,
-                        currentSubfolders = currentSubfolders,
-                        filteredFolderVideos = filteredFolderVideos,
-                        isFolderLoading = isFolderLoading,
-                        folderSearchQuery = folderSearchQuery,
-                        viewMode = viewMode,
-                        appSettings = appSettings,
-                        selectedVideoIds = selectedVideoIds,
-                        isSelectionMode = isSelectionMode,
-                        favouriteUris = favouriteUris,
-                        onGoToRoot = actions::goToRoot,
-                        onClearFolderSearch = { viewModel.setFolderSearchQuery("") },
-                        onOpenFolder = { subfolder -> actions.openFolder(subfolder, pushCurrentToBackStack = true) },
-                        onToggleVideoFavourite = actions::toggleVideoFavourite,
-                        onToggleVideoSelection = actions::toggleVideoSelection,
-                        onPlayVideo = { vids, startIndex ->
-                            playbackCoordinator?.playVideoFiles(vids, startIndex = startIndex)
-                            onOpenPlayer()
-                        },
-                    )
-                } else {
-                    LocalRootContent(
-                        hasPermission = hasPermission,
-                        isLoading = isLoading,
-                        rootEmpty = rootEmpty,
-                        appSettings = appSettings,
-                        viewMode = viewMode,
-                        isTreeMode = isTreeMode,
-                        sortField = sortField,
-                        secondarySortField = secondarySortField,
-                        filteredFolders = filteredFolders,
-                        filteredVideos = filteredVideos,
-                        expandedTreeFolders = expandedTreeFolders,
-                        treeListState = rootTreeListState,
-                        folderListState = rootFolderListState,
-                        folderGridState = rootFolderGridState,
-                        videoListState = rootVideoListState,
-                        videoGridState = rootVideoGridState,
-                        selectedFolderIds = selectedFolderIds,
-                        selectedVideoIds = selectedVideoIds,
-                        isSelectionMode = isSelectionMode,
-                        favouriteUris = favouriteUris,
-                        onRequestPermission = {
-                            permissionLauncher.launch(MediaPermissions.videoPermission())
-                        },
-                        onShowAllFoldersToggle = {
-                            viewModel.updateSettings { it.copy(showAllFolders = true) }
-                            actions.refreshFolders(true)
-                            scope.launch {
-                                snackbarHostState.showSnackbar(
-                                    context.getString(R.string.local_snackbar_show_all),
-                                )
+                },
+                transitionSpec = {
+                    if (initialState is LocalPaneState.Search || targetState is LocalPaneState.Search) {
+                        mpxFastFadeTransform()
+                    } else {
+                        val initialDepth = paneDepth(initialState)
+                        val targetDepth = paneDepth(targetState)
+                        mpxDrillTransform(
+                            forward = targetDepth >= initialDepth,
+                            slidePx = slide24Px,
+                            isRtl = isRtl,
+                        )
+                    }
+                },
+                label = "localScreenPane",
+                modifier = Modifier.fillMaxSize(),
+            ) { activePane ->
+            Column(modifier = Modifier.fillMaxSize()) {
+                when (activePane) {
+                    LocalPaneState.Search -> {
+                        LocalSearchScreen(
+                            folders = folders,
+                            videos = allVideos,
+                            hasPermission = hasPermission,
+                            onRequestPermission = {
+                                permissionLauncher.launch(MediaPermissions.videoPermission())
+                            },
+                            showThumbnails = appSettings.showThumbnails,
+                            thumbnailSize = appSettings.thumbnailSize,
+                            showFieldSize = appSettings.showFieldSize,
+                            showFieldDuration = appSettings.showFieldDuration,
+                            showFieldCount = appSettings.showFieldCount,
+                            showFieldDate = appSettings.showFieldDate,
+                            showFieldLocation = appSettings.showFieldLocation,
+                            showFullName = appSettings.showFullName,
+                            query = searchQuery,
+                            onQueryChange = { viewModel.setSearchQuery(it) },
+                            selectedFolderIds = selectedFolderIds,
+                            selectedVideoIds = selectedVideoIds,
+                            isSelectionMode = isSelectionMode,
+                            onToggleFolderSelection = actions::toggleFolderSelection,
+                            onToggleVideoSelection = actions::toggleVideoSelection,
+                            favourites = favourites,
+                            onToggleVideoFavourite = actions::toggleVideoFavourite,
+                            onFolderClick = { folder ->
+                                showSearchPage = false
+                                actions.openFolder(folder)
+                            },
+                            onVideoClick = { video -> actions.playVideoWithFolder(video) },
+                            onBack = {
+                                actions.clearSelection()
+                                showSearchPage = false
+                            },
+                        )
+                    }
+                    is LocalPaneState.Folder -> {
+                        val activeFolder = activePane.folder
+                        val ancestorFolders = remember(sortedFolders, activeFolder) {
+                            val chain = mutableListOf<MediaFolder>()
+                            var cursor: MediaFolder? = activeFolder
+                            val visited = mutableSetOf<String>()
+                            while (cursor != null) {
+                                val parent = parentFolderOf(sortedFolders, cursor.path)
+                                if (parent == null || !visited.add(parent.path)) break
+                                chain.add(0, parent)
+                                cursor = parent
                             }
-                        },
-                        onRefreshFolders = { actions.refreshFolders(true) },
-                        onOpenSortDialog = { showSortDialog = true },
-                        onToggleTreeFolder = { viewModel.toggleTreeFolder(it) },
-                        onToggleFolderSelection = actions::toggleFolderSelection,
-                        onToggleVideoSelection = actions::toggleVideoSelection,
-                        onToggleVideoFavourite = actions::toggleVideoFavourite,
-                        onOpenFolder = actions::openFolder,
-                        onPlayVideoWithFolder = actions::playVideoWithFolder,
-                    )
+                            chain
+                        }
+                        LocalFolderContent(
+                            folder = activeFolder,
+                            ancestorFolders = ancestorFolders,
+                            currentSubfolders = currentSubfolders,
+                            filteredFolderVideos = filteredFolderVideos,
+                            isFolderLoading = isFolderLoading,
+                            folderSearchQuery = folderSearchQuery,
+                            viewMode = viewMode,
+                            appSettings = appSettings,
+                            selectedVideoIds = selectedVideoIds,
+                            isSelectionMode = isSelectionMode,
+                            favouriteUris = favouriteUris,
+                            onGoToRoot = actions::goToRoot,
+                            onClearFolderSearch = { viewModel.setFolderSearchQuery("") },
+                            onOpenFolder = { subfolder -> actions.openFolder(subfolder, pushCurrentToBackStack = true) },
+                            onToggleVideoFavourite = actions::toggleVideoFavourite,
+                            onToggleVideoSelection = actions::toggleVideoSelection,
+                            onPlayVideo = { vids, startIndex ->
+                                playbackCoordinator?.playVideoFiles(vids, startIndex = startIndex)
+                                onOpenPlayer()
+                            },
+                        )
+                    }
+                    LocalPaneState.Root -> {
+                        LocalRootContent(
+                            hasPermission = hasPermission,
+                            isLoading = isLoading,
+                            rootEmpty = rootEmpty,
+                            appSettings = appSettings,
+                            viewMode = viewMode,
+                            isTreeMode = isTreeMode,
+                            sortField = sortField,
+                            secondarySortField = secondarySortField,
+                            filteredFolders = filteredFolders,
+                            filteredVideos = filteredVideos,
+                            expandedTreeFolders = expandedTreeFolders,
+                            treeListState = rootTreeListState,
+                            folderListState = rootFolderListState,
+                            folderGridState = rootFolderGridState,
+                            videoListState = rootVideoListState,
+                            videoGridState = rootVideoGridState,
+                            selectedFolderIds = selectedFolderIds,
+                            selectedVideoIds = selectedVideoIds,
+                            isSelectionMode = isSelectionMode,
+                            favouriteUris = favouriteUris,
+                            onRequestPermission = {
+                                permissionLauncher.launch(MediaPermissions.videoPermission())
+                            },
+                            onShowAllFoldersToggle = {
+                                viewModel.updateSettings { it.copy(showAllFolders = true) }
+                                actions.refreshFolders(true)
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.local_snackbar_show_all),
+                                    )
+                                }
+                            },
+                            onRefreshFolders = { actions.refreshFolders(true) },
+                            onOpenSortDialog = { showSortDialog = true },
+                            onToggleTreeFolder = { viewModel.toggleTreeFolder(it) },
+                            onToggleFolderSelection = actions::toggleFolderSelection,
+                            onToggleVideoSelection = actions::toggleVideoSelection,
+                            onToggleVideoFavourite = actions::toggleVideoFavourite,
+                            onOpenFolder = actions::openFolder,
+                            onPlayVideoWithFolder = actions::playVideoWithFolder,
+                            lastPlayedVideo = lastPlayedVideo,
+                            onContinueWatching = { actions.playRecentlyPlayedGlobal() },
+                        )
+                    }
                 }
+            }
             }
         }
     }
@@ -902,4 +1003,27 @@ fun LocalScreen(
         snackbarHostState = snackbarHostState,
         scope = scope,
     )
+}
+
+private sealed interface LocalTopBarState {
+    data object Selection : LocalTopBarState
+    data object Search : LocalTopBarState
+    data class Folder(val folder: MediaFolder) : LocalTopBarState
+    data object Root : LocalTopBarState
+}
+
+private enum class LocalFabState { NONE, FOLDER, ROOT }
+
+private enum class LocalBottomBarState { NONE, SELECTION, STATUS }
+
+private sealed interface LocalPaneState {
+    data object Search : LocalPaneState
+    data class Folder(val folder: MediaFolder) : LocalPaneState
+    data object Root : LocalPaneState
+}
+
+private fun paneDepth(state: LocalPaneState): Int = when (state) {
+    LocalPaneState.Root -> 0
+    LocalPaneState.Search -> 0
+    is LocalPaneState.Folder -> normalizedTreePath(state.folder.path).count { it == '/' }.coerceAtLeast(1)
 }

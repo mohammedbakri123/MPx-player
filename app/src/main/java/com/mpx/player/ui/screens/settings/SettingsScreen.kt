@@ -1,6 +1,7 @@
 package com.mpx.player.ui.screens.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,9 +43,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -70,6 +74,8 @@ import com.mpx.player.ui.screens.settings.categories.TabsCategorySection
 import com.mpx.player.ui.screens.settings.components.DevDiagnosticsData
 import com.mpx.player.ui.screens.settings.components.SettingsCategoryList
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxDrillTransform
+import com.mpx.player.ui.theme.mpxFastFadeTransform
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.LocaleHelper
 import kotlinx.coroutines.launch
@@ -209,6 +215,16 @@ fun SettingsScreen(
         }
     }
 
+    fun toggleMainTab(route: String, currentVal: Boolean) {
+        if (!viewModel.toggleMainTab(route, currentVal)) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.settings_tab_min_one_required),
+                )
+            }
+        }
+    }
+
     val activeLanguage = viewModel.activeLanguage(currentLanguage)
     // Issue #231: one shared language list — the display name comes from
     // LocaleHelper.languageTitleRes, the same mapping the Me screen uses.
@@ -253,11 +269,18 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = selectedCategory?.title ?: stringResource(R.string.pref_preferences),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
-                        color = MpxTheme.colors.textPrimary,
-                    )
+                    val topBarTitle = selectedCategory?.title ?: stringResource(R.string.pref_preferences)
+                    AnimatedContent(
+                        targetState = topBarTitle,
+                        transitionSpec = { mpxFastFadeTransform() },
+                        label = "settingsTopBarTitle",
+                    ) { title ->
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
+                            color = MpxTheme.colors.textPrimary,
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(
@@ -273,113 +296,162 @@ fun SettingsScreen(
             )
         },
     ) { padding ->
-        if (isSearching) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                PreferencesSearchScreen(
-                    query = settingsSearchQuery,
-                    onQueryChange = { viewModel.setSearchQuery(it) },
-                    onOpenCategory = { id ->
-                        viewModel.setSearching(false)
-                        // Issue #431: the Advanced settings screen is a
-                        // separate destination, not a drill-down category.
-                        if (id == "advanced_settings") onOpenAdvancedSettings?.invoke()
-                        else viewModel.selectCategory(id)
-                    },
-                )
-            }
-        } else if (selectedCategory == null) {
-            SettingsCategoryList(
-                categories = categories,
-                onSelectCategory = viewModel::selectCategory,
-                onOpenSearch = { viewModel.setSearching(true) },
-                modifier = Modifier.padding(padding),
-            )
-        } else if (selectedId == "folders") {
-            // #158: hosted at Scaffold level, not inside the drill-down
-            // LazyColumn — the screen scrolls itself.
-            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                FoldersBlacklistScreen(viewModel = viewModel)
-            }
-        } else if (selectedId == "layout") {
-            // #158: same as above — the editor scrolls itself.
-            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                PlayerLayoutScreen(viewModel = viewModel)
-            }
-        } else {
-            // Dedicated sub-screen for one category: only its own options.
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                item {
-                    when (selectedCategory.id) {
-                        "language" -> LanguageCategorySection(
-                            activeLanguage = activeLanguage,
-                            settings = settings,
-                            onUpdate = ::update,
+        val density = LocalDensity.current
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val slide24Px = with(density) { 24.dp.roundToPx() }
+        val paneState: SettingsPaneState = when {
+            isSearching -> SettingsPaneState.Search
+            selectedCategory == null -> SettingsPaneState.Root
+            else -> SettingsPaneState.Category(selectedCategory.id)
+        }
+        AnimatedContent(
+            targetState = paneState,
+            contentKey = { state ->
+                when (state) {
+                    SettingsPaneState.Search -> "search"
+                    SettingsPaneState.Root -> "root"
+                    is SettingsPaneState.Category -> "cat:${state.categoryId}"
+                }
+            },
+            transitionSpec = {
+                if (initialState is SettingsPaneState.Search || targetState is SettingsPaneState.Search) {
+                    mpxFastFadeTransform()
+                } else {
+                    mpxDrillTransform(
+                        forward = targetState is SettingsPaneState.Category,
+                        slidePx = slide24Px,
+                        isRtl = isRtl,
+                    )
+                }
+            },
+            label = "settingsScreenPane",
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) { activePane ->
+            when (activePane) {
+                SettingsPaneState.Search -> {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        PreferencesSearchScreen(
+                            query = settingsSearchQuery,
+                            onQueryChange = { viewModel.setSearchQuery(it) },
+                            onOpenCategory = { id ->
+                                viewModel.setSearching(false)
+                                // Issue #431: the Advanced settings screen is a
+                                // separate destination, not a drill-down category.
+                                if (id == "advanced_settings") onOpenAdvancedSettings?.invoke()
+                                else viewModel.selectCategory(id)
+                            },
                         )
-                        "appearance" -> AppearanceCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                            snackbarHostState = snackbarHostState,
-                            scope = scope,
-                        )
-                        "gestures" -> GesturesCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                        )
-                        "pip" -> PipCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                            onOpenOverlaySettings = onOpenOverlaySettings,
-                        )
-                        "tabs" -> TabsCategorySection(
-                            settings = settings,
-                            onToggleTab = ::toggleMusicTab,
-                        )
-                        "list" -> ListCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                            onToggleTab = ::toggleMusicTab,
-                        )
-                        "player" -> PlayerCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                            onStopBackgroundPlayback = ::stopBackgroundPlayback,
-                        )
-                        "decoder" -> DecoderCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                        )
-                        "subtitle" -> SubtitleCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                        )
-                        "advanced" -> {
-                            val playbackState by playbackCoordinator.playbackState.collectAsState()
-                            AdvancedCategorySection(
-                                settings = settings,
-                                onUpdate = ::update,
-                                onStopBackgroundPlayback = ::stopBackgroundPlayback,
-                                onOpenAdvancedSettings = onOpenAdvancedSettings,
-                                playbackState = playbackState,
-                                cachedDiagnostics = devDiagnostics,
-                                onDiagnosticsLoaded = { devDiagnostics = it },
-                                onLoadRecordCounts = viewModel::loadRecordCounts,
-                                onLoadMediaCounts = viewModel::loadDiagnosticsMediaCounts,
-                                snackbarHostState = snackbarHostState,
-                                scope = scope,
-                            )
+                    }
+                }
+                SettingsPaneState.Root -> {
+                    SettingsCategoryList(
+                        categories = categories,
+                        onSelectCategory = viewModel::selectCategory,
+                        onOpenSearch = { viewModel.setSearching(true) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                is SettingsPaneState.Category -> when (activePane.categoryId) {
+                    "folders" -> {
+                        // #158: hosted at Scaffold level, not inside the drill-down
+                        // LazyColumn — the screen scrolls itself.
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            FoldersBlacklistScreen(viewModel = viewModel)
                         }
-                        "about" -> AboutCategorySection(
-                            settings = settings,
-                            onUpdate = ::update,
-                            viewModel = viewModel,
-                            onOpenAboutBeta = onOpenAboutBeta,
-                        )
+                    }
+                    "layout" -> {
+                        // #158: same as above — the editor scrolls itself.
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            PlayerLayoutScreen(viewModel = viewModel)
+                        }
+                    }
+                    else -> {
+                        // Dedicated sub-screen for one category: only its own options.
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            item {
+                                when (activePane.categoryId) {
+                                    "language" -> LanguageCategorySection(
+                                        activeLanguage = activeLanguage,
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                    )
+                                    "appearance" -> AppearanceCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                        snackbarHostState = snackbarHostState,
+                                        scope = scope,
+                                    )
+                                    "gestures" -> GesturesCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                    )
+                                    "pip" -> PipCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                        onOpenOverlaySettings = onOpenOverlaySettings,
+                                    )
+                                    "tabs" -> TabsCategorySection(
+                                        settings = settings,
+                                        onToggleMainTab = ::toggleMainTab,
+                                        onToggleTab = ::toggleMusicTab,
+                                    )
+                                    "list" -> ListCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                        onToggleTab = ::toggleMusicTab,
+                                    )
+                                    "player" -> PlayerCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                        onStopBackgroundPlayback = ::stopBackgroundPlayback,
+                                    )
+                                    "decoder" -> DecoderCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                    )
+                                    "subtitle" -> SubtitleCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                    )
+                                    "advanced" -> {
+                                        val playbackState by playbackCoordinator.playbackState.collectAsState()
+                                        AdvancedCategorySection(
+                                            settings = settings,
+                                            onUpdate = ::update,
+                                            onStopBackgroundPlayback = ::stopBackgroundPlayback,
+                                            onOpenAdvancedSettings = onOpenAdvancedSettings,
+                                            playbackState = playbackState,
+                                            cachedDiagnostics = devDiagnostics,
+                                            onDiagnosticsLoaded = { devDiagnostics = it },
+                                            onLoadRecordCounts = viewModel::loadRecordCounts,
+                                            onLoadMediaCounts = viewModel::loadDiagnosticsMediaCounts,
+                                            snackbarHostState = snackbarHostState,
+                                            scope = scope,
+                                        )
+                                    }
+                                    "about" -> AboutCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
+                                        viewModel = viewModel,
+                                        onOpenAboutBeta = onOpenAboutBeta,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private sealed interface SettingsPaneState {
+    data object Search : SettingsPaneState
+    data object Root : SettingsPaneState
+    data class Category(val categoryId: String) : SettingsPaneState
 }

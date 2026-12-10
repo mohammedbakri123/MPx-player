@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.mpx.player.R
+import com.mpx.player.domain.settings.AppSettings
 
 sealed class Screen(val route: String) {
     data object Local : Screen("local")
@@ -75,3 +76,23 @@ val navigationTabs = listOf(
         selectedIcon = Icons.Filled.Person,
     ),
 )
+
+/**
+ * Returns the bottom-navigation tabs currently enabled in [settings], guaranteeing at least one
+ * tab stays visible as a safe fallback.
+ */
+fun visibleNavigationTabs(settings: AppSettings): List<BottomNavItem> =
+    navigationTabs.filter { settings.isMainTabVisible(it.route) }
+        .ifEmpty { listOf(navigationTabs.first()) }
+
+/**
+ * Resolves the initial dock route from [lastTabRoute] so a hidden tab falls back cleanly to the
+ * first visible dock tab instead of reopening a hidden destination.
+ */
+fun resolveStartTabRoute(
+    lastTabRoute: String,
+    visibleTabs: List<BottomNavItem>,
+): String =
+    lastTabRoute.takeIf { route -> visibleTabs.any { it.route == route } }
+        ?: visibleTabs.firstOrNull()?.route
+        ?: Screen.Local.route

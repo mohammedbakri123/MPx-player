@@ -117,6 +117,8 @@ fun AsyncFolderThumbnail(
     modifier: Modifier = Modifier,
     iconSize: Dp = 28.dp,
     showThumbnails: Boolean = true,
+    decodeWidth: Int = 240,
+    decodeHeight: Int = 240,
 ) {
     val context = LocalContext.current
     // Issue #278: the key must match ThumbnailLoader.loadFolderThumbnail's
@@ -130,8 +132,8 @@ fun AsyncFolderThumbnail(
                 context = context,
                 folderId = folder.id,
                 folderPath = folder.path,
-                width = 240,
-                height = 240,
+                width = decodeWidth,
+                height = decodeHeight,
             )
         },
         placeholderIcon = Icons.Filled.Folder,
@@ -211,6 +213,8 @@ fun AsyncVideoThumbnail(
     modifier: Modifier = Modifier,
     iconSize: Dp = 28.dp,
     showThumbnails: Boolean = true,
+    decodeWidth: Int = 320,
+    decodeHeight: Int = 240,
 ) {
     val context = LocalContext.current
     // Issue #278: the key must match ThumbnailLoader.loadVideoThumbnail's
@@ -225,8 +229,8 @@ fun AsyncVideoThumbnail(
                 context = context,
                 videoId = videoIdLong,
                 filePath = video.path,
-                width = 320,
-                height = 240,
+                width = decodeWidth,
+                height = decodeHeight,
             )
         },
         placeholderIcon = Icons.Filled.PlayArrow,

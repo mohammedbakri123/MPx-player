@@ -225,6 +225,175 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `auto orientation follows landscape and portrait video dimensions`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        // Landscape video goes landscape in Auto mode.
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v1"),
+                isPlaying = true,
+                videoWidth = 1920,
+                videoHeight = 1080,
+            ),
+        )
+        assertTrue(viewModel.isLandscapeOrientation.value)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            viewModel.targetOrientation.value,
+        )
+
+        // Portrait video stays portrait.
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v2"),
+                isPlaying = true,
+                videoWidth = 1080,
+                videoHeight = 1920,
+            ),
+        )
+        assertFalse(viewModel.isLandscapeOrientation.value)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            viewModel.targetOrientation.value,
+        )
+
+        // Square video stays portrait.
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v3"),
+                isPlaying = true,
+                videoWidth = 1080,
+                videoHeight = 1080,
+            ),
+        )
+        assertFalse(viewModel.isLandscapeOrientation.value)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            viewModel.targetOrientation.value,
+        )
+    }
+
+    @Test
+    fun `manual orientation lock wins over video aspect`() = runTest {
+        setTestMainDispatcher()
+        settingsRepo.stored = AppSettings(
+            autoScreenRotation = false,
+            screenOrientation = "portrait",
+        )
+        val viewModel = createViewModel()
+
+        // Landscape video must stay portrait when manually locked to portrait.
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v1"),
+                isPlaying = true,
+                videoWidth = 1920,
+                videoHeight = 1080,
+            ),
+        )
+        assertFalse(viewModel.isLandscapeOrientation.value)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            viewModel.targetOrientation.value,
+        )
+
+        // Locked landscape ignores portrait video dimensions.
+        viewModel.updateSettings(
+            AppSettings(autoScreenRotation = false, screenOrientation = "landscape"),
+        )
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v2"),
+                isPlaying = true,
+                videoWidth = 1080,
+                videoHeight = 1920,
+            ),
+        )
+        assertTrue(viewModel.isLandscapeOrientation.value)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+            viewModel.targetOrientation.value,
+        )
+    }
+
+    @Test
+    fun `manual rotation override resists incoming size events and resets for next video`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v1"),
+                isPlaying = true,
+                videoWidth = 1920,
+                videoHeight = 1080,
+            ),
+        )
+        assertTrue(viewModel.isLandscapeOrientation.value)
+
+        // User forces portrait manually during the landscape video.
+        viewModel.toggleRotation()
+        assertFalse(viewModel.isLandscapeOrientation.value)
+
+        // Subsequent dimension updates for the same item must not override the user's toggle.
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v1"),
+                isPlaying = true,
+                videoWidth = 1920,
+                videoHeight = 1080,
+            ),
+        )
+        assertFalse(viewModel.isLandscapeOrientation.value)
+
+        // Moving to next video clears the per-video override and adopts the next video's aspect.
+        playback.emit(PlaybackState(currentItem = video("v2"), isPreparing = true))
+        assertFalse(viewModel.isLandscapeOrientation.value)
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v2"),
+                isPlaying = true,
+                videoWidth = 1920,
+                videoHeight = 1080,
+            ),
+        )
+        assertTrue(viewModel.isLandscapeOrientation.value)
+    }
+
+    @Test
+    fun `consecutive videos avoid transient portrait drop before dimensions arrive`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v1"),
+                isPlaying = true,
+                videoWidth = 1920,
+                videoHeight = 1080,
+            ),
+        )
+        assertTrue(viewModel.isLandscapeOrientation.value)
+
+        // Next item starts with unknown dimensions (0x0): stays landscape until measured.
+        playback.emit(PlaybackState(currentItem = video("v2"), isPreparing = true))
+        assertTrue(viewModel.isLandscapeOrientation.value)
+
+        // Once portrait dimensions arrive, rotates to portrait.
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v2"),
+                isPlaying = true,
+                videoWidth = 1080,
+                videoHeight = 1920,
+            ),
+        )
+        assertFalse(viewModel.isLandscapeOrientation.value)
+    }
+
+    @Test
     fun `television mode stays landscape with unspecified requested orientation`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()

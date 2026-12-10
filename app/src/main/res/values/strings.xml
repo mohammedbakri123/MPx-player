@@ -71,8 +71,8 @@
     <string name="settings_category_theme_sub">System, Dark, Light</string>
     <string name="settings_category_pip">Custom Pop-up Play</string>
     <string name="settings_category_pip_sub">Picture-in-Picture controls and background play</string>
-    <string name="settings_category_tabs">Music Tabs</string>
-    <string name="settings_category_tabs_sub">Show or hide Tracks, Playlists, Albums, Artists, Folders</string>
+    <string name="settings_category_tabs">Tabs</string>
+    <string name="settings_category_tabs_sub">Show or hide navigation tabs and Music tabs</string>
     <string name="settings_category_list">List</string>
     <string name="settings_category_list_sub">Folder view, hidden files, thumbnails, music tabs</string>
     <string name="settings_category_player">Player</string>
@@ -173,10 +173,16 @@
     <string name="list_show_all_folders_desc">Show every scanned folder including empty and hidden folders</string>
     <string name="list_show_hidden">Show hidden files</string>
     <string name="list_show_thumbnails">Show thumbnails</string>
+    <string name="list_thumbnail_size">Thumbnail size</string>
+    <string name="thumbnail_size_small">Small</string>
+    <string name="thumbnail_size_medium">Medium</string>
+    <string name="thumbnail_size_large">Large</string>
 
     <string name="player_resume_playback">Resume playback</string>
     <string name="player_show_strip_menu">Show action strip</string>
     <string name="player_show_strip_menu_desc">Show floating quick action strip below the header</string>
+    <string name="player_hide_controls_bg">Hide button &amp; seekbar background</string>
+    <string name="player_hide_controls_bg_desc">Show player controls and seekbar without the dark background bar</string>
     <string name="player_cd_expand">Expand actions</string>
     <string name="player_cd_collapse">Collapse actions</string>
     <string name="player_background_play">Background play</string>
@@ -416,6 +422,8 @@
     <string name="music_tab_albums">Albums</string>
     <string name="music_tab_artists">Artists</string>
     <string name="music_tab_folders">Folders</string>
+    <string name="settings_nav_tabs_header">Navigation Tabs</string>
+    <string name="settings_nav_tabs_desc">Select which tabs appear in the bottom navigation bar. At least one tab must always remain visible.</string>
     <string name="settings_tabs_header">Music Tabs</string>
     <string name="settings_tabs_desc">Select which tabs appear on the Music screen. At least one tab must always be kept visible.</string>
     <string name="settings_tab_min_one_required">At least one tab must remain visible.</string>
@@ -1271,6 +1279,8 @@
     <string name="adv_profile_export_empty">No custom profiles to export yet</string>
     <string name="adv_profile_custom_badge">Custom</string>
     <string name="fab_recently_played">Recently Played</string>
+    <string name="continue_watching">Continue Watching</string>
     <string name="fab_open_file">Open File</string>
     <string name="fab_open_link">Open Link</string>
+    <string name="subtitle_preview_sample">Sample subtitle text</string>
 </resources>

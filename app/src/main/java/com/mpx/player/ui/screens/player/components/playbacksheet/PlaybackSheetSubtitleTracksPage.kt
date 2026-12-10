@@ -4,7 +4,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AvTimer
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +47,8 @@ internal fun PlaybackSheetSubtitleTracksPage(
     subtitleLauncher: ActivityResultLauncher<Array<String>>,
     onDismiss: () -> Unit,
     onOpenBrowse: () -> Unit,
+    onOpenSubtitleSettings: () -> Unit = {},
+    onOpenSubtitleDelay: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(
@@ -72,6 +78,52 @@ internal fun PlaybackSheetSubtitleTracksPage(
                 color = MpxTheme.colors.primary,
                 fontWeight = FontWeight.SemiBold,
             )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onOpenSubtitleSettings,
+                modifier = Modifier.weight(1f),
+                border = BorderStroke(1.dp, MpxTheme.colors.border),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Tune,
+                    contentDescription = null,
+                    tint = MpxTheme.colors.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.playback_sheet_subtitle_settings),
+                    color = MpxTheme.colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            OutlinedButton(
+                onClick = onOpenSubtitleDelay,
+                modifier = Modifier.weight(1f),
+                border = BorderStroke(1.dp, MpxTheme.colors.border),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AvTimer,
+                    contentDescription = null,
+                    tint = MpxTheme.colors.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.subtitle_sync_header),
+                    color = MpxTheme.colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         HorizontalDivider(color = MpxTheme.colors.borderSubtle, thickness = MpxHairline)
