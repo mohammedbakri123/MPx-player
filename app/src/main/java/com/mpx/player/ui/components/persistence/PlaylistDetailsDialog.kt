@@ -123,7 +123,7 @@ fun PlaylistDetailsDialog(
                 if (items.isNotEmpty()) {
                     Button(
                         onClick = onPlayAll,
-                        colors = ButtonDefaults.buttonColors(containerColor = MpxTheme.colors.primary),
+                        colors = ButtonDefaults.buttonColors(containerColor = MpxTheme.colors.primary, contentColor = MpxTheme.colors.onPrimary),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 12.dp),

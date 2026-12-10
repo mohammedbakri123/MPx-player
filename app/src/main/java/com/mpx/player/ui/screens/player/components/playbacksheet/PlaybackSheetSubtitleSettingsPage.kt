@@ -509,7 +509,7 @@ private fun SubtitleSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = MpxTheme.colors.onPrimary,
                 checkedTrackColor = MpxTheme.colors.primary,
             ),
         )

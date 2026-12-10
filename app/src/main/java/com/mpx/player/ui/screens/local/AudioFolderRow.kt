@@ -103,7 +103,7 @@ fun AudioFolderRow(
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MpxTheme.colors.onPrimary,
                         modifier = Modifier.size(12.dp),
                     )
                 }
@@ -211,7 +211,7 @@ fun AudioFolderGridCard(
                     ) {
                         Text(
                             text = stringResource(R.string.music_sd_card_badge),
-                            color = MpxTheme.colors.black,
+                            color = MpxTheme.colors.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                         )
@@ -231,7 +231,7 @@ fun AudioFolderGridCard(
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MpxTheme.colors.onPrimary,
                             modifier = Modifier.size(13.dp),
                         )
                     }

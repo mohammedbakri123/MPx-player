@@ -349,10 +349,7 @@ fun LocalSearchScreen(
                                     focusedColor = Color.White,
                                 ),
                             containerColor = MpxTheme.colors.primary,
-                            // #148: the icon sits on the primary
-                            // background, so it uses White, not
-                            // textPrimary (near-black in Light).
-                            contentColor = Color.White,
+                            contentColor = MpxTheme.colors.onPrimary,
                             shape = MpxShapes.large,
                         ) {
                             Icon(

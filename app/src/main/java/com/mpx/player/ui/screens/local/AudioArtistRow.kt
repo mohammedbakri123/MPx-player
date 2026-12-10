@@ -139,7 +139,7 @@ fun AudioArtistRow(
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MpxTheme.colors.onPrimary,
                         modifier = Modifier.size(12.dp),
                     )
                 }
@@ -244,7 +244,7 @@ fun AudioArtistGridCard(
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MpxTheme.colors.onPrimary,
                             modifier = Modifier.size(13.dp),
                         )
                     }

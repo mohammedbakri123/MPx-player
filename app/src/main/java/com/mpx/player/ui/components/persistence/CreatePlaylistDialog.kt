@@ -141,7 +141,7 @@ fun CreatePlaylistDialog(
                     }
                 },
                 enabled = name.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = MpxTheme.colors.primary),
+                colors = ButtonDefaults.buttonColors(containerColor = MpxTheme.colors.primary, contentColor = MpxTheme.colors.onPrimary),
             ) {
                 Text(stringResource(confirmRes))
             }

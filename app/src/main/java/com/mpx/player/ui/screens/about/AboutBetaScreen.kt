@@ -211,7 +211,7 @@ fun AboutBetaScreen(
                             Icon(
                                 imageVector = Icons.Filled.Movie,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = MpxTheme.colors.onPrimary,
                                 modifier = Modifier.size(36.dp),
                             )
                         }
@@ -325,7 +325,7 @@ fun AboutBetaScreen(
                                 shape = MpxShapes.small,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MpxTheme.colors.primary,
-                                    contentColor = Color.White,
+                                    contentColor = MpxTheme.colors.onPrimary,
                                 ),
                             ) {
                                 Icon(
@@ -366,7 +366,7 @@ fun AboutBetaScreen(
                                 shape = MpxShapes.small,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MpxTheme.colors.primary,
-                                    contentColor = Color.White,
+                                    contentColor = MpxTheme.colors.onPrimary,
                                 ),
                             ) {
                                 Icon(

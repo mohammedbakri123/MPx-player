@@ -219,13 +219,13 @@ fun PlayerBottomChrome(
                             Icon(
                                 imageVector = Icons.Filled.Timer,
                                 contentDescription = null,
-                                tint = MpxTheme.colors.textPrimary,
+                                tint = MpxTheme.colors.onPrimaryVariant,
                                 modifier = Modifier.size(14.dp),
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.player_sleep_timer_chip, timeFormatted),
-                                color = MpxTheme.colors.textPrimary,
+                                color = MpxTheme.colors.onPrimaryVariant,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                             )
@@ -246,7 +246,7 @@ fun PlayerBottomChrome(
                             Icon(
                                 imageVector = Icons.Filled.Close,
                                 contentDescription = stringResource(R.string.player_sleep_timer_cancel),
-                                tint = MpxTheme.colors.textPrimary,
+                                tint = MpxTheme.colors.onPrimaryVariant,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -441,7 +441,7 @@ fun PlayerBottomChrome(
                                         Icon(
                                             imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                             contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
-                                            tint = Color.White,
+                                            tint = MpxTheme.colors.onPrimary,
                                             modifier = Modifier.size(32.dp),
                                         )
                                     }

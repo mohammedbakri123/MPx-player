@@ -156,7 +156,7 @@ fun VideoItemRow(
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MpxTheme.colors.onPrimary,
                         modifier = Modifier.size(12.dp),
                     )
                 }
@@ -351,7 +351,7 @@ fun VideoItemGridCard(
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MpxTheme.colors.onPrimary,
                             modifier = Modifier.size(13.dp),
                         )
                     }
@@ -367,7 +367,7 @@ fun VideoItemGridCard(
                     ) {
                         Text(
                             text = stringResource(R.string.badge_sd_card),
-                            color = MpxTheme.colors.black,
+                            color = MpxTheme.colors.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                         )

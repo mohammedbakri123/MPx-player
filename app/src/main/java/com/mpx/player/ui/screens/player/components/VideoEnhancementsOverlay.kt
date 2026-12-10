@@ -220,7 +220,7 @@ fun BoxScope.VideoEnhancementsOverlay(
                             ) {
                                 Text(
                                     text = label,
-                                    color = Color.White,
+                                    color = if (selected) MpxTheme.colors.onPrimary else Color.White,
                                     fontSize = 11.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
@@ -285,7 +285,7 @@ private fun FloatingTabPill(
     ) {
         Text(
             text = label,
-            color = Color.White,
+            color = if (selected) MpxTheme.colors.onPrimary else Color.White,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
         )
@@ -317,7 +317,7 @@ private fun FloatingToggleChip(
     ) {
         Text(
             text = label,
-            color = Color.White,
+            color = if (active) MpxTheme.colors.onPrimary else Color.White,
             fontSize = 11.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,

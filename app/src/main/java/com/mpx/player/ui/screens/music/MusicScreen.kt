@@ -432,7 +432,7 @@ fun MusicScreen(
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             ),
-                            color = if (isSelected) Color.White else MpxTheme.colors.textSecondary,
+                            color = if (isSelected) MpxTheme.colors.onPrimary else MpxTheme.colors.textSecondary,
                         )
                     }
                 }

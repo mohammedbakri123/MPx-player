@@ -290,7 +290,7 @@ fun LocalSortPopup(
                             },
                             colors = SegmentedButtonDefaults.colors(
                                 activeContainerColor = MpxTheme.colors.primary,
-                                activeContentColor = Color.White,
+                                activeContentColor = MpxTheme.colors.onPrimary,
                                 activeBorderColor = MpxTheme.colors.primary,
                                 inactiveContainerColor = MpxTheme.colors.surfaceVariant,
                                 inactiveContentColor = MpxTheme.colors.textSecondary,
@@ -480,7 +480,7 @@ fun LocalSortPopup(
                                     ),
                                     colors = SegmentedButtonDefaults.colors(
                                         activeContainerColor = MpxTheme.colors.primary,
-                                        activeContentColor = Color.White,
+                                        activeContentColor = MpxTheme.colors.onPrimary,
                                         inactiveContainerColor = MpxTheme.colors.surfaceElevated,
                                         inactiveContentColor = MpxTheme.colors.textSecondary,
                                     ),
@@ -690,7 +690,7 @@ private fun SortTile(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) Color.White else MpxTheme.colors.textSecondary,
+                tint = if (selected) MpxTheme.colors.onPrimary else MpxTheme.colors.textSecondary,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -751,7 +751,7 @@ private fun ModeTile(
                 imageVector = icon,
                 contentDescription = label,
                 tint = when {
-                    selected && enabled -> Color.White
+                    selected && enabled -> MpxTheme.colors.onPrimary
                     enabled -> MpxTheme.colors.textSecondary
                     else -> MpxTheme.colors.textSecondary.copy(alpha = 0.38f)
                 },

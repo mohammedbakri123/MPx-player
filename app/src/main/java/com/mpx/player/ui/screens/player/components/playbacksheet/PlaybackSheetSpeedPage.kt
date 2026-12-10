@@ -61,7 +61,7 @@ internal fun PlaybackSheetSpeedPage(
                     label = { Text(formatMultiplier(speed)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MpxTheme.colors.primary,
-                        selectedLabelColor = MpxTheme.colors.textPrimary,
+                        selectedLabelColor = MpxTheme.colors.onPrimary,
                     ),
                     modifier = Modifier
                         .weight(1f)
