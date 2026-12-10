@@ -73,6 +73,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         subtitleDelayMs = prefs.getInt("subtitle_delay_ms", 0),
         subtitleSpeed = prefs.getFloat("subtitle_speed", 1.0f),
         audioDelayMs = prefs.getInt("audio_delay_ms", 0),
+        preferredAudioLanguage = prefs.getString("preferred_audio_language", "") ?: "",
+        preferredSubtitleLanguage = prefs.getString("preferred_subtitle_language", "") ?: "",
         videoZoom = prefs.getFloat("video_zoom", 1.0f),
         // #139: legacy stored values Midnight/Dark/Classic all mean the
         // true-black theme, now called Dark; unknown values follow System.
@@ -244,6 +246,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putInt("subtitle_delay_ms", settings.subtitleDelayMs)
             .putFloat("subtitle_speed", settings.subtitleSpeed)
             .putInt("audio_delay_ms", settings.audioDelayMs)
+            .putString("preferred_audio_language", settings.preferredAudioLanguage)
+            .putString("preferred_subtitle_language", settings.preferredSubtitleLanguage)
             .putFloat("video_zoom", settings.videoZoom)
             .putString("app_theme", settings.appTheme)
             .putString("color_palette", settings.colorPalette)

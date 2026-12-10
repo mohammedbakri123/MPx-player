@@ -309,6 +309,10 @@
     <string name="subtitle_ass_strip">Strip embedded styles</string>
     <string name="subtitle_ass_default_notice">Styled ASS/SSA subtitles ignore color and background while override is Default.</string>
     <string name="subtitle_ass_enable_force">Enable Force</string>
+    <string name="player_preferred_audio_lang_header">Default audio language</string>
+    <string name="player_preferred_audio_lang_desc">Automatically prefer this audio track when available</string>
+    <string name="subtitle_preferred_lang_header">Default subtitle language</string>
+    <string name="subtitle_preferred_lang_desc">Automatically prefer this subtitle track, or keep subtitles off</string>
 
     <string name="general_reset_button">Reset all to defaults</string>
     <string name="general_reset_done">All settings have been reset to default values.</string>

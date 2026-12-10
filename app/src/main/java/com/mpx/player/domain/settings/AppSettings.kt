@@ -78,6 +78,8 @@ data class AppSettings(
     // pattern as subtitle timing — persisted, applied live on mpv via
     // applyPlaybackTweaks; other engines ignore them (the sheet shows a note).
     val audioDelayMs: Int = 0, // -10000..10000, 100 ms steps; positive = audio later
+    val preferredAudioLanguage: String = "", // Comma-separated mpv alang codes ("" = Auto)
+    val preferredSubtitleLanguage: String = "", // Comma-separated mpv slang codes ("" = Auto, "off" = Off)
     val videoZoom: Float = 1.0f, // 0.5..2.0 plain multiplier (1.0 = no zoom); the engine converts it to mpv's log2 video-zoom (#172)
     val appTheme: String = "System", // System, Dark, Light (legacy Midnight/Dark/Classic read as Dark)
     val colorPalette: String = "Mono", // Curated theme palette (default Mono; preserves Blue, Dynamic, Catppuccin, Nord, etc. and legacy accent IDs)
