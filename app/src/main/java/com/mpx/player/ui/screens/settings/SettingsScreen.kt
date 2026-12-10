@@ -77,6 +77,7 @@ import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxDrillTransform
 import com.mpx.player.ui.theme.mpxFastFadeTransform
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.ui.theme.mpxPaletteFor
 import com.mpx.player.util.LocaleHelper
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -97,21 +98,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    // Migration Phase 2e: settings, search, and drill-down state live
-    // in SettingsViewModel now — the screen holds no repository and
-    // builds none. PlaybackCoordinator arrives as a parameter from
-    // MainActivity (Koin), never via getInstance.
     val viewModel: SettingsViewModel = koinViewModel()
     val settings by viewModel.settings.collectAsState()
 
-    // Issue #270: reload settings on resume (same pattern as MeScreen,
-    // #231) — a PiP change made in Overlay Settings, a separate NavHost
-    // destination editing popupPlayEnabled / controls / size / position
-    // through the same repo, must show up here when coming back, without
-    // the screen being recreated. The PiP drill-down below reads the same
-    // `settings` state, so reloading the whole object covers all four
-    // fields; language/theme callbacks stay in update(), which is the
-    // only path that writes from this screen.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -123,53 +112,18 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Drill-down navigation (#77): null shows the category list, otherwise
-    // the selected category's own sub-screen, like MX's per-header fragments.
     val selectedId by viewModel.selectedCategoryId.collectAsState()
-    // mpvEx-style search (#158): true shows the working settings search
-    // page; back closes search before leaving the category list.
     val isSearching by viewModel.isSearching.collectAsState()
-    // Issue #303: the search query lives in the ViewModel, not in
-    // PreferencesSearchScreen — opening a result sets isSearching =
-    // false, which removes the search screen from the composition and
-    // discards any state it owns (even rememberSaveable, cf. #255's
-    // MusicScreen query, which stays composed across tab switches), so
-    // a query kept inside it would reset every time a result category
-    // is opened. Hoisted to the ViewModel next to isSearching /
-    // selectedId, it survives rotation and returning from a category,
-    // and resets when Settings itself is left, like isSearching /
-    // selectedId.
     val settingsSearchQuery by viewModel.searchQuery.collectAsState()
 
-    // System back mirrors the TopAppBar icon: search closes first, then a
-    // drilled-down category returns to the category list (#124); only at
-    // the root list does it leave Settings.
     BackHandler(enabled = isSearching || selectedId != null) {
         viewModel.handleBack()
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Issue #299: diagnostics cache, hoisted out of
-    // DevelopmentSettingsSection (a LazyColumn item) — the section's own
-    // remember was dropped whenever it scrolled out of composition or the
-    // user switched categories, and its LaunchedEffect(Unit) then re-ran
-    // all five MediaStore scans. The cache lives for this Settings visit
-    // only: leaving Settings drops it, so the next visit loads fresh
-    // stats; switching categories inside Settings reuses it. The
-    // explicit Refresh button in the section still re-runs the scans.
     var devDiagnostics by remember { mutableStateOf<DevDiagnosticsData?>(null) }
 
-    // Issue #191: commit = true writes synchronously — the layout rows
-    // below pass it so a swipe-away right after the tap cannot lose the
-    // choice. Issue #228: the two hosted sub-screens (Player Layout,
-    // folder blacklist) and Reset commit too, via their own wiring below.
-    // Every other row keeps the queued apply() write.
-    //
-    // The language / theme / palette / theme-color callbacks and the
-    // decoder-mode application stay here, in this thin wrapper around
-    // viewModel.updateSettings(): they are MainActivity wiring and a
-    // PlaybackCoordinator call, not settings state.
     fun update(next: AppSettings, commit: Boolean = false) {
         val oldLanguage = settings.appLanguage
         val oldTheme = settings.appTheme
@@ -195,10 +149,6 @@ fun SettingsScreen(
         }
     }
 
-    // Issue #240: turning background play off must stop any background
-    // session — the same three calls the background-play toggle and the
-    // player toggle run when disabling. Shared here so Reset and the
-    // toggle can never drift apart again.
     fun stopBackgroundPlayback() {
         PlaybackService.stop(context)
         playbackCoordinator.setVideoBackgroundActive(false)
@@ -226,8 +176,6 @@ fun SettingsScreen(
     }
 
     val activeLanguage = viewModel.activeLanguage(currentLanguage)
-    // Issue #231: one shared language list — the display name comes from
-    // LocaleHelper.languageTitleRes, the same mapping the Me screen uses.
     val languageSubtitle = stringResource(LocaleHelper.languageTitleRes(activeLanguage))
 
     val themeSubtitle = when (settings.appTheme) {
@@ -235,17 +183,11 @@ fun SettingsScreen(
         "Dark" -> stringResource(R.string.theme_option_dark)
         else -> stringResource(R.string.theme_option_system)
     }
+    val paletteName = stringResource(mpxPaletteFor(settings.colorPalette).nameRes)
+    val appearanceSubtitle = "$paletteName · $themeSubtitle"
 
-    // mpvEx Preferences page shape (#158): categories grouped into
-    // sections on the root list (UI & Appearance, Playback & Controls,
-    // File Management, Media Settings, Advanced & About). Theme (+ the
-    // #147 palette) is Appearance; gestures live in their own Gestures
-    // category; Development + the reset button are Advanced. Audio was
-    // removed in #66 and stays out — there is no real audio setting, so
-    // no dead Audio row. Language and Theme keep subtitles, since they
-    // carry real state at a glance.
     val categories = listOf(
-        SettingCategory("appearance", stringResource(R.string.pref_appearance_title), themeSubtitle, Icons.Filled.ColorLens),
+        SettingCategory("appearance", stringResource(R.string.pref_appearance_title), appearanceSubtitle, Icons.Filled.ColorLens),
         SettingCategory("layout", stringResource(R.string.pref_layout_title), stringResource(R.string.pref_layout_summary), Icons.Filled.DashboardCustomize),
         SettingCategory("language", stringResource(R.string.settings_category_language), languageSubtitle, Icons.Filled.Language),
         SettingCategory("tabs", stringResource(R.string.settings_category_tabs), stringResource(R.string.settings_category_tabs_sub), Icons.Filled.Tab),
@@ -337,8 +279,6 @@ fun SettingsScreen(
                             onQueryChange = { viewModel.setSearchQuery(it) },
                             onOpenCategory = { id ->
                                 viewModel.setSearching(false)
-                                // Issue #431: the Advanced settings screen is a
-                                // separate destination, not a drill-down category.
                                 if (id == "advanced_settings") onOpenAdvancedSettings?.invoke()
                                 else viewModel.selectCategory(id)
                             },
@@ -355,23 +295,19 @@ fun SettingsScreen(
                 }
                 is SettingsPaneState.Category -> when (activePane.categoryId) {
                     "folders" -> {
-                        // #158: hosted at Scaffold level, not inside the drill-down
-                        // LazyColumn — the screen scrolls itself.
                         Box(modifier = Modifier.fillMaxSize()) {
                             FoldersBlacklistScreen(viewModel = viewModel)
                         }
                     }
                     "layout" -> {
-                        // #158: same as above — the editor scrolls itself.
                         Box(modifier = Modifier.fillMaxSize()) {
                             PlayerLayoutScreen(viewModel = viewModel)
                         }
                     }
                     else -> {
-                        // Dedicated sub-screen for one category: only its own options.
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
                         ) {
                             item {
                                 when (activePane.categoryId) {
