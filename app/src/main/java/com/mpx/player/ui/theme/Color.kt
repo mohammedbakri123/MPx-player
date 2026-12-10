@@ -4,6 +4,7 @@ import com.mpx.player.ui.theme.MpxTheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * M2.5 theme tokens (#105), theme-aware since #139.
@@ -31,6 +32,8 @@ data class MpxColors(
     val primary: Color,
     val primaryHover: Color,
     val primaryVariant: Color,
+    val onPrimary: Color = Color.White,
+    val onPrimaryVariant: Color = Color.White,
     val textPrimary: Color,
     val textSecondary: Color,
     val textMuted: Color,
@@ -41,7 +44,15 @@ data class MpxColors(
     val success: Color,
     val border: Color,
     val borderSubtle: Color,
+    val isMonochrome: Boolean = false,
 )
+
+/**
+ * Returns a high-contrast foreground color (deep ink or pure white) for text and
+ * icons placed on [background], using WCAG relative luminance.
+ */
+fun mpxContrastOn(background: Color): Color =
+    if (background.luminance() > 0.38f) Color(0xFF0A0A0C) else Color.White
 
 // Dark: true-black surface scale (AMOLED). Background is pure black;
 // surfaces lift only slightly, and only where separation is needed.

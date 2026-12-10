@@ -19,11 +19,11 @@ object MpxTheme {
         @Composable get() = LocalMpxColors.current
 }
 
-private fun buildMpxColors(
+internal fun buildMpxColors(
     palette: MpxPalette,
     useDark: Boolean,
     amoledPureBlack: Boolean,
-    dynamicScheme: ColorScheme?,
+    dynamicScheme: ColorScheme? = null,
 ): MpxColors {
     if (dynamicScheme != null) {
         val bg = if (useDark && amoledPureBlack) Color(0xFF000000) else dynamicScheme.background
@@ -40,6 +40,8 @@ private fun buildMpxColors(
             primary = dynamicScheme.primary,
             primaryHover = lerp(dynamicScheme.primary, dynamicScheme.secondary, 0.25f),
             primaryVariant = dynamicScheme.primaryContainer,
+            onPrimary = dynamicScheme.onPrimary,
+            onPrimaryVariant = dynamicScheme.onPrimaryContainer,
             textPrimary = dynamicScheme.onBackground,
             textSecondary = dynamicScheme.onSurfaceVariant,
             textMuted = dynamicScheme.onSurfaceVariant.copy(alpha = 0.72f),
@@ -48,17 +50,31 @@ private fun buildMpxColors(
             warningContainer = if (useDark) Color(0x33FFB74D) else Color(0x26D97706),
             onWarningContainer = if (useDark) Color(0xFFFFE082) else Color(0xFF92400E),
             success = if (useDark) Color(0xFF10B981) else Color(0xFF059669),
-            border = dynamicScheme.outlineVariant,
-            borderSubtle = dynamicScheme.outlineVariant.copy(alpha = 0.45f),
+            border = if (useDark && amoledPureBlack) Color(0xFF24242A) else dynamicScheme.outlineVariant,
+            borderSubtle = if (useDark && amoledPureBlack) Color(0x2EFFFFFF) else dynamicScheme.outlineVariant.copy(alpha = 0.45f),
+            isMonochrome = false,
         )
     }
 
+    val mono = palette.isMonochrome
     if (useDark) {
         val bg = if (amoledPureBlack) Color(0xFF000000) else palette.darkBackground
         val surf = if (amoledPureBlack) Color(0xFF000000) else palette.darkSurface
-        val raised = if (amoledPureBlack) Color(0xFF0B0B0D) else lerp(palette.darkBackground, palette.darkSurface, 0.55f)
-        val variant = if (amoledPureBlack) Color(0xFF131317) else palette.darkSurfaceVariant
-        val elevated = if (amoledPureBlack) Color(0xFF1D1D23) else lerp(palette.darkSurfaceVariant, Color.White, 0.08f)
+        val raised = when {
+            amoledPureBlack && mono -> Color(0xFF0C0C0C)
+            amoledPureBlack -> Color(0xFF0B0B0D)
+            else -> lerp(palette.darkBackground, palette.darkSurface, 0.55f)
+        }
+        val variant = when {
+            amoledPureBlack && mono -> Color(0xFF141414)
+            amoledPureBlack -> Color(0xFF131317)
+            else -> palette.darkSurfaceVariant
+        }
+        val elevated = when {
+            amoledPureBlack && mono -> Color(0xFF202020)
+            amoledPureBlack -> Color(0xFF1E1E24)
+            else -> lerp(palette.darkSurfaceVariant, Color.White, 0.08f)
+        }
         return MpxColors(
             black = bg,
             surface = surf,
@@ -68,16 +84,29 @@ private fun buildMpxColors(
             primary = palette.primary,
             primaryHover = palette.primaryHover,
             primaryVariant = palette.primaryVariant,
-            textPrimary = Color(0xFFFFFFFF),
-            textSecondary = Color(0xFFCBD5E1),
-            textMuted = Color(0xFF94A3B8),
+            onPrimary = palette.onPrimaryDark ?: mpxContrastOn(palette.primary),
+            onPrimaryVariant = mpxContrastOn(palette.primaryVariant),
+            textPrimary = if (mono) Color(0xFFFAFAFA) else Color(0xFFFFFFFF),
+            textSecondary = if (mono) Color(0xFFB8B8B8) else Color(0xFFCBD5E1),
+            textMuted = if (mono) Color(0xFF828282) else Color(0xFF94A3B8),
             destructive = Color(0xFFEF4444),
             warning = Color(0xFFFFB74D),
             warningContainer = Color(0x33FFB74D),
             onWarningContainer = Color(0xFFFFE082),
             success = Color(0xFF10B981),
-            border = if (amoledPureBlack) Color(0xFF222228) else lerp(palette.darkSurfaceVariant, Color.White, 0.14f),
-            borderSubtle = Color(0x3394A3B8),
+            border = when {
+                amoledPureBlack && mono -> Color(0xFF262626)
+                amoledPureBlack -> Color(0xFF25252C)
+                mono -> Color(0xFF2E2E2E)
+                else -> lerp(palette.darkSurfaceVariant, Color.White, 0.14f)
+            },
+            borderSubtle = when {
+                mono && amoledPureBlack -> Color(0x29FFFFFF)
+                mono -> Color(0x24FFFFFF)
+                amoledPureBlack -> Color(0x2B94A3B8)
+                else -> Color(0x3394A3B8)
+            },
+            isMonochrome = mono,
         )
     } else {
         val bg = palette.lightBackground
@@ -94,31 +123,34 @@ private fun buildMpxColors(
             primary = palette.primaryLight,
             primaryHover = palette.primaryHover,
             primaryVariant = palette.primaryVariant,
-            textPrimary = Color(0xFF111318),
-            textSecondary = Color(0xFF475569),
-            textMuted = Color(0xFF64748B),
+            onPrimary = palette.onPrimaryLight ?: mpxContrastOn(palette.primaryLight),
+            onPrimaryVariant = mpxContrastOn(palette.primaryVariant),
+            textPrimary = if (mono) Color(0xFF111111) else Color(0xFF111318),
+            textSecondary = if (mono) Color(0xFF525252) else Color(0xFF475569),
+            textMuted = if (mono) Color(0xFF737373) else Color(0xFF64748B),
             destructive = Color(0xFFDC2626),
             warning = Color(0xFFD97706),
             warningContainer = Color(0x26D97706),
             onWarningContainer = Color(0xFF92400E),
             success = Color(0xFF059669),
-            border = lerp(palette.lightSurfaceVariant, Color.Black, 0.12f),
-            borderSubtle = Color(0x1F000000),
+            border = if (mono) Color(0xFFD4D4D4) else lerp(palette.lightSurfaceVariant, Color.Black, 0.12f),
+            borderSubtle = if (mono) Color(0x1A000000) else Color(0x1F000000),
+            isMonochrome = mono,
         )
     }
 }
 
 private fun mpxDarkScheme(colors: MpxColors, palette: MpxPalette) = darkColorScheme(
     primary = colors.primary,
-    onPrimary = Color.White,
+    onPrimary = colors.onPrimary,
     primaryContainer = colors.primaryVariant,
-    onPrimaryContainer = Color.White,
+    onPrimaryContainer = colors.onPrimaryVariant,
     secondary = palette.secondaryDark,
-    onSecondary = Color.Black,
+    onSecondary = mpxContrastOn(palette.secondaryDark),
     secondaryContainer = colors.surfaceVariant,
     onSecondaryContainer = colors.textPrimary,
     tertiary = colors.primaryHover,
-    onTertiary = Color.White,
+    onTertiary = mpxContrastOn(colors.primaryHover),
     background = colors.black,
     onBackground = colors.textPrimary,
     surface = colors.surface,
@@ -141,15 +173,15 @@ private fun mpxDarkScheme(colors: MpxColors, palette: MpxPalette) = darkColorSch
 
 private fun mpxLightScheme(colors: MpxColors, palette: MpxPalette) = lightColorScheme(
     primary = colors.primary,
-    onPrimary = Color.White,
+    onPrimary = colors.onPrimary,
     primaryContainer = colors.primaryVariant,
-    onPrimaryContainer = Color.White,
+    onPrimaryContainer = colors.onPrimaryVariant,
     secondary = palette.secondaryLight,
-    onSecondary = Color.White,
+    onSecondary = mpxContrastOn(palette.secondaryLight),
     secondaryContainer = colors.surfaceVariant,
     onSecondaryContainer = colors.textPrimary,
     tertiary = colors.primaryHover,
-    onTertiary = Color.White,
+    onTertiary = mpxContrastOn(colors.primaryHover),
     background = colors.black,
     onBackground = colors.textPrimary,
     surface = colors.surface,
