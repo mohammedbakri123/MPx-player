@@ -127,6 +127,7 @@
     <string name="theme_surface_plum">Plum</string>
     <string name="theme_applied_snackbar">Theme applied: %s</string>
     <string name="palette_section_title">Accent color</string>
+    <string name="palette_name_mono">Mono</string>
     <string name="palette_name_blue">Blue</string>
     <string name="palette_name_emerald">Emerald</string>
     <string name="palette_name_violet">Violet</string>

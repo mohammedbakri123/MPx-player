@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
     private val playbackCoordinator: PlaybackCoordinator by inject()
     private var currentLanguage by mutableStateOf(LocaleHelper.LANGUAGE_SYSTEM)
     private var currentTheme by mutableStateOf("System")
-    private var currentPalette by mutableStateOf("Blue")
+    private var currentPalette by mutableStateOf("Mono")
     private var currentThemeColor by mutableStateOf("TrueBlack")
     private var openPlayerOnStart by mutableStateOf(false)
     // Issue #416: a link shared to the app — the URL pre-fills the
@@ -577,7 +577,7 @@ fun MpxApp(
     playbackCoordinator: PlaybackCoordinator,
     settingsRepository: AppSettingsRepository,
     currentLanguage: String = LocaleHelper.LANGUAGE_SYSTEM,
-    currentPalette: String = "Blue",
+    currentPalette: String = "Mono",
     currentThemeColor: String = "TrueBlack",
     openPlayerRequested: Boolean = false,
     onResetOpenPlayer: (() -> Unit)? = null,

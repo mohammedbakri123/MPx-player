@@ -205,7 +205,7 @@ private fun mpxLightScheme(colors: MpxColors, palette: MpxPalette) = lightColorS
 @Composable
 fun MpxTheme(
     theme: String = "System",
-    palette: String = "Blue",
+    palette: String = DEFAULT_COLOR_PALETTE,
     themeColor: String = "TrueBlack",
     content: @Composable () -> Unit,
 ) {
