@@ -80,7 +80,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             "Dark", "Midnight", "Classic" -> "Dark"
             else -> "System"
         },
-        colorPalette = prefs.getString("color_palette", "Blue") ?: "Blue",
+        colorPalette = prefs.getString("color_palette", "Mono") ?: "Mono",
         // #374: one theme color. New installs read "theme_color";
         // existing installs fall back to the legacy "dark_surface"
         // key, so the user's color survives the update. The old

@@ -32,8 +32,30 @@ data class MpxPalette(
     val isMonochrome: Boolean = false,
 )
 
+/** Default color palette id for new installs and unknown fallback lookups. */
+const val DEFAULT_COLOR_PALETTE = "Mono"
+
 /** Primary curated theme gallery shown in Appearance → Theme picker. */
 val MpxPalettes = listOf(
+    MpxPalette(
+        id = DEFAULT_COLOR_PALETTE,
+        nameRes = R.string.palette_name_mono,
+        primary = Color(0xFFF5F5F5),
+        primaryHover = Color(0xFFDCDCDC),
+        primaryVariant = Color(0xFF2A2A2A),
+        primaryLight = Color(0xFF141414),
+        onPrimaryDark = Color(0xFF0A0A0A),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        secondaryDark = Color(0xFFB3B3B3),
+        secondaryLight = Color(0xFF525252),
+        darkBackground = Color(0xFF0C0C0C),
+        darkSurface = Color(0xFF141414),
+        darkSurfaceVariant = Color(0xFF1E1E1E),
+        lightBackground = Color(0xFFF6F6F6),
+        lightSurface = Color(0xFFFFFFFF),
+        lightSurfaceVariant = Color(0xFFEBEBEB),
+        isMonochrome = true,
+    ),
     MpxPalette(
         id = "Blue",
         nameRes = R.string.palette_name_blue,
@@ -276,6 +298,6 @@ private val LegacyPalettes = mapOf(
     "Cyan" to MpxPalette("Cyan", R.string.palette_name_cyan, Color(0xFF06B6D4), Color(0xFF0891B2), Color(0xFF0E7490)),
 )
 
-/** Unknown or blank stored ids fall back to the identity-blue default. */
+/** Unknown or blank stored ids fall back to the default Mono theme. */
 fun mpxPaletteFor(id: String): MpxPalette =
     MpxPalettes.find { it.id == id } ?: LegacyPalettes[id] ?: MpxPalettes.first()
