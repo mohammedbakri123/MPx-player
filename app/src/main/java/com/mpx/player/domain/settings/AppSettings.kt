@@ -10,6 +10,14 @@ package com.mpx.player.domain.settings
 const val DEFAULT_PLAYER_MENU_LAYOUT =
     "decoder,audio,subtitles,favourite,shuffle,repeat,pip,background,speed,aspect,rotation,sleep,playlist"
 
+/** Default Player Header layout (#540): visible top header item ids in display order. */
+const val DEFAULT_PLAYER_HEADER_LAYOUT =
+    "back,title,clock_battery,decoder,more"
+
+/** Default Player Transport layout (#540): visible bottom transport button ids in display order. */
+const val DEFAULT_PLAYER_TRANSPORT_LAYOUT =
+    "lock,previous,play_pause,next,rotation"
+
 data class AppSettings(
     val showHiddenFiles: Boolean = false,
     val showThumbnails: Boolean = true,
@@ -122,6 +130,12 @@ data class AppSettings(
     // deliberately hidden id from an id that was never stored (a new id
     // added in a later version stays visible by default). Empty = nothing hidden.
     val hiddenPlayerMenuIds: String = "",
+    // Player header & transport button layouts (#540): visible ids in display
+    // order plus explicitly hidden ids (same two-string pattern as #201).
+    val playerHeaderLayout: String = DEFAULT_PLAYER_HEADER_LAYOUT,
+    val hiddenPlayerHeaderIds: String = "",
+    val playerTransportLayout: String = DEFAULT_PLAYER_TRANSPORT_LAYOUT,
+    val hiddenPlayerTransportIds: String = "",
     // Double-tap seek amount in seconds (#158, mpvEx parity): 5/10/15/30.
     val doubleTapSeekSeconds: Int = 10,
     // Issue #430-433: Advanced settings (mpvEx parity) — the picked
