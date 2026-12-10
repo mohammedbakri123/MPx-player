@@ -285,6 +285,174 @@ class SettingsViewModel(
         applyVisibleMenuItems(PLAYER_MENU_IDS)
     }
 
+    // -- Player header layout (#540) ----------------------------------------
+
+    /** Visible Player Header item ids, in display order. */
+    val visibleHeaderItems: StateFlow<List<String>> =
+        _settings.map { settings ->
+            parsePlayerHeaderLayout(settings.playerHeaderLayout, settings.hiddenPlayerHeaderIds)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            parsePlayerHeaderLayout(
+                _settings.value.playerHeaderLayout,
+                _settings.value.hiddenPlayerHeaderIds,
+            ),
+        )
+
+    /** Hidden Player Header item ids (known ids not in the visible list). */
+    val hiddenHeaderItems: StateFlow<List<String>> =
+        _settings.map { settings ->
+            val visible = parsePlayerHeaderLayout(
+                settings.playerHeaderLayout,
+                settings.hiddenPlayerHeaderIds,
+            )
+            PLAYER_HEADER_IDS.filter { it !in visible }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            PLAYER_HEADER_IDS.filter {
+                it !in parsePlayerHeaderLayout(
+                    _settings.value.playerHeaderLayout,
+                    _settings.value.hiddenPlayerHeaderIds,
+                )
+            },
+        )
+
+    private fun applyVisibleHeaderItems(next: List<String>) {
+        updateSettings(
+            _settings.value.copy(
+                playerHeaderLayout = next.joinToString(","),
+                hiddenPlayerHeaderIds = (PLAYER_HEADER_IDS - next.toSet()).joinToString(","),
+            ),
+            commit = true,
+        )
+    }
+
+    /** Moves one visible header item up; a no-op at the top or for an unknown id. */
+    fun moveHeaderItemUp(id: String) {
+        val visible = visibleHeaderItems.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index <= 0) return
+        val moved = visible.removeAt(index)
+        visible.add(index - 1, moved)
+        applyVisibleHeaderItems(visible)
+    }
+
+    /** Moves one visible header item down; a no-op at the bottom or for an unknown id. */
+    fun moveHeaderItemDown(id: String) {
+        val visible = visibleHeaderItems.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index < 0 || index >= visible.lastIndex) return
+        val moved = visible.removeAt(index)
+        visible.add(index + 1, moved)
+        applyVisibleHeaderItems(visible)
+    }
+
+    /** Hides one visible header item. */
+    fun hideHeaderItem(id: String) {
+        applyVisibleHeaderItems(visibleHeaderItems.value - id)
+    }
+
+    /** Shows one hidden header item again, appended at the end. */
+    fun showHeaderItem(id: String) {
+        if (id !in PLAYER_HEADER_IDS || id in visibleHeaderItems.value) return
+        applyVisibleHeaderItems(visibleHeaderItems.value + id)
+    }
+
+    /** Restores the default header order (all items visible). */
+    fun resetHeaderLayout() {
+        applyVisibleHeaderItems(PLAYER_HEADER_IDS)
+    }
+
+    // -- Player transport layout (#540) -------------------------------------
+
+    /** Visible Player Transport button ids, in display order. */
+    val visibleTransportButtons: StateFlow<List<String>> =
+        _settings.map { settings ->
+            parsePlayerTransportLayout(
+                settings.playerTransportLayout,
+                settings.hiddenPlayerTransportIds,
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            parsePlayerTransportLayout(
+                _settings.value.playerTransportLayout,
+                _settings.value.hiddenPlayerTransportIds,
+            ),
+        )
+
+    /** Hidden Player Transport button ids (known ids not in the visible list). */
+    val hiddenTransportButtons: StateFlow<List<String>> =
+        _settings.map { settings ->
+            val visible = parsePlayerTransportLayout(
+                settings.playerTransportLayout,
+                settings.hiddenPlayerTransportIds,
+            )
+            PLAYER_TRANSPORT_IDS.filter { it !in visible }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            PLAYER_TRANSPORT_IDS.filter {
+                it !in parsePlayerTransportLayout(
+                    _settings.value.playerTransportLayout,
+                    _settings.value.hiddenPlayerTransportIds,
+                )
+            },
+        )
+
+    private fun applyVisibleTransportButtons(next: List<String>) {
+        val normalized = parsePlayerTransportLayout(
+            raw = next.joinToString(","),
+            hiddenRaw = (PLAYER_TRANSPORT_IDS - next.toSet()).joinToString(","),
+        )
+        updateSettings(
+            _settings.value.copy(
+                playerTransportLayout = normalized.joinToString(","),
+                hiddenPlayerTransportIds = (PLAYER_TRANSPORT_IDS - normalized.toSet()).joinToString(","),
+            ),
+            commit = true,
+        )
+    }
+
+    /** Moves one visible transport button up; a no-op at the top or for an unknown id. */
+    fun moveTransportButtonUp(id: String) {
+        val visible = visibleTransportButtons.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index <= 0) return
+        val moved = visible.removeAt(index)
+        visible.add(index - 1, moved)
+        applyVisibleTransportButtons(visible)
+    }
+
+    /** Moves one visible transport button down; a no-op at the bottom or for an unknown id. */
+    fun moveTransportButtonDown(id: String) {
+        val visible = visibleTransportButtons.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index < 0 || index >= visible.lastIndex) return
+        val moved = visible.removeAt(index)
+        visible.add(index + 1, moved)
+        applyVisibleTransportButtons(visible)
+    }
+
+    /** Hides one visible transport button; required buttons (Play/Pause) cannot be hidden. */
+    fun hideTransportButton(id: String) {
+        if (isPlayerTransportButtonRequired(id)) return
+        applyVisibleTransportButtons(visibleTransportButtons.value - id)
+    }
+
+    /** Shows one hidden transport button again, appended at the end. */
+    fun showTransportButton(id: String) {
+        if (id !in PLAYER_TRANSPORT_IDS || id in visibleTransportButtons.value) return
+        applyVisibleTransportButtons(visibleTransportButtons.value + id)
+    }
+
+    /** Restores the default transport order (all buttons visible). */
+    fun resetTransportLayout() {
+        applyVisibleTransportButtons(PLAYER_TRANSPORT_IDS)
+    }
+
     // -- Folder blacklist (#158, #300) --------------------------------------
     //
     // Blacklisted folder paths, sorted for display. Writes commit
