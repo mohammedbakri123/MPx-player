@@ -342,6 +342,69 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `header layout reorder hide show and reset persist synchronously`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        assertEquals(PLAYER_HEADER_IDS, viewModel.visibleHeaderItems.value)
+        assertTrue(viewModel.hiddenHeaderItems.value.isEmpty())
+
+        viewModel.moveHeaderItemUp("more")
+        assertEquals(
+            listOf("back", "title", "clock_battery", "more", "decoder"),
+            viewModel.visibleHeaderItems.value,
+        )
+        assertTrue(settingsRepo.lastCommit)
+
+        viewModel.hideHeaderItem("clock_battery")
+        assertEquals(listOf("clock_battery"), viewModel.hiddenHeaderItems.value)
+        assertEquals("clock_battery", settingsRepo.stored.hiddenPlayerHeaderIds)
+
+        viewModel.showHeaderItem("clock_battery")
+        assertEquals("clock_battery", viewModel.visibleHeaderItems.value.last())
+        assertTrue(viewModel.hiddenHeaderItems.value.isEmpty())
+
+        viewModel.resetHeaderLayout()
+        assertEquals(PLAYER_HEADER_IDS, viewModel.visibleHeaderItems.value)
+        assertEquals("", settingsRepo.stored.hiddenPlayerHeaderIds)
+    }
+
+    @Test
+    fun `transport layout reorder hide show reset and required play_pause guard`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        assertEquals(PLAYER_TRANSPORT_IDS, viewModel.visibleTransportButtons.value)
+        assertTrue(viewModel.hiddenTransportButtons.value.isEmpty())
+
+        // Play/Pause can be reordered, but cannot be hidden.
+        viewModel.moveTransportButtonUp("play_pause")
+        assertEquals(
+            listOf("lock", "play_pause", "previous", "next", "rotation"),
+            viewModel.visibleTransportButtons.value,
+        )
+        assertTrue(settingsRepo.lastCommit)
+
+        val beforeHideRequired = settingsRepo.stored.playerTransportLayout
+        viewModel.hideTransportButton("play_pause")
+        assertEquals(beforeHideRequired, settingsRepo.stored.playerTransportLayout)
+        assertTrue(viewModel.visibleTransportButtons.value.contains("play_pause"))
+        assertTrue(viewModel.hiddenTransportButtons.value.isEmpty())
+
+        // Optional transport buttons can be hidden and restored.
+        viewModel.hideTransportButton("rotation")
+        assertEquals(listOf("rotation"), viewModel.hiddenTransportButtons.value)
+        assertEquals("rotation", settingsRepo.stored.hiddenPlayerTransportIds)
+
+        viewModel.showTransportButton("rotation")
+        assertEquals("rotation", viewModel.visibleTransportButtons.value.last())
+
+        viewModel.resetTransportLayout()
+        assertEquals(PLAYER_TRANSPORT_IDS, viewModel.visibleTransportButtons.value)
+        assertTrue(viewModel.hiddenTransportButtons.value.isEmpty())
+    }
+
+    @Test
     fun `blacklist add remove and clear keep the list sorted`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()
