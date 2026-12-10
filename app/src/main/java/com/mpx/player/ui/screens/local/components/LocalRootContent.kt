@@ -410,6 +410,7 @@ fun LocalRootContent(
         }
     }
 }
+}
 
 /**
  * Issue #534: One-tap Continue Watching card at the top of the Local root screen.
