@@ -82,6 +82,12 @@ data class AppSettings(
     val appTheme: String = "System", // System, Dark, Light (legacy Midnight/Dark/Classic read as Dark)
     val colorPalette: String = "Mono", // Curated theme palette (default Mono; preserves Blue, Dynamic, Catppuccin, Nord, etc. and legacy accent IDs)
     val themeColor: String = "TrueBlack", // One theme color (#374): TrueBlack, Charcoal, Graphite, Midnight, Forest, Plum — shared by Dark and Light; the mode only picks which brightness of it renders. Accent stays colorPalette.
+    val customAccentHex: String = DEFAULT_CUSTOM_ACCENT_HEX,
+    val cornerStyle: String = CornerStyle.BALANCED.key,
+    val cardStyle: String = CardStyle.OUTLINED.key,
+    val bottomDockStyle: String = BottomDockStyle.FLOATING.key,
+    val fontFamily: String = AppFontFamily.SYSTEM.key,
+    val uiDensity: String = UiDensity.DEFAULT.key,
     val popupPlayEnabled: Boolean = true,
     val popupPlayControls: String = "PrevNext", // PrevNext, Seek10, PlayPauseOnly
     val popupPlaySize: String = "Medium", // Small, Medium, Large, Auto

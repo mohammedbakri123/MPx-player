@@ -6,6 +6,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.mpx.player.domain.settings.AppFontFamily
 
 // #139: no hardcoded colors here. TextStyle defaults are static, so
 // they cannot read MpxTheme.colors; leaving color Unspecified makes
@@ -85,3 +86,35 @@ val MpxTypography = Typography(
         color = Color.Unspecified,
     ),
 )
+
+/** Builds the app [Typography] scale using the selected [AppFontFamily]. */
+fun mpxTypographyFor(appFontFamily: AppFontFamily): Typography {
+    if (appFontFamily == AppFontFamily.SYSTEM) return MpxTypography
+    val family = when (appFontFamily) {
+        AppFontFamily.SYSTEM -> FontFamily.Default
+        AppFontFamily.ROUNDED -> FontFamily.SansSerif
+        AppFontFamily.SERIF -> FontFamily.Serif
+        AppFontFamily.MONOSPACE -> FontFamily.Monospace
+    }
+    val trackingBoost = when (appFontFamily) {
+        AppFontFamily.ROUNDED -> 0.15.sp
+        AppFontFamily.MONOSPACE -> (-0.2).sp
+        else -> 0.sp
+    }
+    fun TextStyle.applied(): TextStyle = copy(
+        fontFamily = family,
+        letterSpacing = if (trackingBoost.value != 0f) trackingBoost else letterSpacing,
+    )
+    return Typography(
+        headlineLarge = MpxTypography.headlineLarge.applied(),
+        headlineMedium = MpxTypography.headlineMedium.applied(),
+        titleLarge = MpxTypography.titleLarge.applied(),
+        titleMedium = MpxTypography.titleMedium.applied(),
+        titleSmall = MpxTypography.titleSmall.applied(),
+        bodyLarge = MpxTypography.bodyLarge.applied(),
+        bodyMedium = MpxTypography.bodyMedium.applied(),
+        bodySmall = MpxTypography.bodySmall.applied(),
+        labelMedium = MpxTypography.labelMedium.applied(),
+        labelSmall = MpxTypography.labelSmall.applied(),
+    )
+}

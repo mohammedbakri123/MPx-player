@@ -88,6 +88,12 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         // "light_surface" key is ignored from here on.
         themeColor = prefs.getString("theme_color", null)
             ?: prefs.getString("dark_surface", "TrueBlack") ?: "TrueBlack",
+        customAccentHex = prefs.getString("custom_accent_hex", "#3B82F6") ?: "#3B82F6",
+        cornerStyle = prefs.getString("corner_style", "Balanced") ?: "Balanced",
+        cardStyle = prefs.getString("card_style", "Outlined") ?: "Outlined",
+        bottomDockStyle = prefs.getString("bottom_dock_style", "Floating") ?: "Floating",
+        fontFamily = prefs.getString("font_family", "System") ?: "System",
+        uiDensity = prefs.getString("ui_density", "Default") ?: "Default",
         popupPlayEnabled = prefs.getBoolean("popup_play_enabled", true),
         popupPlayControls = prefs.getString("popup_play_controls", "PrevNext") ?: "PrevNext",
         popupPlaySize = prefs.getString("popup_play_size", "Medium") ?: "Medium",
@@ -242,6 +248,12 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("app_theme", settings.appTheme)
             .putString("color_palette", settings.colorPalette)
             .putString("theme_color", settings.themeColor)
+            .putString("custom_accent_hex", settings.customAccentHex)
+            .putString("corner_style", settings.cornerStyle)
+            .putString("card_style", settings.cardStyle)
+            .putString("bottom_dock_style", settings.bottomDockStyle)
+            .putString("font_family", settings.fontFamily)
+            .putString("ui_density", settings.uiDensity)
             .putBoolean("popup_play_enabled", settings.popupPlayEnabled)
             .putString("popup_play_controls", settings.popupPlayControls)
             .putString("popup_play_size", settings.popupPlaySize)

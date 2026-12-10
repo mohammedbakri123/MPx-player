@@ -30,7 +30,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.mpx.player.domain.model.SettingCategory
+import com.mpx.player.domain.settings.CardStyle
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceL
@@ -65,13 +67,24 @@ fun PreferenceCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val appearance = MpxTheme.appearance
+    val containerColor = when (appearance.cardStyle) {
+        CardStyle.FILLED -> MpxTheme.colors.surfaceVariant
+        CardStyle.OUTLINED -> MpxTheme.colors.surfaceRaised
+        CardStyle.MINIMAL -> Color.Transparent
+    }
+    val borderStroke = when (appearance.cardStyle) {
+        CardStyle.FILLED -> null
+        CardStyle.OUTLINED -> BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle)
+        CardStyle.MINIMAL -> null
+    }
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = MpxSpaceL),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MpxTheme.colors.surfaceRaised),
-        border = BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle),
+        shape = RoundedCornerShape(appearance.preferenceCardCornerRadius),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = borderStroke,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) { content() }
 }
@@ -92,10 +105,10 @@ fun PreferenceRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = MpxTheme.appearance.rowMinHeight)
             .mpxFocusHighlight(MpxShapes.small)
             .clickable(onClick = onClick)
-            .padding(horizontal = MpxSpaceL, vertical = MpxSpaceM),
+            .padding(horizontal = MpxSpaceL, vertical = MpxTheme.appearance.rowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

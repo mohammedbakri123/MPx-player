@@ -50,6 +50,7 @@ import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import com.mpx.player.R
+import com.mpx.player.domain.settings.BottomDockStyle
 import com.mpx.player.ui.theme.MpxIconSize
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
@@ -98,7 +99,7 @@ fun RowScope.MpxDockTab(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        alwaysShowLabel = true,
+        alwaysShowLabel = MpxTheme.appearance.bottomDockStyle != BottomDockStyle.COMPACT,
         colors = NavigationBarItemDefaults.colors(
             selectedIconColor = MpxTheme.colors.primary,
             unselectedIconColor = MpxTheme.colors.textMuted,
@@ -123,19 +124,63 @@ fun MpxBottomBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    NavigationBar(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(barShape)
-            .border(MpxHairline, MpxTheme.colors.borderSubtle, barShape),
-        containerColor = MpxTheme.colors.surfaceRaised,
-        tonalElevation = 0.dp,
-        windowInsets = WindowInsets.navigationBars
-            .union(WindowInsets.displayCutout)
-            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-        content = content,
-    )
+    val dockStyle = MpxTheme.appearance.bottomDockStyle
+    val cornerRadius = MpxTheme.appearance.preferenceCardCornerRadius
+    when (dockStyle) {
+        BottomDockStyle.FLOATING -> {
+            val pillShape = RoundedCornerShape(cornerRadius)
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .background(Color.Transparent)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                NavigationBar(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(pillShape)
+                        .border(MpxHairline, MpxTheme.colors.borderSubtle, pillShape),
+                    containerColor = MpxTheme.colors.surfaceRaised,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets.navigationBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    content = content,
+                )
+            }
+        }
+        BottomDockStyle.COMPACT -> {
+            val compactShape = RoundedCornerShape(topStart = (cornerRadius - 8.dp).coerceAtLeast(8.dp), topEnd = (cornerRadius - 8.dp).coerceAtLeast(8.dp))
+            NavigationBar(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(66.dp)
+                    .clip(compactShape)
+                    .border(MpxHairline, MpxTheme.colors.borderSubtle, compactShape),
+                containerColor = MpxTheme.colors.surfaceRaised,
+                tonalElevation = 0.dp,
+                windowInsets = WindowInsets.navigationBars
+                    .union(WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                content = content,
+            )
+        }
+        BottomDockStyle.DOCKED -> {
+            val barShape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
+            NavigationBar(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .clip(barShape)
+                    .border(MpxHairline, MpxTheme.colors.borderSubtle, barShape),
+                containerColor = MpxTheme.colors.surfaceRaised,
+                tonalElevation = 0.dp,
+                windowInsets = WindowInsets.navigationBars
+                    .union(WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                content = content,
+            )
+        }
+    }
 }
 
 /**
