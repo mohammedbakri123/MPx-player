@@ -2,6 +2,7 @@ package com.mpx.player.playback.engine
 
 import android.util.Log
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.SUBTITLE_LANGUAGE_OFF
 import com.mpx.player.playback.DecoderMode
 import kotlin.math.log2
 
@@ -100,6 +101,20 @@ internal class MpvEngineConfig(
             try {
                 core.setRuntimeProperty("audio-delay", (settings.audioDelayMs / 1000.0).toString())
                 core.setRuntimeProperty("audio-pitch-correction", if (settings.audioPitchCorrection) "yes" else "no")
+                val userKeysEarly = MpvConfigSync.parseMpvConf(settings.mpvConf)
+                    .map { it.first.lowercase() }
+                    .toSet()
+                if ("alang" !in userKeysEarly) {
+                    core.setRuntimeProperty("alang", settings.preferredAudioLanguage.trim())
+                }
+                if ("slang" !in userKeysEarly) {
+                    val subPref = settings.preferredSubtitleLanguage.trim()
+                    if (subPref.equals(SUBTITLE_LANGUAGE_OFF, ignoreCase = true)) {
+                        core.setRuntimeProperty("slang", "")
+                    } else {
+                        core.setRuntimeProperty("slang", subPref)
+                    }
+                }
                 core.setRuntimeProperty("brightness", settings.videoBrightness.coerceIn(-100, 100).toString())
                 core.setRuntimeProperty("contrast", settings.videoContrast.coerceIn(-100, 100).toString())
                 core.setRuntimeProperty("saturation", settings.videoSaturation.coerceIn(-100, 100).toString())

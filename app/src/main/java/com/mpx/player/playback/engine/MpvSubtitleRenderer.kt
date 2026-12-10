@@ -3,6 +3,8 @@ package com.mpx.player.playback.engine
 import android.net.Uri
 import android.util.Log
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.SUBTITLE_LANGUAGE_OFF
+import com.mpx.player.domain.settings.matchesPreferredLanguage
 import com.mpx.player.playback.ExternalSubtitle
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.SubtitleTrackInfo
@@ -569,12 +571,25 @@ internal class MpvSubtitleRenderer(
             // 'select' above (they become the selected track), and
             // when mpv already selected a track itself.
             try {
-                val tracks = trackSelection.getSubtitleTracks()
-                if (tracks.none { it.isSelected }) {
-                    val candidate = tracks.firstOrNull { it.isDefault && !it.isExternal }
-                        ?: tracks.firstOrNull { !it.isExternal }
-                    if (candidate != null) {
-                        trackSelection.selectSubtitleTrack(candidate.groupIndex, candidate.trackIndex)
+                val subPref = core.loadSavedSubtitleSettings().preferredSubtitleLanguage.trim()
+                if (subPref.equals(SUBTITLE_LANGUAGE_OFF, ignoreCase = true)) {
+                    core.setRuntimeProperty("sid", "no")
+                } else {
+                    val tracks = trackSelection.getSubtitleTracks()
+                    val preferredTrack = if (subPref.isNotEmpty()) {
+                        tracks.firstOrNull { !it.isExternal && matchesPreferredLanguage(subPref, it.language, it.label) }
+                            ?: tracks.firstOrNull { matchesPreferredLanguage(subPref, it.language, it.label) }
+                    } else {
+                        null
+                    }
+                    if (preferredTrack != null && !preferredTrack.isSelected) {
+                        trackSelection.selectSubtitleTrack(preferredTrack.groupIndex, preferredTrack.trackIndex)
+                    } else if (tracks.none { it.isSelected }) {
+                        val candidate = tracks.firstOrNull { it.isDefault && !it.isExternal }
+                            ?: tracks.firstOrNull { !it.isExternal }
+                        if (candidate != null) {
+                            trackSelection.selectSubtitleTrack(candidate.groupIndex, candidate.trackIndex)
+                        }
                     }
                 }
             } catch (e: Exception) {

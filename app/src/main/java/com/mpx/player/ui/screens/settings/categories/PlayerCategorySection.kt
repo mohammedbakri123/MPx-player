@@ -1,6 +1,13 @@
 package com.mpx.player.ui.screens.settings.categories
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.PREFERRED_AUDIO_LANGUAGE_OPTIONS
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
@@ -33,6 +41,7 @@ import com.mpx.player.ui.screens.settings.components.SettingsSubheader
 import com.mpx.player.ui.screens.settings.components.ToggleRow
 import com.mpx.player.ui.theme.MpxTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerCategorySection(
     settings: AppSettings,
@@ -90,6 +99,40 @@ fun PlayerCategorySection(
                 onUpdate(settings.copy(backgroundPlay = enabled))
                 if (!enabled) {
                     onStopBackgroundPlayback()
+                }
+            }
+        }
+
+        // Default preferred audio language (mpv alang)
+        SettingsSubheader(text = stringResource(R.string.player_preferred_audio_lang_header))
+        SettingsGroupCard {
+            Text(
+                text = stringResource(R.string.player_preferred_audio_lang_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
+            )
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                PREFERRED_AUDIO_LANGUAGE_OPTIONS.forEach { option ->
+                    val selected = settings.preferredAudioLanguage.equals(option.codes, ignoreCase = true)
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onUpdate(settings.copy(preferredAudioLanguage = option.codes)) },
+                        label = { Text(option.label, style = MaterialTheme.typography.labelMedium) },
+                        shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MpxTheme.colors.primary,
+                            selectedLabelColor = MpxTheme.colors.onPrimary,
+                            containerColor = MpxTheme.colors.surfaceVariant,
+                            labelColor = MpxTheme.colors.textSecondary,
+                        ),
+                    )
                 }
             }
         }
