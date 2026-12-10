@@ -18,6 +18,8 @@ data class MpxPalette(
     val primaryHover: Color,
     val primaryVariant: Color,
     val primaryLight: Color = primaryHover,
+    val onPrimaryDark: Color? = null,
+    val onPrimaryLight: Color? = null,
     val secondaryDark: Color = primary.copy(alpha = 0.78f),
     val secondaryLight: Color = primaryHover.copy(alpha = 0.78f),
     val darkBackground: Color = Color(0xFF101218),
@@ -27,6 +29,7 @@ data class MpxPalette(
     val lightSurface: Color = Color(0xFFFFFFFF),
     val lightSurfaceVariant: Color = Color(0xFFEAF0F6),
     val isDynamic: Boolean = false,
+    val isMonochrome: Boolean = false,
 )
 
 /** Primary curated theme gallery shown in Appearance → Theme picker. */
