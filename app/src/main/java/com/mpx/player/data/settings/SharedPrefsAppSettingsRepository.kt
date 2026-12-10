@@ -3,7 +3,9 @@ package com.mpx.player.data.settings
 import android.content.Context
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.AppSettingsRepository
+import com.mpx.player.domain.settings.DEFAULT_PLAYER_HEADER_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
+import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
 
 /**
  * SharedPreferences implementation. Simple, real persistence with no
@@ -136,6 +138,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             blacklistedFolders = prefs.getStringSet("blacklisted_folders", emptySet())?.toSet() ?: emptySet(),
             playerMenuLayout = prefs.getString("player_menu_layout", DEFAULT_PLAYER_MENU_LAYOUT) ?: DEFAULT_PLAYER_MENU_LAYOUT,
             hiddenPlayerMenuIds = prefs.getString("player_menu_layout_hidden", "") ?: "",
+            playerHeaderLayout = prefs.getString("player_header_layout", DEFAULT_PLAYER_HEADER_LAYOUT) ?: DEFAULT_PLAYER_HEADER_LAYOUT,
+            hiddenPlayerHeaderIds = prefs.getString("player_header_layout_hidden", "") ?: "",
+            playerTransportLayout = prefs.getString("player_transport_layout", DEFAULT_PLAYER_TRANSPORT_LAYOUT) ?: DEFAULT_PLAYER_TRANSPORT_LAYOUT,
+            hiddenPlayerTransportIds = prefs.getString("player_transport_layout_hidden", "") ?: "",
             doubleTapSeekSeconds = prefs.getInt("double_tap_seek_seconds", 10),
             // Issue #430-433: Advanced settings (mpvEx parity).
             mpvConfStorageUri = prefs.getString("mpv_conf_storage_uri", "") ?: "",
@@ -274,6 +280,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putStringSet("blacklisted_folders", settings.blacklistedFolders)
             .putString("player_menu_layout", settings.playerMenuLayout)
             .putString("player_menu_layout_hidden", settings.hiddenPlayerMenuIds)
+            .putString("player_header_layout", settings.playerHeaderLayout)
+            .putString("player_header_layout_hidden", settings.hiddenPlayerHeaderIds)
+            .putString("player_transport_layout", settings.playerTransportLayout)
+            .putString("player_transport_layout_hidden", settings.hiddenPlayerTransportIds)
             .putInt("double_tap_seek_seconds", settings.doubleTapSeekSeconds)
             // Issue #430-433: Advanced settings (mpvEx parity).
             .putString("mpv_conf_storage_uri", settings.mpvConfStorageUri)
