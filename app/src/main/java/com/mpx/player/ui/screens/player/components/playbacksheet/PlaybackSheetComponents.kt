@@ -1,17 +1,13 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,154 +17,88 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.ui.components.StepperRow
-import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Uppercase labelSmall section title with subtle tracking. */
-@Composable
-internal fun PlaybackSheetSectionTitle(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.6.sp,
-        color = MpxTheme.colors.textSecondary,
-        modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp),
-    )
-}
-
 /**
- * Material 3 Expressive quick-action tile with spring corner morphing when active.
+ * Minimal 48dp dropdown menu row: leading icon, concise label, right-aligned
+ * current value, and subtle chevron for drill-in rows.
  */
 @Composable
-internal fun ExpressiveQuickTile(
+internal fun DropdownMenuRow(
     icon: ImageVector,
-    label: String,
-    active: Boolean,
+    title: String,
+    value: String? = null,
+    active: Boolean = false,
+    showChevron: Boolean = false,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val corner by animateDpAsState(
-        targetValue = if (active) 20.dp else 14.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "quickTileCorner",
-    )
-    val shape = RoundedCornerShape(corner)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                if (active) MpxTheme.colors.primary.copy(alpha = 0.2f)
-                else MpxTheme.colors.surfaceVariant.copy(alpha = 0.85f),
-            )
-            .border(
-                width = MpxHairline,
-                color = if (active) MpxTheme.colors.primary.copy(alpha = 0.55f) else MpxTheme.colors.border.copy(alpha = 0.55f),
-                shape = shape,
-            )
-            .mpxFocusHighlight(shape)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 46.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .mpxFocusHighlight(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
-            tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-            modifier = Modifier.size(20.dp),
+            contentDescription = null,
+            tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
+            modifier = Modifier.size(19.dp),
         )
+        Spacer(Modifier.width(12.dp))
         Text(
-            text = label,
-            color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            text = title,
+            color = MpxTheme.colors.textPrimary,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
         )
-    }
-}
-
-/**
- * Side-by-side quick-select card for primary track pickers (Audio / Subtitles).
- */
-@Composable
-internal fun PlaybackQuickSelectCard(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                if (active) MpxTheme.colors.primary.copy(alpha = 0.14f)
-                else MpxTheme.colors.surfaceVariant.copy(alpha = 0.78f),
-            )
-            .border(
-                width = MpxHairline,
-                color = if (active) MpxTheme.colors.primary.copy(alpha = 0.45f) else MpxTheme.colors.border.copy(alpha = 0.55f),
-                shape = shape,
-            )
-            .mpxFocusHighlight(shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                modifier = Modifier.size(16.dp),
-            )
+        if (value != null) {
+            Spacer(Modifier.width(8.dp))
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MpxTheme.colors.textSecondary,
+                text = value,
+                color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.widthIn(max = 108.dp),
             )
+        }
+        if (showChevron) {
+            Spacer(Modifier.width(2.dp))
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
@@ -176,203 +106,108 @@ internal fun PlaybackQuickSelectCard(
                 modifier = Modifier.size(16.dp),
             )
         }
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 /**
- * Compact tonal pill button for secondary quick tools (Sync, Style, Zoom, Filters).
+ * Compact 1-row inline speed stepper for the top-level dropdown:
+ * tap − / + for instant ±0.25× nudges, or tap the center speed pill to open
+ * the full speed preset & slider sub-list.
  */
 @Composable
-internal fun PlaybackActionPill(
-    icon: ImageVector,
-    label: String,
-    active: Boolean = false,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+internal fun DropdownSpeedRow(
+    speed: Float,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    onOpenPresets: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val active = abs(speed - 1.0f) > 0.01f
     Row(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                if (active) MpxTheme.colors.primary.copy(alpha = 0.16f)
-                else MpxTheme.colors.surfaceVariant.copy(alpha = 0.72f),
-            )
-            .border(
-                width = MpxHairline,
-                color = if (active) MpxTheme.colors.primary.copy(alpha = 0.48f) else MpxTheme.colors.border.copy(alpha = 0.5f),
-                shape = shape,
-            )
-            .mpxFocusHighlight(shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 46.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .mpxFocusHighlight(RoundedCornerShape(12.dp))
+            .clickable(onClick = onOpenPresets)
+            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = Icons.Filled.Speed,
             contentDescription = null,
             tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(19.dp),
         )
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(12.dp))
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+            text = stringResource(R.string.playback_sheet_speed_title),
+            color = MpxTheme.colors.textPrimary,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
-    }
-}
-
-/**
- * Inline segmented pill button used for 1-tap Speed, Aspect Ratio, and Decoder selection.
- */
-@Composable
-internal fun PlaybackSegmentPill(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier = modifier
-            .alpha(if (enabled) 1f else 0.38f)
-            .clip(shape)
-            .background(
-                if (selected) MpxTheme.colors.primary
-                else MpxTheme.colors.surfaceElevated.copy(alpha = 0.65f),
-            )
-            .mpxFocusHighlight(shape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (selected) MpxTheme.colors.onPrimary else MpxTheme.colors.textPrimary,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/**
- * Material 3 Expressive rounded container for grouped sheet settings rows.
- */
-@Composable
-internal fun ExpressiveGroupedCard(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MpxTheme.colors.surfaceVariant.copy(alpha = 0.72f))
-            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.52f), shape),
-        content = content,
-    )
-}
-
-/**
- * One MX-style row: leading icon, title, current value on the right,
- * chevron for drill-in rows. Rows with [onClick] null are plain info rows.
- */
-@Composable
-internal fun PlaybackSheetRow(
-    icon: ImageVector,
-    title: String,
-    value: String?,
-    onClick: (() -> Unit)?,
-    subtitle: String? = null,
-    showChevron: Boolean = false,
-    iconTint: Color = MpxTheme.colors.primary,
-) {
-    val rowModifier = if (onClick != null) {
-        Modifier
-            .fillMaxWidth()
-            .mpxFocusHighlight(MpxShapes.small)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    } else {
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
-    }
-    Row(
-        modifier = rowModifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(iconTint.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Spacer(Modifier.width(11.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = MpxTheme.colors.textPrimary,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(MpxTheme.colors.surfaceVariant.copy(alpha = 0.85f))
+                    .mpxFocusHighlight(CircleShape)
+                    .clickable(onClick = onDecrease),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Remove,
+                    contentDescription = null,
+                    tint = MpxTheme.colors.textPrimary,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (active) MpxTheme.colors.primary.copy(alpha = 0.16f)
+                        else MpxTheme.colors.surfaceVariant.copy(alpha = 0.55f),
+                    )
+                    .clickable(onClick = onOpenPresets)
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    text = subtitle,
-                    color = MpxTheme.colors.textSecondary,
-                    fontSize = 11.sp,
+                    text = formatMultiplier(speed),
+                    color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(MpxTheme.colors.surfaceVariant.copy(alpha = 0.85f))
+                    .mpxFocusHighlight(CircleShape)
+                    .clickable(onClick = onIncrease),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = null,
+                    tint = MpxTheme.colors.textPrimary,
+                    modifier = Modifier.size(15.dp),
                 )
             }
         }
-        if (value != null) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = value,
-                color = MpxTheme.colors.textSecondary,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 150.dp),
-            )
-        }
-        if (showChevron) {
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MpxTheme.colors.textMuted,
-                modifier = Modifier.size(18.dp),
-            )
-        }
     }
 }
 
-/** Radio row used by the selection sub-sheets (decoder/aspect/rotation/tracks). */
+/** Radio row used by the selection sub-lists (decoder/aspect/tracks). */
 @Composable
 internal fun PlaybackSheetRadioRow(
     title: String,
@@ -385,9 +220,10 @@ internal fun PlaybackSheetRadioRow(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.42f)
+            .clip(RoundedCornerShape(12.dp))
             .mpxFocusHighlight(MpxShapes.small)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
@@ -400,14 +236,19 @@ internal fun PlaybackSheetRadioRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = MpxTheme.colors.textPrimary,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     color = MpxTheme.colors.textSecondary,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -455,5 +296,18 @@ internal fun AudioDelayStepper(
         } else {
             null
         },
+    )
+}
+
+/** Uppercase labelSmall section title used by Media Info sub-page. */
+@Composable
+internal fun PlaybackSheetSectionTitle(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.6.sp,
+        color = MpxTheme.colors.textSecondary,
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
     )
 }
