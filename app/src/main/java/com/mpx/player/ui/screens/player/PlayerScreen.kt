@@ -806,6 +806,8 @@ fun PlayerScreen(
                 seekPreviewBitmap = seekPreviewBitmap,
                 playPauseFocusRequester = playPauseFocusRequester,
                 hideControlsBackground = currentSettings.hidePlayerControlsBackground,
+                playerTransportLayout = currentSettings.playerTransportLayout,
+                hiddenPlayerTransportIds = currentSettings.hiddenPlayerTransportIds,
                 onDpadSeek = { direction ->
                     keyInteractionEpoch++
                     triggerSideSeek(

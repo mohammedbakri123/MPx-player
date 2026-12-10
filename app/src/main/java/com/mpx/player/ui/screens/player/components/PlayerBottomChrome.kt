@@ -69,7 +69,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
 import com.mpx.player.playback.PlaybackState
+import com.mpx.player.ui.screens.settings.parsePlayerTransportLayout
 import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.screens.player.PlayerViewModel
 import com.mpx.player.ui.screens.player.state.SideSeekDirection
@@ -105,6 +107,8 @@ fun PlayerBottomChrome(
     seekPreviewBitmap: Bitmap? = null,
     playPauseFocusRequester: FocusRequester? = null,
     hideControlsBackground: Boolean = false,
+    playerTransportLayout: String = DEFAULT_PLAYER_TRANSPORT_LAYOUT,
+    hiddenPlayerTransportIds: String = "",
     onDpadSeek: ((SideSeekDirection) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -357,103 +361,118 @@ fun PlayerBottomChrome(
 
                     Spacer(Modifier.height(4.dp))
 
-                    // Bottom row: Lock, Prev, hero Play/Pause, Next, Rotation — SpaceBetween
+                    // Bottom row: customizable transport buttons (#540)
+                    val visibleTransportIds = remember(
+                        playerTransportLayout,
+                        hiddenPlayerTransportIds,
+                        isTv,
+                    ) {
+                        parsePlayerTransportLayout(
+                            playerTransportLayout,
+                            hiddenPlayerTransportIds,
+                        ).filter { id -> !isTv || id != "rotation" }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = if (visibleTransportIds.size <= 1) {
+                            Arrangement.Center
+                        } else {
+                            Arrangement.SpaceBetween
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(
-                            onClick = { viewModel.setLocked(true) },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.LockOpen,
-                                contentDescription = stringResource(R.string.player_cd_lock),
-                                tint = MpxTheme.colors.textPrimary,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { viewModel.skipPrevious() },
-                            enabled = state.hasPrevious,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SkipPrevious,
-                                contentDescription = stringResource(R.string.player_cd_previous),
-                                tint = if (state.hasPrevious) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-
-                        // Material 3 Expressive morphing Play/Pause hero button
-                        val playPauseCorner by animateDpAsState(
-                            targetValue = if (state.isPlaying) 16.dp else 28.dp,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium,
-                            ),
-                            label = "playPauseShape",
-                        )
-                        val playPauseShape = RoundedCornerShape(playPauseCorner)
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .then(
-                                    if (playPauseFocusRequester != null) {
-                                        Modifier.focusRequester(playPauseFocusRequester)
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .clip(playPauseShape)
-                                .background(MpxTheme.colors.primary.copy(alpha = 0.92f))
-                                .mpxFocusHighlight(playPauseShape)
-                                .clickable { viewModel.togglePlayPause() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
-                                tint = Color.White,
-                                modifier = Modifier.size(32.dp),
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { viewModel.skipNext() },
-                            enabled = state.hasNext,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SkipNext,
-                                contentDescription = stringResource(R.string.player_cd_next),
-                                tint = if (state.hasNext) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-
-                        if (!isTv) {
-                            IconButton(
-                                onClick = { viewModel.toggleRotation() },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .mpxFocusHighlight(CircleShape),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.ScreenRotation,
-                                    contentDescription = stringResource(R.string.playback_sheet_rotation),
-                                    tint = if (isLandscapeOrientation) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-                                    modifier = Modifier.size(26.dp),
-                                )
+                        visibleTransportIds.forEach { id ->
+                            when (id) {
+                                "lock" -> IconButton(
+                                    onClick = { viewModel.setLocked(true) },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.LockOpen,
+                                        contentDescription = stringResource(R.string.player_cd_lock),
+                                        tint = MpxTheme.colors.textPrimary,
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                }
+                                "previous" -> IconButton(
+                                    onClick = { viewModel.skipPrevious() },
+                                    enabled = state.hasPrevious,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.SkipPrevious,
+                                        contentDescription = stringResource(R.string.player_cd_previous),
+                                        tint = if (state.hasPrevious) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                }
+                                "play_pause" -> {
+                                    // Material 3 Expressive morphing Play/Pause hero button
+                                    val playPauseCorner by animateDpAsState(
+                                        targetValue = if (state.isPlaying) 16.dp else 28.dp,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMedium,
+                                        ),
+                                        label = "playPauseShape",
+                                    )
+                                    val playPauseShape = RoundedCornerShape(playPauseCorner)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .then(
+                                                if (playPauseFocusRequester != null) {
+                                                    Modifier.focusRequester(playPauseFocusRequester)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            )
+                                            .clip(playPauseShape)
+                                            .background(MpxTheme.colors.primary.copy(alpha = 0.92f))
+                                            .mpxFocusHighlight(playPauseShape)
+                                            .clickable { viewModel.togglePlayPause() },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(32.dp),
+                                        )
+                                    }
+                                }
+                                "next" -> IconButton(
+                                    onClick = { viewModel.skipNext() },
+                                    enabled = state.hasNext,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.SkipNext,
+                                        contentDescription = stringResource(R.string.player_cd_next),
+                                        tint = if (state.hasNext) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                }
+                                "rotation" -> IconButton(
+                                    onClick = { viewModel.toggleRotation() },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ScreenRotation,
+                                        contentDescription = stringResource(R.string.playback_sheet_rotation),
+                                        tint = if (isLandscapeOrientation) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                }
                             }
                         }
                     }
