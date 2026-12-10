@@ -1,6 +1,9 @@
 package com.mpx.player.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -21,30 +25,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.model.SettingCategory
 import com.mpx.player.ui.theme.MpxHairline
-import com.mpx.player.ui.theme.MpxIconSize
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxSpaceM
-import com.mpx.player.ui.theme.MpxSpaceXl
-import com.mpx.player.ui.theme.MpxSpaceXxl
 import com.mpx.player.ui.theme.MpxSpaceXxs
 import com.mpx.player.ui.theme.MpxTheme
-import com.mpx.player.ui.theme.MpxTouchTarget
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
 /**
- * Shared Preferences-page atoms (#158, mpvEx parity). The pattern follows
- * mpvEx's Preferences page — section headers in the accent colour, 28dp
- * rounded cards, icon rows with dividers — rebuilt with MPx's own tokens
- * (true-black dark surfaces, one identity-blue accent, hairline dividers).
+ * Shared Preferences-page atoms (#158). Calm muted section headers with
+ * asymmetric Gestalt spacing, 24dp tonal cards with subtle hairline borders,
+ * and icon-badged drill-down rows aligned cleanly across Dark, Light, and Mono.
  */
 
-/** mpvEx-style section header: accent colour, label size, wide padding. */
+/** Calm section header with asymmetric top/bottom rhythm for clear grouping. */
 @Composable
 fun PreferenceSectionHeader(
     text: String,
@@ -52,13 +53,13 @@ fun PreferenceSectionHeader(
 ) {
     Text(
         text = text,
-        modifier = modifier.padding(horizontal = MpxSpaceXxl, vertical = MpxSpaceL),
-        style = MaterialTheme.typography.labelLarge,
-        color = MpxTheme.colors.primary,
+        modifier = modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = MpxTheme.colors.textMuted,
     )
 }
 
-/** mpvEx-style preference card: 28dp corners, raised surface, no border. */
+/** Tonal preference card: 24dp corners, raised surface, crisp hairline border. */
 @Composable
 fun PreferenceCard(
     modifier: Modifier = Modifier,
@@ -68,17 +69,16 @@ fun PreferenceCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = MpxSpaceL),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MpxTheme.colors.surfaceRaised),
+        border = BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) { content() }
 }
 
 /**
- * One drill-down row inside a [PreferenceCard]: bare 24dp icon, title +
- * subtitle, chevron. No tile background or border behind the icon — the
- * quiet treatment shared with the Me page rows (issue #162). 48dp minimum
- * touch height (12dp vertical padding + 24dp icon).
+ * One drill-down row inside a [PreferenceCard]: 36dp tonal icon badge,
+ * medium-weight title + muted single-line subtitle, and subtle trailing chevron.
  */
 @Composable
 fun PreferenceRow(
@@ -92,28 +92,36 @@ fun PreferenceRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = MpxTouchTarget)
+            .defaultMinSize(minHeight = 56.dp)
             .mpxFocusHighlight(MpxShapes.small)
             .clickable(onClick = onClick)
             .padding(horizontal = MpxSpaceL, vertical = MpxSpaceM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MpxTheme.colors.primary,
-            modifier = Modifier.size(MpxIconSize),
-        )
-        Spacer(modifier = Modifier.size(MpxSpaceM))
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(MpxTheme.colors.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MpxTheme.colors.primary,
+                modifier = Modifier.size(19.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = MpxTheme.colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (subtitle != null) {
+            if (!subtitle.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(MpxSpaceXxs))
                 Text(
                     text = subtitle,
@@ -128,23 +136,23 @@ fun PreferenceRow(
             Spacer(modifier = Modifier.size(MpxSpaceM))
             trailing()
         } else {
-            Spacer(modifier = Modifier.size(MpxSpaceM))
+            Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MpxTheme.colors.textMuted,
-                modifier = Modifier.size(MpxIconSize),
+                tint = MpxTheme.colors.textMuted.copy(alpha = 0.72f),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
 }
 
-/** Divider between rows inside a [PreferenceCard]: starts under the text, past the bare icon + gap (16 + 24 + 12). */
+/** Divider between rows inside a [PreferenceCard]: aligned with row text (16 + 36 + 14 = 66dp). */
 @Composable
 fun PreferenceDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(start = 52.dp),
-        color = MpxTheme.colors.border,
+        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+        color = MpxTheme.colors.borderSubtle,
         thickness = MpxHairline,
     )
 }

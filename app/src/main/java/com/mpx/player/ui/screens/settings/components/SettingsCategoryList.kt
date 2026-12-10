@@ -1,9 +1,11 @@
 package com.mpx.player.ui.screens.settings.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,17 +18,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.model.SettingCategory
-import com.mpx.player.ui.screens.settings.PreferenceCard
 import com.mpx.player.ui.screens.settings.PreferenceCategoryCard
 import com.mpx.player.ui.screens.settings.PreferenceSectionHeader
+import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
@@ -36,38 +41,50 @@ fun SettingsCategoryList(
     onSelectCategory: (String) -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = 32.dp),
+    contentPadding: PaddingValues = PaddingValues(top = 8.dp, bottom = 40.dp),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
-        // 28dp rounded search bar opening the working search page.
+        // Distinct pill search trigger styled as an input surface rather than a settings card.
         item {
-            PreferenceCard {
+            val searchShape = RoundedCornerShape(24.dp)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .defaultMinSize(minHeight = 50.dp)
+                    .clip(searchShape)
+                    .mpxFocusHighlight(searchShape)
+                    .clickable { onOpenSearch() },
+                shape = searchShape,
+                color = MpxTheme.colors.surfaceVariant,
+                border = BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle),
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .mpxFocusHighlight(RoundedCornerShape(28.dp))
-                        .clickable { onOpenSearch() }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         Icons.Filled.Search,
-                        null,
+                        contentDescription = null,
                         tint = MpxTheme.colors.textMuted,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(20.dp),
                     )
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(12.dp))
                     Text(
                         stringResource(R.string.pref_search_hint),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MpxTheme.colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(4.dp))
         }
         item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_appearance)) }
         item {
