@@ -237,7 +237,7 @@ fun LocalScreen(
     val favourites by viewModel.favourites.collectAsState()
     val favouriteUris by viewModel.favouriteUris.collectAsState()
     val customPlaylists by viewModel.customPlaylists.collectAsState()
-    val history by viewModel.history.collectAsState()
+    val lastPlayedVideo by viewModel.lastPlayedVideo.collectAsState()
     val sortedFolders by viewModel.sortedFolders.collectAsState()
     val sortedVideos by viewModel.sortedVideos.collectAsState()
     val sortedFolderVideos by viewModel.sortedFolderVideos.collectAsState()
@@ -571,23 +571,22 @@ fun LocalScreen(
                                             showOpenLinkDialog = true
                                         },
                                     )
-                                    LocalFabMenuItem(
-                                        label = stringResource(R.string.fab_recently_played),
-                                        icon = Icons.Filled.History,
-                                        onClick = {
-                                            fabExpanded = false
-                                            val ok = actions.playRecentlyPlayedGlobal(
-                                                filteredVideos.ifEmpty { allVideos },
-                                            )
-                                            if (!ok) {
-                                                scope.launch {
-                                                    snackbarHostState.showSnackbar(
-                                                        context.getString(R.string.empty_videos_title),
-                                                    )
+                                    if (lastPlayedVideo != null) {
+                                        LocalFabMenuItem(
+                                            label = stringResource(R.string.fab_recently_played),
+                                            icon = Icons.Filled.History,
+                                            onClick = {
+                                                fabExpanded = false
+                                                if (!actions.playRecentlyPlayedGlobal()) {
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            context.getString(R.string.history_empty_title),
+                                                        )
+                                                    }
                                                 }
-                                            }
-                                        },
-                                    )
+                                            },
+                                        )
+                                    }
                                     LocalFabMenuItem(
                                         label = stringResource(R.string.fab_open_file),
                                         icon = Icons.Filled.FolderOpen,
@@ -818,6 +817,8 @@ fun LocalScreen(
                             onToggleVideoFavourite = actions::toggleVideoFavourite,
                             onOpenFolder = actions::openFolder,
                             onPlayVideoWithFolder = actions::playVideoWithFolder,
+                            lastPlayedVideo = lastPlayedVideo,
+                            onContinueWatching = { actions.playRecentlyPlayedGlobal() },
                         )
                     }
                 }

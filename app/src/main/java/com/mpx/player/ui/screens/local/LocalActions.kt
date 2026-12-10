@@ -146,26 +146,25 @@ class LocalActions(
         viewModel.lastPlayedIn(videos)
 
     /**
-     * mpvEx-style global Recently Played action: plays the most recently played
-     * video regardless of folder nesting (matching across all scanned videos first,
-     * then falling back to direct URI playback for external/network items, and
-     * finally the first available video if history is empty).
+     * Issue #534: Resumes the most recently played video from history (matching
+     * across scanned library videos first to keep folder queue context, or
+     * playing directly by URI for external/network streams). Never falls back
+     * silently to an unrelated library video when history is empty.
      */
-    fun playRecentlyPlayedGlobal(fallbackVideos: List<VideoFile>): Boolean {
-        val entry = viewModel.history.value.firstOrNull { it.isVideo }
-        if (entry != null) {
-            val all = viewModel.allVideos.value
-            val match = all.firstOrNull { it.id == entry.mediaId || it.path == entry.mediaUri }
-            if (match != null) {
-                playVideoWithFolder(match)
-                return true
+    fun playRecentlyPlayedGlobal(): Boolean {
+        return when (val target = viewModel.resolveContinueWatchingTarget()) {
+            is ContinueWatchingTarget.LocalVideo -> {
+                playVideoWithFolder(target.video)
+                true
             }
-            if (entry.mediaUri.isNotBlank()) {
+            is ContinueWatchingTarget.DirectMedia -> {
+                val entry = target.entry
+                if (entry.mediaUri.isBlank()) return false
                 playbackCoordinator?.playQueue(
                     listOf(
                         com.mpx.player.playback.PlayableMedia(
                             id = entry.mediaId.ifBlank { "recent_${System.currentTimeMillis()}" },
-                            title = entry.title.ifBlank { "Recent Video" },
+                            title = entry.title.ifBlank { context.getString(R.string.continue_watching) },
                             subtitle = entry.subtitle,
                             uri = entry.mediaUri,
                             isVideo = true,
@@ -175,15 +174,10 @@ class LocalActions(
                     ),
                 )
                 onOpenPlayer()
-                return true
+                true
             }
+            null -> false
         }
-        val fallback = fallbackVideos.firstOrNull() ?: viewModel.allVideos.value.firstOrNull()
-        if (fallback != null) {
-            playVideoWithFolder(fallback)
-            return true
-        }
-        return false
     }
 
     fun clearMediaStateOnPermissionLoss() {
