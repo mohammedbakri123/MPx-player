@@ -1,69 +1,110 @@
 package com.mpx.player.ui.screens.settings
 
 import com.mpx.player.R
+import com.mpx.player.domain.settings.DEFAULT_PLAYER_HEADER_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
+import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
 
 /**
- * Player Menu layout (#158, mpvEx parity): the basic Player Layout editor
- * controls which rows appear in the Player Menu dialog and in what order.
- * This is MPx's own, simpler take on mpvEx's drag-to-arrange button editor:
- * visibility toggles + up/down reorder, persisted as two comma-separated
- * strings. The full drag-to-arrange chrome editor is a follow-up.
+ * Player chrome & menu layout parsers (#158, #201, #540): controls which
+ * items appear and in what order across the Quick Strip / Playback Sheet,
+ * the top player header row, and the bottom transport bar.
  *
- * Two strings are stored (#201):
- * - visible row ids in display order (playerMenuLayout);
- * - ids the user explicitly hid (hiddenPlayerMenuIds).
+ * Each section persists two comma-separated strings (#201):
+ * - visible item ids in display order;
+ * - ids the user explicitly hid.
  *
  * The split exists because a single visible-only list cannot tell a
  * deliberately hidden id from an id that simply was not stored yet.
- * Hiding used to be a no-op: parse appended every missing known id back
- * (migration safety for stale stored values), so a hidden id reappeared
- * on the next recomposition. Now the append-back runs only for ids in
- * NEITHER list — a known id missing from both is new since the layout
- * was saved (e.g. added in a later version) and stays visible by
- * default, while an id in the hidden set stays hidden.
- *
- * One honest edge: hide never worked before this fix, so a stored layout
- * from the old code can be a subset only because the user tapped hide
- * and the row instantly reappeared — that tap never took visible
- * effect, so the missing id is treated as never-hidden and appended
- * visible on the next parse, exactly as the user always saw it.
+ * Migration append-back runs only for ids in NEITHER list — a known id
+ * missing from both is new since the layout was saved and stays visible
+ * by default, while an id in the hidden set stays hidden.
  */
-/** All Player Menu row ids, in default display order. */
+
+/** All Player Menu / Quick Strip row ids, in default display order. */
 val PLAYER_MENU_IDS: List<String> = DEFAULT_PLAYER_MENU_LAYOUT.split(",")
 
-/**
- * Parses the stored hidden-ids string into the explicitly hidden row ids.
- * Unknown ids are dropped; blank input means nothing is hidden.
- */
-fun parseHiddenPlayerMenuIds(hiddenRaw: String): List<String> =
+/** All top Player Header item ids, in default display order (#540). */
+val PLAYER_HEADER_IDS: List<String> = DEFAULT_PLAYER_HEADER_LAYOUT.split(",")
+
+/** All bottom Player Transport button ids, in default display order (#540). */
+val PLAYER_TRANSPORT_IDS: List<String> = DEFAULT_PLAYER_TRANSPORT_LAYOUT.split(",")
+
+/** Transport buttons that may be reordered but cannot be hidden (#540). */
+val PLAYER_TRANSPORT_REQUIRED_IDS: Set<String> = setOf("play_pause")
+
+/** Returns true if a transport button is required to remain visible. */
+fun isPlayerTransportButtonRequired(id: String): Boolean = id in PLAYER_TRANSPORT_REQUIRED_IDS
+
+private fun parseHiddenLayoutIds(
+    hiddenRaw: String,
+    knownIds: List<String>,
+    requiredIds: Set<String> = emptySet(),
+): List<String> =
     hiddenRaw.split(",").map { it.trim() }
         .filter { it.isNotEmpty() }.distinct()
-        .filter { it in PLAYER_MENU_IDS }
+        .filter { it in knownIds && it !in requiredIds }
 
-/**
- * Parses a stored layout string into the visible row ids in display order.
- * Blank or garbage input yields the default order, minus any hidden ids.
- * Known ids missing from BOTH the stored visible list and the hidden set
- * are appended at the end (migration: an id added in a later version
- * stays visible by default); an id in the hidden set stays hidden.
- */
-fun parsePlayerMenuLayout(raw: String, hiddenRaw: String = ""): List<String> {
-    val hidden = parseHiddenPlayerMenuIds(hiddenRaw)
+private fun parseButtonLayout(
+    raw: String,
+    hiddenRaw: String,
+    knownIds: List<String>,
+    requiredIds: Set<String> = emptySet(),
+): List<String> {
+    val hidden = parseHiddenLayoutIds(hiddenRaw, knownIds, requiredIds)
     val wanted = raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
     val visible = if (wanted.isEmpty()) {
-        PLAYER_MENU_IDS.toMutableList()
+        knownIds.toMutableList()
     } else {
-        wanted.filter { it in PLAYER_MENU_IDS }.toMutableList()
+        wanted.filter { it in knownIds }.toMutableList()
     }
     // Migration append-back, but only for ids never stored at all: an id
     // in the hidden set was deliberately hidden — never resurrect it.
-    PLAYER_MENU_IDS.forEach { id ->
+    knownIds.forEach { id ->
         if (id !in visible && id !in hidden) visible.add(id)
     }
     // Hidden wins on inconsistent state (an id present in both lists).
     return visible.filter { it !in hidden }
 }
+
+/**
+ * Parses the stored hidden-ids string into the explicitly hidden menu row ids.
+ * Unknown ids are dropped; blank input means nothing is hidden.
+ */
+fun parseHiddenPlayerMenuIds(hiddenRaw: String): List<String> =
+    parseHiddenLayoutIds(hiddenRaw, PLAYER_MENU_IDS)
+
+/**
+ * Parses a stored menu layout string into the visible row ids in display order.
+ * Blank or garbage input yields the default order, minus any hidden ids.
+ */
+fun parsePlayerMenuLayout(raw: String, hiddenRaw: String = ""): List<String> =
+    parseButtonLayout(raw, hiddenRaw, PLAYER_MENU_IDS)
+
+/**
+ * Parses the stored hidden header ids string; unknown ids are dropped.
+ */
+fun parseHiddenPlayerHeaderIds(hiddenRaw: String): List<String> =
+    parseHiddenLayoutIds(hiddenRaw, PLAYER_HEADER_IDS)
+
+/**
+ * Parses a stored header layout string into visible header item ids in display order (#540).
+ */
+fun parsePlayerHeaderLayout(raw: String, hiddenRaw: String = ""): List<String> =
+    parseButtonLayout(raw, hiddenRaw, PLAYER_HEADER_IDS)
+
+/**
+ * Parses the stored hidden transport button ids string; unknown and required ids are dropped.
+ */
+fun parseHiddenPlayerTransportIds(hiddenRaw: String): List<String> =
+    parseHiddenLayoutIds(hiddenRaw, PLAYER_TRANSPORT_IDS, PLAYER_TRANSPORT_REQUIRED_IDS)
+
+/**
+ * Parses a stored transport layout string into visible transport button ids in display order (#540).
+ * Required buttons (e.g. `play_pause`) are always preserved even if listed in [hiddenRaw].
+ */
+fun parsePlayerTransportLayout(raw: String, hiddenRaw: String = ""): List<String> =
+    parseButtonLayout(raw, hiddenRaw, PLAYER_TRANSPORT_IDS, PLAYER_TRANSPORT_REQUIRED_IDS)
 
 /** Label string for one Player Menu row id. */
 fun playerMenuRowLabelRes(id: String): Int = when (id) {
@@ -81,4 +122,24 @@ fun playerMenuRowLabelRes(id: String): Int = when (id) {
     "sleep" -> R.string.player_layout_row_sleep
     "playlist" -> R.string.player_layout_row_playlist
     else -> R.string.player_layout_row_decoder
+}
+
+/** Label string for one Player Header item id (#540). */
+fun playerHeaderItemLabelRes(id: String): Int = when (id) {
+    "back" -> R.string.player_layout_header_back
+    "title" -> R.string.player_layout_header_title
+    "clock_battery" -> R.string.player_layout_header_clock_battery
+    "decoder" -> R.string.player_layout_header_decoder
+    "more" -> R.string.player_layout_header_more
+    else -> R.string.player_layout_header_back
+}
+
+/** Label string for one Player Transport button id (#540). */
+fun playerTransportButtonLabelRes(id: String): Int = when (id) {
+    "lock" -> R.string.player_layout_transport_lock
+    "previous" -> R.string.player_layout_transport_previous
+    "play_pause" -> R.string.player_layout_transport_play_pause
+    "next" -> R.string.player_layout_transport_next
+    "rotation" -> R.string.player_layout_transport_rotation
+    else -> R.string.player_layout_transport_play_pause
 }
