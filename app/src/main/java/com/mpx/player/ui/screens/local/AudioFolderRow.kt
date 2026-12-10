@@ -33,10 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.model.AudioFolder
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxTheme
-import com.mpx.player.ui.theme.MpxTouchTarget
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
 /**
@@ -59,6 +59,7 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 @Composable
 fun AudioFolderRow(
     folder: AudioFolder,
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
@@ -76,10 +77,20 @@ fun AudioFolderRow(
             .padding(horizontal = MpxSpaceL, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val tileSize = when (thumbnailSize) {
+            ThumbnailSize.SMALL -> 40.dp
+            ThumbnailSize.MEDIUM -> 52.dp
+            ThumbnailSize.LARGE -> 72.dp
+        }
+        val iconSize = when (thumbnailSize) {
+            ThumbnailSize.SMALL -> 22.dp
+            ThumbnailSize.MEDIUM -> 28.dp
+            ThumbnailSize.LARGE -> 36.dp
+        }
         // Rounded icon tile with selected check.
         Box(
             modifier = Modifier
-                .size(MpxTouchTarget)
+                .size(tileSize)
                 .clip(MpxShapes.small)
                 .background(MpxTheme.colors.surfaceVariant),
             contentAlignment = Alignment.Center,
@@ -88,7 +99,7 @@ fun AudioFolderRow(
                 imageVector = Icons.Filled.Folder,
                 contentDescription = null,
                 tint = MpxTheme.colors.primary,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(iconSize),
             )
 
             if (isSelected) {
@@ -158,6 +169,7 @@ fun AudioFolderRow(
 @Composable
 fun AudioFolderGridCard(
     folder: AudioFolder,
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
@@ -178,17 +190,27 @@ fun AudioFolderGridCard(
         Column(
             modifier = Modifier.padding(10.dp),
         ) {
+            val cardThumbHeight = when (thumbnailSize) {
+                ThumbnailSize.SMALL -> 86.dp
+                ThumbnailSize.MEDIUM -> 114.dp
+                ThumbnailSize.LARGE -> 148.dp
+            }
+            val gridIconSize = when (thumbnailSize) {
+                ThumbnailSize.SMALL -> 30.dp
+                ThumbnailSize.MEDIUM -> 38.dp
+                ThumbnailSize.LARGE -> 48.dp
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
+                    .height(cardThumbHeight)
                     .clip(MpxShapes.small)
                     .background(MpxTheme.colors.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(gridIconSize + 24.dp)
                         .clip(MpxShapes.small)
                         .background(MpxTheme.colors.surfaceVariant),
                     contentAlignment = Alignment.Center,
@@ -197,7 +219,7 @@ fun AudioFolderGridCard(
                         imageVector = Icons.Filled.Folder,
                         contentDescription = null,
                         tint = MpxTheme.colors.primary,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(gridIconSize),
                     )
                 }
 
