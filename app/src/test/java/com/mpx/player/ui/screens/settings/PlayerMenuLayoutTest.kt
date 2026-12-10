@@ -76,4 +76,41 @@ class PlayerMenuLayoutTest {
         )
         assertEquals(listOf("previous", "next", "play_pause"), visible)
     }
+
+    @Test
+    fun `parsePlaybackSheetSectionsLayout preserves order, hides sections, and keeps at least one`() {
+        assertEquals(PLAYBACK_SHEET_SECTION_IDS, parsePlaybackSheetSectionsLayout("", ""))
+
+        val custom = parsePlaybackSheetSectionsLayout(
+            raw = "audio_subtitles,video_display,speed_bar",
+            hiddenRaw = "quick_tiles,tools_library,about",
+        )
+        assertEquals(listOf("audio_subtitles", "video_display", "speed_bar"), custom)
+        assertEquals(
+            listOf("quick_tiles", "tools_library", "about"),
+            parseHiddenPlaybackSheetSectionIds("quick_tiles,tools_library,about,unknown"),
+        )
+
+        // All sections hidden falls back to keeping the first default section visible.
+        val fallback = parsePlaybackSheetSectionsLayout(
+            raw = "",
+            hiddenRaw = PLAYBACK_SHEET_SECTION_IDS.joinToString(","),
+        )
+        assertEquals(listOf("quick_tiles"), fallback)
+    }
+
+    @Test
+    fun `parsePlaybackSheetTilesLayout preserves custom order and allows hiding tiles`() {
+        assertEquals(PLAYBACK_SHEET_TILE_IDS, parsePlaybackSheetTilesLayout("", ""))
+
+        val custom = parsePlaybackSheetTilesLayout(
+            raw = "screenshot,ab_loop,pip,repeat",
+            hiddenRaw = "background,shuffle,frame_back,frame_forward",
+        )
+        assertEquals(listOf("screenshot", "ab_loop", "pip", "repeat"), custom)
+        assertEquals(
+            listOf("background", "shuffle", "frame_back", "frame_forward"),
+            parseHiddenPlaybackSheetTileIds("background,shuffle,frame_back,frame_forward,bad"),
+        )
+    }
 }

@@ -405,6 +405,64 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `playback sheet sections reorder hide guard show and reset persist synchronously`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        assertEquals(PLAYBACK_SHEET_SECTION_IDS, viewModel.visibleSheetSections.value)
+        assertTrue(viewModel.hiddenSheetSections.value.isEmpty())
+
+        viewModel.moveSheetSectionUp("audio_subtitles")
+        assertEquals(
+            listOf("quick_tiles", "audio_subtitles", "speed_bar", "video_display", "tools_library", "about"),
+            viewModel.visibleSheetSections.value,
+        )
+        assertTrue(settingsRepo.lastCommit)
+
+        // Hide all sections except one; hiding the last remaining section must be blocked.
+        listOf("quick_tiles", "speed_bar", "video_display", "tools_library", "about").forEach {
+            viewModel.hideSheetSection(it)
+        }
+        assertEquals(listOf("audio_subtitles"), viewModel.visibleSheetSections.value)
+
+        viewModel.hideSheetSection("audio_subtitles")
+        assertEquals(listOf("audio_subtitles"), viewModel.visibleSheetSections.value)
+
+        viewModel.showSheetSection("about")
+        assertEquals(listOf("audio_subtitles", "about"), viewModel.visibleSheetSections.value)
+
+        viewModel.resetSheetSectionsLayout()
+        assertEquals(PLAYBACK_SHEET_SECTION_IDS, viewModel.visibleSheetSections.value)
+        assertTrue(viewModel.hiddenSheetSections.value.isEmpty())
+    }
+
+    @Test
+    fun `playback sheet quick tiles reorder hide show and reset persist synchronously`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        assertEquals(PLAYBACK_SHEET_TILE_IDS, viewModel.visibleSheetTiles.value)
+        assertTrue(viewModel.hiddenSheetTiles.value.isEmpty())
+
+        viewModel.moveSheetTileUp("screenshot")
+        assertEquals("screenshot", viewModel.visibleSheetTiles.value[6])
+        assertTrue(settingsRepo.lastCommit)
+
+        viewModel.hideSheetTile("frame_back")
+        viewModel.hideSheetTile("frame_forward")
+        assertEquals(listOf("frame_back", "frame_forward"), viewModel.hiddenSheetTiles.value)
+        assertEquals("frame_back,frame_forward", settingsRepo.stored.hiddenPlaybackSheetTileIds)
+
+        viewModel.showSheetTile("frame_back")
+        assertEquals("frame_back", viewModel.visibleSheetTiles.value.last())
+        assertEquals(listOf("frame_forward"), viewModel.hiddenSheetTiles.value)
+
+        viewModel.resetSheetTilesLayout()
+        assertEquals(PLAYBACK_SHEET_TILE_IDS, viewModel.visibleSheetTiles.value)
+        assertTrue(viewModel.hiddenSheetTiles.value.isEmpty())
+    }
+
+    @Test
     fun `blacklist add remove and clear keep the list sorted`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()
