@@ -1,14 +1,17 @@
 package com.mpx.player.ui.screens.me
-import androidx.compose.foundation.layout.WindowInsets
-import com.mpx.player.ui.theme.MpxTheme
 
 import android.app.Activity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
@@ -38,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,11 +55,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -62,6 +70,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.mpx.player.R
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackCoordinator
+import com.mpx.player.ui.components.MpxCompactTopBar
 import com.mpx.player.ui.components.me.AboutAppDialog
 import com.mpx.player.ui.components.me.AppLanguageDialog
 import com.mpx.player.ui.components.me.CustomPopupPlayDialog
@@ -70,14 +79,13 @@ import com.mpx.player.ui.components.me.LegalLicensesDialog
 import com.mpx.player.ui.components.me.PreferenceRow
 import com.mpx.player.ui.components.me.PrivacySecurityDialog
 import com.mpx.player.ui.components.persistence.FavouritesDialog
-import com.mpx.player.ui.components.MpxCard
-import com.mpx.player.ui.components.MpxCompactTopBar
-import com.mpx.player.ui.components.MpxSectionHeader
+import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.LocaleHelper
 import com.mpx.player.util.PipUtils
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
-import com.mpx.player.ui.theme.MpxHairline
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,12 +110,6 @@ fun MeScreen(
     // The host view's context IS the real Activity. Resolved here, in the
     // screen body, so the dialog's onTestPip lambda captures the real one.
     val activity = LocalView.current.context as? Activity
-    // Migration Phase 2e: screen state lives in MeViewModel now —
-    // settings, the badge flows, and the favourites actions. The
-    // screen still takes PlaybackCoordinator directly for transport and
-    // the PiP test; those move behind interfaces in later phases.
-    // Settings come from the ViewModel (Koin's AppSettingsRepository
-    // single), so the old settingsRepository parameter is gone.
     val viewModel: MeViewModel = koinViewModel()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -135,7 +137,6 @@ fun MeScreen(
 
     // Dialog navigation states
     var showFavouritesDialog by remember { mutableStateOf(false) }
-
     var showPopupPlayDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
@@ -167,250 +168,210 @@ fun MeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(bottom = 80.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
         ) {
-            // Profile Card Header (MX Player structure)
+            // Unboxed profile header with 1-tap Settings access
             item {
-                MpxCard(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(MpxTheme.colors.primary),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(MpxTheme.colors.primary),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.onPrimary,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+
+                    Spacer(Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.me_profile_user),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = MpxTheme.colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.me_profile_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MpxTheme.colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Surface(
+                        onClick = onOpenSettings,
+                        shape = CircleShape,
+                        color = MpxTheme.colors.surfaceRaised,
+                        border = BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle),
+                        modifier = Modifier
+                            .size(44.dp)
+                            .mpxFocusHighlight(CircleShape),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = null,
-                                tint = MpxTheme.colors.onPrimary,
-                                modifier = Modifier.size(32.dp),
-                            )
-                        }
-
-                        Spacer(Modifier.width(16.dp))
-
-                        Column {
-                            Text(
-                                text = stringResource(R.string.me_profile_user),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = MpxTheme.colors.textPrimary,
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.me_profile_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MpxTheme.colors.textSecondary,
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = stringResource(R.string.pref_settings),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
                 }
             }
 
-            // Collection Section
+            // Quick Collection Strip (3-column horizontal cards)
             item {
-                MpxSectionHeader(text = stringResource(R.string.section_collection))
-            }
-
-            item {
-                MpxCard(
+                MeSectionLabel(text = stringResource(R.string.section_collection))
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-) {
-                    Column {
-                        PreferenceRow(
-                            icon = Icons.Filled.History,
-                            title = stringResource(R.string.tool_history_title),
-                            subtitle = stringResource(R.string.tool_history_desc),
-                            onClick = onOpenHistory,
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.Filled.Favorite,
-                            title = stringResource(R.string.tool_favourites_title),
-                            subtitle = stringResource(R.string.tool_favourites_desc),
-                            onClick = { showFavouritesDialog = true },
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.AutoMirrored.Filled.PlaylistPlay,
-                            title = stringResource(R.string.tool_playlists_title),
-                            subtitle = stringResource(R.string.tool_playlists_desc),
-                            onClick = onOpenPlaylists,
-                        )
-                    }
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    MeCollectionTile(
+                        icon = Icons.Filled.History,
+                        title = stringResource(R.string.tool_history_title),
+                        onClick = onOpenHistory,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MeCollectionTile(
+                        icon = Icons.Filled.Favorite,
+                        title = stringResource(R.string.tool_favourites_title),
+                        countBadge = favourites.size.takeIf { it > 0 },
+                        onClick = { showFavouritesDialog = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                    MeCollectionTile(
+                        icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                        title = stringResource(R.string.tool_playlists_title),
+                        onClick = onOpenPlaylists,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
 
-            item { Spacer(Modifier.height(16.dp)) }
+            // Quick Library Jump Pills (Video Library & Music Player)
+            item {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    MeQuickJumpPill(
+                        icon = Icons.Filled.Movie,
+                        title = stringResource(R.string.pref_video_library),
+                        onClick = onOpenLocal,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MeQuickJumpPill(
+                        icon = Icons.Filled.MusicNote,
+                        title = stringResource(R.string.pref_music_player),
+                        onClick = onOpenMusic,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
 
             // Preferences Section
             item {
-                MpxSectionHeader(text = stringResource(R.string.section_preferences))
-            }
-
-            item {
-                MpxCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-) {
-                    Column {
-                        PreferenceRow(
-                            icon = Icons.Filled.MusicNote,
-                            title = stringResource(R.string.pref_music_player),
-                            subtitle = stringResource(R.string.pref_music_player_desc),
-                            onClick = onOpenMusic,
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.Filled.Movie,
-                            title = stringResource(R.string.pref_video_library),
-                            subtitle = stringResource(R.string.pref_video_library_desc),
-                            onClick = onOpenLocal,
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.Filled.Language,
-                            title = stringResource(R.string.pref_app_language),
-                            // Issue #231: the display name comes from the
-                            // shared LocaleHelper mapping, so every supported
-                            // language names itself instead of falling back
-                            // to "System default".
-                            subtitle = stringResource(LocaleHelper.languageTitleRes(activeLanguage)),
-                            onClick = { showLanguageDialog = true },
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.Filled.PictureInPictureAlt,
-                            title = stringResource(R.string.pref_popup_play),
-                            subtitle = if (PipUtils.isPipSupported(context)) {
-                                if (appSettings.popupPlayEnabled) {
-                                    stringResource(
-                                        R.string.pip_status_enabled,
-                                        // Issue #231: map all three control
-                                        // values explicitly — PlayPauseOnly
-                                        // used to render as "Prev/Next".
-                                        when (appSettings.popupPlayControls) {
-                                            "Seek10" -> stringResource(R.string.pip_controls_seek10)
-                                            "PlayPauseOnly" -> stringResource(R.string.pip_controls_play_pause_only)
-                                            else -> stringResource(R.string.pip_controls_prev_next) // "PrevNext" (Default)
-                                        },
-                                    )
-                                } else {
-                                    stringResource(R.string.pip_status_disabled)
-                                }
+                MeSectionLabel(text = stringResource(R.string.section_preferences))
+                MeGroupCard {
+                    PreferenceRow(
+                        icon = Icons.Filled.Language,
+                        title = stringResource(R.string.pref_app_language),
+                        subtitle = stringResource(LocaleHelper.languageTitleRes(activeLanguage)),
+                        onClick = { showLanguageDialog = true },
+                    )
+                    MeGroupDivider()
+                    PreferenceRow(
+                        icon = Icons.Filled.PictureInPictureAlt,
+                        title = stringResource(R.string.pref_popup_play),
+                        subtitle = if (PipUtils.isPipSupported(context)) {
+                            if (appSettings.popupPlayEnabled) {
+                                stringResource(
+                                    R.string.pip_status_enabled,
+                                    when (appSettings.popupPlayControls) {
+                                        "Seek10" -> stringResource(R.string.pip_controls_seek10)
+                                        "PlayPauseOnly" -> stringResource(R.string.pip_controls_play_pause_only)
+                                        else -> stringResource(R.string.pip_controls_prev_next)
+                                    },
+                                )
                             } else {
-                                stringResource(R.string.pip_status_unsupported)
-                            },
-                            onClick = { showPopupPlayDialog = true },
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.Filled.Settings,
-                            title = stringResource(R.string.pref_settings),
-                            subtitle = stringResource(R.string.pref_settings_desc),
-                            onClick = onOpenSettings,
-                        )
-                    }
+                                stringResource(R.string.pip_status_disabled)
+                            }
+                        } else {
+                            stringResource(R.string.pip_status_unsupported)
+                        },
+                        onClick = { showPopupPlayDialog = true },
+                    )
+                    MeGroupDivider()
+                    PreferenceRow(
+                        icon = Icons.Filled.Settings,
+                        title = stringResource(R.string.pref_settings),
+                        subtitle = stringResource(R.string.pref_settings_desc),
+                        onClick = onOpenSettings,
+                    )
                 }
             }
 
-            item { Spacer(Modifier.height(16.dp)) }
-
-            // About & Legal Section (Real in-app pages, no fake external links)
+            // About & Legal Section
             item {
-                MpxSectionHeader(text = stringResource(R.string.section_about_legal))
-            }
-
-            item {
-                MpxCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-) {
-                    Column {
-                        PreferenceRow(
-                            icon = Icons.Filled.Security,
-                            title = stringResource(R.string.pref_privacy),
-                            subtitle = stringResource(R.string.pref_privacy_desc),
-                            onClick = { showPrivacyDialog = true },
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.AutoMirrored.Filled.HelpOutline,
-                            title = stringResource(R.string.pref_help),
-                            subtitle = stringResource(R.string.pref_help_desc),
-                            onClick = { showHelpDialog = true },
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.Filled.Gavel,
-                            title = stringResource(R.string.pref_legal),
-                            subtitle = stringResource(R.string.pref_legal_desc),
-                            onClick = { showLegalDialog = true },
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 52.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                        PreferenceRow(
-                            icon = Icons.Filled.Info,
-                            title = stringResource(R.string.pref_about_mpx),
-                            subtitle = stringResource(R.string.pref_about_mpx_desc),
-                            onClick = {
-                                if (onOpenAboutBeta != null) {
-                                    onOpenAboutBeta()
-                                } else {
-                                    showAboutDialog = true
-                                }
-                            },
-                        )
-                    }
+                MeSectionLabel(text = stringResource(R.string.section_about_legal))
+                MeGroupCard {
+                    PreferenceRow(
+                        icon = Icons.Filled.Security,
+                        title = stringResource(R.string.pref_privacy),
+                        subtitle = stringResource(R.string.pref_privacy_desc),
+                        onClick = { showPrivacyDialog = true },
+                    )
+                    MeGroupDivider()
+                    PreferenceRow(
+                        icon = Icons.AutoMirrored.Filled.HelpOutline,
+                        title = stringResource(R.string.pref_help),
+                        subtitle = stringResource(R.string.pref_help_desc),
+                        onClick = { showHelpDialog = true },
+                    )
+                    MeGroupDivider()
+                    PreferenceRow(
+                        icon = Icons.Filled.Gavel,
+                        title = stringResource(R.string.pref_legal),
+                        subtitle = stringResource(R.string.pref_legal_desc),
+                        onClick = { showLegalDialog = true },
+                    )
+                    MeGroupDivider()
+                    PreferenceRow(
+                        icon = Icons.Filled.Info,
+                        title = stringResource(R.string.pref_about_mpx),
+                        subtitle = stringResource(R.string.pref_about_mpx_desc),
+                        onClick = {
+                            if (onOpenAboutBeta != null) {
+                                onOpenAboutBeta()
+                            } else {
+                                showAboutDialog = true
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -454,7 +415,7 @@ fun MeScreen(
         )
     }
 
-    // 5b. App Language Dialog (Real Immediate Language Switching)
+    // 2. App Language Dialog (Real Immediate Language Switching)
     if (showLanguageDialog) {
         AppLanguageDialog(
             currentLanguage = activeLanguage,
@@ -464,8 +425,6 @@ fun MeScreen(
                 onLanguageChanged?.invoke(selectedLang)
                 showLanguageDialog = false
                 scope.launch {
-                    // Issue #231: the shared mapping names every supported
-                    // language (the old when only knew Arabic and English).
                     val langName = context.getString(LocaleHelper.languageTitleRes(selectedLang))
                     snackbarHostState.showSnackbar(context.getString(R.string.lang_applied_msg, langName))
                 }
@@ -473,7 +432,7 @@ fun MeScreen(
         )
     }
 
-    // 6. Custom Pop-up Play Dialog (Real PiP & Honest Capability Detection)
+    // 3. Custom Pop-up Play Dialog (Real PiP & Honest Capability Detection)
     if (showPopupPlayDialog) {
         CustomPopupPlayDialog(
             enabled = appSettings.popupPlayEnabled,
@@ -484,10 +443,6 @@ fun MeScreen(
                 showPopupPlayDialog = false
             },
             onTestPip = {
-                // Issue #225: pass the real playback state and video size —
-                // the old bare call defaulted to playing with 0x0 dims
-                // (wrong action label, 16:9 window) and armed auto-enter
-                // for whatever session followed.
                 val pipState = playbackCoordinator.playbackState.value
                 val entered = PipUtils.enterPip(
                     activity,
@@ -509,28 +464,188 @@ fun MeScreen(
         )
     }
 
-    // 7. Privacy & Security In-App Info Page
+    // 4. Privacy & Security In-App Info Page
     if (showPrivacyDialog) {
         PrivacySecurityDialog(onDismiss = { showPrivacyDialog = false })
     }
 
-    // 8. Help & Feedback In-App Info Page (Gesture guide & diagnostics)
+    // 5. Help & Feedback In-App Info Page (Gesture guide & diagnostics)
     if (showHelpDialog) {
         HelpFeedbackDialog(onDismiss = { showHelpDialog = false })
     }
 
-    // 9. Legal & Open Source In-App Info Page
+    // 6. Legal & Open Source In-App Info Page
     if (showLegalDialog) {
         LegalLicensesDialog(onDismiss = { showLegalDialog = false })
     }
 
-    // 10. About In-App Info Page
+    // 7. About In-App Info Page
     if (showAboutDialog) {
         AboutAppDialog(
             onDismiss = { showAboutDialog = false },
             onOpenAboutBeta = onOpenAboutBeta,
         )
     }
-
 }
 
+@Composable
+private fun MeSectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.SemiBold,
+        ),
+        color = MpxTheme.colors.textMuted,
+        modifier = modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun MeGroupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MpxTheme.colors.surfaceRaised,
+        border = BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle),
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+private fun MeGroupDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+        color = MpxTheme.colors.borderSubtle,
+        thickness = MpxHairline,
+    )
+}
+
+@Composable
+private fun MeCollectionTile(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    countBadge: Int? = null,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.mpxFocusHighlight(shape),
+        shape = shape,
+        color = MpxTheme.colors.surfaceRaised,
+        border = BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 14.dp),
+        ) {
+            if (countBadge != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(MpxTheme.colors.primary)
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (countBadge > 99) "99+" else countBadge.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = MpxTheme.colors.onPrimary,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MpxTheme.colors.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MpxTheme.colors.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = MpxTheme.colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeQuickJumpPill(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Surface(
+        modifier = modifier
+            .defaultMinSize(minHeight = 52.dp)
+            .clip(shape)
+            .mpxFocusHighlight(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = MpxTheme.colors.surfaceRaised,
+        border = BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MpxTheme.colors.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                ),
+                color = MpxTheme.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
