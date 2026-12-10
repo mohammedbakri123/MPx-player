@@ -800,7 +800,8 @@ class MpvCoreEngineTest {
         val seekCmd = fakePort.recordedCommands.find { it.firstOrNull() == "seek" }
         assertNotNull("Expected seek command on FILE_LOADED", seekCmd)
         assertEquals("45.0", seekCmd?.get(1))
-        assertEquals("absolute+exact", seekCmd?.get(2))
+        // Default mpv.conf uses Constant Seeking (hr-seek=no -> keyframe seeks)
+        assertEquals("absolute+keyframes", seekCmd?.get(2))
     }
 
     // --- 9. voIsNull restore ---
