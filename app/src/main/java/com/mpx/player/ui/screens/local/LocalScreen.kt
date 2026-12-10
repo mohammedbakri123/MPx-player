@@ -712,6 +712,7 @@ fun LocalScreen(
                                 permissionLauncher.launch(MediaPermissions.videoPermission())
                             },
                             showThumbnails = appSettings.showThumbnails,
+                            thumbnailSize = appSettings.thumbnailSize,
                             showFieldSize = appSettings.showFieldSize,
                             showFieldDuration = appSettings.showFieldDuration,
                             showFieldCount = appSettings.showFieldCount,

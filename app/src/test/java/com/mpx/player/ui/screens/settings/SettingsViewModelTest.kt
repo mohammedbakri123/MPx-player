@@ -82,6 +82,18 @@ class SettingsViewModelTest {
 
         assertEquals("ar", settingsRepo.stored.appLanguage)
         assertEquals("ar", viewModel.settings.value.appLanguage)
+
+        viewModel.updateSettings(
+            viewModel.settings.value.copy(
+                thumbnailSize = "Large",
+                folderGridColumns = 1,
+                videoGridColumns = 1,
+            ),
+            commit = true,
+        )
+        assertEquals("Large", settingsRepo.stored.thumbnailSize)
+        assertEquals(1, settingsRepo.stored.folderGridColumns)
+        assertEquals(1, settingsRepo.stored.videoGridColumns)
     }
 
     @Test

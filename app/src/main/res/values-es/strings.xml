@@ -1128,4 +1128,8 @@
     <string name="pref_folders_deselect_all">Deseleccionar todo</string>
     <string name="share_no_link">No se encontró ningún enlace en el texto compartido</string>
     <string name="continue_watching">Seguir viendo</string>
+    <string name="list_thumbnail_size">Tamaño de miniaturas</string>
+    <string name="thumbnail_size_small">Pequeño</string>
+    <string name="thumbnail_size_medium">Mediano</string>
+    <string name="thumbnail_size_large">Grande</string>
 </resources>

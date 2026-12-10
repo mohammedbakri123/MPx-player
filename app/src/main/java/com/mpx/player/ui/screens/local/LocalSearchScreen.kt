@@ -46,6 +46,7 @@ import com.mpx.player.R
 import com.mpx.player.domain.model.FavouriteItem
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.VideoFile
+import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.EmptyStateView
 import com.mpx.player.ui.components.MpxBadge
 import com.mpx.player.ui.theme.MpxHairline
@@ -89,6 +90,7 @@ fun LocalSearchScreen(
     hasPermission: Boolean,
     onRequestPermission: () -> Unit,
     showThumbnails: Boolean,
+    thumbnailSize: String = "Medium",
     showFieldSize: Boolean,
     showFieldDuration: Boolean,
     showFieldCount: Boolean = true,
@@ -116,6 +118,7 @@ fun LocalSearchScreen(
 ) {
     // Phase 2b: `query` arrives from LocalViewModel (see the
     // parameter docs above) — no local state for it anymore.
+    val resolvedThumbnailSize = parseThumbnailSize(thumbnailSize)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -256,6 +259,7 @@ fun LocalSearchScreen(
                                 FolderItemRow(
                                     folder = folder,
                                     showThumbnails = showThumbnails,
+                                    thumbnailSize = resolvedThumbnailSize,
                                     showSize = showFieldSize,
                                     showDate = showFieldDate,
                                     showCount = showFieldCount,
@@ -275,7 +279,7 @@ fun LocalSearchScreen(
                                     },
                                 )
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = 76.dp),
+                                    modifier = Modifier.padding(start = folderDividerStart(resolvedThumbnailSize)),
                                     color = MpxTheme.colors.border,
                                     thickness = MpxHairline,
                                 )
@@ -296,6 +300,7 @@ fun LocalSearchScreen(
                                 VideoItemRow(
                                     video = video,
                                     showThumbnails = showThumbnails,
+                                    thumbnailSize = resolvedThumbnailSize,
                                     // Issue #321: search-result list rows
                                     // get the favourite heart too.
                                     isFavourite = video.path in favouriteUris,
@@ -320,7 +325,7 @@ fun LocalSearchScreen(
                                     },
                                 )
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = 130.dp),
+                                    modifier = Modifier.padding(start = videoDividerStart(resolvedThumbnailSize)),
                                     color = MpxTheme.colors.border,
                                     thickness = MpxHairline,
                                 )

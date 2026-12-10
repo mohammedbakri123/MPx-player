@@ -67,6 +67,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.ThumbnailSize
+import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.MpxFilterChip
 import com.mpx.player.ui.components.MpxSlider
 import com.mpx.player.ui.theme.MpxHairline
@@ -159,6 +161,8 @@ fun LocalSortPopup(
     onFolderGridColumnsChange: (Int) -> Unit,
     videoGridColumns: Int,
     onVideoGridColumnsChange: (Int) -> Unit,
+    thumbnailSize: String = ThumbnailSize.MEDIUM.key,
+    onThumbnailSizeChange: (String) -> Unit = {},
     showFullName: Boolean,
     onShowFullNameChange: (Boolean) -> Unit,
     showFieldLocation: Boolean,
@@ -449,6 +453,46 @@ fun LocalSortPopup(
                             color = MpxTheme.colors.textSecondary,
                             modifier = Modifier.align(Alignment.CenterHorizontally),
                         )
+                    }
+                    val currentThumbSize = parseThumbnailSize(thumbnailSize)
+                    val thumbOptions = listOf(
+                        ThumbnailSize.SMALL to R.string.thumbnail_size_small,
+                        ThumbnailSize.MEDIUM to R.string.thumbnail_size_medium,
+                        ThumbnailSize.LARGE to R.string.thumbnail_size_large,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.list_thumbnail_size),
+                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                            color = MpxTheme.colors.textSecondary,
+                        )
+                        SingleChoiceSegmentedButtonRow(
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            thumbOptions.forEachIndexed { index, (sizeOption, labelRes) ->
+                                val selected = currentThumbSize == sizeOption
+                                SegmentedButton(
+                                    selected = selected,
+                                    onClick = { onThumbnailSizeChange(sizeOption.key) },
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = thumbOptions.size,
+                                    ),
+                                    colors = SegmentedButtonDefaults.colors(
+                                        activeContainerColor = MpxTheme.colors.primary,
+                                        activeContentColor = Color.White,
+                                        inactiveContainerColor = MpxTheme.colors.surfaceElevated,
+                                        inactiveContentColor = MpxTheme.colors.textSecondary,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
                     }
                     }
                 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.model.MediaFolder
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.ui.screens.local.components.formatSize
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
@@ -411,6 +412,7 @@ fun LocalFolderTree(
     // instead of discarding it. Defaults to a fresh state, as before.
     folderComparator: Comparator<MediaFolder>? = null,
     listState: LazyListState = rememberLazyListState(),
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     modifier: Modifier = Modifier,
 ) {
     // Issue #173: the primary storage root is labelled Home (localized);
@@ -481,6 +483,7 @@ fun LocalFolderTree(
                         FolderItemRow(
                             folder = row.folder,
                             showThumbnails = showThumbnails,
+                            thumbnailSize = thumbnailSize,
                             showSize = showSize,
                             showDate = showDate,
                             isSelected = isSelected(row.folder),
@@ -493,7 +496,7 @@ fun LocalFolderTree(
                     }
                     HorizontalDivider(
                         modifier = Modifier.padding(
-                            start = 76.dp + treeExpanderSize + treeIndentStep * row.depth
+                            start = folderDividerStart(thumbnailSize) + treeExpanderSize + treeIndentStep * row.depth
                         ),
                         color = MpxTheme.colors.border,
                         thickness = MpxHairline,
