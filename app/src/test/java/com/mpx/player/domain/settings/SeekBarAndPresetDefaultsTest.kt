@@ -35,6 +35,8 @@ class SeekBarAndPresetDefaultsTest {
     @Test
     fun `seek bar parsers handle all options case-insensitively with safe defaults`() {
         assertEquals(SeekBarStyle.FLAT, parseSeekBarStyle("flat"))
+        assertEquals(SeekBarStyle.THICK, parseSeekBarStyle("Thick"))
+        assertEquals(SeekBarStyle.THICK, parseSeekBarStyle("thick"))
         assertEquals(SeekBarStyle.CAPSULE, parseSeekBarStyle("CAPSULE"))
         assertEquals(SeekBarStyle.MINIMAL, parseSeekBarStyle("Minimal"))
         assertEquals(SeekBarStyle.WAVY, parseSeekBarStyle("unknown"))

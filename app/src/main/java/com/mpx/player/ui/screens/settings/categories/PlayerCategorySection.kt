@@ -126,6 +126,7 @@ fun PlayerCategorySection(
                 options = listOf(
                     SeekBarStyle.WAVY to stringResource(R.string.player_seekbar_style_wavy),
                     SeekBarStyle.FLAT to stringResource(R.string.player_seekbar_style_flat),
+                    SeekBarStyle.THICK to stringResource(R.string.player_seekbar_style_thick),
                     SeekBarStyle.CAPSULE to stringResource(R.string.player_seekbar_style_capsule),
                     SeekBarStyle.MINIMAL to stringResource(R.string.player_seekbar_style_minimal),
                 ),

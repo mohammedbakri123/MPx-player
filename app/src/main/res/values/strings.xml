@@ -1330,6 +1330,7 @@
     <string name="player_seekbar_style_label">Style</string>
     <string name="player_seekbar_style_wavy">Wavy</string>
     <string name="player_seekbar_style_flat">Flat</string>
+    <string name="player_seekbar_style_thick">Thick</string>
     <string name="player_seekbar_style_capsule">Capsule</string>
     <string name="player_seekbar_style_minimal">Minimal</string>
     <string name="player_seekbar_thumb_label">Thumb</string>

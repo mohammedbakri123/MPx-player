@@ -58,8 +58,9 @@ import kotlin.math.sin
 /**
  * Customizable Material 3 Expressive seek bar for media playback.
  *
- * Supports four track styles ([SeekBarStyle.WAVY], [SeekBarStyle.FLAT],
- * [SeekBarStyle.CAPSULE], [SeekBarStyle.MINIMAL]), three thumb treatments
+ * Supports five track styles ([SeekBarStyle.WAVY], [SeekBarStyle.FLAT],
+ * [SeekBarStyle.THICK] (mpvEx split-pill Thick), [SeekBarStyle.CAPSULE],
+ * [SeekBarStyle.MINIMAL]), three thumb treatments
  * ([SeekBarThumbStyle.PILL], [SeekBarThumbStyle.CIRCLE],
  * [SeekBarThumbStyle.AUTO_HIDE]), and three track thicknesses
  * ([SeekBarThickness.THIN], [SeekBarThickness.MEDIUM], [SeekBarThickness.THICK]).
@@ -141,7 +142,22 @@ fun WavySeekBar(
         0f
     }
 
+    // mpvEx Thick style contracts gently to 0.7f height when paused or scrubbing
+    val thickHeightFraction by animateFloatAsState(
+        targetValue = if (barStyle == SeekBarStyle.THICK && (!isPlaying || isScrubbing)) 0.7f else 1f,
+        animationSpec = tween(
+            durationMillis = if (!isPlaying || isScrubbing) 550 else 800,
+            easing = LinearEasing,
+        ),
+        label = "thickSeekHeightFraction",
+    )
+
     val targetStrokeDp = when (barStyle) {
+        SeekBarStyle.THICK -> when (thickness) {
+            SeekBarThickness.THIN -> 12.dp * thickHeightFraction
+            SeekBarThickness.MEDIUM -> 16.dp * thickHeightFraction
+            SeekBarThickness.THICK -> 20.dp * thickHeightFraction
+        }
         SeekBarStyle.CAPSULE -> when (thickness) {
             SeekBarThickness.THIN -> if (isScrubbing) 8.dp else 6.dp
             SeekBarThickness.MEDIUM -> if (isScrubbing) 10.dp else 8.dp
@@ -175,9 +191,11 @@ fun WavySeekBar(
     )
 
     val thumbHeight by animateDpAsState(
-        targetValue = when (thumbStyle) {
-            SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
-            SeekBarThumbStyle.PILL, SeekBarThumbStyle.AUTO_HIDE -> if (isScrubbing) 24.dp else 18.dp
+        targetValue = when {
+            barStyle == SeekBarStyle.THICK && thumbStyle != SeekBarThumbStyle.CIRCLE ->
+                if (isScrubbing) 20.dp else 16.dp
+            thumbStyle == SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
+            else -> if (isScrubbing) 24.dp else 18.dp
         },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -186,9 +204,10 @@ fun WavySeekBar(
         label = "thumbHeight",
     )
     val thumbWidth by animateDpAsState(
-        targetValue = when (thumbStyle) {
-            SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
-            SeekBarThumbStyle.PILL, SeekBarThumbStyle.AUTO_HIDE -> if (isScrubbing) 5.dp else 4.dp
+        targetValue = when {
+            barStyle == SeekBarStyle.THICK && thumbStyle != SeekBarThumbStyle.CIRCLE -> 6.dp
+            thumbStyle == SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
+            else -> if (isScrubbing) 5.dp else 4.dp
         },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -258,7 +277,73 @@ fun WavySeekBar(
                 0f
             }
 
-            if (barStyle == SeekBarStyle.CAPSULE) {
+            if (barStyle == SeekBarStyle.THICK) {
+                // mpvEx Thick style: split-pill track with full outer & inner pill rounding
+                // and a clean 14dp gap centered around the vertical pill thumb.
+                val radius = CornerRadius(strokeWidth / 2f, strokeWidth / 2f)
+                val topY = centerY - strokeWidth / 2f
+                val gapHalf = if (thumbAlpha > 0.05f) 7.dp.toPx() * thumbAlpha else 0f
+                val playedStart = if (isRtl) (thumbX + gapHalf).coerceIn(trackStart, trackEnd) else trackStart
+                val playedEnd = if (isRtl) trackEnd else (thumbX - gapHalf).coerceIn(trackStart, trackEnd)
+                val unplayedStart = if (isRtl) trackStart else (thumbX + gapHalf).coerceIn(trackStart, trackEnd)
+                val unplayedEnd = if (isRtl) (thumbX - gapHalf).coerceIn(trackStart, trackEnd) else trackEnd
+
+                // 1. Unplayed pill segment
+                if (unplayedEnd - unplayedStart > 0.5f) {
+                    drawRoundRect(
+                        color = inactiveColor,
+                        topLeft = Offset(unplayedStart, topY),
+                        size = Size(unplayedEnd - unplayedStart, strokeWidth),
+                        cornerRadius = radius,
+                    )
+                }
+
+                // 2. Buffered overlay inside unplayed segment
+                if (clampedBuffered > clampedValue && unplayedEnd > unplayedStart) {
+                    val bufX = trackStart + (if (isRtl) 1f - clampedBuffered else clampedBuffered) * trackWidth
+                    val bufLeft = if (isRtl) bufX.coerceIn(unplayedStart, unplayedEnd) else unplayedStart
+                    val bufRight = if (isRtl) unplayedEnd else bufX.coerceIn(unplayedStart, unplayedEnd)
+                    if (bufRight - bufLeft > 0.5f) {
+                        drawRoundRect(
+                            color = bufferedColor,
+                            topLeft = Offset(bufLeft, topY),
+                            size = Size(bufRight - bufLeft, strokeWidth),
+                            cornerRadius = radius,
+                        )
+                    }
+                }
+
+                // 3. Played pill segment
+                if (playedEnd - playedStart > 0.5f) {
+                    drawRoundRect(
+                        color = activeColor,
+                        topLeft = Offset(playedStart, topY),
+                        size = Size(playedEnd - playedStart, strokeWidth),
+                        cornerRadius = radius,
+                    )
+                }
+
+                // 4. Chapter markers
+                val dotRadius = (strokeWidth * 0.2f).coerceIn(1.5.dp.toPx(), 2.5.dp.toPx())
+                val thumbClearancePx = 11.dp.toPx()
+                chapterFractions.forEach { frac ->
+                    if (frac > 0f && frac < 1f) {
+                        val cx = trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
+                        if (abs(cx - thumbX) >= thumbClearancePx) {
+                            drawCircle(
+                                color = Color.Black.copy(alpha = 0.45f),
+                                radius = dotRadius + 1.dp.toPx(),
+                                center = Offset(cx, centerY),
+                            )
+                            drawCircle(
+                                color = chapterColor,
+                                radius = dotRadius,
+                                center = Offset(cx, centerY),
+                            )
+                        }
+                    }
+                }
+            } else if (barStyle == SeekBarStyle.CAPSULE) {
                 // Filled capsule track (cinema / pill style)
                 val radius = CornerRadius(strokeWidth / 2f, strokeWidth / 2f)
                 drawRoundRect(
