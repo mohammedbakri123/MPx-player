@@ -159,6 +159,7 @@ fun MusicPlayerView(
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp && configuration.screenWidthDp >= 560
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val defaultPrimary = MpxTheme.colors.primary
+    val isMonochrome = MpxTheme.colors.isMonochrome
 
     val durationMs = state.durationMs.coerceAtLeast(0L)
     var isScrubbing by remember { mutableStateOf(false) }
@@ -188,7 +189,7 @@ fun MusicPlayerView(
     }
 
     val animatedAmbientColor by animateColorAsState(
-        targetValue = extractedAccent ?: defaultPrimary,
+        targetValue = if (isMonochrome) defaultPrimary else (extractedAccent ?: defaultPrimary),
         animationSpec = tween(durationMillis = 550),
         label = "musicAmbientColor",
     )
@@ -675,7 +676,7 @@ fun MusicPlayerView(
                                         },
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = MpxTheme.colors.primary,
-                                            contentColor = Color.White,
+                                            contentColor = MpxTheme.colors.onPrimary,
                                         ),
                                         shape = RoundedCornerShape(18.dp),
                                     ) {
@@ -1144,7 +1145,7 @@ private fun MusicTransportRow(
                     contentDescription = stringResource(
                         if (playing) R.string.player_cd_pause else R.string.player_cd_play,
                     ),
-                    tint = Color.White,
+                    tint = MpxTheme.colors.onPrimary,
                     modifier = Modifier.size(36.dp),
                 )
             }

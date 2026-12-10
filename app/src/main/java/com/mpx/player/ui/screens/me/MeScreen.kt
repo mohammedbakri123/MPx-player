@@ -190,7 +190,7 @@ fun MeScreen(
                             Icon(
                                 imageVector = Icons.Filled.Person,
                                 contentDescription = null,
-                                tint = MpxTheme.colors.textPrimary,
+                                tint = MpxTheme.colors.onPrimary,
                                 modifier = Modifier.size(32.dp),
                             )
                         }

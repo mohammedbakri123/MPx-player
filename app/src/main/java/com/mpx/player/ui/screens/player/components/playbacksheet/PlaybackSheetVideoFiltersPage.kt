@@ -105,7 +105,7 @@ internal fun PlaybackSheetVideoFiltersPage(
                 ) {
                     Text(
                         text = label,
-                        color = if (selected) Color.White else MpxTheme.colors.textPrimary,
+                        color = if (selected) MpxTheme.colors.onPrimary else MpxTheme.colors.textPrimary,
                         fontSize = 11.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
@@ -230,7 +230,7 @@ private fun VideoFilterToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = MpxTheme.colors.onPrimary,
                 checkedTrackColor = MpxTheme.colors.primary,
             ),
         )

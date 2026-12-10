@@ -86,7 +86,7 @@ internal fun PlaybackSheetSleepPage(
                     label = { Text(stringResource(labelRes)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MpxTheme.colors.primary,
-                        selectedLabelColor = MpxTheme.colors.textPrimary,
+                        selectedLabelColor = MpxTheme.colors.onPrimary,
                     ),
                     modifier = Modifier
                         .weight(1f)

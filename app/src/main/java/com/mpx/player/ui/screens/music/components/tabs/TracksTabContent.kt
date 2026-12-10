@@ -213,13 +213,13 @@ private fun TracksActionHeader(
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MpxTheme.colors.onPrimary,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.folder_menu_play_all),
-                    color = Color.White,
+                    color = MpxTheme.colors.onPrimary,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelLarge,
                 )

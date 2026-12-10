@@ -507,7 +507,7 @@ private fun ContinueWatchingCard(
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = stringResource(R.string.continue_watching),
-                    tint = Color.White,
+                    tint = MpxTheme.colors.onPrimary,
                     modifier = Modifier.size(20.dp),
                 )
             }

@@ -437,7 +437,7 @@ private fun PlaybackSheetSpeedBarSection(
                 ) {
                     Text(
                         text = formatMultiplier(speed),
-                        color = if (selected) Color.White else MpxTheme.colors.textPrimary,
+                        color = if (selected) MpxTheme.colors.onPrimary else MpxTheme.colors.textPrimary,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 12.sp,
                         maxLines = 1,

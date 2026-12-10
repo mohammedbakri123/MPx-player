@@ -534,7 +534,7 @@ fun LocalScreen(
                                 onOpenPlayer()
                             },
                             containerColor = MpxTheme.colors.primary,
-                            contentColor = Color.White,
+                            contentColor = MpxTheme.colors.onPrimary,
                             shape = MpxShapes.large,
                             modifier = Modifier.mpxFocusHighlight(
                                 shape = MpxShapes.large,
@@ -601,7 +601,7 @@ fun LocalScreen(
                             FloatingActionButton(
                                 onClick = { fabExpanded = !fabExpanded },
                                 containerColor = MpxTheme.colors.primary,
-                                contentColor = Color.White,
+                                contentColor = MpxTheme.colors.onPrimary,
                                 shape = MpxShapes.large,
                                 modifier = Modifier.mpxFocusHighlight(
                                     shape = MpxShapes.large,

@@ -126,7 +126,7 @@ fun NetworkStreamDialog(
                 // "hello" can no longer open the player.
                 onClick = { if (isValidUrl) onPlayStream(urlText.trim()) },
                 enabled = isValidUrl,
-                colors = ButtonDefaults.buttonColors(containerColor = MpxTheme.colors.primary),
+                colors = ButtonDefaults.buttonColors(containerColor = MpxTheme.colors.primary, contentColor = MpxTheme.colors.onPrimary),
             ) {
                 Text(stringResource(R.string.dialog_network_play))
             }

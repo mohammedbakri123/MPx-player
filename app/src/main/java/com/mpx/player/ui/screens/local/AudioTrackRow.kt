@@ -119,7 +119,7 @@ fun AudioTrackRow(
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MpxTheme.colors.onPrimary,
                         modifier = Modifier.size(12.dp),
                     )
                 }
@@ -272,7 +272,7 @@ fun AudioTrackGridCard(
                         Icon(
                             imageVector = Icons.Filled.GraphicEq,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MpxTheme.colors.onPrimary,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -291,7 +291,7 @@ fun AudioTrackGridCard(
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MpxTheme.colors.onPrimary,
                             modifier = Modifier.size(13.dp),
                         )
                     }
