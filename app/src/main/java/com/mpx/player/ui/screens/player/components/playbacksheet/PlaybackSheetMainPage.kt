@@ -5,10 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.AspectRatio
@@ -58,16 +55,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.network.LocalMediaServer
+import com.mpx.player.playback.AspectRatioMode
+import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.PlaybackController
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.playback.RepeatMode
@@ -89,6 +86,7 @@ import kotlin.math.abs
 internal fun PlaybackSheetMainPage(
     state: PlaybackState,
     currentSettings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
     onPageChange: (PlaybackSheetPage?) -> Unit,
     playbackController: PlaybackController,
     isFavourite: Boolean,
@@ -130,13 +128,13 @@ internal fun PlaybackSheetMainPage(
         }
     }
 
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(10.dp))
 
     var hasRenderedSection = false
     sectionIds.forEach { sectionId ->
         when (sectionId) {
             "quick_tiles" -> if (tileIds.isNotEmpty()) {
-                if (hasRenderedSection) Spacer(Modifier.height(14.dp))
+                if (hasRenderedSection) Spacer(Modifier.height(12.dp))
                 PlaybackSheetQuickTilesSection(
                     tileIds = tileIds,
                     isVideo = isVideo,
@@ -154,7 +152,7 @@ internal fun PlaybackSheetMainPage(
                 hasRenderedSection = true
             }
             "speed_bar" -> {
-                if (hasRenderedSection) Spacer(Modifier.height(14.dp))
+                if (hasRenderedSection) Spacer(Modifier.height(12.dp))
                 PlaybackSheetSpeedBarSection(
                     state = state,
                     onPageChange = onPageChange,
@@ -163,6 +161,7 @@ internal fun PlaybackSheetMainPage(
                 hasRenderedSection = true
             }
             "audio_subtitles" -> {
+                if (hasRenderedSection) Spacer(Modifier.height(12.dp))
                 PlaybackSheetAudioSubtitlesSection(
                     isVideo = isVideo,
                     state = state,
@@ -172,9 +171,12 @@ internal fun PlaybackSheetMainPage(
                 hasRenderedSection = true
             }
             "video_display" -> if (isVideo) {
+                if (hasRenderedSection) Spacer(Modifier.height(12.dp))
                 PlaybackSheetVideoDisplaySection(
                     state = state,
                     currentSettings = currentSettings,
+                    onSettingsChanged = onSettingsChanged,
+                    playbackController = playbackController,
                     onPageChange = onPageChange,
                 )
                 hasRenderedSection = true
@@ -207,6 +209,7 @@ internal fun PlaybackSheetMainPage(
                 hasRenderedSection = true
             }
             "about" -> {
+                if (hasRenderedSection) Spacer(Modifier.height(12.dp))
                 PlaybackSheetAboutSection(state = state)
                 hasRenderedSection = true
             }
@@ -407,55 +410,62 @@ private fun PlaybackSheetSpeedBarSection(
     playbackController: PlaybackController,
 ) {
     ExpressiveGroupedCard {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Filled.Speed,
-                contentDescription = stringResource(R.string.playback_sheet_speed_title),
-                tint = MpxTheme.colors.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
-                val selected = abs(state.speed - speed) < 0.01f
-                Box(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Speed,
+                    contentDescription = null,
+                    tint = MpxTheme.colors.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(R.string.playback_sheet_speed_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MpxTheme.colors.textSecondary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = formatMultiplier(state.speed),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MpxTheme.colors.primary,
+                )
+                IconButton(
+                    onClick = { onPageChange(PlaybackSheetPage.Speed) },
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            if (selected) MpxTheme.colors.primary
-                            else MpxTheme.colors.surfaceElevated.copy(alpha = 0.7f),
-                        )
-                        .mpxFocusHighlight(RoundedCornerShape(14.dp))
-                        .clickable { playbackController.setSpeed(speed) }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
+                        .size(28.dp)
+                        .mpxFocusHighlight(CircleShape),
                 ) {
-                    Text(
-                        text = formatMultiplier(speed),
-                        color = if (selected) MpxTheme.colors.onPrimary else MpxTheme.colors.textPrimary,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 12.sp,
-                        maxLines = 1,
+                    Icon(
+                        imageVector = Icons.Filled.Tune,
+                        contentDescription = stringResource(R.string.playback_sheet_speed_title),
+                        tint = MpxTheme.colors.textSecondary,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
-            IconButton(
-                onClick = { onPageChange(PlaybackSheetPage.Speed) },
-                modifier = Modifier
-                    .size(36.dp)
-                    .mpxFocusHighlight(CircleShape),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Tune,
-                    contentDescription = stringResource(R.string.playback_sheet_speed_title),
-                    tint = MpxTheme.colors.textSecondary,
-                    modifier = Modifier.size(18.dp),
-                )
+                listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
+                    PlaybackSegmentPill(
+                        label = formatMultiplier(speed),
+                        selected = abs(state.speed - speed) < 0.01f,
+                        onClick = { playbackController.setSpeed(speed) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -468,54 +478,73 @@ private fun PlaybackSheetAudioSubtitlesSection(
     currentSettings: AppSettings,
     onPageChange: (PlaybackSheetPage?) -> Unit,
 ) {
-    PlaybackSheetSectionTitle(stringResource(R.string.playback_sheet_audio_track))
-    ExpressiveGroupedCard {
-        PlaybackSheetRow(
-            icon = Icons.Filled.Audiotrack,
-            title = stringResource(R.string.playback_sheet_audio_track),
-            value = if (state.audioTracks.isEmpty()) {
-                null
-            } else {
-                state.audioTracks.firstOrNull { it.isSelected }?.label
-                    ?: stringResource(R.string.player_state_off)
-            },
-            onClick = { onPageChange(PlaybackSheetPage.AudioTracks) },
-            showChevron = true,
-        )
-        GroupDivider()
-        PlaybackSheetRow(
-            icon = Icons.Filled.AvTimer,
-            title = stringResource(R.string.playback_sheet_audio_delay),
-            value = formatDelaySeconds(currentSettings.audioDelayMs),
-            onClick = { onPageChange(PlaybackSheetPage.AudioDelay) },
-            showChevron = true,
-        )
-        if (isVideo) {
-            GroupDivider()
-            PlaybackSheetRow(
-                icon = Icons.Filled.Subtitles,
-                title = stringResource(R.string.playback_sheet_subtitle_track),
-                value = state.subtitleTracks.firstOrNull { it.isSelected }?.label
-                    ?: stringResource(R.string.player_state_off),
-                onClick = { onPageChange(PlaybackSheetPage.SubtitleTracks) },
-                showChevron = true,
+    val selectedAudio = state.audioTracks.firstOrNull { it.isSelected }?.label
+        ?: stringResource(R.string.player_state_off)
+    val selectedSub = state.subtitleTracks.firstOrNull { it.isSelected }?.label
+        ?: stringResource(R.string.player_state_off)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlaybackQuickSelectCard(
+                icon = Icons.Filled.Audiotrack,
+                label = stringResource(R.string.playback_sheet_audio_track),
+                value = selectedAudio,
+                active = state.audioTracks.any { it.isSelected },
+                onClick = { onPageChange(PlaybackSheetPage.AudioTracks) },
+                modifier = Modifier.weight(1f),
             )
-            GroupDivider()
-            PlaybackSheetRow(
+            if (isVideo) {
+                PlaybackQuickSelectCard(
+                    icon = Icons.Filled.Subtitles,
+                    label = stringResource(R.string.playback_sheet_subtitle_track),
+                    value = selectedSub,
+                    active = state.subtitleTracks.any { it.isSelected },
+                    onClick = { onPageChange(PlaybackSheetPage.SubtitleTracks) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val audioDelayActive = currentSettings.audioDelayMs != 0
+            PlaybackActionPill(
                 icon = Icons.Filled.AvTimer,
-                title = stringResource(R.string.subtitle_sync_header),
-                value = formatDelaySeconds(currentSettings.subtitleDelayMs),
-                onClick = { onPageChange(PlaybackSheetPage.SubtitleDelay) },
-                showChevron = true,
+                label = if (audioDelayActive) {
+                    formatDelaySeconds(currentSettings.audioDelayMs)
+                } else {
+                    stringResource(R.string.playback_sheet_audio_delay)
+                },
+                active = audioDelayActive,
+                onClick = { onPageChange(PlaybackSheetPage.AudioDelay) },
+                modifier = Modifier.weight(1f),
             )
-            GroupDivider()
-            PlaybackSheetRow(
-                icon = Icons.Filled.Tune,
-                title = stringResource(R.string.playback_sheet_subtitle_settings),
-                value = null,
-                onClick = { onPageChange(PlaybackSheetPage.SubtitleSettings) },
-                showChevron = true,
-            )
+            if (isVideo) {
+                val subDelayActive = currentSettings.subtitleDelayMs != 0
+                PlaybackActionPill(
+                    icon = Icons.Filled.AvTimer,
+                    label = if (subDelayActive) {
+                        formatDelaySeconds(currentSettings.subtitleDelayMs)
+                    } else {
+                        stringResource(R.string.subtitle_sync_header)
+                    },
+                    active = subDelayActive,
+                    onClick = { onPageChange(PlaybackSheetPage.SubtitleDelay) },
+                    modifier = Modifier.weight(1f),
+                )
+                PlaybackActionPill(
+                    icon = Icons.Filled.Tune,
+                    label = stringResource(R.string.playback_sheet_subtitle_settings),
+                    active = false,
+                    onClick = { onPageChange(PlaybackSheetPage.SubtitleSettings) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -524,50 +553,176 @@ private fun PlaybackSheetAudioSubtitlesSection(
 private fun PlaybackSheetVideoDisplaySection(
     state: PlaybackState,
     currentSettings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
+    playbackController: PlaybackController,
     onPageChange: (PlaybackSheetPage?) -> Unit,
 ) {
-    PlaybackSheetSectionTitle(stringResource(R.string.playback_sheet_aspect))
-    ExpressiveGroupedCard {
-        PlaybackSheetRow(
-            icon = Icons.Filled.AspectRatio,
-            title = stringResource(R.string.playback_sheet_aspect),
-            value = stringResource(state.aspectRatio.labelRes),
-            onClick = { onPageChange(PlaybackSheetPage.AspectRatio) },
-            showChevron = true,
+    val quickAspects = remember {
+        listOf(
+            AspectRatioMode.FIT,
+            AspectRatioMode.FILL,
+            AspectRatioMode.ZOOM,
+            AspectRatioMode.SIXTEEN_NINE,
         )
-        GroupDivider()
-        PlaybackSheetRow(
-            icon = Icons.Filled.ZoomIn,
-            title = stringResource(R.string.playback_sheet_zoom),
-            value = formatMultiplier(currentSettings.videoZoom),
-            onClick = { onPageChange(PlaybackSheetPage.Zoom) },
-            showChevron = true,
-        )
-        GroupDivider()
-        val hasFilters = currentSettings.videoBrightness != 0 ||
-            currentSettings.videoContrast != 0 ||
-            currentSettings.videoSaturation != 0 ||
-            currentSettings.videoGamma != 0 ||
-            currentSettings.videoDeband ||
-            currentSettings.videoMirror ||
-            currentSettings.videoFlipVertical ||
-            currentSettings.ambientModeEnabled ||
-            !currentSettings.hdrToneMapping.equals("auto", ignoreCase = true)
-        PlaybackSheetRow(
-            icon = Icons.Filled.Tune,
-            title = stringResource(R.string.playback_sheet_video_filters),
-            value = if (hasFilters) "On" else null,
-            onClick = { onPageChange(PlaybackSheetPage.VideoFilters) },
-            showChevron = true,
-        )
-        GroupDivider()
-        PlaybackSheetRow(
-            icon = Icons.Filled.Memory,
-            title = stringResource(R.string.playback_sheet_decoder),
-            value = state.decoderMode.label,
-            onClick = { onPageChange(PlaybackSheetPage.Decoder) },
-            showChevron = true,
-        )
+    }
+    val hasFilters = currentSettings.videoBrightness != 0 ||
+        currentSettings.videoContrast != 0 ||
+        currentSettings.videoSaturation != 0 ||
+        currentSettings.videoGamma != 0 ||
+        currentSettings.videoDeband ||
+        currentSettings.videoMirror ||
+        currentSettings.videoFlipVertical ||
+        currentSettings.ambientModeEnabled ||
+        !currentSettings.hdrToneMapping.equals("auto", ignoreCase = true)
+    val zoomActive = abs(currentSettings.videoZoom - 1f) > 0.01f
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ExpressiveGroupedCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // 1-tap Aspect Ratio row
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AspectRatio,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.playback_sheet_aspect),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MpxTheme.colors.textSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(state.aspectRatio.labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MpxTheme.colors.primary,
+                        )
+                        IconButton(
+                            onClick = { onPageChange(PlaybackSheetPage.AspectRatio) },
+                            modifier = Modifier
+                                .size(28.dp)
+                                .mpxFocusHighlight(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Tune,
+                                contentDescription = stringResource(R.string.playback_sheet_aspect),
+                                tint = MpxTheme.colors.textSecondary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        quickAspects.forEach { mode ->
+                            PlaybackSegmentPill(
+                                label = stringResource(mode.labelRes),
+                                selected = state.aspectRatio == mode,
+                                onClick = { playbackController.setAspectRatio(mode) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    color = MpxTheme.colors.border.copy(alpha = 0.45f),
+                    thickness = MpxHairline,
+                )
+
+                // 1-tap Decoder row (HW / HW+ / SW)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPageChange(PlaybackSheetPage.Decoder) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Memory,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.playback_sheet_decoder),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MpxTheme.colors.textSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = state.activeDecoderName ?: state.decoderMode.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MpxTheme.colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        DecoderMode.values().forEach { mode ->
+                            val supported = mode !in state.unsupportedDecoderModes
+                            PlaybackSegmentPill(
+                                label = mode.label,
+                                selected = state.decoderMode == mode && supported,
+                                enabled = supported,
+                                onClick = {
+                                    playbackController.setDecoderMode(mode)
+                                    onSettingsChanged(currentSettings.copy(decoderMode = mode.label))
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlaybackActionPill(
+                icon = Icons.Filled.ZoomIn,
+                label = if (zoomActive) {
+                    "${stringResource(R.string.playback_sheet_zoom)} · ${formatMultiplier(currentSettings.videoZoom)}"
+                } else {
+                    stringResource(R.string.playback_sheet_zoom)
+                },
+                active = zoomActive,
+                onClick = { onPageChange(PlaybackSheetPage.Zoom) },
+                modifier = Modifier.weight(1f),
+            )
+            PlaybackActionPill(
+                icon = Icons.Filled.Tune,
+                label = if (hasFilters) {
+                    "${stringResource(R.string.playback_sheet_video_filters)} · On"
+                } else {
+                    stringResource(R.string.playback_sheet_video_filters)
+                },
+                active = hasFilters,
+                onClick = { onPageChange(PlaybackSheetPage.VideoFilters) },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -653,39 +808,42 @@ private fun PlaybackSheetToolsLibrarySection(
 
 @Composable
 private fun PlaybackSheetAboutSection(state: PlaybackState) {
-    PlaybackSheetSectionTitle(stringResource(R.string.playback_sheet_section_about))
+    val durationText = formatTimeMs(
+        if (state.durationMs > 0) state.durationMs
+        else state.currentItem?.durationMs ?: 0L,
+    )
+    val codecText = state.activeDecoderName ?: stringResource(R.string.player_codec_initializing)
     ExpressiveGroupedCard {
-        PlaybackSheetRow(
-            icon = Icons.Filled.Info,
-            title = stringResource(R.string.playback_sheet_about_title),
-            value = state.currentItem?.title,
-            onClick = null,
-        )
-        GroupDivider()
-        PlaybackSheetRow(
-            icon = Icons.Filled.Timer,
-            title = stringResource(R.string.playback_sheet_about_duration),
-            value = formatTimeMs(
-                if (state.durationMs > 0) state.durationMs
-                else state.currentItem?.durationMs ?: 0L,
-            ),
-            onClick = null,
-        )
-        GroupDivider()
-        PlaybackSheetRow(
-            icon = Icons.Filled.Memory,
-            title = stringResource(R.string.playback_sheet_about_codec),
-            value = state.activeDecoderName ?: stringResource(R.string.player_codec_initializing),
-            onClick = null,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = state.currentItem?.title ?: stringResource(R.string.playback_sheet_about_title),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MpxTheme.colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "$durationText · $codecText",
+                style = MaterialTheme.typography.labelSmall,
+                color = MpxTheme.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
 @Composable
 private fun GroupDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(start = 60.dp, end = 16.dp),
-        color = MpxTheme.colors.border.copy(alpha = 0.55f),
+        modifier = Modifier.padding(start = 54.dp, end = 14.dp),
+        color = MpxTheme.colors.border.copy(alpha = 0.5f),
         thickness = MpxHairline,
     )
 }

@@ -376,6 +376,7 @@ private fun PlaybackSheetPageContent(
                 PlaybackSheetPage.Main -> PlaybackSheetMainPage(
                     state = sheetState.state,
                     currentSettings = sheetState.currentSettings,
+                    onSettingsChanged = sheetState.onSettingsChanged,
                     onPageChange = sheetState.onPageChange,
                     playbackController = sheetState.playbackController,
                     isFavourite = sheetState.isFavourite,
