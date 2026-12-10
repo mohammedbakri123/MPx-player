@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.music.components.tabs
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFastFadeTransform
 
 @Composable
 fun AlbumsTabContent(
@@ -38,7 +40,13 @@ fun AlbumsTabContent(
     gridState: LazyGridState = rememberLazyGridState(),
     onAlbumClick: (AudioAlbum) -> Unit,
 ) {
-    if (viewMode == ViewMode.LIST) {
+    AnimatedContent(
+        targetState = viewMode,
+        transitionSpec = { mpxFastFadeTransform() },
+        label = "albumsViewMode",
+        modifier = Modifier.fillMaxSize(),
+    ) { activeViewMode ->
+    if (activeViewMode == ViewMode.LIST) {
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
@@ -99,5 +107,6 @@ fun AlbumsTabContent(
                 }
             }
         }
+    }
     }
 }

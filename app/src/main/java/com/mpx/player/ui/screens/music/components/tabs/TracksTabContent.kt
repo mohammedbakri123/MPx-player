@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.music.components.tabs
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,7 @@ import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFastFadeTransform
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
 @Composable
@@ -73,7 +75,13 @@ fun TracksTabContent(
     onTrackOptionsClick: (AudioTrack) -> Unit,
 ) {
     val favouriteUris = remember(favourites) { favourites.map { it.mediaUri }.toSet() }
-    if (viewMode == ViewMode.LIST) {
+    AnimatedContent(
+        targetState = viewMode,
+        transitionSpec = { mpxFastFadeTransform() },
+        label = "tracksViewMode",
+        modifier = Modifier.fillMaxSize(),
+    ) { activeViewMode ->
+    if (activeViewMode == ViewMode.LIST) {
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
@@ -168,6 +176,7 @@ fun TracksTabContent(
                 }
             }
         }
+    }
     }
 }
 
