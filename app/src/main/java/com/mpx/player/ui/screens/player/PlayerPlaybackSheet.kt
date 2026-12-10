@@ -1,38 +1,65 @@
 package com.mpx.player.ui.screens.player
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.runtime.LaunchedEffect
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.MediaInfo
@@ -53,34 +80,18 @@ import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSu
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSubtitleTracksPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetVideoFiltersPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetZoomPage
+import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
 /**
- * Playback sheet (issue #153): one MpxBottomSheet replacing the Player Menu
- * AlertDialog and the whole activeDialog chain (Sleep Timer / Audio Tracks /
- * Subtitles / Decoder). Design is inspired by both mpvEx
- * (one focused sheet per function, drilled into from a main sheet) and MX
- * Player (every row shows its CURRENT value on the right).
+ * Playback quick menu (issue #153, redesigned for fast 1-tap ergonomics):
+ * presents as a sleek right-side drawer in landscape so the playing video
+ * stays visible on the left, and as an [MpxBottomSheet] in portrait.
  *
- * The player is always dark (issue #152), so this sheet is always dark too:
+ * The player is always dark (issue #152), so this surface is always dark too:
  * it relies on the MpxTheme(theme = "Dark") wrapper MainActivity puts around
  * the Player route — no theme handling of its own.
- *
- * Every behaviour of the old dialogs was carried over: speed cycling became
- * presets + slider, sleep presets + custom time, decoder/aspect/rotation
- * selections, audio/subtitle track selection, external subtitle loading via
- * SAF, subtitle size/style/sync/speed, favourite/shuffle/repeat/PiP/
- * background-play/add-to-playlist/tutorial. The only deliberate changes:
- * sleep-timer and toggle rows stay open after a choice (so the new value is
- * visible immediately) instead of closing the dialog, and the favourite
- * heart uses the identity-blue accent (filled when favourited) instead of
- * red, per the one-accent UX law.
- *
- * No chapters row: MPx has no chapter support, so there is nothing to show.
- * Audio delay and video zoom are new persisted settings (audioDelayMs,
- * videoZoom) applied live to mpv only, mirroring the subtitle timing
- * pattern; on any other engine they show an honest mpv-only note.
  */
 enum class PlaybackSheetPage {
     Main,
@@ -144,8 +155,8 @@ fun PlayerPlaybackSheet(
         PlaybackSheetPage.SubtitleSettings -> R.string.playback_sheet_subtitle_settings
         PlaybackSheetPage.MediaInfo -> R.string.media_info_title
     }
-    val subtitleReturnPage = androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(PlaybackSheetPage.Main)
+    val subtitleReturnPage = remember {
+        mutableStateOf(PlaybackSheetPage.Main)
     }
     val navigateBack: () -> Unit = {
         when (sheetState.page) {
@@ -171,68 +182,197 @@ fun PlayerPlaybackSheet(
         scrollState.scrollTo(0)
     }
 
-    MpxBottomSheet(
-        onDismiss = dismiss,
-        sheetState = sheetState.sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 560.dp)
-                .align(Alignment.CenterHorizontally)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val sheetBody: @Composable () -> Unit = {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            PlaybackSheetHeader(
+                title = stringResource(titleRes),
+                showBack = sheetState.page != PlaybackSheetPage.Main,
+                onBack = navigateBack,
+                onDismiss = dismiss,
+                isSideDrawer = isLandscape,
+            )
+            HorizontalDivider(
+                color = MpxTheme.colors.border.copy(alpha = 0.45f),
+                thickness = MpxHairline,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = if (isLandscape) 16.dp else 20.dp)
+                    .padding(bottom = 24.dp),
             ) {
+                PlaybackSheetPageContent(
+                    sheetState = sheetState,
+                    dismiss = dismiss,
+                    onSetSubtitleReturnPage = { subtitleReturnPage.value = it },
+                )
+            }
+        }
+    }
+
+    if (isLandscape) {
+        var drawerVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { drawerVisible = true }
+        Dialog(
+            onDismissRequest = {
                 if (sheetState.page != PlaybackSheetPage.Main) {
-                    IconButton(
-                        onClick = navigateBack,
-                        modifier = Modifier.mpxFocusHighlight(CircleShape),
+                    navigateBack()
+                } else {
+                    dismiss()
+                }
+            },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = dismiss,
+                    ),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                AnimatedVisibility(
+                    visible = drawerVisible,
+                    enter = slideInHorizontally(animationSpec = tween(220)) { it } + fadeIn(tween(180)),
+                    exit = slideOutHorizontally(animationSpec = tween(180)) { it } + fadeOut(tween(150)),
+                ) {
+                    val drawerShape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
+                    Box(
+                        modifier = Modifier
+                            .width(368.dp)
+                            .fillMaxHeight()
+                            .clip(drawerShape)
+                            .background(MpxTheme.colors.black.copy(alpha = 0.96f))
+                            .border(
+                                width = MpxHairline,
+                                color = MpxTheme.colors.border.copy(alpha = 0.55f),
+                                shape = drawerShape,
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {},
+                            )
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(
+                                    WindowInsetsSides.Vertical + WindowInsetsSides.End,
+                                ),
+                            ),
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = MpxTheme.colors.textPrimary,
-                        )
+                        sheetBody()
                     }
                 }
-                Text(
-                    text = stringResource(titleRes),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MpxTheme.colors.textPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = dismiss,
-                    modifier = Modifier.mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.action_close),
-                        tint = MpxTheme.colors.textPrimary,
-                    )
-                }
             }
-            AnimatedContent(
-                targetState = sheetState.page,
-                transitionSpec = {
-                    val forward = targetState != PlaybackSheetPage.Main &&
-                        !(initialState == PlaybackSheetPage.SubtitleBrowse && targetState == PlaybackSheetPage.SubtitleTracks)
-                    val dir = if (forward) 1 else -1
-                    (slideInHorizontally(animationSpec = tween(220)) { it / 4 * dir } + fadeIn(tween(220)))
-                        .togetherWith(
-                            slideOutHorizontally(animationSpec = tween(180)) { -it / 4 * dir } + fadeOut(tween(150)),
-                        )
-                },
-                label = "playbackSheetPageTransition",
-            ) { currentPage ->
-                Column(modifier = Modifier.fillMaxWidth()) {
-                when (currentPage) {
+        }
+    } else {
+        MpxBottomSheet(
+            onDismiss = dismiss,
+            sheetState = sheetState.sheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .align(Alignment.CenterHorizontally),
+            ) {
+                sheetBody()
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackSheetHeader(
+    title: String,
+    showBack: Boolean,
+    onBack: () -> Unit,
+    onDismiss: () -> Unit,
+    isSideDrawer: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = if (showBack) 6.dp else if (isSideDrawer) 16.dp else 20.dp,
+                end = if (isSideDrawer) 10.dp else 12.dp,
+                top = if (isSideDrawer) 10.dp else 2.dp,
+                bottom = 8.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showBack) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.mpxFocusHighlight(CircleShape),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = MpxTheme.colors.textPrimary,
+                )
+            }
+        }
+        Text(
+            text = title,
+            style = if (isSideDrawer) {
+                MaterialTheme.typography.titleMedium
+            } else {
+                MaterialTheme.typography.titleLarge
+            },
+            fontWeight = FontWeight.Bold,
+            color = MpxTheme.colors.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MpxTheme.colors.surfaceVariant.copy(alpha = 0.85f))
+                .mpxFocusHighlight(CircleShape)
+                .clickable(onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = stringResource(R.string.action_close),
+                tint = MpxTheme.colors.textPrimary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlaybackSheetPageContent(
+    sheetState: PlaybackSheetState,
+    dismiss: () -> Unit,
+    onSetSubtitleReturnPage: (PlaybackSheetPage) -> Unit,
+) {
+    AnimatedContent(
+        targetState = sheetState.page,
+        transitionSpec = {
+            val forward = targetState != PlaybackSheetPage.Main &&
+                !(initialState == PlaybackSheetPage.SubtitleBrowse && targetState == PlaybackSheetPage.SubtitleTracks)
+            val dir = if (forward) 1 else -1
+            (slideInHorizontally(animationSpec = tween(200)) { it / 4 * dir } + fadeIn(tween(200)))
+                .togetherWith(
+                    slideOutHorizontally(animationSpec = tween(160)) { -it / 4 * dir } + fadeOut(tween(140)),
+                )
+        },
+        label = "playbackSheetPageTransition",
+    ) { currentPage ->
+        Column(modifier = Modifier.fillMaxWidth()) {
+            when (currentPage) {
                 PlaybackSheetPage.Main -> PlaybackSheetMainPage(
                     state = sheetState.state,
                     currentSettings = sheetState.currentSettings,
@@ -292,11 +432,11 @@ fun PlayerPlaybackSheet(
                     onDismiss = dismiss,
                     onOpenBrowse = { sheetState.onPageChange(PlaybackSheetPage.SubtitleBrowse) },
                     onOpenSubtitleSettings = {
-                        subtitleReturnPage.value = PlaybackSheetPage.SubtitleTracks
+                        onSetSubtitleReturnPage(PlaybackSheetPage.SubtitleTracks)
                         sheetState.onPageChange(PlaybackSheetPage.SubtitleSettings)
                     },
                     onOpenSubtitleDelay = {
-                        subtitleReturnPage.value = PlaybackSheetPage.SubtitleTracks
+                        onSetSubtitleReturnPage(PlaybackSheetPage.SubtitleTracks)
                         sheetState.onPageChange(PlaybackSheetPage.SubtitleDelay)
                     },
                 )
@@ -318,8 +458,6 @@ fun PlayerPlaybackSheet(
                     mediaKey = "${sheetState.state.currentItem?.id}|${sheetState.state.activeDecoderName}",
                     getMediaInfo = sheetState.getMediaInfo,
                 )
-                }
-                }
             }
         }
     }
