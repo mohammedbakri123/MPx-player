@@ -1132,4 +1132,5 @@
     <string name="thumbnail_size_small">छोटा</string>
     <string name="thumbnail_size_medium">मध्यम</string>
     <string name="thumbnail_size_large">बड़ा</string>
+    <string name="subtitle_preview_sample">नमूना उपशीर्षक पाठ</string>
 </resources>

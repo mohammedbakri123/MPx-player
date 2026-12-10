@@ -1132,4 +1132,5 @@
     <string name="thumbnail_size_small">Малый</string>
     <string name="thumbnail_size_medium">Средний</string>
     <string name="thumbnail_size_large">Крупный</string>
+    <string name="subtitle_preview_sample">Пример текста субтитров</string>
 </resources>

@@ -49,6 +49,60 @@ fun subtitleScaleFactor(scale: String): Float = when (scale) {
 }
 
 /**
+ * Resolves the mpv `sub-margin-y` pixel margin for both portrait and landscape playback, keeping
+ * room above the floating transport dock when controls are visible in landscape.
+ */
+fun resolvedSubtitleMarginY(
+    bottomPadding: String,
+    isLandscape: Boolean = false,
+    controlsVisible: Boolean = false,
+): Int {
+    val base = if (isLandscape) {
+        when (bottomPadding.lowercase()) {
+            "small" -> 18
+            "large" -> 80
+            else -> 35
+        }
+    } else {
+        when (bottomPadding.lowercase()) {
+            "small" -> 25
+            "large" -> 100
+            else -> 50
+        }
+    }
+    return if (isLandscape && controlsVisible) maxOf(base, 115) else base
+}
+
+/**
+ * Restores all visual subtitle style fields in [settings] to their defaults while leaving audio/subtitle
+ * track selection and sync timing untouched.
+ */
+fun resetSubtitleStyle(settings: AppSettings): AppSettings {
+    val defaults = AppSettings()
+    return settings.copy(
+        subtitleSize = defaults.subtitleSize,
+        subtitleStyle = defaults.subtitleStyle,
+        subtitleTypeface = defaults.subtitleTypeface,
+        subtitleTextColor = defaults.subtitleTextColor,
+        subtitleBackgroundColor = defaults.subtitleBackgroundColor,
+        subtitleBorderColor = defaults.subtitleBorderColor,
+        subtitleBorderThickness = defaults.subtitleBorderThickness,
+        subtitleBold = defaults.subtitleBold,
+        subtitleShadow = defaults.subtitleShadow,
+        subtitleAlignment = defaults.subtitleAlignment,
+        subtitleBottomPadding = defaults.subtitleBottomPadding,
+        subtitleScale = defaults.subtitleScale,
+        subtitleAssOverride = defaults.subtitleAssOverride,
+    )
+}
+
+/**
+ * Returns true when any visual subtitle style field differs from [AppSettings] defaults.
+ */
+fun hasCustomSubtitleStyle(settings: AppSettings): Boolean =
+    settings != resetSubtitleStyle(settings)
+
+/**
  * mpv libass options for the given settings. Keys are mpv option names
  * (without the leading "--"), values are the strings to pass to
  * setOptionString. The ASS-override entry is omitted when "Default" so
@@ -92,11 +146,7 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
         "top" -> "top"
         else -> "bottom"
     }
-    options["sub-margin-y"] = when (settings.subtitleBottomPadding.lowercase()) {
-        "small" -> "25"
-        "large" -> "100"
-        else -> "50"
-    }
+    options["sub-margin-y"] = resolvedSubtitleMarginY(settings.subtitleBottomPadding).toString()
     options["sub-scale"] = when (settings.subtitleScale) {
         "75" -> "0.75"
         "125" -> "1.25"

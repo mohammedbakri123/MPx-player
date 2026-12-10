@@ -1132,4 +1132,5 @@
     <string name="thumbnail_size_small">小</string>
     <string name="thumbnail_size_medium">中</string>
     <string name="thumbnail_size_large">大</string>
+    <string name="subtitle_preview_sample">示例字幕文本</string>
 </resources>

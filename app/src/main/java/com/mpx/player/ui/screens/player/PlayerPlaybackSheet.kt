@@ -144,9 +144,19 @@ fun PlayerPlaybackSheet(
         PlaybackSheetPage.SubtitleSettings -> R.string.playback_sheet_subtitle_settings
         PlaybackSheetPage.MediaInfo -> R.string.media_info_title
     }
+    val subtitleReturnPage = androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(PlaybackSheetPage.Main)
+    }
     val navigateBack: () -> Unit = {
         when (sheetState.page) {
             PlaybackSheetPage.SubtitleBrowse -> sheetState.onPageChange(PlaybackSheetPage.SubtitleTracks)
+            PlaybackSheetPage.SubtitleSettings,
+            PlaybackSheetPage.SubtitleDelay,
+            -> {
+                val target = subtitleReturnPage.value
+                subtitleReturnPage.value = PlaybackSheetPage.Main
+                sheetState.onPageChange(target)
+            }
             PlaybackSheetPage.Main -> dismiss()
             else -> sheetState.onPageChange(PlaybackSheetPage.Main)
         }
@@ -155,6 +165,9 @@ fun PlayerPlaybackSheet(
 
     val scrollState = rememberScrollState()
     LaunchedEffect(sheetState.page) {
+        if (sheetState.page == PlaybackSheetPage.Main || sheetState.page == PlaybackSheetPage.SubtitleTracks) {
+            subtitleReturnPage.value = PlaybackSheetPage.Main
+        }
         scrollState.scrollTo(0)
     }
 
@@ -278,6 +291,14 @@ fun PlayerPlaybackSheet(
                     subtitleLauncher = sheetState.subtitleLauncher,
                     onDismiss = dismiss,
                     onOpenBrowse = { sheetState.onPageChange(PlaybackSheetPage.SubtitleBrowse) },
+                    onOpenSubtitleSettings = {
+                        subtitleReturnPage.value = PlaybackSheetPage.SubtitleTracks
+                        sheetState.onPageChange(PlaybackSheetPage.SubtitleSettings)
+                    },
+                    onOpenSubtitleDelay = {
+                        subtitleReturnPage.value = PlaybackSheetPage.SubtitleTracks
+                        sheetState.onPageChange(PlaybackSheetPage.SubtitleDelay)
+                    },
                 )
                 PlaybackSheetPage.SubtitleBrowse -> PlaybackSheetSubtitleBrowsePage(
                     state = sheetState.state,

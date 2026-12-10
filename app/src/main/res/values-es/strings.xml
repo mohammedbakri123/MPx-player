@@ -1132,4 +1132,5 @@
     <string name="thumbnail_size_small">Pequeño</string>
     <string name="thumbnail_size_medium">Mediano</string>
     <string name="thumbnail_size_large">Grande</string>
+    <string name="subtitle_preview_sample">Texto de subtítulo de ejemplo</string>
 </resources>
