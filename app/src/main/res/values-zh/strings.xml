@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">系统、深色、浅色</string>
     <string name="settings_category_pip">自定义画中画播放</string>
     <string name="settings_category_pip_sub">画中画控制和后台播放</string>
-    <string name="settings_category_tabs">音乐标签页</string>
-    <string name="settings_category_tabs_sub">显示或隐藏曲目、播放列表、专辑、艺术家、文件夹</string>
+    <string name="settings_category_tabs">标签页</string>
+    <string name="settings_category_tabs_sub">显示或隐藏导航栏标签页和音乐标签页</string>
     <string name="settings_category_list">列表</string>
     <string name="settings_category_list_sub">文件夹视图、隐藏文件、缩略图、音乐标签页</string>
     <string name="settings_category_player">播放器</string>
@@ -395,6 +395,8 @@
     <string name="music_tab_albums">专辑</string>
     <string name="music_tab_artists">艺术家</string>
     <string name="music_tab_folders">文件夹</string>
+    <string name="settings_nav_tabs_header">导航标签页</string>
+    <string name="settings_nav_tabs_desc">选择底部导航栏中显示的标签页。至少必须保持一个标签页可见。</string>
     <string name="settings_tabs_header">音乐标签页</string>
     <string name="settings_tabs_desc">选择在音乐屏幕上显示哪些标签页。至少必须保持一个标签页可见。</string>
     <string name="settings_tab_min_one_required">至少必须保持一个标签页可见。</string>

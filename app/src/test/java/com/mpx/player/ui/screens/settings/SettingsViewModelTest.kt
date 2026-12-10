@@ -184,6 +184,46 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `toggleMainTab blocks disabling the last visible bottom tab`() = runTest {
+        setTestMainDispatcher()
+        settingsRepo.stored = settingsRepo.stored.copy(
+            showLocalTab = false,
+            showMusicTab = false,
+            showNetworkTab = true,
+            showMeTab = false,
+        )
+        val viewModel = createViewModel()
+
+        assertFalse(viewModel.toggleMainTab("network", true))
+        assertTrue(viewModel.settings.value.showNetworkTab)
+        assertEquals(settingsRepo.stored, viewModel.settings.value)
+    }
+
+    @Test
+    fun `toggleMainTab toggles dock tabs and moves lastTabRoute off hidden tab`() = runTest {
+        setTestMainDispatcher()
+        settingsRepo.stored = settingsRepo.stored.copy(lastTabRoute = "local")
+        val viewModel = createViewModel()
+        assertEquals(4, viewModel.settings.value.visibleMainTabsCount)
+
+        // Hiding the active lastTabRoute updates it to the first remaining visible tab.
+        assertTrue(viewModel.toggleMainTab("local", true))
+        assertFalse(viewModel.settings.value.showLocalTab)
+        assertFalse(settingsRepo.stored.showLocalTab)
+        assertEquals("music", viewModel.settings.value.lastTabRoute)
+        assertEquals(3, viewModel.settings.value.visibleMainTabsCount)
+
+        // Hiding another tab succeeds cleanly while >= 1 remains.
+        assertTrue(viewModel.toggleMainTab("me", true))
+        assertFalse(viewModel.settings.value.showMeTab)
+        assertEquals(2, viewModel.settings.value.visibleMainTabsCount)
+
+        // Re-enabling succeeds cleanly.
+        assertTrue(viewModel.toggleMainTab("local", false))
+        assertTrue(viewModel.settings.value.showLocalTab)
+    }
+
+    @Test
     fun `handleBack consumes search first, then the category, then leaves`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()

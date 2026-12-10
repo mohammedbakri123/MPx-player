@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">Системная, Тёмная, Светлая</string>
     <string name="settings_category_pip">Пользовательский режим «картинка в картинке»</string>
     <string name="settings_category_pip_sub">Элементы управления «картинка в картинке» и фоновое воспроизведение</string>
-    <string name="settings_category_tabs">Музыкальные вкладки</string>
-    <string name="settings_category_tabs_sub">Показывать или скрывать треки, плейлисты, альбомы, исполнителей, папки</string>
+    <string name="settings_category_tabs">Вкладки</string>
+    <string name="settings_category_tabs_sub">Показывать или скрывать вкладки навигации и музыки</string>
     <string name="settings_category_list">Список</string>
     <string name="settings_category_list_sub">Вид папок, скрытые файлы, миниатюры, музыкальные вкладки</string>
     <string name="settings_category_player">Плеер</string>
@@ -395,6 +395,8 @@
     <string name="music_tab_albums">Альбомы</string>
     <string name="music_tab_artists">Исполнители</string>
     <string name="music_tab_folders">Папки</string>
+    <string name="settings_nav_tabs_header">Вкладки навигации</string>
+    <string name="settings_nav_tabs_desc">Выберите, какие вкладки отображаются на нижней панели навигации. Как минимум одна вкладка всегда должна оставаться видимой.</string>
     <string name="settings_tabs_header">Музыкальные вкладки</string>
     <string name="settings_tabs_desc">Выберите, какие вкладки отображаются на экране «Музыка». Как минимум одна вкладка всегда должна оставаться видимой.</string>
     <string name="settings_tab_min_one_required">Как минимум одна вкладка должна оставаться видимой.</string>

@@ -70,8 +70,8 @@
     <string name="settings_category_theme_sub">النظام، داكن، فاتح</string>
     <string name="settings_category_pip">التشغيل في نافذة منبثقة</string>
     <string name="settings_category_pip_sub">عناصر التحكم بالصورة في الصورة والتشغيل في الخلفية</string>
-    <string name="settings_category_tabs">علامات تبويب الموسيقى</string>
-    <string name="settings_category_tabs_sub">إظهار أو إخفاء المسارات، قوائم التشغيل، الألبومات، الفنانين، المجلدات</string>
+    <string name="settings_category_tabs">علامات التبويب</string>
+    <string name="settings_category_tabs_sub">إظهار أو إخفاء علامات تبويب التنقل والموسيقى</string>
     <string name="settings_category_list">القائمة</string>
     <string name="settings_category_list_sub">عرض المجلدات، الملفات المخفية، الصور المصغرة، علامات تبويب الموسيقى</string>
     <string name="settings_category_player">المشغل</string>
@@ -395,6 +395,8 @@
     <string name="music_tab_albums">الألبومات</string>
     <string name="music_tab_artists">الفنانون</string>
     <string name="music_tab_folders">المجلدات</string>
+    <string name="settings_nav_tabs_header">علامات تبويب التنقل</string>
+    <string name="settings_nav_tabs_desc">تحديد علامات التبويب التي تظهر في شريط التنقل السفلي. يجب أن تظل علامة تبويب واحدة على الأقل مرئية دائماً.</string>
     <string name="settings_tabs_header">علامات تبويب الموسيقى</string>
     <string name="settings_tabs_desc">تحديد علامات التبويب التي تظهر في شاشة الموسيقى. يجب أن تظل علامة تبويب واحدة على الأقل مرئية دائماً.</string>
     <string name="settings_tab_min_one_required">يجب أن تظل علامة تبويب واحدة على الأقل مرئية.</string>
