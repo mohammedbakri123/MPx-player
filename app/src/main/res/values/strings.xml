@@ -307,6 +307,8 @@
     <string name="subtitle_ass_scale">Scale to video</string>
     <string name="subtitle_ass_force">Force custom style</string>
     <string name="subtitle_ass_strip">Strip embedded styles</string>
+    <string name="subtitle_ass_default_notice">Styled ASS/SSA subtitles ignore color and background while override is Default.</string>
+    <string name="subtitle_ass_enable_force">Enable Force</string>
 
     <string name="general_reset_button">Reset all to defaults</string>
     <string name="general_reset_done">All settings have been reset to default values.</string>

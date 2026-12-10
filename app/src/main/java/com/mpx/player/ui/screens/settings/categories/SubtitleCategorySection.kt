@@ -9,7 +9,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.playback.withSmartAssOverride
+import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.components.StepperRow
 import com.mpx.player.ui.screens.settings.components.ChoiceRow
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
@@ -55,11 +66,11 @@ fun SubtitleCategorySection(
             )
             SettingsGroupDivider()
             ToggleRow(stringResource(R.string.subtitle_bold_label), settings.subtitleBold) {
-                onUpdate(settings.copy(subtitleBold = it))
+                onUpdate(settings.copy(subtitleBold = it).withSmartAssOverride())
             }
             SettingsGroupDivider()
             ToggleRow(stringResource(R.string.subtitle_shadow_label), settings.subtitleShadow) {
-                onUpdate(settings.copy(subtitleShadow = it))
+                onUpdate(settings.copy(subtitleShadow = it).withSmartAssOverride())
             }
         }
 
@@ -74,7 +85,7 @@ fun SubtitleCategorySection(
                     "Default" to stringResource(R.string.subtitle_style_default),
                 ),
                 selected = settings.subtitleStyle,
-                onSelect = { styleKey -> onUpdate(settings.copy(subtitleStyle = styleKey)) },
+                onSelect = { styleKey -> onUpdate(settings.copy(subtitleStyle = styleKey).withSmartAssOverride()) },
             )
         }
 
@@ -92,7 +103,7 @@ fun SubtitleCategorySection(
         SettingsGroupCard {
             textColors.forEachIndexed { index, (color, label) ->
                 ChoiceRow(label, settings.subtitleTextColor == color) {
-                    onUpdate(settings.copy(subtitleTextColor = color))
+                    onUpdate(settings.copy(subtitleTextColor = color).withSmartAssOverride())
                 }
                 if (index < textColors.lastIndex) SettingsGroupDivider()
             }
@@ -109,7 +120,7 @@ fun SubtitleCategorySection(
                     "White" to stringResource(R.string.subtitle_bg_white),
                 ),
                 selected = settings.subtitleBackgroundColor,
-                onSelect = { bg -> onUpdate(settings.copy(subtitleBackgroundColor = bg)) },
+                onSelect = { bg -> onUpdate(settings.copy(subtitleBackgroundColor = bg).withSmartAssOverride()) },
             )
         }
 
@@ -123,7 +134,7 @@ fun SubtitleCategorySection(
                     "Transparent" to stringResource(R.string.subtitle_border_transparent),
                 ),
                 selected = settings.subtitleBorderColor,
-                onSelect = { border -> onUpdate(settings.copy(subtitleBorderColor = border)) },
+                onSelect = { border -> onUpdate(settings.copy(subtitleBorderColor = border).withSmartAssOverride()) },
             )
         }
 
@@ -137,7 +148,7 @@ fun SubtitleCategorySection(
                     "Thick" to stringResource(R.string.subtitle_thickness_thick),
                 ),
                 selected = settings.subtitleBorderThickness,
-                onSelect = { thickness -> onUpdate(settings.copy(subtitleBorderThickness = thickness)) },
+                onSelect = { thickness -> onUpdate(settings.copy(subtitleBorderThickness = thickness).withSmartAssOverride()) },
             )
         }
 
@@ -194,6 +205,35 @@ fun SubtitleCategorySection(
                 selected = settings.subtitleAssOverride,
                 onSelect = { mode -> onUpdate(settings.copy(subtitleAssOverride = mode)) },
             )
+            if (settings.subtitleAssOverride.equals("Default", ignoreCase = true)) {
+                SettingsGroupDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.subtitle_ass_default_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MpxTheme.colors.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Surface(
+                        onClick = { onUpdate(settings.copy(subtitleAssOverride = "Force")) },
+                        shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
+                        color = MpxTheme.colors.primary,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.subtitle_ass_enable_force),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MpxTheme.colors.onPrimary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
         }
 
         // Sync & Speed
