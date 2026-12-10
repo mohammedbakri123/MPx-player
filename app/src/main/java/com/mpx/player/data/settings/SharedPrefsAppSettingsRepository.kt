@@ -5,6 +5,8 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.AppSettingsRepository
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_HEADER_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
+import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_SECTIONS
+import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_TILES
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
 
 /**
@@ -142,6 +144,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             hiddenPlayerHeaderIds = prefs.getString("player_header_layout_hidden", "") ?: "",
             playerTransportLayout = prefs.getString("player_transport_layout", DEFAULT_PLAYER_TRANSPORT_LAYOUT) ?: DEFAULT_PLAYER_TRANSPORT_LAYOUT,
             hiddenPlayerTransportIds = prefs.getString("player_transport_layout_hidden", "") ?: "",
+            playbackSheetSectionsLayout = prefs.getString("playback_sheet_sections_layout", DEFAULT_PLAYBACK_SHEET_SECTIONS) ?: DEFAULT_PLAYBACK_SHEET_SECTIONS,
+            hiddenPlaybackSheetSectionIds = prefs.getString("playback_sheet_sections_layout_hidden", "") ?: "",
+            playbackSheetTilesLayout = prefs.getString("playback_sheet_tiles_layout", DEFAULT_PLAYBACK_SHEET_TILES) ?: DEFAULT_PLAYBACK_SHEET_TILES,
+            hiddenPlaybackSheetTileIds = prefs.getString("playback_sheet_tiles_layout_hidden", "") ?: "",
             doubleTapSeekSeconds = prefs.getInt("double_tap_seek_seconds", 10),
             // Issue #430-433: Advanced settings (mpvEx parity).
             mpvConfStorageUri = prefs.getString("mpv_conf_storage_uri", "") ?: "",
@@ -284,6 +290,10 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("player_header_layout_hidden", settings.hiddenPlayerHeaderIds)
             .putString("player_transport_layout", settings.playerTransportLayout)
             .putString("player_transport_layout_hidden", settings.hiddenPlayerTransportIds)
+            .putString("playback_sheet_sections_layout", settings.playbackSheetSectionsLayout)
+            .putString("playback_sheet_sections_layout_hidden", settings.hiddenPlaybackSheetSectionIds)
+            .putString("playback_sheet_tiles_layout", settings.playbackSheetTilesLayout)
+            .putString("playback_sheet_tiles_layout_hidden", settings.hiddenPlaybackSheetTileIds)
             .putInt("double_tap_seek_seconds", settings.doubleTapSeekSeconds)
             // Issue #430-433: Advanced settings (mpvEx parity).
             .putString("mpv_conf_storage_uri", settings.mpvConfStorageUri)
