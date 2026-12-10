@@ -39,7 +39,7 @@ jobs:
   build:
     # PRs and branch pushes only — a tag push runs build-minified, not this.
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
