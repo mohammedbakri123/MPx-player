@@ -453,6 +453,178 @@ class SettingsViewModel(
         applyVisibleTransportButtons(PLAYER_TRANSPORT_IDS)
     }
 
+    // -- Playback sheet sections layout -------------------------------------
+
+    /** Visible Playback Sheet section ids, in display order (always >= 1). */
+    val visibleSheetSections: StateFlow<List<String>> =
+        _settings.map { settings ->
+            parsePlaybackSheetSectionsLayout(
+                settings.playbackSheetSectionsLayout,
+                settings.hiddenPlaybackSheetSectionIds,
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            parsePlaybackSheetSectionsLayout(
+                _settings.value.playbackSheetSectionsLayout,
+                _settings.value.hiddenPlaybackSheetSectionIds,
+            ),
+        )
+
+    /** Hidden Playback Sheet section ids (known ids not in the visible list). */
+    val hiddenSheetSections: StateFlow<List<String>> =
+        _settings.map { settings ->
+            val visible = parsePlaybackSheetSectionsLayout(
+                settings.playbackSheetSectionsLayout,
+                settings.hiddenPlaybackSheetSectionIds,
+            )
+            PLAYBACK_SHEET_SECTION_IDS.filter { it !in visible }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            PLAYBACK_SHEET_SECTION_IDS.filter {
+                it !in parsePlaybackSheetSectionsLayout(
+                    _settings.value.playbackSheetSectionsLayout,
+                    _settings.value.hiddenPlaybackSheetSectionIds,
+                )
+            },
+        )
+
+    private fun applyVisibleSheetSections(next: List<String>) {
+        val normalized = parsePlaybackSheetSectionsLayout(
+            raw = next.joinToString(","),
+            hiddenRaw = (PLAYBACK_SHEET_SECTION_IDS - next.toSet()).joinToString(","),
+        )
+        updateSettings(
+            _settings.value.copy(
+                playbackSheetSectionsLayout = normalized.joinToString(","),
+                hiddenPlaybackSheetSectionIds = (PLAYBACK_SHEET_SECTION_IDS - normalized.toSet()).joinToString(","),
+            ),
+            commit = true,
+        )
+    }
+
+    /** Moves one visible playback sheet section up; a no-op at the top or for an unknown id. */
+    fun moveSheetSectionUp(id: String) {
+        val visible = visibleSheetSections.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index <= 0) return
+        val moved = visible.removeAt(index)
+        visible.add(index - 1, moved)
+        applyVisibleSheetSections(visible)
+    }
+
+    /** Moves one visible playback sheet section down; a no-op at the bottom or for an unknown id. */
+    fun moveSheetSectionDown(id: String) {
+        val visible = visibleSheetSections.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index < 0 || index >= visible.lastIndex) return
+        val moved = visible.removeAt(index)
+        visible.add(index + 1, moved)
+        applyVisibleSheetSections(visible)
+    }
+
+    /** Hides one visible playback sheet section; refuses to hide the last remaining section. */
+    fun hideSheetSection(id: String) {
+        val current = visibleSheetSections.value
+        if (current.size <= 1 || id !in current) return
+        applyVisibleSheetSections(current - id)
+    }
+
+    /** Shows one hidden playback sheet section again, appended at the end. */
+    fun showSheetSection(id: String) {
+        if (id !in PLAYBACK_SHEET_SECTION_IDS || id in visibleSheetSections.value) return
+        applyVisibleSheetSections(visibleSheetSections.value + id)
+    }
+
+    /** Restores the default playback sheet section order (all sections visible). */
+    fun resetSheetSectionsLayout() {
+        applyVisibleSheetSections(PLAYBACK_SHEET_SECTION_IDS)
+    }
+
+    // -- Playback sheet quick-action tiles layout ---------------------------
+
+    /** Visible Playback Sheet quick-action tile ids, in display order. */
+    val visibleSheetTiles: StateFlow<List<String>> =
+        _settings.map { settings ->
+            parsePlaybackSheetTilesLayout(
+                settings.playbackSheetTilesLayout,
+                settings.hiddenPlaybackSheetTileIds,
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            parsePlaybackSheetTilesLayout(
+                _settings.value.playbackSheetTilesLayout,
+                _settings.value.hiddenPlaybackSheetTileIds,
+            ),
+        )
+
+    /** Hidden Playback Sheet quick-action tile ids (known ids not in the visible list). */
+    val hiddenSheetTiles: StateFlow<List<String>> =
+        _settings.map { settings ->
+            val visible = parsePlaybackSheetTilesLayout(
+                settings.playbackSheetTilesLayout,
+                settings.hiddenPlaybackSheetTileIds,
+            )
+            PLAYBACK_SHEET_TILE_IDS.filter { it !in visible }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            PLAYBACK_SHEET_TILE_IDS.filter {
+                it !in parsePlaybackSheetTilesLayout(
+                    _settings.value.playbackSheetTilesLayout,
+                    _settings.value.hiddenPlaybackSheetTileIds,
+                )
+            },
+        )
+
+    private fun applyVisibleSheetTiles(next: List<String>) {
+        updateSettings(
+            _settings.value.copy(
+                playbackSheetTilesLayout = next.joinToString(","),
+                hiddenPlaybackSheetTileIds = (PLAYBACK_SHEET_TILE_IDS - next.toSet()).joinToString(","),
+            ),
+            commit = true,
+        )
+    }
+
+    /** Moves one visible playback sheet quick tile up; a no-op at the top or for an unknown id. */
+    fun moveSheetTileUp(id: String) {
+        val visible = visibleSheetTiles.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index <= 0) return
+        val moved = visible.removeAt(index)
+        visible.add(index - 1, moved)
+        applyVisibleSheetTiles(visible)
+    }
+
+    /** Moves one visible playback sheet quick tile down; a no-op at the bottom or for an unknown id. */
+    fun moveSheetTileDown(id: String) {
+        val visible = visibleSheetTiles.value.toMutableList()
+        val index = visible.indexOf(id)
+        if (index < 0 || index >= visible.lastIndex) return
+        val moved = visible.removeAt(index)
+        visible.add(index + 1, moved)
+        applyVisibleSheetTiles(visible)
+    }
+
+    /** Hides one visible playback sheet quick tile. */
+    fun hideSheetTile(id: String) {
+        applyVisibleSheetTiles(visibleSheetTiles.value - id)
+    }
+
+    /** Shows one hidden playback sheet quick tile again, appended at the end. */
+    fun showSheetTile(id: String) {
+        if (id !in PLAYBACK_SHEET_TILE_IDS || id in visibleSheetTiles.value) return
+        applyVisibleSheetTiles(visibleSheetTiles.value + id)
+    }
+
+    /** Restores the default playback sheet quick tiles order (all tiles visible). */
+    fun resetSheetTilesLayout() {
+        applyVisibleSheetTiles(PLAYBACK_SHEET_TILE_IDS)
+    }
+
     // -- Folder blacklist (#158, #300) --------------------------------------
     //
     // Blacklisted folder paths, sorted for display. Writes commit

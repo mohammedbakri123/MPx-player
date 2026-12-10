@@ -3,6 +3,8 @@ package com.mpx.player.ui.screens.settings
 import com.mpx.player.R
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_HEADER_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
+import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_SECTIONS
+import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_TILES
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
 
 /**
@@ -32,6 +34,12 @@ val PLAYER_TRANSPORT_IDS: List<String> = DEFAULT_PLAYER_TRANSPORT_LAYOUT.split("
 
 /** Transport buttons that may be reordered but cannot be hidden (#540). */
 val PLAYER_TRANSPORT_REQUIRED_IDS: Set<String> = setOf("play_pause")
+
+/** All Playback Sheet section ids, in default display order. */
+val PLAYBACK_SHEET_SECTION_IDS: List<String> = DEFAULT_PLAYBACK_SHEET_SECTIONS.split(",")
+
+/** All Playback Sheet quick-action tile ids, in default display order. */
+val PLAYBACK_SHEET_TILE_IDS: List<String> = DEFAULT_PLAYBACK_SHEET_TILES.split(",")
 
 /** Returns true if a transport button is required to remain visible. */
 fun isPlayerTransportButtonRequired(id: String): Boolean = id in PLAYER_TRANSPORT_REQUIRED_IDS
@@ -106,6 +114,33 @@ fun parseHiddenPlayerTransportIds(hiddenRaw: String): List<String> =
 fun parsePlayerTransportLayout(raw: String, hiddenRaw: String = ""): List<String> =
     parseButtonLayout(raw, hiddenRaw, PLAYER_TRANSPORT_IDS, PLAYER_TRANSPORT_REQUIRED_IDS)
 
+/**
+ * Parses the stored hidden Playback Sheet section ids; unknown ids are dropped.
+ */
+fun parseHiddenPlaybackSheetSectionIds(hiddenRaw: String): List<String> =
+    parseHiddenLayoutIds(hiddenRaw, PLAYBACK_SHEET_SECTION_IDS)
+
+/**
+ * Parses the stored Playback Sheet sections layout into visible section ids in display order.
+ * Guarantees at least one section remains visible so the sheet is never empty.
+ */
+fun parsePlaybackSheetSectionsLayout(raw: String, hiddenRaw: String = ""): List<String> {
+    val parsed = parseButtonLayout(raw, hiddenRaw, PLAYBACK_SHEET_SECTION_IDS)
+    return parsed.ifEmpty { listOf(PLAYBACK_SHEET_SECTION_IDS.first()) }
+}
+
+/**
+ * Parses the stored hidden Playback Sheet quick-tile ids; unknown ids are dropped.
+ */
+fun parseHiddenPlaybackSheetTileIds(hiddenRaw: String): List<String> =
+    parseHiddenLayoutIds(hiddenRaw, PLAYBACK_SHEET_TILE_IDS)
+
+/**
+ * Parses the stored Playback Sheet quick-tiles layout into visible tile ids in display order.
+ */
+fun parsePlaybackSheetTilesLayout(raw: String, hiddenRaw: String = ""): List<String> =
+    parseButtonLayout(raw, hiddenRaw, PLAYBACK_SHEET_TILE_IDS)
+
 /** Label string for one Player Menu row id. */
 fun playerMenuRowLabelRes(id: String): Int = when (id) {
     "decoder" -> R.string.player_layout_row_decoder
@@ -142,4 +177,28 @@ fun playerTransportButtonLabelRes(id: String): Int = when (id) {
     "next" -> R.string.player_layout_transport_next
     "rotation" -> R.string.player_layout_transport_rotation
     else -> R.string.player_layout_transport_play_pause
+}
+
+/** Label string for one Playback Sheet section id. */
+fun playbackSheetSectionLabelRes(id: String): Int = when (id) {
+    "quick_tiles" -> R.string.player_layout_sheet_section_quick_tiles
+    "speed_bar" -> R.string.player_layout_sheet_section_speed_bar
+    "audio_subtitles" -> R.string.player_layout_sheet_section_audio_subtitles
+    "video_display" -> R.string.player_layout_sheet_section_video_display
+    "tools_library" -> R.string.player_layout_sheet_section_tools_library
+    "about" -> R.string.player_layout_sheet_section_about
+    else -> R.string.player_layout_sheet_section_quick_tiles
+}
+
+/** Label string for one Playback Sheet quick-action tile id. */
+fun playbackSheetTileLabelRes(id: String): Int = when (id) {
+    "pip" -> R.string.player_layout_sheet_tile_pip
+    "background" -> R.string.player_layout_sheet_tile_background
+    "repeat" -> R.string.player_layout_sheet_tile_repeat
+    "shuffle" -> R.string.player_layout_sheet_tile_shuffle
+    "ab_loop" -> R.string.player_layout_sheet_tile_ab_loop
+    "frame_back" -> R.string.player_layout_sheet_tile_frame_back
+    "frame_forward" -> R.string.player_layout_sheet_tile_frame_forward
+    "screenshot" -> R.string.player_layout_sheet_tile_screenshot
+    else -> R.string.player_layout_sheet_tile_pip
 }
