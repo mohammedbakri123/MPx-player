@@ -14,15 +14,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
 import com.mpx.player.ui.screens.player.state.setScreenBrightness
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -50,7 +41,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -66,6 +56,9 @@ import com.mpx.player.ui.screens.player.components.AmbientLetterboxOverlay
 import com.mpx.player.ui.screens.player.components.MusicPlayerView
 import com.mpx.player.util.DisplayRefreshRateHelper
 import com.mpx.player.ui.screens.player.components.PlayerBottomChrome
+import com.mpx.player.ui.screens.player.components.PlayerChromeLayoutMetrics
+import com.mpx.player.ui.screens.player.components.playerChromeEnterTransition
+import com.mpx.player.ui.screens.player.components.playerChromeExitTransition
 import com.mpx.player.ui.screens.player.components.PlayerDialogs
 import com.mpx.player.ui.screens.player.components.PlayerOverlays
 import com.mpx.player.ui.screens.player.components.PlayerTopChrome
@@ -751,36 +744,20 @@ fun PlayerScreen(
         )
 
         val density = LocalDensity.current
-        val slide30dpPx = with(density) { 30.dp.roundToPx() }
-        val islandsVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked && !showVideoEnhancements
+        val chromeSlidePx = with(density) { PlayerChromeLayoutMetrics.ChromeSlideDistance.roundToPx() }
+        val chromeVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked && !showVideoEnhancements
 
-        LaunchedEffect(islandsVisible) {
-            if (!islandsVisible && isScrubbingSlider) {
+        LaunchedEffect(chromeVisible) {
+            if (!chromeVisible && isScrubbingSlider) {
                 isScrubbingSlider = false
             }
         }
 
-        // Top Floating Islands: Header pills + Strip menu
+        // Top chrome: Header row + optional quick-action strip
         AnimatedVisibility(
-            visible = islandsVisible,
-            enter = slideInVertically(
-                initialOffsetY = { -slide30dpPx },
-                animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing),
-            ) + fadeIn(
-                animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing),
-            ) + scaleIn(
-                initialScale = 0.96f,
-                animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing),
-            ),
-            exit = slideOutVertically(
-                targetOffsetY = { -slide30dpPx },
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            ) + fadeOut(
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            ) + scaleOut(
-                targetScale = 0.96f,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            ),
+            visible = chromeVisible,
+            enter = playerChromeEnterTransition(-chromeSlidePx),
+            exit = playerChromeExitTransition(-chromeSlidePx),
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             PlayerTopChrome(
@@ -799,27 +776,11 @@ fun PlayerScreen(
             )
         }
 
-        // Bottom Floating Island: Transport Dock
+        // Bottom chrome: Seek bar + transport controls
         AnimatedVisibility(
-            visible = islandsVisible,
-            enter = slideInVertically(
-                initialOffsetY = { slide30dpPx },
-                animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing),
-            ) + fadeIn(
-                animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing),
-            ) + scaleIn(
-                initialScale = 0.96f,
-                animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing),
-            ),
-            exit = slideOutVertically(
-                targetOffsetY = { slide30dpPx },
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            ) + fadeOut(
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            ) + scaleOut(
-                targetScale = 0.96f,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            ),
+            visible = chromeVisible,
+            enter = playerChromeEnterTransition(chromeSlidePx),
+            exit = playerChromeExitTransition(chromeSlidePx),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             PlayerBottomChrome(
