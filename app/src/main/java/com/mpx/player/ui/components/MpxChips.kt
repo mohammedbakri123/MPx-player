@@ -36,7 +36,7 @@ fun MpxFilterChip(
             containerColor = MpxTheme.colors.surfaceVariant,
             labelColor = MpxTheme.colors.textSecondary,
             selectedContainerColor = MpxTheme.colors.primaryVariant,
-            selectedLabelColor = MpxTheme.colors.textPrimary,
+            selectedLabelColor = MpxTheme.colors.onPrimaryVariant,
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
@@ -58,7 +58,7 @@ fun MpxBadge(
         modifier = modifier,
         shape = MpxShapes.small,
         color = if (highlighted) MpxTheme.colors.primary else MpxTheme.colors.surfaceVariant,
-        contentColor = if (highlighted) MpxTheme.colors.textPrimary else MpxTheme.colors.textMuted,
+        contentColor = if (highlighted) MpxTheme.colors.onPrimary else MpxTheme.colors.textMuted,
     ) {
         Text(
             text = text,

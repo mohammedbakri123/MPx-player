@@ -1,6 +1,7 @@
 package com.mpx.player.ui.screens.settings.categories
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.ui.components.MpxPalettePicker
+import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.ui.theme.mpxPaletteFor
@@ -73,6 +75,7 @@ fun AppearanceCategorySection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
                 .background(MpxTheme.colors.surfaceVariant)
+                .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(22.dp))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -103,7 +106,7 @@ fun AppearanceCategorySection(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (selected) Color.White else MpxTheme.colors.textSecondary,
+                        tint = if (selected) MpxTheme.colors.onPrimary else MpxTheme.colors.textSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(5.dp))
@@ -111,7 +114,7 @@ fun AppearanceCategorySection(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) Color.White else MpxTheme.colors.textSecondary,
+                        color = if (selected) MpxTheme.colors.onPrimary else MpxTheme.colors.textSecondary,
                         maxLines = 1,
                     )
                 }
@@ -154,6 +157,7 @@ fun AppearanceCategorySection(
                 .fillMaxWidth()
                 .clip(cardShape)
                 .background(MpxTheme.colors.surfaceVariant)
+                .border(MpxHairline, MpxTheme.colors.borderSubtle, cardShape)
                 .mpxFocusHighlight(cardShape)
                 .clickable {
                     onUpdate(settings.copy(themeColor = if (amoledPureBlack) "Tinted" else "TrueBlack"))
@@ -183,7 +187,7 @@ fun AppearanceCategorySection(
                     onUpdate(settings.copy(themeColor = if (checked) "TrueBlack" else "Tinted"))
                 },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
+                    checkedThumbColor = MpxTheme.colors.onPrimary,
                     checkedTrackColor = MpxTheme.colors.primary,
                 ),
             )

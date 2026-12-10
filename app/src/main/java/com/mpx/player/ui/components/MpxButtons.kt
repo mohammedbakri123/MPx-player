@@ -52,9 +52,9 @@ fun MpxPrimaryButton(
         shape = MpxShapes.large,
         colors = ButtonDefaults.buttonColors(
             containerColor = MpxTheme.colors.primary,
-            contentColor = MpxTheme.colors.textPrimary,
+            contentColor = MpxTheme.colors.onPrimary,
             disabledContainerColor = MpxTheme.colors.primaryVariant,
-            disabledContentColor = MpxTheme.colors.textMuted,
+            disabledContentColor = MpxTheme.colors.onPrimaryVariant.copy(alpha = 0.6f),
         ),
         contentPadding = PaddingValues(horizontal = MpxSpaceXl, vertical = MpxSpaceM),
     ) {
@@ -139,7 +139,7 @@ fun MpxPillFab(
             ),
         shape = MpxShapes.extraLarge,
         containerColor = MpxTheme.colors.primary,
-        contentColor = MpxTheme.colors.textPrimary,
+        contentColor = MpxTheme.colors.onPrimary,
         icon = { Icon(icon, contentDescription = null) },
         text = { Text(text) },
     )

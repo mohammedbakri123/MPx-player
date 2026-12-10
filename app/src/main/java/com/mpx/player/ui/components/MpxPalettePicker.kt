@@ -1,6 +1,7 @@
 package com.mpx.player.ui.components
 
 import android.os.Build
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,6 +49,7 @@ import com.mpx.player.ui.theme.MpxPalette
 import com.mpx.player.ui.theme.MpxPalettes
 import com.mpx.player.ui.theme.MpxRadiusPill
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxContrastOn
 
 @Composable
 fun MpxPalettePicker(
@@ -117,6 +119,7 @@ private fun MpxPalettePreviewCard(
         else -> palette.lightBackground
     }
     val previewCard = when {
+        useDark && amoledPureBlack && palette.isMonochrome -> Color(0xFF141414)
         useDark && amoledPureBlack -> Color(0xFF15151A)
         dynamicScheme != null -> dynamicScheme.surfaceContainerHigh
         useDark -> palette.darkSurfaceVariant
@@ -206,12 +209,35 @@ private fun MpxPalettePreviewCard(
                                 .clip(RoundedCornerShape(MpxRadiusPill))
                                 .background(previewPrimary),
                         )
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(previewSecondary),
-                        )
+                        if (palette.isMonochrome) {
+                            // Distinctive split black/white monochrome swatch emblem
+                            Canvas(
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .clip(CircleShape)
+                                    .border(MpxHairline, previewSecondary.copy(alpha = 0.7f), CircleShape),
+                            ) {
+                                drawArc(
+                                    color = Color(0xFF0A0A0A),
+                                    startAngle = 90f,
+                                    sweepAngle = 180f,
+                                    useCenter = true,
+                                )
+                                drawArc(
+                                    color = Color(0xFFFAFAFA),
+                                    startAngle = -90f,
+                                    sweepAngle = 180f,
+                                    useCenter = true,
+                                )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(previewSecondary),
+                            )
+                        }
                     }
                 }
 
@@ -268,7 +294,7 @@ private fun MpxPalettePreviewCard(
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = if (useDark) Color.Black else Color.White,
+                        tint = mpxContrastOn(previewPrimary),
                         modifier = Modifier.size(13.dp),
                     )
                 }

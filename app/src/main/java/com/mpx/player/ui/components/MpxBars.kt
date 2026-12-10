@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import com.mpx.player.ui.theme.MpxTheme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import com.mpx.player.R
 import com.mpx.player.ui.theme.MpxIconSize
+import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxSpaceXs
@@ -121,10 +123,12 @@ fun MpxBottomBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     NavigationBar(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+            .clip(barShape)
+            .border(MpxHairline, MpxTheme.colors.borderSubtle, barShape),
         containerColor = MpxTheme.colors.surfaceRaised,
         tonalElevation = 0.dp,
         windowInsets = WindowInsets.navigationBars
