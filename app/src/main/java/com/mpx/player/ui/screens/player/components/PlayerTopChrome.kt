@@ -93,6 +93,7 @@ fun PlayerTopChrome(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val minimalUi = currentSettings.minimalPlayerUi
     val hideControlsBackground = currentSettings.hidePlayerControlsBackground
     val edgeInset = if (isLandscapeOrientation) 24.dp else 16.dp
     var isStripExpanded by remember { mutableStateOf(false) }
@@ -149,14 +150,14 @@ fun PlayerTopChrome(
                 modifier = Modifier.weight(1f),
             )
 
-            if (state.currentItem?.isVideo == true) {
+            if (state.currentItem?.isVideo == true && !minimalUi) {
                 PlayerStatusClockBatteryPill(
                     context = context,
                     hideBackground = hideControlsBackground,
                 )
             }
 
-            if (state.currentItem?.isVideo == true) {
+            if (state.currentItem?.isVideo == true && !minimalUi) {
                 Box(
                     modifier = Modifier
                         .playerPillSurface(hideControlsBackground, fillAlpha = 0.14f, borderAlpha = 0.16f)
@@ -188,10 +189,7 @@ fun PlayerTopChrome(
             }
         }
 
-        // 2. Small gap directly below header pills
-        Spacer(Modifier.height(8.dp))
-
-        // 3. Strip Menu: floating strip under the header (controlled by settings toggle).
+        // 2. Strip Menu: floating strip under the header (controlled by settings toggle).
         // In portrait it stays centered (80% / 95% expanded). In landscape
         // it aligns to the LEFT edge — same edge inset as the header —
         // instead of floating centered on screen. The strip Box is a
@@ -199,7 +197,8 @@ fun PlayerTopChrome(
         // the Column's centering for this child only; the start padding
         // puts its left edge at the header's inset. Expanding in
         // landscape grows to the right from that left edge.
-        if (currentSettings.showPlayerStripMenu) {
+        if (currentSettings.showPlayerStripMenu && !minimalUi) {
+            Spacer(Modifier.height(8.dp))
             Box(
                 modifier = if (isLandscapeOrientation) {
                     Modifier
