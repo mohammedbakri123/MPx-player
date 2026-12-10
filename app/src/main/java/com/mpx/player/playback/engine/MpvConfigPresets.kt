@@ -1,6 +1,7 @@
 package com.mpx.player.playback.engine
 
 import android.content.Context
+import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -21,7 +22,15 @@ object MpvConfigPresets {
     private const val PREFS_NAME = "mpx_mpv_custom_profiles"
     private const val KEY_PROFILES = "profiles_json"
 
+    val defaultPreset: MpvConfigPreset = MpvConfigPreset(
+        id = "constant_seeking",
+        title = "Constant Seeking",
+        subtitle = "Default · Instant keyframe seeks & large RAM buffer",
+        conf = DEFAULT_MPV_CONF,
+    )
+
     val builtIn: List<MpvConfigPreset> = listOf(
+        defaultPreset,
         MpvConfigPreset(
             id = "extreme_power_saver",
             title = "Extreme Power Saver",
@@ -146,30 +155,6 @@ object MpvConfigPresets {
                 cache-secs=60
                 demuxer-max-bytes=150MiB
                 demuxer-max-back-bytes=75MiB
-                demuxer-readahead-secs=30
-                demuxer-seekable-cache=yes
-            """.trimIndent(),
-        ),
-        MpvConfigPreset(
-            id = "constant_seeking",
-            title = "Constant Seeking",
-            subtitle = "Instant keyframe seeks & huge forward/back RAM buffer",
-            conf = """
-                # Constant / Instant Seeking — zero-lag scrubbing & large back buffer
-                profile=fast
-                hwdec=mediacodec
-                hwdec-codecs=all
-                vo=gpu
-                scale=bilinear
-                cscale=bilinear
-                dscale=bilinear
-                sws-fast=yes
-                hr-seek=no
-                hr-seek-framedrop=yes
-                cache=yes
-                cache-secs=120
-                demuxer-max-bytes=200MiB
-                demuxer-max-back-bytes=150MiB
                 demuxer-readahead-secs=30
                 demuxer-seekable-cache=yes
             """.trimIndent(),

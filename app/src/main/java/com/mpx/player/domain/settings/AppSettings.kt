@@ -26,6 +26,27 @@ const val DEFAULT_PLAYBACK_SHEET_SECTIONS =
 const val DEFAULT_PLAYBACK_SHEET_TILES =
     "pip,background,repeat,shuffle,ab_loop,frame_back,frame_forward,screenshot"
 
+/** Default mpv.conf preset: Constant Seeking (instant keyframe seeks & generous RAM buffer). */
+val DEFAULT_MPV_CONF: String = """
+    # Constant / Instant Seeking — zero-lag scrubbing & large back buffer
+    profile=fast
+    hwdec=mediacodec
+    hwdec-codecs=all
+    vo=gpu
+    scale=bilinear
+    cscale=bilinear
+    dscale=bilinear
+    sws-fast=yes
+    hr-seek=no
+    hr-seek-framedrop=yes
+    cache=yes
+    cache-secs=120
+    demuxer-max-bytes=200MiB
+    demuxer-max-back-bytes=150MiB
+    demuxer-readahead-secs=30
+    demuxer-seekable-cache=yes
+""".trimIndent()
+
 data class AppSettings(
     val showHiddenFiles: Boolean = false,
     val showThumbnails: Boolean = true,
@@ -155,7 +176,7 @@ data class AppSettings(
     // mpv config folder URI, the cached mpv.conf/input.conf editor
     // text, and the Lua scripts toggle (on = mpv default).
     val mpvConfStorageUri: String = "",
-    val mpvConf: String = "",
+    val mpvConf: String = DEFAULT_MPV_CONF,
     val inputConf: String = "",
     val enableLuaScripts: Boolean = true,
     // Issue #418: check for app updates automatically on launch.
