@@ -10,13 +10,81 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.mpx.player.domain.settings.AppFontFamily
+import com.mpx.player.domain.settings.BottomDockStyle
+import com.mpx.player.domain.settings.CardStyle
+import com.mpx.player.domain.settings.CornerStyle
+import com.mpx.player.domain.settings.DEFAULT_CUSTOM_ACCENT_HEX
+import com.mpx.player.domain.settings.SurfaceDepth
+import com.mpx.player.domain.settings.UiDensity
+import com.mpx.player.domain.settings.parseAppFontFamily
+import com.mpx.player.domain.settings.parseBottomDockStyle
+import com.mpx.player.domain.settings.parseCardStyle
+import com.mpx.player.domain.settings.parseCornerStyle
+import com.mpx.player.domain.settings.parseSurfaceDepth
+import com.mpx.player.domain.settings.parseUiDensity
+
+/** Live app-wide appearance customization tokens provided by [MpxTheme]. */
+@Immutable
+data class MpxAppearance(
+    val surfaceDepth: SurfaceDepth = SurfaceDepth.TRUE_BLACK,
+    val cornerStyle: CornerStyle = CornerStyle.BALANCED,
+    val cardStyle: CardStyle = CardStyle.OUTLINED,
+    val bottomDockStyle: BottomDockStyle = BottomDockStyle.FLOATING,
+    val fontFamily: AppFontFamily = AppFontFamily.SYSTEM,
+    val uiDensity: UiDensity = UiDensity.DEFAULT,
+) {
+    val cardCornerRadius: Dp
+        get() = when (cornerStyle) {
+            CornerStyle.SHARP -> 10.dp
+            CornerStyle.BALANCED -> 20.dp
+            CornerStyle.EXPRESSIVE -> 28.dp
+        }
+
+    val preferenceCardCornerRadius: Dp
+        get() = when (cornerStyle) {
+            CornerStyle.SHARP -> 12.dp
+            CornerStyle.BALANCED -> 24.dp
+            CornerStyle.EXPRESSIVE -> 30.dp
+        }
+
+    val pillCornerRadius: Dp
+        get() = when (cornerStyle) {
+            CornerStyle.SHARP -> 6.dp
+            CornerStyle.BALANCED -> 12.dp
+            CornerStyle.EXPRESSIVE -> 18.dp
+        }
+
+    val rowVerticalPadding: Dp
+        get() = when (uiDensity) {
+            UiDensity.COMPACT -> 8.dp
+            UiDensity.DEFAULT -> 12.dp
+            UiDensity.SPACIOUS -> 16.dp
+        }
+
+    val rowMinHeight: Dp
+        get() = when (uiDensity) {
+            UiDensity.COMPACT -> 46.dp
+            UiDensity.DEFAULT -> 56.dp
+            UiDensity.SPACIOUS -> 64.dp
+        }
+}
+
+val LocalMpxAppearance = staticCompositionLocalOf { MpxAppearance() }
 
 object MpxTheme {
     val colors: MpxColors
         @Composable get() = LocalMpxColors.current
+
+    val appearance: MpxAppearance
+        @Composable get() = LocalMpxAppearance.current
 }
 
 internal fun buildMpxColors(
@@ -24,13 +92,48 @@ internal fun buildMpxColors(
     useDark: Boolean,
     amoledPureBlack: Boolean,
     dynamicScheme: ColorScheme? = null,
+): MpxColors = buildMpxColors(
+    palette = palette,
+    useDark = useDark,
+    surfaceDepth = if (amoledPureBlack) SurfaceDepth.TRUE_BLACK else SurfaceDepth.TINTED,
+    dynamicScheme = dynamicScheme,
+)
+
+internal fun buildMpxColors(
+    palette: MpxPalette,
+    useDark: Boolean,
+    surfaceDepth: SurfaceDepth,
+    dynamicScheme: ColorScheme? = null,
 ): MpxColors {
+    val amoledPureBlack = surfaceDepth == SurfaceDepth.TRUE_BLACK
+    val isCharcoal = surfaceDepth == SurfaceDepth.CHARCOAL
+
     if (dynamicScheme != null) {
-        val bg = if (useDark && amoledPureBlack) Color(0xFF000000) else dynamicScheme.background
-        val surf = if (useDark && amoledPureBlack) Color(0xFF000000) else dynamicScheme.surface
-        val raised = if (useDark && amoledPureBlack) Color(0xFF0B0B0D) else dynamicScheme.surfaceContainerLow
-        val variant = if (useDark && amoledPureBlack) Color(0xFF141418) else dynamicScheme.surfaceContainerHigh
-        val elevated = if (useDark && amoledPureBlack) Color(0xFF1E1E24) else dynamicScheme.surfaceContainerHighest
+        val bg = when {
+            useDark && amoledPureBlack -> Color(0xFF000000)
+            useDark && isCharcoal -> Color(0xFF121214)
+            else -> dynamicScheme.background
+        }
+        val surf = when {
+            useDark && amoledPureBlack -> Color(0xFF000000)
+            useDark && isCharcoal -> Color(0xFF16161A)
+            else -> dynamicScheme.surface
+        }
+        val raised = when {
+            useDark && amoledPureBlack -> Color(0xFF0B0B0D)
+            useDark && isCharcoal -> Color(0xFF1B1B20)
+            else -> dynamicScheme.surfaceContainerLow
+        }
+        val variant = when {
+            useDark && amoledPureBlack -> Color(0xFF141418)
+            useDark && isCharcoal -> Color(0xFF23232A)
+            else -> dynamicScheme.surfaceContainerHigh
+        }
+        val elevated = when {
+            useDark && amoledPureBlack -> Color(0xFF1E1E24)
+            useDark && isCharcoal -> Color(0xFF2C2C35)
+            else -> dynamicScheme.surfaceContainerHighest
+        }
         return MpxColors(
             black = bg,
             surface = surf,
@@ -50,29 +153,40 @@ internal fun buildMpxColors(
             warningContainer = if (useDark) Color(0x33FFB74D) else Color(0x26D97706),
             onWarningContainer = if (useDark) Color(0xFFFFE082) else Color(0xFF92400E),
             success = if (useDark) Color(0xFF10B981) else Color(0xFF059669),
-            border = if (useDark && amoledPureBlack) Color(0xFF24242A) else dynamicScheme.outlineVariant,
-            borderSubtle = if (useDark && amoledPureBlack) Color(0x2EFFFFFF) else dynamicScheme.outlineVariant.copy(alpha = 0.45f),
+            border = if (useDark && (amoledPureBlack || isCharcoal)) Color(0xFF2A2A32) else dynamicScheme.outlineVariant,
+            borderSubtle = if (useDark && (amoledPureBlack || isCharcoal)) Color(0x2EFFFFFF) else dynamicScheme.outlineVariant.copy(alpha = 0.45f),
             isMonochrome = false,
         )
     }
 
     val mono = palette.isMonochrome
     if (useDark) {
-        val bg = if (amoledPureBlack) Color(0xFF000000) else palette.darkBackground
-        val surf = if (amoledPureBlack) Color(0xFF000000) else palette.darkSurface
+        val bg = when {
+            amoledPureBlack -> Color(0xFF000000)
+            isCharcoal -> Color(0xFF121214)
+            else -> palette.darkBackground
+        }
+        val surf = when {
+            amoledPureBlack -> Color(0xFF000000)
+            isCharcoal -> Color(0xFF17171A)
+            else -> palette.darkSurface
+        }
         val raised = when {
             amoledPureBlack && mono -> Color(0xFF0C0C0C)
             amoledPureBlack -> Color(0xFF0B0B0D)
+            isCharcoal -> Color(0xFF1C1C20)
             else -> lerp(palette.darkBackground, palette.darkSurface, 0.55f)
         }
         val variant = when {
             amoledPureBlack && mono -> Color(0xFF141414)
             amoledPureBlack -> Color(0xFF131317)
+            isCharcoal -> Color(0xFF24242A)
             else -> palette.darkSurfaceVariant
         }
         val elevated = when {
             amoledPureBlack && mono -> Color(0xFF202020)
             amoledPureBlack -> Color(0xFF1E1E24)
+            isCharcoal -> Color(0xFF2E2E36)
             else -> lerp(palette.darkSurfaceVariant, Color.White, 0.08f)
         }
         return MpxColors(
@@ -97,11 +211,13 @@ internal fun buildMpxColors(
             border = when {
                 amoledPureBlack && mono -> Color(0xFF262626)
                 amoledPureBlack -> Color(0xFF25252C)
+                isCharcoal -> Color(0xFF32323A)
                 mono -> Color(0xFF2E2E2E)
                 else -> lerp(palette.darkSurfaceVariant, Color.White, 0.14f)
             },
             borderSubtle = when {
                 mono && amoledPureBlack -> Color(0x29FFFFFF)
+                isCharcoal -> Color(0x29FFFFFF)
                 mono -> Color(0x24FFFFFF)
                 amoledPureBlack -> Color(0x2B94A3B8)
                 else -> Color(0x3394A3B8)
@@ -207,6 +323,12 @@ fun MpxTheme(
     theme: String = "System",
     palette: String = DEFAULT_COLOR_PALETTE,
     themeColor: String = "TrueBlack",
+    customAccentHex: String = DEFAULT_CUSTOM_ACCENT_HEX,
+    cornerStyle: String = CornerStyle.BALANCED.key,
+    cardStyle: String = CardStyle.OUTLINED.key,
+    bottomDockStyle: String = BottomDockStyle.FLOATING.key,
+    fontFamily: String = AppFontFamily.SYSTEM.key,
+    uiDensity: String = UiDensity.DEFAULT.key,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -215,8 +337,23 @@ fun MpxTheme(
         "Dark", "Midnight", "Classic" -> true
         else -> isSystemInDarkTheme()
     }
-    val amoledPureBlack = themeColor == "TrueBlack"
-    val resolvedPalette = mpxPaletteFor(palette)
+    val surfaceDepth = parseSurfaceDepth(themeColor)
+    val resolvedCornerStyle = parseCornerStyle(cornerStyle)
+    val resolvedCardStyle = parseCardStyle(cardStyle)
+    val resolvedDockStyle = parseBottomDockStyle(bottomDockStyle)
+    val resolvedFontFamily = parseAppFontFamily(fontFamily)
+    val resolvedUiDensity = parseUiDensity(uiDensity)
+
+    val appearance = MpxAppearance(
+        surfaceDepth = surfaceDepth,
+        cornerStyle = resolvedCornerStyle,
+        cardStyle = resolvedCardStyle,
+        bottomDockStyle = resolvedDockStyle,
+        fontFamily = resolvedFontFamily,
+        uiDensity = resolvedUiDensity,
+    )
+
+    val resolvedPalette = mpxPaletteFor(palette, customAccentHex)
 
     val dynamicScheme = if (resolvedPalette.isDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -227,12 +364,12 @@ fun MpxTheme(
     val colors = buildMpxColors(
         palette = resolvedPalette,
         useDark = useDark,
-        amoledPureBlack = amoledPureBlack,
+        surfaceDepth = surfaceDepth,
         dynamicScheme = dynamicScheme,
     )
 
     val colorScheme = when {
-        dynamicScheme != null && useDark && amoledPureBlack -> dynamicScheme.copy(
+        dynamicScheme != null && useDark && surfaceDepth == SurfaceDepth.TRUE_BLACK -> dynamicScheme.copy(
             background = Color(0xFF000000),
             surface = Color(0xFF000000),
             surfaceContainerLowest = Color(0xFF000000),
@@ -241,16 +378,28 @@ fun MpxTheme(
             surfaceContainerHigh = Color(0xFF1A1A20),
             surfaceContainerHighest = Color(0xFF22222A),
         )
+        dynamicScheme != null && useDark && surfaceDepth == SurfaceDepth.CHARCOAL -> dynamicScheme.copy(
+            background = Color(0xFF121214),
+            surface = Color(0xFF16161A),
+            surfaceContainerLowest = Color(0xFF121214),
+            surfaceContainerLow = Color(0xFF1B1B20),
+            surfaceContainer = Color(0xFF202026),
+            surfaceContainerHigh = Color(0xFF26262E),
+            surfaceContainerHighest = Color(0xFF2E2E37),
+        )
         dynamicScheme != null -> dynamicScheme
         useDark -> mpxDarkScheme(colors, resolvedPalette)
         else -> mpxLightScheme(colors, resolvedPalette)
     }
 
-    CompositionLocalProvider(LocalMpxColors provides colors) {
+    CompositionLocalProvider(
+        LocalMpxColors provides colors,
+        LocalMpxAppearance provides appearance,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = MpxTypography,
-            shapes = MpxShapes,
+            typography = mpxTypographyFor(resolvedFontFamily),
+            shapes = mpxShapesFor(resolvedCornerStyle),
             content = content,
         )
     }

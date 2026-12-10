@@ -165,6 +165,12 @@ class MainActivity : ComponentActivity() {
     private var currentTheme by mutableStateOf("System")
     private var currentPalette by mutableStateOf("Mono")
     private var currentThemeColor by mutableStateOf("TrueBlack")
+    private var currentCustomAccentHex by mutableStateOf("#3B82F6")
+    private var currentCornerStyle by mutableStateOf("Balanced")
+    private var currentCardStyle by mutableStateOf("Outlined")
+    private var currentBottomDockStyle by mutableStateOf("Floating")
+    private var currentFontFamily by mutableStateOf("System")
+    private var currentUiDensity by mutableStateOf("Default")
     private var openPlayerOnStart by mutableStateOf(false)
     // Issue #416: a link shared to the app — the URL pre-fills the
     // Network tab's field. Same pattern as the player-open flag
@@ -253,6 +259,12 @@ class MainActivity : ComponentActivity() {
         currentTheme = initialSettings.appTheme
         currentPalette = initialSettings.colorPalette
         currentThemeColor = initialSettings.themeColor
+        currentCustomAccentHex = initialSettings.customAccentHex
+        currentCornerStyle = initialSettings.cornerStyle
+        currentCardStyle = initialSettings.cardStyle
+        currentBottomDockStyle = initialSettings.bottomDockStyle
+        currentFontFamily = initialSettings.fontFamily
+        currentUiDensity = initialSettings.uiDensity
 
         checkOpenPlayerIntent(intent)
 
@@ -339,7 +351,17 @@ class MainActivity : ComponentActivity() {
                 LocalIsTv provides isTv,
                 LocalActivityResultRegistryOwner provides this@MainActivity,
             ) {
-                MpxTheme(theme = currentTheme, palette = currentPalette, themeColor = currentThemeColor) {
+                MpxTheme(
+                    theme = currentTheme,
+                    palette = currentPalette,
+                    themeColor = currentThemeColor,
+                    customAccentHex = currentCustomAccentHex,
+                    cornerStyle = currentCornerStyle,
+                    cardStyle = currentCardStyle,
+                    bottomDockStyle = currentBottomDockStyle,
+                    fontFamily = currentFontFamily,
+                    uiDensity = currentUiDensity,
+                ) {
                     MpxApp(
                         localPermissionLauncher = localPermissionLauncher,
                         localPermissionHandler = localPermissionHandler,
@@ -359,6 +381,12 @@ class MainActivity : ComponentActivity() {
                         currentLanguage = currentLanguage,
                         currentPalette = currentPalette,
                         currentThemeColor = currentThemeColor,
+                        currentCustomAccentHex = currentCustomAccentHex,
+                        currentCornerStyle = currentCornerStyle,
+                        currentCardStyle = currentCardStyle,
+                        currentBottomDockStyle = currentBottomDockStyle,
+                        currentFontFamily = currentFontFamily,
+                        currentUiDensity = currentUiDensity,
                         openPlayerRequested = openPlayerOnStart,
                         onResetOpenPlayer = { openPlayerOnStart = false },
                         sharedNetworkUrl = sharedNetworkUrlOnStart,
@@ -372,6 +400,14 @@ class MainActivity : ComponentActivity() {
                         onThemeChanged = { currentTheme = it },
                         onPaletteChanged = { currentPalette = it },
                         onThemeColorChanged = { currentThemeColor = it },
+                        onAppearanceChanged = { updated ->
+                            currentCustomAccentHex = updated.customAccentHex
+                            currentCornerStyle = updated.cornerStyle
+                            currentCardStyle = updated.cardStyle
+                            currentBottomDockStyle = updated.bottomDockStyle
+                            currentFontFamily = updated.fontFamily
+                            currentUiDensity = updated.uiDensity
+                        },
                         onDestinationChanged = { route ->
                             currentRoute = route
                             // Issue #225: leaving the Player route disarms
@@ -579,6 +615,12 @@ fun MpxApp(
     currentLanguage: String = LocaleHelper.LANGUAGE_SYSTEM,
     currentPalette: String = "Mono",
     currentThemeColor: String = "TrueBlack",
+    currentCustomAccentHex: String = "#3B82F6",
+    currentCornerStyle: String = "Balanced",
+    currentCardStyle: String = "Outlined",
+    currentBottomDockStyle: String = "Floating",
+    currentFontFamily: String = "System",
+    currentUiDensity: String = "Default",
     openPlayerRequested: Boolean = false,
     onResetOpenPlayer: (() -> Unit)? = null,
     // Issue #416: a link shared to the app — the Network tab opens
@@ -592,6 +634,7 @@ fun MpxApp(
     onThemeChanged: ((String) -> Unit)? = null,
     onPaletteChanged: ((String) -> Unit)? = null,
     onThemeColorChanged: ((String) -> Unit)? = null,
+    onAppearanceChanged: ((com.mpx.player.domain.settings.AppSettings) -> Unit)? = null,
     // Issue #206: reports the NavHost's current route to the activity,
     // which gates Home-press PiP on the Player being visible.
     onDestinationChanged: ((String?) -> Unit)? = null,
@@ -924,6 +967,7 @@ fun MpxApp(
                     onThemeChanged = onThemeChanged,
                     onPaletteChanged = onPaletteChanged,
                     onThemeColorChanged = onThemeColorChanged,
+                    onAppearanceChanged = onAppearanceChanged,
                     playbackCoordinator = playbackCoordinator,
                 )
             }
@@ -973,7 +1017,17 @@ fun MpxApp(
                 // #168: pass the current palette too — without it the
                 // player (slider, accents) always stayed default Blue
                 // whatever palette the user picked on Appearance.
-                MpxTheme(theme = "Dark", palette = currentPalette, themeColor = currentThemeColor) {
+                MpxTheme(
+                    theme = "Dark",
+                    palette = currentPalette,
+                    themeColor = currentThemeColor,
+                    customAccentHex = currentCustomAccentHex,
+                    cornerStyle = currentCornerStyle,
+                    cardStyle = currentCardStyle,
+                    bottomDockStyle = currentBottomDockStyle,
+                    fontFamily = currentFontFamily,
+                    uiDensity = currentUiDensity,
+                ) {
                     PlayerScreen(
                         subtitleLauncher = subtitleLauncher,
                         subtitleResultHandler = subtitleHandler,

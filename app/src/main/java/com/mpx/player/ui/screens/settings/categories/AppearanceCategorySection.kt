@@ -1,5 +1,6 @@
 package com.mpx.player.ui.screens.settings.categories
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,32 +14,78 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.AppFontFamily
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.BottomDockStyle
+import com.mpx.player.domain.settings.CardStyle
+import com.mpx.player.domain.settings.CornerStyle
+import com.mpx.player.domain.settings.PRESET_CUSTOM_ACCENT_HEXES
+import com.mpx.player.domain.settings.SurfaceDepth
+import com.mpx.player.domain.settings.UiDensity
+import com.mpx.player.domain.settings.hexToHue
+import com.mpx.player.domain.settings.hsvToHex
+import com.mpx.player.domain.settings.normalizeHexColor
+import com.mpx.player.domain.settings.parseAppFontFamily
+import com.mpx.player.domain.settings.parseBottomDockStyle
+import com.mpx.player.domain.settings.parseCardStyle
+import com.mpx.player.domain.settings.parseCornerStyle
+import com.mpx.player.domain.settings.parseHexColorArgb
+import com.mpx.player.domain.settings.parseSeekBarStyle
+import com.mpx.player.domain.settings.parseSeekBarThickness
+import com.mpx.player.domain.settings.parseSeekBarThumbStyle
+import com.mpx.player.domain.settings.parseSurfaceDepth
+import com.mpx.player.domain.settings.parseUiDensity
 import com.mpx.player.ui.components.MpxPalettePicker
+import com.mpx.player.ui.screens.player.components.WavySeekBar
+import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
+import com.mpx.player.ui.screens.settings.components.SettingsSubheader
+import com.mpx.player.ui.theme.CUSTOM_COLOR_PALETTE
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxContrastOn
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.ui.theme.mpxPaletteFor
 import kotlinx.coroutines.CoroutineScope
@@ -53,10 +100,55 @@ fun AppearanceCategorySection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val amoledPureBlack = settings.themeColor == "TrueBlack"
+    val surfaceDepth = parseSurfaceDepth(settings.themeColor)
+    val amoledPureBlack = surfaceDepth == SurfaceDepth.TRUE_BLACK
+    val activeCornerStyle = parseCornerStyle(settings.cornerStyle)
+    val activeCardStyle = parseCardStyle(settings.cardStyle)
+    val activeDockStyle = parseBottomDockStyle(settings.bottomDockStyle)
+    val activeFontFamily = parseAppFontFamily(settings.fontFamily)
+    val activeUiDensity = parseUiDensity(settings.uiDensity)
+
+    var previewProgress by remember { mutableFloatStateOf(0.42f) }
+    var previewScrubbing by remember { mutableStateOf(false) }
+
+    var hueSliderValue by remember(settings.customAccentHex) {
+        mutableFloatStateOf(hexToHue(settings.customAccentHex))
+    }
+    var hexInput by remember(settings.customAccentHex) {
+        mutableStateOf(normalizeHexColor(settings.customAccentHex))
+    }
+    LaunchedEffect(settings.customAccentHex) {
+        hexInput = normalizeHexColor(settings.customAccentHex)
+    }
+
+    fun applyCustomHex(rawHex: String) {
+        val normalized = normalizeHexColor(rawHex)
+        hexInput = normalized
+        hueSliderValue = hexToHue(normalized)
+        onUpdate(
+            settings.copy(
+                colorPalette = CUSTOM_COLOR_PALETTE,
+                customAccentHex = normalized,
+            ),
+        )
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // 1. mpvEx-style Expressive Segmented Mode Switcher (System / Light / Dark)
+        // 1. Live Interactive Preview Card
+        AppearanceLivePreviewCard(
+            settings = settings,
+            progress = previewProgress,
+            isScrubbing = previewScrubbing,
+            onProgressChange = {
+                previewScrubbing = true
+                previewProgress = it
+            },
+            onProgressFinished = { previewScrubbing = false },
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        // 2. Expressive Segmented Mode Switcher (System / Light / Dark)
         Text(
             text = stringResource(R.string.theme_mode_section_title),
             style = MaterialTheme.typography.labelLarge,
@@ -70,18 +162,19 @@ fun AppearanceCategorySection(
             Triple("Light", stringResource(R.string.theme_option_light), Icons.Filled.LightMode),
             Triple("Dark", stringResource(R.string.theme_option_dark), Icons.Filled.DarkMode),
         )
+        val containerRadius = (MpxTheme.appearance.pillCornerRadius + 6.dp).coerceAtLeast(10.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(containerRadius))
                 .background(MpxTheme.colors.surfaceVariant)
-                .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(22.dp))
+                .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(containerRadius))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             modeOptions.forEach { (code, label, icon) ->
                 val selected = settings.appTheme == code
-                val pillShape = RoundedCornerShape(18.dp)
+                val pillShape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius)
                 Row(
                     modifier = Modifier
                         .weight(1f)
@@ -123,7 +216,7 @@ fun AppearanceCategorySection(
 
         Spacer(Modifier.height(18.dp))
 
-        // 2. mpvEx-style Full Theme Preview Gallery (Dynamic Material You + 13 curated themes)
+        // 3. Curated Theme Gallery
         Text(
             text = stringResource(R.string.palette_section_title),
             style = MaterialTheme.typography.labelLarge,
@@ -141,55 +234,387 @@ fun AppearanceCategorySection(
                     snackbarHostState.showSnackbar(
                         context.getString(
                             R.string.palette_applied_snackbar,
-                            context.getString(mpxPaletteFor(paletteId).nameRes),
+                            context.getString(mpxPaletteFor(paletteId, settings.customAccentHex).nameRes),
                         ),
                     )
                 }
             },
         )
 
-        Spacer(Modifier.height(18.dp))
+        // 4. Custom Accent Studio (Preset swatches + Hue slider + Hex input)
+        SettingsSubheader(text = stringResource(R.string.appearance_custom_accent_title))
+        SettingsGroupCard {
+            val isCustomActive = settings.colorPalette.equals(CUSTOM_COLOR_PALETTE, ignoreCase = true)
+            val customColor = Color(parseHexColorArgb(settings.customAccentHex))
+            val customOnColor = mpxContrastOn(customColor)
 
-        // 3. Pure Black (AMOLED) Mode Toggle Card
-        val cardShape = RoundedCornerShape(18.dp)
-        Row(
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text(
+                    text = stringResource(R.string.appearance_custom_accent_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpxTheme.colors.textMuted,
+                )
+                Spacer(Modifier.height(12.dp))
+
+                // Quick swatches row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PRESET_CUSTOM_ACCENT_HEXES.forEach { swatchHex ->
+                        val swatchColor = Color(parseHexColorArgb(swatchHex))
+                        val selected = isCustomActive && normalizeHexColor(settings.customAccentHex) == swatchHex
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(swatchColor)
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) MpxTheme.colors.textPrimary else MpxTheme.colors.borderSubtle,
+                                    shape = CircleShape,
+                                )
+                                .mpxFocusHighlight(CircleShape)
+                                .clickable { applyCustomHex(swatchHex) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = mpxContrastOn(swatchColor),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                // Rainbow hue bar + slider
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(10.dp),
+                    ) {
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color(0xFFEF4444),
+                                    Color(0xFFF59E0B),
+                                    Color(0xFF22C55E),
+                                    Color(0xFF06B6D4),
+                                    Color(0xFF3B82F6),
+                                    Color(0xFF8B5CF6),
+                                    Color(0xFFEC4899),
+                                    Color(0xFFEF4444),
+                                ),
+                            ),
+                            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                        )
+                    }
+                    Slider(
+                        value = hueSliderValue,
+                        onValueChange = { hue ->
+                            hueSliderValue = hue
+                            val nextHex = hsvToHex(hue)
+                            hexInput = nextHex
+                            onUpdate(
+                                settings.copy(
+                                    colorPalette = CUSTOM_COLOR_PALETTE,
+                                    customAccentHex = nextHex,
+                                ),
+                            )
+                        },
+                        valueRange = 0f..359f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = customColor,
+                            activeTrackColor = Color.Transparent,
+                            inactiveTrackColor = Color.Transparent,
+                        ),
+                    )
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                // Hex input + live apply pill
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(MpxTheme.appearance.pillCornerRadius))
+                            .background(customColor)
+                            .border(
+                                MpxHairline,
+                                MpxTheme.colors.borderSubtle,
+                                RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
+                            ),
+                    )
+                    OutlinedTextField(
+                        value = hexInput,
+                        onValueChange = { typed ->
+                            val filtered = typed.uppercase().filter { it == '#' || it in '0'..'9' || it in 'A'..'F' }.take(7)
+                            hexInput = filtered
+                            if (filtered.removePrefix("#").length == 6) {
+                                applyCustomHex(filtered)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.appearance_custom_accent_hex_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { applyCustomHex(hexInput) }),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MpxTheme.colors.primary,
+                            unfocusedBorderColor = MpxTheme.colors.borderSubtle,
+                            focusedTextColor = MpxTheme.colors.textPrimary,
+                            unfocusedTextColor = MpxTheme.colors.textPrimary,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
+                        color = customColor,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(MpxTheme.appearance.pillCornerRadius))
+                            .clickable { applyCustomHex(hexInput) },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.appearance_custom_accent_apply),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = customOnColor,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // 5. Dark Surface Depth (Pure Black / Charcoal / Tinted)
+        SettingsSubheader(text = stringResource(R.string.appearance_surface_depth_header))
+        SettingsGroupCard {
+            SettingsChoicePillRow(
+                options = listOf(
+                    SurfaceDepth.TRUE_BLACK to stringResource(R.string.appearance_surface_true_black),
+                    SurfaceDepth.CHARCOAL to stringResource(R.string.appearance_surface_charcoal),
+                    SurfaceDepth.TINTED to stringResource(R.string.appearance_surface_tinted),
+                ),
+                selected = surfaceDepth,
+                onSelect = { depth -> onUpdate(settings.copy(themeColor = depth.key)) },
+            )
+        }
+
+        // 6. Layout & Surfaces (Corner Style, Card Style, Bottom Dock Style)
+        SettingsSubheader(text = stringResource(R.string.appearance_layout_header))
+        SettingsGroupCard {
+            Text(
+                text = stringResource(R.string.appearance_corner_style_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    CornerStyle.SHARP to stringResource(R.string.appearance_corner_sharp),
+                    CornerStyle.BALANCED to stringResource(R.string.appearance_corner_balanced),
+                    CornerStyle.EXPRESSIVE to stringResource(R.string.appearance_corner_expressive),
+                ),
+                selected = activeCornerStyle,
+                onSelect = { corner -> onUpdate(settings.copy(cornerStyle = corner.key)) },
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.appearance_card_style_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    CardStyle.FILLED to stringResource(R.string.appearance_card_filled),
+                    CardStyle.OUTLINED to stringResource(R.string.appearance_card_outlined),
+                    CardStyle.MINIMAL to stringResource(R.string.appearance_card_minimal),
+                ),
+                selected = activeCardStyle,
+                onSelect = { card -> onUpdate(settings.copy(cardStyle = card.key)) },
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.appearance_dock_style_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    BottomDockStyle.FLOATING to stringResource(R.string.appearance_dock_floating),
+                    BottomDockStyle.DOCKED to stringResource(R.string.appearance_dock_docked),
+                    BottomDockStyle.COMPACT to stringResource(R.string.appearance_dock_compact),
+                ),
+                selected = activeDockStyle,
+                onSelect = { dock -> onUpdate(settings.copy(bottomDockStyle = dock.key)) },
+            )
+        }
+
+        // 7. Typography & Interface Density
+        SettingsSubheader(text = stringResource(R.string.appearance_typography_header))
+        SettingsGroupCard {
+            Text(
+                text = stringResource(R.string.appearance_font_family_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    AppFontFamily.SYSTEM to stringResource(R.string.appearance_font_system),
+                    AppFontFamily.ROUNDED to stringResource(R.string.appearance_font_rounded),
+                    AppFontFamily.SERIF to stringResource(R.string.appearance_font_serif),
+                    AppFontFamily.MONOSPACE to stringResource(R.string.appearance_font_mono),
+                ),
+                selected = activeFontFamily,
+                onSelect = { font -> onUpdate(settings.copy(fontFamily = font.key)) },
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.appearance_density_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    UiDensity.COMPACT to stringResource(R.string.appearance_density_compact),
+                    UiDensity.DEFAULT to stringResource(R.string.appearance_density_default),
+                    UiDensity.SPACIOUS to stringResource(R.string.appearance_density_spacious),
+                ),
+                selected = activeUiDensity,
+                onSelect = { density -> onUpdate(settings.copy(uiDensity = density.key)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppearanceLivePreviewCard(
+    settings: AppSettings,
+    progress: Float,
+    isScrubbing: Boolean,
+    onProgressChange: (Float) -> Unit,
+    onProgressFinished: () -> Unit,
+) {
+    val appearance = MpxTheme.appearance
+    val pillShape = RoundedCornerShape(appearance.pillCornerRadius)
+    val thumbShape = RoundedCornerShape(appearance.pillCornerRadius)
+
+    SettingsGroupCard {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(cardShape)
-                .background(MpxTheme.colors.surfaceVariant)
-                .border(MpxHairline, MpxTheme.colors.borderSubtle, cardShape)
-                .mpxFocusHighlight(cardShape)
-                .clickable {
-                    onUpdate(settings.copy(themeColor = if (amoledPureBlack) "Tinted" else "TrueBlack"))
-                }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 16.dp, vertical = appearance.rowVerticalPadding + 2.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = stringResource(R.string.theme_amoled_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MpxTheme.colors.textPrimary,
+                    text = stringResource(R.string.appearance_preview_header),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MpxTheme.colors.textMuted,
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.theme_amoled_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MpxTheme.colors.textSecondary,
-                )
+                Surface(
+                    shape = pillShape,
+                    color = MpxTheme.colors.primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.appearance_preview_badge),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = MpxTheme.colors.onPrimary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = amoledPureBlack,
-                onCheckedChange = { checked ->
-                    onUpdate(settings.copy(themeColor = if (checked) "TrueBlack" else "Tinted"))
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MpxTheme.colors.onPrimary,
-                    checkedTrackColor = MpxTheme.colors.primary,
-                ),
+
+            Spacer(Modifier.height(10.dp))
+
+            // Mini media tile preview
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 64.dp, height = 42.dp)
+                        .clip(thumbShape)
+                        .background(MpxTheme.colors.surfaceVariant)
+                        .border(MpxHairline, MpxTheme.colors.borderSubtle, thumbShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(MpxTheme.colors.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.onPrimary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.appearance_preview_sample_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MpxTheme.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.appearance_preview_sample_meta),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MpxTheme.colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            // Interactive mini seek bar reflecting both accent & active seek bar style
+            WavySeekBar(
+                value = progress,
+                onValueChange = onProgressChange,
+                onValueChangeFinished = onProgressFinished,
+                isPlaying = true,
+                isScrubbing = isScrubbing,
+                activeColor = MpxTheme.colors.primary,
+                inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.22f),
+                bufferedFraction = 0.74f,
+                chapterFractions = listOf(0.28f, 0.68f),
+                barStyle = parseSeekBarStyle(settings.seekBarStyle),
+                thumbStyle = parseSeekBarThumbStyle(settings.seekBarThumbStyle),
+                thickness = parseSeekBarThickness(settings.seekBarThickness),
             )
         }
     }

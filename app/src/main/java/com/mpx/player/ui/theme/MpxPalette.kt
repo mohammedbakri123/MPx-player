@@ -1,6 +1,9 @@
 package com.mpx.player.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import com.mpx.player.domain.settings.DEFAULT_CUSTOM_ACCENT_HEX
+import com.mpx.player.domain.settings.parseHexColorArgb
 import com.mpx.player.R
 
 /**
@@ -34,6 +37,9 @@ data class MpxPalette(
 
 /** Default color palette id for new installs and unknown fallback lookups. */
 const val DEFAULT_COLOR_PALETTE = "Mono"
+
+/** Custom user-picked accent palette id. */
+const val CUSTOM_COLOR_PALETTE = "Custom"
 
 /** Primary curated theme gallery shown in Appearance → Theme picker. */
 val MpxPalettes = listOf(
@@ -298,6 +304,37 @@ private val LegacyPalettes = mapOf(
     "Cyan" to MpxPalette("Cyan", R.string.palette_name_cyan, Color(0xFF06B6D4), Color(0xFF0891B2), Color(0xFF0E7490)),
 )
 
+/** Builds a coordinated dark + light palette from any user-chosen hex accent. */
+fun mpxCustomPalette(hex: String = DEFAULT_CUSTOM_ACCENT_HEX): MpxPalette {
+    val accent = Color(parseHexColorArgb(hex))
+    val hover = lerp(accent, Color.Black, 0.18f)
+    val variant = lerp(accent, Color.Black, 0.36f)
+    val lightAccent = lerp(accent, Color.Black, 0.14f)
+    return MpxPalette(
+        id = CUSTOM_COLOR_PALETTE,
+        nameRes = R.string.palette_name_custom,
+        primary = accent,
+        primaryHover = hover,
+        primaryVariant = variant,
+        primaryLight = lightAccent,
+        secondaryDark = lerp(accent, Color.White, 0.35f),
+        secondaryLight = lerp(accent, Color.Black, 0.28f),
+        darkBackground = lerp(Color(0xFF0E1014), accent, 0.05f),
+        darkSurface = lerp(Color(0xFF151820), accent, 0.07f),
+        darkSurfaceVariant = lerp(Color(0xFF1E222C), accent, 0.09f),
+        lightBackground = lerp(Color(0xFFF9FAFB), accent, 0.03f),
+        lightSurface = Color(0xFFFFFFFF),
+        lightSurfaceVariant = lerp(Color(0xFFEDF0F5), accent, 0.07f),
+    )
+}
+
 /** Unknown or blank stored ids fall back to the default Mono theme. */
-fun mpxPaletteFor(id: String): MpxPalette =
-    MpxPalettes.find { it.id == id } ?: LegacyPalettes[id] ?: MpxPalettes.first()
+fun mpxPaletteFor(
+    id: String,
+    customAccentHex: String = DEFAULT_CUSTOM_ACCENT_HEX,
+): MpxPalette {
+    if (id.equals(CUSTOM_COLOR_PALETTE, ignoreCase = true)) {
+        return mpxCustomPalette(customAccentHex)
+    }
+    return MpxPalettes.find { it.id == id } ?: LegacyPalettes[id] ?: MpxPalettes.first()
+}

@@ -94,6 +94,7 @@ fun SettingsScreen(
     onThemeChanged: ((String) -> Unit)? = null,
     onPaletteChanged: ((String) -> Unit)? = null,
     onThemeColorChanged: ((String) -> Unit)? = null,
+    onAppearanceChanged: ((AppSettings) -> Unit)? = null,
     playbackCoordinator: PlaybackCoordinator,
     modifier: Modifier = Modifier,
 ) {
@@ -142,6 +143,15 @@ fun SettingsScreen(
         }
         if (next.themeColor != oldThemeColor) {
             onThemeColorChanged?.invoke(next.themeColor)
+        }
+        if (next.customAccentHex != settings.customAccentHex ||
+            next.cornerStyle != settings.cornerStyle ||
+            next.cardStyle != settings.cardStyle ||
+            next.bottomDockStyle != settings.bottomDockStyle ||
+            next.fontFamily != settings.fontFamily ||
+            next.uiDensity != settings.uiDensity
+        ) {
+            onAppearanceChanged?.invoke(next)
         }
         if (next.decoderMode != oldDecoder) {
             val decMode = DecoderMode.values().find { it.label == next.decoderMode } ?: DecoderMode.HW
