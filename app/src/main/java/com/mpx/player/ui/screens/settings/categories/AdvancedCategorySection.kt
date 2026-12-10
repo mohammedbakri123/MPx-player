@@ -2,7 +2,9 @@ package com.mpx.player.ui.screens.settings.categories
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,7 @@ import com.mpx.player.ui.screens.settings.DiagnosticsMediaCounts
 import com.mpx.player.ui.screens.settings.PreferenceRow
 import com.mpx.player.ui.screens.settings.components.DevDiagnosticsData
 import com.mpx.player.ui.screens.settings.components.DevelopmentSettingsSection
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.theme.MpxTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -50,17 +53,34 @@ fun AdvancedCategorySection(
 
     Column(modifier = modifier) {
         if (onOpenAdvancedSettings != null) {
-            PreferenceRow(
-                title = stringResource(R.string.adv_open_title),
-                subtitle = stringResource(R.string.adv_open_summary),
-                icon = Icons.Filled.Tune,
-                onClick = onOpenAdvancedSettings,
-            )
-            Spacer(Modifier.height(16.dp))
+            SettingsGroupCard {
+                PreferenceRow(
+                    title = stringResource(R.string.adv_open_title),
+                    subtitle = stringResource(R.string.adv_open_summary),
+                    icon = Icons.Filled.Tune,
+                    onClick = onOpenAdvancedSettings,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
         }
-        OutlinedButton(onClick = { showResetDialog = true }) {
-            Text(stringResource(R.string.general_reset_button), color = MpxTheme.colors.primary)
+
+        SettingsGroupCard {
+            Column(modifier = Modifier.padding(16.dp)) {
+                OutlinedButton(
+                    onClick = { showResetDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.general_reset_button), color = MpxTheme.colors.primary)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.general_language_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpxTheme.colors.textMuted,
+                )
+            }
         }
+
         if (showResetDialog) {
             MpxDialog(
                 title = stringResource(R.string.general_reset_button),
@@ -86,12 +106,7 @@ fun AdvancedCategorySection(
                 },
             )
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            stringResource(R.string.general_language_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MpxTheme.colors.textSecondary,
-        )
+
         Spacer(Modifier.height(16.dp))
         DevelopmentSettingsSection(
             playbackState = playbackState,
