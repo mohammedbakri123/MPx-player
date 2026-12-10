@@ -18,6 +18,14 @@ const val DEFAULT_PLAYER_HEADER_LAYOUT =
 const val DEFAULT_PLAYER_TRANSPORT_LAYOUT =
     "lock,previous,play_pause,next,rotation"
 
+/** Default Playback Sheet sections layout: visible section ids in display order. */
+const val DEFAULT_PLAYBACK_SHEET_SECTIONS =
+    "quick_tiles,speed_bar,audio_subtitles,video_display,tools_library,about"
+
+/** Default Playback Sheet quick-action tiles layout: visible tile ids in display order. */
+const val DEFAULT_PLAYBACK_SHEET_TILES =
+    "pip,background,repeat,shuffle,ab_loop,frame_back,frame_forward,screenshot"
+
 data class AppSettings(
     val showHiddenFiles: Boolean = false,
     val showThumbnails: Boolean = true,
@@ -136,6 +144,11 @@ data class AppSettings(
     val hiddenPlayerHeaderIds: String = "",
     val playerTransportLayout: String = DEFAULT_PLAYER_TRANSPORT_LAYOUT,
     val hiddenPlayerTransportIds: String = "",
+    // Playback Sheet customization: section order/visibility and quick-action tiles order/visibility.
+    val playbackSheetSectionsLayout: String = DEFAULT_PLAYBACK_SHEET_SECTIONS,
+    val hiddenPlaybackSheetSectionIds: String = "",
+    val playbackSheetTilesLayout: String = DEFAULT_PLAYBACK_SHEET_TILES,
+    val hiddenPlaybackSheetTileIds: String = "",
     // Double-tap seek amount in seconds (#158, mpvEx parity): 5/10/15/30.
     val doubleTapSeekSeconds: Int = 10,
     // Issue #430-433: Advanced settings (mpvEx parity) — the picked
