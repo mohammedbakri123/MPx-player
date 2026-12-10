@@ -139,6 +139,8 @@ data class AppSettings(
     val skippedUpdateTag: String = "",
     // Floating island redesign: toggle to show/hide the player quick action strip
     val showPlayerStripMenu: Boolean = true,
+    // Minimal now playing screen (issue #531): hides quick-action strip, clock/battery pill, and decoder badge.
+    val minimalPlayerUi: Boolean = false,
     // Controls scrim option (issue #538): black bar is ON by default; when true, hides the
     // dark background bar and pill containers behind player controls and seekbar.
     val hidePlayerControlsBackground: Boolean = false,
