@@ -4,6 +4,7 @@ package com.mpx.player.domain.settings
 enum class SeekBarStyle(val key: String) {
     WAVY("Wavy"),
     FLAT("Flat"),
+    THICK("Thick"),
     CAPSULE("Capsule"),
     MINIMAL("Minimal"),
 }
