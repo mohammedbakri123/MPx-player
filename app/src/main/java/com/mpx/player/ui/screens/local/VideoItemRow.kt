@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -255,27 +252,6 @@ fun VideoItemRow(
             }
         }
 
-        // Issue #321: the favourite heart, mirroring VideoItemGridCard
-        // (#235) — list rows had no favourite affordance at all. Same
-        // icon, size, tint and content description as the grid card, and
-        // hidden while selected (#144: the multi-select action bar owns
-        // the actions then).
-        if (!isSelected) {
-            Spacer(Modifier.width(8.dp))
-            IconButton(
-                onClick = onToggleFavourite,
-                modifier = Modifier
-                    .size(48.dp)
-                    .mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = stringResource(R.string.music_menu_toggle_favourite),
-                    tint = if (isFavourite) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
     }
 }
 
@@ -428,25 +404,6 @@ fun VideoItemGridCard(
                         fontSize = 11.sp,
                         maxLines = 1,
                     )
-                }
-                Spacer(Modifier.weight(1f))
-                // #144: the favourite heart hides on a selected card — the
-                // multi-select action bar owns the actions while selecting.
-                // #155: the 3-dot menu is gone; the heart stays.
-                if (!isSelected) {
-                    IconButton(
-                        onClick = onToggleFavourite,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .mpxFocusHighlight(CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = stringResource(R.string.music_menu_toggle_favourite),
-                            tint = if (isFavourite) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
                 }
             }
         }

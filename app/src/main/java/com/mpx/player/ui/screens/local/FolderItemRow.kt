@@ -46,9 +46,9 @@ import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
 internal fun folderDividerStart(size: ThumbnailSize): androidx.compose.ui.unit.Dp = when (size) {
-    ThumbnailSize.SMALL -> 68.dp
-    ThumbnailSize.MEDIUM -> 76.dp
-    ThumbnailSize.LARGE -> 96.dp
+    ThumbnailSize.SMALL -> 88.dp
+    ThumbnailSize.MEDIUM -> 104.dp
+    ThumbnailSize.LARGE -> 144.dp
 }
 
 private fun formatFolderDate(epochMillis: Long): String {
@@ -77,17 +77,26 @@ fun FolderItemRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val thumbBoxSize = when (thumbnailSize) {
-        ThumbnailSize.SMALL -> 44.dp
+    val thumbWidth = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 56.dp
+        ThumbnailSize.MEDIUM -> 72.dp
+        ThumbnailSize.LARGE -> 112.dp
+    }
+    val thumbHeight = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 40.dp
         ThumbnailSize.MEDIUM -> 52.dp
-        ThumbnailSize.LARGE -> 72.dp
+        ThumbnailSize.LARGE -> 66.dp
     }
     val thumbIconSize = when (thumbnailSize) {
-        ThumbnailSize.SMALL -> 24.dp
+        ThumbnailSize.SMALL -> 22.dp
         ThumbnailSize.MEDIUM -> 28.dp
         ThumbnailSize.LARGE -> 36.dp
     }
-    val decodeSize = if (thumbnailSize == ThumbnailSize.LARGE) 360 else 240
+    val (decodeW, decodeH) = when (thumbnailSize) {
+        ThumbnailSize.SMALL -> 240 to 180
+        ThumbnailSize.MEDIUM -> 320 to 240
+        ThumbnailSize.LARGE -> 480 to 320
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -103,7 +112,7 @@ fun FolderItemRow(
         // Real MediaStore folder thumbnail with honest vector fallback and caching.
         // Borderless tile (#143): no thumbnail border, no count badge.
         Box(
-            modifier = Modifier.size(thumbBoxSize),
+            modifier = Modifier.width(thumbWidth).height(thumbHeight),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -118,8 +127,8 @@ fun FolderItemRow(
                     modifier = Modifier.fillMaxSize(),
                     iconSize = thumbIconSize,
                     showThumbnails = showThumbnails,
-                    decodeWidth = decodeSize,
-                    decodeHeight = decodeSize,
+                    decodeWidth = decodeW,
+                    decodeHeight = decodeH,
                 )
             }
 

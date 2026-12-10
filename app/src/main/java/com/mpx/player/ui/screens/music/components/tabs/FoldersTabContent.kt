@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.model.AudioFolder
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.ui.screens.local.AudioFolderGridCard
 import com.mpx.player.ui.screens.local.AudioFolderRow
 import com.mpx.player.ui.screens.local.ViewMode
@@ -32,6 +33,7 @@ import com.mpx.player.ui.theme.mpxFastFadeTransform
 fun FoldersTabContent(
     folders: List<AudioFolder>,
     viewMode: ViewMode = ViewMode.LIST,
+    thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     selectedFolderIds: Set<String> = emptySet(),
     isSelectionMode: Boolean = false,
     onToggleFolderSelection: (AudioFolder) -> Unit = {},
@@ -68,6 +70,7 @@ fun FoldersTabContent(
                     val isSelected = selectedFolderIds.contains(folder.id.ifBlank { folder.path })
                     AudioFolderRow(
                         folder = folder,
+                        thumbnailSize = thumbnailSize,
                         isSelected = isSelected,
                         onLongClick = { onToggleFolderSelection(folder) },
                         onClick = {
@@ -75,8 +78,13 @@ fun FoldersTabContent(
                             else onFolderClick(folder)
                         },
                     )
+                    val dividerStart = when (thumbnailSize) {
+                        ThumbnailSize.SMALL -> 70.dp
+                        ThumbnailSize.MEDIUM -> 82.dp
+                        ThumbnailSize.LARGE -> 102.dp
+                    }
                     HorizontalDivider(
-                        modifier = Modifier.padding(start = 78.dp),
+                        modifier = Modifier.padding(start = dividerStart),
                         color = MpxTheme.colors.border,
                         thickness = MpxHairline,
                     )
@@ -102,6 +110,7 @@ fun FoldersTabContent(
                     val isSelected = selectedFolderIds.contains(folder.id.ifBlank { folder.path })
                     AudioFolderGridCard(
                         folder = folder,
+                        thumbnailSize = thumbnailSize,
                         isSelected = isSelected,
                         onLongClick = { onToggleFolderSelection(folder) },
                         onClick = {
