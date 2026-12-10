@@ -435,7 +435,7 @@ fun BoxScope.PlayerOverlays(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = if (controlsVisible) 84.dp else 18.dp)
+                .padding(top = PlayerChromeLayoutMetrics.abLoopTopOffset(controlsVisible))
                 .clip(RoundedCornerShape(18.dp))
                 .background(GesturePillBg)
                 .border(1.dp, MpxTheme.colors.primary.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
@@ -483,7 +483,7 @@ fun BoxScope.PlayerOverlays(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
-            .padding(top = if (controlsVisible) 72.dp else 16.dp, start = 16.dp, end = 16.dp),
+            .padding(top = PlayerChromeLayoutMetrics.speedHudTopOffset(controlsVisible), start = 16.dp, end = 16.dp),
     ) {
         AnimatedContent(
             targetState = showFullSpeedTrack,
@@ -730,7 +730,7 @@ fun BoxScope.PlayerOverlays(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
-            .padding(bottom = if (controlsVisible) 108.dp else 24.dp, start = 16.dp, end = 16.dp)
+            .padding(bottom = PlayerChromeLayoutMetrics.notificationBottomOffset(controlsVisible), start = 16.dp, end = 16.dp)
             .consumeUnconsumedPointerEvents(),
     ) {
         Column(

@@ -71,10 +71,8 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 
 /**
  * Top chrome overlay for [com.mpx.player.ui.screens.player.PlayerScreen].
- * Floating island redesign:
- * - Four separate header pills (Back, Title, Decoder, MoreVert)
- * - Strip menu directly below header pills containing action pills
- * - No full-width gradient scrim
+ * - Airy header row over a subtle top gradient scrim (respects [AppSettings.hidePlayerControlsBackground])
+ * - Expandable quick-action strip directly below the header (hidden in [AppSettings.minimalPlayerUi])
  */
 @Composable
 fun PlayerTopChrome(
@@ -95,7 +93,7 @@ fun PlayerTopChrome(
     val context = LocalContext.current
     val minimalUi = currentSettings.minimalPlayerUi
     val hideControlsBackground = currentSettings.hidePlayerControlsBackground
-    val edgeInset = if (isLandscapeOrientation) 24.dp else 16.dp
+    val edgeInset = PlayerChromeLayoutMetrics.edgeInset(isLandscapeOrientation)
     var isStripExpanded by remember { mutableStateOf(false) }
 
     val stripWidthFraction by animateFloatAsState(

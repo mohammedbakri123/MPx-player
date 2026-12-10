@@ -82,14 +82,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Bottom transport dock for [com.mpx.player.ui.screens.player.PlayerScreen].
- * Floating island redesign:
- * - One pill at the bottom containing two rows:
- *   1. Time + seek slider + total time
- *   2. Lock, Prev, hero Play/Pause, Next, Rotation (SpaceBetween)
- * - Portrait: width minus 32dp (16dp inset each side). Landscape: centered pill, 580dp wide.
- * - Sits above navigation bar via navigationBarsPadding
- * - No full-width gradient scrim
+ * Bottom transport cluster for [com.mpx.player.ui.screens.player.PlayerScreen].
+ * - Two rows over a subtle bottom gradient scrim (respects `hideControlsBackground`):
+ *   1. Current time, wavy seek bar with chapter markers, and total duration
+ *   2. Customizable transport buttons (default: Lock, Previous, hero Play/Pause, Next, Rotation)
+ * - Portrait: 16dp horizontal edge inset. Landscape: 24dp inset, max 580dp wide.
+ * - Sits above navigation bar via [navigationBarsPadding].
  */
 @Composable
 fun PlayerBottomChrome(
@@ -119,15 +117,16 @@ fun PlayerBottomChrome(
     var sliderWidthPx by remember { mutableFloatStateOf(0f) }
     var previewCardWidthPx by remember { mutableFloatStateOf(0f) }
 
+    val edgeInset = PlayerChromeLayoutMetrics.edgeInset(isLandscapeOrientation)
     val dockModifier = if (isLandscapeOrientation) {
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .widthIn(max = 580.dp)
+            .padding(horizontal = edgeInset)
+            .widthIn(max = PlayerChromeLayoutMetrics.LandscapeTransportMaxWidth)
     } else {
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = edgeInset)
     }
 
     Box(
