@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -47,10 +49,6 @@ fun ToolGridItem(
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Icon + badge: no tile background or border behind the glyph (issue
-        // #162) — the icon sits bare in the 52dp zone, matching the quiet
-        // treatment of the preference rows. The badge sits on the unclipped
-        // outer box, overlapping the icon zone's top-end corner cleanly.
         Box(
             modifier = Modifier.size(52.dp),
             contentAlignment = Alignment.Center,
@@ -76,7 +74,7 @@ fun ToolGridItem(
                 ) {
                     Text(
                         text = tool.badge,
-                        color = if (tool.isAvailable) MpxTheme.colors.textPrimary else MpxTheme.colors.black,
+                        color = if (tool.isAvailable) MpxTheme.colors.onPrimary else MpxTheme.colors.black,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -93,8 +91,6 @@ fun ToolGridItem(
             color = MpxTheme.colors.textPrimary,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
-            // Single-line labels truncated mid-word in the 4-column grid
-            // ("Network Stre…"); two centered lines fit every tool name.
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -113,42 +109,58 @@ fun PreferenceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
             .mpxFocusHighlight(MpxShapes.small)
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Bare 24dp icon, no tile background or border (issue #162) — the
-        // same quiet treatment as the Preferences rows. 12dp gap matches
-        // the shared PreferenceRow; dividers start at 52dp (16 + 24 + 12).
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MpxTheme.colors.primary,
-            modifier = Modifier.size(24.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(MpxTheme.colors.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MpxTheme.colors.primary,
+                modifier = Modifier.size(19.dp),
+            )
+        }
 
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                ),
                 color = MpxTheme.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(1.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MpxTheme.colors.textSecondary,
-            )
+            if (subtitle.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpxTheme.colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+
+        Spacer(Modifier.width(8.dp))
 
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MpxTheme.colors.textSecondary.copy(alpha = 0.7f),
-            modifier = Modifier.size(20.dp),
+            tint = MpxTheme.colors.textMuted.copy(alpha = 0.72f),
+            modifier = Modifier.size(18.dp),
         )
     }
 }
