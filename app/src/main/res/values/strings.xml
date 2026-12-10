@@ -1324,4 +1324,20 @@
     <string name="fab_open_file">Open File</string>
     <string name="fab_open_link">Open Link</string>
     <string name="subtitle_preview_sample">Sample subtitle text</string>
+
+    <!-- Customizable Player Progress Bar -->
+    <string name="player_seekbar_header">Progress Bar</string>
+    <string name="player_seekbar_style_label">Style</string>
+    <string name="player_seekbar_style_wavy">Wavy</string>
+    <string name="player_seekbar_style_flat">Flat</string>
+    <string name="player_seekbar_style_capsule">Capsule</string>
+    <string name="player_seekbar_style_minimal">Minimal</string>
+    <string name="player_seekbar_thumb_label">Thumb</string>
+    <string name="player_seekbar_thumb_pill">Pill</string>
+    <string name="player_seekbar_thumb_circle">Circle</string>
+    <string name="player_seekbar_thumb_autohide">Auto-hide</string>
+    <string name="player_seekbar_thickness_label">Thickness</string>
+    <string name="player_seekbar_thickness_thin">Thin</string>
+    <string name="player_seekbar_thickness_medium">Medium</string>
+    <string name="player_seekbar_thickness_thick">Thick</string>
 </resources>

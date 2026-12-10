@@ -47,20 +47,27 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.mpx.player.domain.settings.SeekBarStyle
+import com.mpx.player.domain.settings.SeekBarThickness
+import com.mpx.player.domain.settings.SeekBarThumbStyle
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Material 3 Expressive wavy seek bar for media playback.
+ * Customizable Material 3 Expressive seek bar for media playback.
  *
- * - Active played track ripples as a smooth animated sine wave while [isPlaying],
- *   ![isScrubbing], the host lifecycle is RESUMED, and system Battery Saver is off;
- *   flattens cleanly to a straight bar when paused, scrubbing, or in power-save mode.
- * - Inactive track renders buffered progress and subtle circular chapter markers
- *   (riding along the wave on the played side and fading away near the thumb).
- * - Thumb uses the M3 Expressive vertical pill that grows subtly during scrubbing.
+ * Supports four track styles ([SeekBarStyle.WAVY], [SeekBarStyle.FLAT],
+ * [SeekBarStyle.CAPSULE], [SeekBarStyle.MINIMAL]), three thumb treatments
+ * ([SeekBarThumbStyle.PILL], [SeekBarThumbStyle.CIRCLE],
+ * [SeekBarThumbStyle.AUTO_HIDE]), and three track thicknesses
+ * ([SeekBarThickness.THIN], [SeekBarThickness.MEDIUM], [SeekBarThickness.THICK]).
+ *
+ * - In [SeekBarStyle.WAVY], the active played track ripples smoothly while
+ *   [isPlaying], ![isScrubbing], the host lifecycle is RESUMED, and system
+ *   Battery Saver is off; flattens cleanly when paused or scrubbing.
+ * - Inactive track renders buffered progress and circular chapter markers.
  * - Supports tap-to-seek, horizontal drag scrubbing, and RTL mirroring.
  */
 @Composable
@@ -76,6 +83,9 @@ fun WavySeekBar(
     bufferedColor: Color = activeColor.copy(alpha = 0.28f),
     chapterFractions: List<Float> = emptyList(),
     chapterColor: Color = Color.White.copy(alpha = 0.88f),
+    barStyle: SeekBarStyle = SeekBarStyle.WAVY,
+    thumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
+    thickness: SeekBarThickness = SeekBarThickness.MEDIUM,
     modifier: Modifier = Modifier,
 ) {
     val clampedValue = value.coerceIn(0f, 1f)
@@ -101,7 +111,7 @@ fun WavySeekBar(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val animateWave = isPlaying && !isScrubbing && isResumed && !isPowerSaveMode
+    val animateWave = barStyle == SeekBarStyle.WAVY && isPlaying && !isScrubbing && isResumed && !isPowerSaveMode
 
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
@@ -131,8 +141,44 @@ fun WavySeekBar(
         0f
     }
 
+    val targetStrokeDp = when (barStyle) {
+        SeekBarStyle.CAPSULE -> when (thickness) {
+            SeekBarThickness.THIN -> if (isScrubbing) 8.dp else 6.dp
+            SeekBarThickness.MEDIUM -> if (isScrubbing) 10.dp else 8.dp
+            SeekBarThickness.THICK -> if (isScrubbing) 13.dp else 11.dp
+        }
+        SeekBarStyle.MINIMAL -> when (thickness) {
+            SeekBarThickness.THIN -> if (isScrubbing) 4.dp else 2.dp
+            SeekBarThickness.MEDIUM -> if (isScrubbing) 5.dp else 2.5.dp
+            SeekBarThickness.THICK -> if (isScrubbing) 6.5.dp else 3.5.dp
+        }
+        SeekBarStyle.WAVY, SeekBarStyle.FLAT -> when (thickness) {
+            SeekBarThickness.THIN -> 2.5.dp
+            SeekBarThickness.MEDIUM -> 3.5.dp
+            SeekBarThickness.THICK -> 5.dp
+        }
+    }
+    val animatedStrokeDp by animateDpAsState(
+        targetValue = targetStrokeDp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "seekBarStroke",
+    )
+
+    val thumbVisible = thumbStyle != SeekBarThumbStyle.AUTO_HIDE || isScrubbing
+    val thumbAlpha by animateFloatAsState(
+        targetValue = if (thumbVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 160),
+        label = "thumbAlpha",
+    )
+
     val thumbHeight by animateDpAsState(
-        targetValue = if (isScrubbing) 24.dp else 18.dp,
+        targetValue = when (thumbStyle) {
+            SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
+            SeekBarThumbStyle.PILL, SeekBarThumbStyle.AUTO_HIDE -> if (isScrubbing) 24.dp else 18.dp
+        },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium,
@@ -140,7 +186,10 @@ fun WavySeekBar(
         label = "thumbHeight",
     )
     val thumbWidth by animateDpAsState(
-        targetValue = if (isScrubbing) 5.dp else 4.dp,
+        targetValue = when (thumbStyle) {
+            SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
+            SeekBarThumbStyle.PILL, SeekBarThumbStyle.AUTO_HIDE -> if (isScrubbing) 5.dp else 4.dp
+        },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium,
@@ -196,127 +245,209 @@ fun WavySeekBar(
             val trackEnd = (size.width - insetPx).coerceAtLeast(trackStart + 1f)
             val trackWidth = trackEnd - trackStart
             val centerY = size.height / 2f
-            val strokeWidth = 3.5.dp.toPx()
-            val thumbGap = 5.5.dp.toPx()
+            val strokeWidth = animatedStrokeDp.toPx()
 
             val effectiveValue = if (isRtl) 1f - clampedValue else clampedValue
             val thumbX = trackStart + effectiveValue * trackWidth
 
-            val wavelengthPx = 30.dp.toPx()
-            val amplitudePx = 2.6.dp.toPx() * waveAmplitudeFraction
-            val activeStart = if (isRtl) (thumbX + thumbGap).coerceAtMost(trackEnd) else trackStart
-            val activeEnd = if (isRtl) trackEnd else (thumbX - thumbGap).coerceAtLeast(trackStart)
-
-            fun waveYAt(x: Float): Float {
-                if (amplitudePx < 0.2f || x < activeStart || x > activeEnd) return centerY
-                val distFromEdge = minOf(x - activeStart, activeEnd - x)
-                val taperLen = wavelengthPx * 0.45f
-                val t = (distFromEdge / taperLen).coerceIn(0f, 1f)
-                // Smooth cosine ease-in/out taper so the wave never kinks at the ends
-                val smoothTaper = 0.5f * (1f - cos(t * PI).toFloat())
-                return centerY + sin(((x - trackStart) / wavelengthPx) * 2.0 * PI - wavePhase).toFloat() *
-                    amplitudePx * smoothTaper
+            val useThumbGap = barStyle != SeekBarStyle.CAPSULE && thumbAlpha > 0.05f
+            val thumbGap = if (useThumbGap) {
+                val baseGap = if (thumbStyle == SeekBarThumbStyle.CIRCLE) 2.dp.toPx() else 5.5.dp.toPx()
+                baseGap * thumbAlpha
+            } else {
+                0f
             }
 
-            // 1. Inactive track
-            val inactiveStart = if (isRtl) trackStart else (thumbX + thumbGap).coerceAtMost(trackEnd)
-            val inactiveEnd = if (isRtl) (thumbX - thumbGap).coerceAtLeast(trackStart) else trackEnd
-            if (inactiveEnd > inactiveStart) {
-                drawLine(
+            if (barStyle == SeekBarStyle.CAPSULE) {
+                // Filled capsule track (cinema / pill style)
+                val radius = CornerRadius(strokeWidth / 2f, strokeWidth / 2f)
+                drawRoundRect(
                     color = inactiveColor,
-                    start = Offset(inactiveStart, centerY),
-                    end = Offset(inactiveEnd, centerY),
-                    strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
+                    topLeft = Offset(trackStart, centerY - strokeWidth / 2f),
+                    size = Size(trackWidth, strokeWidth),
+                    cornerRadius = radius,
                 )
-            }
-
-            // 2. Buffered indicator on inactive portion
-            if (clampedBuffered > clampedValue) {
-                val bufX = trackStart + (if (isRtl) 1f - clampedBuffered else clampedBuffered) * trackWidth
-                val bufStart = if (isRtl) bufX.coerceAtLeast(trackStart) else inactiveStart
-                val bufEnd = if (isRtl) inactiveEnd else bufX.coerceAtMost(trackEnd)
-                if (bufEnd > bufStart) {
-                    drawLine(
+                if (clampedBuffered > clampedValue) {
+                    val bufW = (clampedBuffered * trackWidth).coerceIn(0f, trackWidth)
+                    val bufLeft = if (isRtl) trackEnd - bufW else trackStart
+                    drawRoundRect(
                         color = bufferedColor,
-                        start = Offset(bufStart, centerY),
-                        end = Offset(bufEnd, centerY),
-                        strokeWidth = strokeWidth,
-                        cap = StrokeCap.Round,
+                        topLeft = Offset(bufLeft, centerY - strokeWidth / 2f),
+                        size = Size(bufW, strokeWidth),
+                        cornerRadius = radius,
                     )
                 }
-            }
-
-            // 3. Active wavy track
-            if (activeEnd > activeStart) {
-                if (amplitudePx < 0.2f) {
-                    drawLine(
+                val activeW = (clampedValue * trackWidth).coerceIn(0f, trackWidth)
+                if (activeW > 0.5f) {
+                    val activeLeft = if (isRtl) trackEnd - activeW else trackStart
+                    drawRoundRect(
                         color = activeColor,
-                        start = Offset(activeStart, centerY),
-                        end = Offset(activeEnd, centerY),
-                        strokeWidth = strokeWidth,
-                        cap = StrokeCap.Round,
+                        topLeft = Offset(activeLeft, centerY - strokeWidth / 2f),
+                        size = Size(activeW.coerceAtLeast(strokeWidth), strokeWidth),
+                        cornerRadius = radius,
                     )
-                } else {
-                    val stepPx = 1.dp.toPx()
-                    val path = Path()
-                    var x = activeStart
-                    var first = true
-                    while (x <= activeEnd) {
-                        val y = waveYAt(x)
-                        if (first) {
-                            path.moveTo(x, y)
-                            first = false
-                        } else {
-                            path.lineTo(x, y)
+                }
+
+                // Chapter markers inside capsule
+                val dotRadius = (strokeWidth * 0.28f).coerceIn(1.5.dp.toPx(), 2.5.dp.toPx())
+                val thumbClearancePx = 10.dp.toPx()
+                chapterFractions.forEach { frac ->
+                    if (frac > 0f && frac < 1f) {
+                        val cx = trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
+                        if (abs(cx - thumbX) >= thumbClearancePx) {
+                            drawCircle(
+                                color = Color.Black.copy(alpha = 0.45f),
+                                radius = dotRadius + 1.dp.toPx(),
+                                center = Offset(cx, centerY),
+                            )
+                            drawCircle(
+                                color = chapterColor,
+                                radius = dotRadius,
+                                center = Offset(cx, centerY),
+                            )
                         }
-                        x += stepPx
                     }
-                    path.lineTo(activeEnd, centerY)
-                    drawPath(
-                        path = path,
-                        color = activeColor,
-                        style = Stroke(
-                            width = strokeWidth,
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round,
-                        ),
+                }
+            } else {
+                val wavelengthPx = 30.dp.toPx()
+                val amplitudePx = if (barStyle == SeekBarStyle.WAVY) {
+                    2.6.dp.toPx() * waveAmplitudeFraction
+                } else {
+                    0f
+                }
+                val activeStart = if (isRtl) (thumbX + thumbGap).coerceAtMost(trackEnd) else trackStart
+                val activeEnd = if (isRtl) trackEnd else (thumbX - thumbGap).coerceAtLeast(trackStart)
+
+                fun waveYAt(x: Float): Float {
+                    if (amplitudePx < 0.2f || x < activeStart || x > activeEnd) return centerY
+                    val distFromEdge = minOf(x - activeStart, activeEnd - x)
+                    val taperLen = wavelengthPx * 0.45f
+                    val t = (distFromEdge / taperLen).coerceIn(0f, 1f)
+                    val smoothTaper = 0.5f * (1f - cos(t * PI).toFloat())
+                    return centerY + sin(((x - trackStart) / wavelengthPx) * 2.0 * PI - wavePhase).toFloat() *
+                        amplitudePx * smoothTaper
+                }
+
+                // 1. Inactive track
+                val inactiveStart = if (isRtl) trackStart else (thumbX + thumbGap).coerceAtMost(trackEnd)
+                val inactiveEnd = if (isRtl) (thumbX - thumbGap).coerceAtLeast(trackStart) else trackEnd
+                if (inactiveEnd > inactiveStart) {
+                    drawLine(
+                        color = inactiveColor,
+                        start = Offset(inactiveStart, centerY),
+                        end = Offset(inactiveEnd, centerY),
+                        strokeWidth = strokeWidth,
+                        cap = StrokeCap.Round,
                     )
                 }
-            }
 
-            // 4. Material 3 Expressive circular chapter markers (distinct from the vertical pill thumb)
-            val dotRadius = 2.25.dp.toPx()
-            val haloRadius = 3.5.dp.toPx()
-            val thumbClearancePx = 10.dp.toPx()
-            chapterFractions.forEach { frac ->
-                if (frac > 0f && frac < 1f) {
-                    val cx = trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
-                    if (abs(cx - thumbX) >= thumbClearancePx) {
-                        val cy = waveYAt(cx)
-                        drawCircle(
-                            color = Color.Black.copy(alpha = 0.45f),
-                            radius = haloRadius,
-                            center = Offset(cx, cy),
+                // 2. Buffered indicator on inactive portion
+                if (clampedBuffered > clampedValue) {
+                    val bufX = trackStart + (if (isRtl) 1f - clampedBuffered else clampedBuffered) * trackWidth
+                    val bufStart = if (isRtl) bufX.coerceAtLeast(trackStart) else inactiveStart
+                    val bufEnd = if (isRtl) inactiveEnd else bufX.coerceAtMost(trackEnd)
+                    if (bufEnd > bufStart) {
+                        drawLine(
+                            color = bufferedColor,
+                            start = Offset(bufStart, centerY),
+                            end = Offset(bufEnd, centerY),
+                            strokeWidth = strokeWidth,
+                            cap = StrokeCap.Round,
                         )
-                        drawCircle(
-                            color = chapterColor,
-                            radius = dotRadius,
-                            center = Offset(cx, cy),
+                    }
+                }
+
+                // 3. Active track (wavy or straight)
+                if (activeEnd > activeStart) {
+                    if (amplitudePx < 0.2f) {
+                        drawLine(
+                            color = activeColor,
+                            start = Offset(activeStart, centerY),
+                            end = Offset(activeEnd, centerY),
+                            strokeWidth = strokeWidth,
+                            cap = StrokeCap.Round,
                         )
+                    } else {
+                        val stepPx = 1.dp.toPx()
+                        val path = Path()
+                        var x = activeStart
+                        var first = true
+                        while (x <= activeEnd) {
+                            val y = waveYAt(x)
+                            if (first) {
+                                path.moveTo(x, y)
+                                first = false
+                            } else {
+                                path.lineTo(x, y)
+                            }
+                            x += stepPx
+                        }
+                        path.lineTo(activeEnd, centerY)
+                        drawPath(
+                            path = path,
+                            color = activeColor,
+                            style = Stroke(
+                                width = strokeWidth,
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round,
+                            ),
+                        )
+                    }
+                }
+
+                // 4. Circular chapter markers
+                val dotRadius = 2.25.dp.toPx()
+                val haloRadius = 3.5.dp.toPx()
+                val thumbClearancePx = 10.dp.toPx()
+                chapterFractions.forEach { frac ->
+                    if (frac > 0f && frac < 1f) {
+                        val cx = trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
+                        if (abs(cx - thumbX) >= thumbClearancePx) {
+                            val cy = waveYAt(cx)
+                            drawCircle(
+                                color = Color.Black.copy(alpha = 0.45f),
+                                radius = haloRadius,
+                                center = Offset(cx, cy),
+                            )
+                            drawCircle(
+                                color = chapterColor,
+                                radius = dotRadius,
+                                center = Offset(cx, cy),
+                            )
+                        }
                     }
                 }
             }
 
-            // 5. Expressive vertical pill thumb
-            val tW = thumbWidth.toPx()
-            val tH = thumbHeight.toPx()
-            drawRoundRect(
-                color = activeColor,
-                topLeft = Offset(thumbX - tW / 2f, centerY - tH / 2f),
-                size = Size(tW, tH),
-                cornerRadius = CornerRadius(tW / 2f, tW / 2f),
-            )
+            // 5. Thumb (Pill, Circle, or Auto-Hide when scrubbing)
+            if (thumbAlpha > 0.02f) {
+                val thumbColor = activeColor.copy(alpha = activeColor.alpha * thumbAlpha)
+                when (thumbStyle) {
+                    SeekBarThumbStyle.CIRCLE -> {
+                        val radius = thumbWidth.toPx() / 2f
+                        drawCircle(
+                            color = Color.Black.copy(alpha = 0.35f * thumbAlpha),
+                            radius = radius + 1.5.dp.toPx(),
+                            center = Offset(thumbX, centerY),
+                        )
+                        drawCircle(
+                            color = thumbColor,
+                            radius = radius,
+                            center = Offset(thumbX, centerY),
+                        )
+                    }
+                    SeekBarThumbStyle.PILL, SeekBarThumbStyle.AUTO_HIDE -> {
+                        val tW = thumbWidth.toPx()
+                        val tH = thumbHeight.toPx()
+                        drawRoundRect(
+                            color = thumbColor,
+                            topLeft = Offset(thumbX - tW / 2f, centerY - tH / 2f),
+                            size = Size(tW, tH),
+                            cornerRadius = CornerRadius(tW / 2f, tW / 2f),
+                        )
+                    }
+                }
+            }
         }
     }
 }
