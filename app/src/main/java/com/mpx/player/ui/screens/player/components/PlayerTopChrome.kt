@@ -66,6 +66,7 @@ import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
+import com.mpx.player.ui.screens.settings.parsePlayerHeaderLayout
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
@@ -114,76 +115,96 @@ fun PlayerTopChrome(
             .padding(top = 12.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // 1. Airy top header row over gradient scrim (replaces 4 separate shadowed bubbles)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .consumeUnconsumedPointerEvents()
-                .padding(horizontal = edgeInset),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        val headerIds = remember(
+            currentSettings.playerHeaderLayout,
+            currentSettings.hiddenPlayerHeaderIds,
         ) {
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier
-                    .size(48.dp)
-                    .mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.player_cd_back),
-                    tint = MpxTheme.colors.textPrimary,
-                )
-            }
-
-            Text(
-                text = state.currentItem?.title ?: stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                ),
-                color = MpxTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+            parsePlayerHeaderLayout(
+                currentSettings.playerHeaderLayout,
+                currentSettings.hiddenPlayerHeaderIds,
             )
-
-            if (state.currentItem?.isVideo == true && !minimalUi) {
-                PlayerStatusClockBatteryPill(
-                    context = context,
-                    hideBackground = hideControlsBackground,
-                )
+        }
+        val isVideo = state.currentItem?.isVideo == true
+        val renderedHeaderIds = headerIds.filter { id ->
+            when (id) {
+                "clock_battery", "decoder" -> isVideo && !minimalUi
+                else -> true
             }
+        }
 
-            if (state.currentItem?.isVideo == true && !minimalUi) {
-                Box(
-                    modifier = Modifier
-                        .playerPillSurface(hideControlsBackground, fillAlpha = 0.14f, borderAlpha = 0.16f)
-                        .mpxFocusHighlight(RoundedCornerShape(14.dp))
-                        .clickable { onOpenSheet(PlaybackSheetPage.Decoder) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = state.decoderMode.label,
-                        color = MpxTheme.colors.textPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = { onOpenSheet(PlaybackSheetPage.Main) },
+        // 1. Airy top header row over gradient scrim (customizable order & visibility, #540)
+        if (renderedHeaderIds.isNotEmpty()) {
+            val hasVisibleTitle = "title" in renderedHeaderIds
+            Row(
                 modifier = Modifier
-                    .size(48.dp)
-                    .mpxFocusHighlight(CircleShape),
+                    .fillMaxWidth()
+                    .consumeUnconsumedPointerEvents()
+                    .padding(horizontal = edgeInset),
+                horizontalArrangement = if (hasVisibleTitle) {
+                    Arrangement.spacedBy(8.dp)
+                } else {
+                    Arrangement.SpaceBetween
+                },
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = stringResource(R.string.player_cd_more),
-                    tint = MpxTheme.colors.textPrimary,
-                )
+                renderedHeaderIds.forEach { id ->
+                    when (id) {
+                        "back" -> IconButton(
+                            onClick = onClose,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .mpxFocusHighlight(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.player_cd_back),
+                                tint = MpxTheme.colors.textPrimary,
+                            )
+                        }
+                        "title" -> Text(
+                            text = state.currentItem?.title ?: stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp,
+                            ),
+                            color = MpxTheme.colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        "clock_battery" -> PlayerStatusClockBatteryPill(
+                            context = context,
+                            hideBackground = hideControlsBackground,
+                        )
+                        "decoder" -> Box(
+                            modifier = Modifier
+                                .playerPillSurface(hideControlsBackground, fillAlpha = 0.14f, borderAlpha = 0.16f)
+                                .mpxFocusHighlight(RoundedCornerShape(14.dp))
+                                .clickable { onOpenSheet(PlaybackSheetPage.Decoder) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = state.decoderMode.label,
+                                color = MpxTheme.colors.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                            )
+                        }
+                        "more" -> IconButton(
+                            onClick = { onOpenSheet(PlaybackSheetPage.Main) },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .mpxFocusHighlight(CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.player_cd_more),
+                                tint = MpxTheme.colors.textPrimary,
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -196,7 +217,9 @@ fun PlayerTopChrome(
         // puts its left edge at the header's inset. Expanding in
         // landscape grows to the right from that left edge.
         if (currentSettings.showPlayerStripMenu && !minimalUi) {
-            Spacer(Modifier.height(8.dp))
+            if (renderedHeaderIds.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+            }
             Box(
                 modifier = if (isLandscapeOrientation) {
                     Modifier
