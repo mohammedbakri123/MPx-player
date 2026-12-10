@@ -680,6 +680,36 @@ class SettingsViewModelTest {
     }
 
 
+    @Test
+    fun `colorPalette defaults to Mono and persists palette changes`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        assertEquals("Mono", viewModel.settings.value.colorPalette)
+
+        viewModel.updateSettings(viewModel.settings.value.copy(colorPalette = "Blue"))
+        assertEquals("Blue", settingsRepo.stored.colorPalette)
+        assertEquals("Blue", viewModel.settings.value.colorPalette)
+
+        viewModel.updateSettings(viewModel.settings.value.copy(colorPalette = "Catppuccin"), commit = true)
+        assertEquals("Catppuccin", settingsRepo.stored.colorPalette)
+        assertEquals("Catppuccin", viewModel.settings.value.colorPalette)
+
+        viewModel.updateSettings(viewModel.settings.value.copy(colorPalette = "Mono"))
+        assertEquals("Mono", settingsRepo.stored.colorPalette)
+        assertEquals("Mono", viewModel.settings.value.colorPalette)
+    }
+
+    @Test
+    fun `existing non-default saved colorPalette is preserved on ViewModel init`() = runTest {
+        setTestMainDispatcher()
+        settingsRepo.stored = AppSettings(colorPalette = "Nord", themeColor = "Tinted")
+        val viewModel = createViewModel()
+
+        assertEquals("Nord", viewModel.settings.value.colorPalette)
+        assertEquals("Tinted", viewModel.settings.value.themeColor)
+    }
+
     /** Fake media repository: only the two folder queries the
      * blacklist add dialog's scan reads hold real data. Every other
      * method returns an empty default — the ViewModel never calls
