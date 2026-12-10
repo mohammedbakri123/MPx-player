@@ -47,6 +47,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.mpx.player.R
+import com.mpx.player.domain.settings.parseSeekBarStyle
+import com.mpx.player.domain.settings.parseSeekBarThickness
+import com.mpx.player.domain.settings.parseSeekBarThumbStyle
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
@@ -712,6 +715,9 @@ fun PlayerScreen(
                 onToggleFavourite = { viewModel.toggleFavourite() },
                 onOpenSheet = { page -> playbackSheetPage = page },
                 onClose = onClose,
+                seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
+                seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
+                seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
             )
         } else {
         // Video Surface
@@ -808,6 +814,9 @@ fun PlayerScreen(
                 hideControlsBackground = currentSettings.hidePlayerControlsBackground,
                 playerTransportLayout = currentSettings.playerTransportLayout,
                 hiddenPlayerTransportIds = currentSettings.hiddenPlayerTransportIds,
+                seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
+                seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
+                seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
                 onDpadSeek = { direction ->
                     keyInteractionEpoch++
                     triggerSideSeek(

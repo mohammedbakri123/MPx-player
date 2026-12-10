@@ -211,6 +211,10 @@ data class AppSettings(
     val matchDisplayRefreshRate: Boolean = false,
     // Tier 3: Ambient mode glow behind letterbox bars
     val ambientModeEnabled: Boolean = false,
+    // Customizable player progress bar (Video & Music players)
+    val seekBarStyle: String = "Wavy", // Wavy, Flat, Capsule, Minimal
+    val seekBarThumbStyle: String = "Pill", // Pill, Circle, AutoHide
+    val seekBarThickness: String = "Medium", // Thin, Medium, Thick
 ) {
     /**
      * Total number of currently visible music tabs.

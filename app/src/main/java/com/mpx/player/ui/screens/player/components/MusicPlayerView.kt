@@ -111,6 +111,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.SeekBarStyle
+import com.mpx.player.domain.settings.SeekBarThickness
+import com.mpx.player.domain.settings.SeekBarThumbStyle
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.playback.RepeatMode
@@ -152,6 +155,9 @@ fun MusicPlayerView(
     onToggleFavourite: () -> Unit,
     onOpenSheet: (PlaybackSheetPage) -> Unit,
     onClose: () -> Unit,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
+    seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
+    seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -426,6 +432,12 @@ fun MusicPlayerView(
                             bufferedPositionMs = state.bufferedPositionMs,
                             isPlaying = state.isPlaying,
                             isScrubbing = isScrubbing,
+                    seekBarStyle = seekBarStyle,
+                    seekBarThumbStyle = seekBarThumbStyle,
+                    seekBarThickness = seekBarThickness,
+                            seekBarStyle = seekBarStyle,
+                            seekBarThumbStyle = seekBarThumbStyle,
+                            seekBarThickness = seekBarThickness,
                             showRemainingTime = showRemainingTime,
                             onToggleRemainingTime = { showRemainingTime = !showRemainingTime },
                             onValueChange = { fraction ->
@@ -1019,6 +1031,9 @@ private fun MusicSeekSection(
     onToggleRemainingTime: () -> Unit,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
+    seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
+    seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
 ) {
     Column(
         modifier = Modifier
@@ -1036,6 +1051,9 @@ private fun MusicSeekSection(
             bufferedFraction = if (durationMs > 0L) {
                 (bufferedPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
             } else 0f,
+            barStyle = seekBarStyle,
+            thumbStyle = seekBarThumbStyle,
+            thickness = seekBarThickness,
         )
         Row(
             modifier = Modifier

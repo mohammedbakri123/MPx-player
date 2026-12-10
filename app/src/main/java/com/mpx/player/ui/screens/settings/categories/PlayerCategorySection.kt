@@ -3,18 +3,35 @@ package com.mpx.player.ui.screens.settings.categories
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.SeekBarStyle
+import com.mpx.player.domain.settings.SeekBarThickness
+import com.mpx.player.domain.settings.SeekBarThumbStyle
+import com.mpx.player.domain.settings.parseSeekBarStyle
+import com.mpx.player.domain.settings.parseSeekBarThickness
+import com.mpx.player.domain.settings.parseSeekBarThumbStyle
+import com.mpx.player.ui.screens.player.components.WavySeekBar
 import com.mpx.player.ui.screens.settings.components.ChoiceRow
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.SettingsSubheader
 import com.mpx.player.ui.screens.settings.components.ToggleRow
+import com.mpx.player.ui.theme.MpxTheme
 
 @Composable
 fun PlayerCategorySection(
@@ -23,6 +40,12 @@ fun PlayerCategorySection(
     onStopBackgroundPlayback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activeBarStyle = parseSeekBarStyle(settings.seekBarStyle)
+    val activeThumbStyle = parseSeekBarThumbStyle(settings.seekBarThumbStyle)
+    val activeThickness = parseSeekBarThickness(settings.seekBarThickness)
+    var previewProgress by remember { mutableFloatStateOf(0.58f) }
+    var previewScrubbing by remember { mutableStateOf(false) }
+
     Column(modifier = modifier) {
         // Playback & Interface group
         SettingsGroupCard {
@@ -69,6 +92,78 @@ fun PlayerCategorySection(
                     onStopBackgroundPlayback()
                 }
             }
+        }
+
+        // Progress Bar customization with live interactive preview
+        SettingsSubheader(text = stringResource(R.string.player_seekbar_header))
+        SettingsGroupCard {
+            WavySeekBar(
+                value = previewProgress,
+                onValueChange = {
+                    previewScrubbing = true
+                    previewProgress = it
+                },
+                onValueChangeFinished = { previewScrubbing = false },
+                isPlaying = true,
+                isScrubbing = previewScrubbing,
+                activeColor = MpxTheme.colors.primary,
+                inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.24f),
+                bufferedFraction = 0.78f,
+                chapterFractions = listOf(0.25f, 0.72f),
+                barStyle = activeBarStyle,
+                thumbStyle = activeThumbStyle,
+                thickness = activeThickness,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.player_seekbar_style_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    SeekBarStyle.WAVY to stringResource(R.string.player_seekbar_style_wavy),
+                    SeekBarStyle.FLAT to stringResource(R.string.player_seekbar_style_flat),
+                    SeekBarStyle.CAPSULE to stringResource(R.string.player_seekbar_style_capsule),
+                    SeekBarStyle.MINIMAL to stringResource(R.string.player_seekbar_style_minimal),
+                ),
+                selected = activeBarStyle,
+                onSelect = { style -> onUpdate(settings.copy(seekBarStyle = style.key)) },
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.player_seekbar_thumb_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    SeekBarThumbStyle.PILL to stringResource(R.string.player_seekbar_thumb_pill),
+                    SeekBarThumbStyle.CIRCLE to stringResource(R.string.player_seekbar_thumb_circle),
+                    SeekBarThumbStyle.AUTO_HIDE to stringResource(R.string.player_seekbar_thumb_autohide),
+                ),
+                selected = activeThumbStyle,
+                onSelect = { thumb -> onUpdate(settings.copy(seekBarThumbStyle = thumb.key)) },
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.player_seekbar_thickness_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    SeekBarThickness.THIN to stringResource(R.string.player_seekbar_thickness_thin),
+                    SeekBarThickness.MEDIUM to stringResource(R.string.player_seekbar_thickness_medium),
+                    SeekBarThickness.THICK to stringResource(R.string.player_seekbar_thickness_thick),
+                ),
+                selected = activeThickness,
+                onSelect = { thickness -> onUpdate(settings.copy(seekBarThickness = thickness.key)) },
+            )
         }
 
         // Default Playback Speed (compact pill selector)

@@ -70,6 +70,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
+import com.mpx.player.domain.settings.SeekBarStyle
+import com.mpx.player.domain.settings.SeekBarThickness
+import com.mpx.player.domain.settings.SeekBarThumbStyle
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.settings.parsePlayerTransportLayout
 import com.mpx.player.ui.components.player.formatTimeMs
@@ -109,6 +112,9 @@ fun PlayerBottomChrome(
     hideControlsBackground: Boolean = false,
     playerTransportLayout: String = DEFAULT_PLAYER_TRANSPORT_LAYOUT,
     hiddenPlayerTransportIds: String = "",
+    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
+    seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
+    seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
     onDpadSeek: ((SideSeekDirection) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -312,6 +318,9 @@ fun PlayerBottomChrome(
                             inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.28f),
                             bufferedFraction = bufferedFrac,
                             chapterFractions = chapterFracs,
+                            barStyle = seekBarStyle,
+                            thumbStyle = seekBarThumbStyle,
+                            thickness = seekBarThickness,
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(horizontal = 4.dp)

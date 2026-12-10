@@ -177,6 +177,9 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             videoFlipVertical = prefs.getBoolean("video_flip_vertical", false),
             matchDisplayRefreshRate = prefs.getBoolean("match_display_refresh_rate", false),
             ambientModeEnabled = prefs.getBoolean("ambient_mode_enabled", false),
+            seekBarStyle = prefs.getString("seek_bar_style", "Wavy") ?: "Wavy",
+            seekBarThumbStyle = prefs.getString("seek_bar_thumb_style", "Pill") ?: "Pill",
+            seekBarThickness = prefs.getString("seek_bar_thickness", "Medium") ?: "Medium",
         )
 
         // Issue #257: one-time migration of the legacy "sensor"
@@ -323,6 +326,9 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("video_flip_vertical", settings.videoFlipVertical)
             .putBoolean("match_display_refresh_rate", settings.matchDisplayRefreshRate)
             .putBoolean("ambient_mode_enabled", settings.ambientModeEnabled)
+            .putString("seek_bar_style", settings.seekBarStyle)
+            .putString("seek_bar_thumb_style", settings.seekBarThumbStyle)
+            .putString("seek_bar_thickness", settings.seekBarThickness)
         // Issue #191: commit = true writes synchronously (layout saves
         // only — see the interface KDoc). apply() only queues the disk
         // write, and a swipe-away right after a layout change could kill
