@@ -50,7 +50,9 @@ import com.mpx.player.playback.presetTextColorMpv
 import com.mpx.player.playback.resetSubtitleStyle
 import com.mpx.player.playback.subtitleColorMpv
 import com.mpx.player.playback.subtitleScaleFactor
+import androidx.compose.material3.Surface
 import com.mpx.player.playback.subtitleSpeedClamped
+import com.mpx.player.playback.withSmartAssOverride
 import com.mpx.player.ui.components.StepperRow
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
@@ -148,6 +150,38 @@ internal fun PlaybackSheetSubtitleSettingsPage(
     Column(modifier = Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(6.dp))
         SubtitleStylePreviewCard(settings = currentSettings)
+        if (currentSettings.subtitleAssOverride.equals("Default", ignoreCase = true)) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MpxTheme.colors.surfaceVariant)
+                    .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.subtitle_ass_default_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpxTheme.colors.textSecondary,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    onClick = { onSettingsChanged(currentSettings.copy(subtitleAssOverride = "Force")) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MpxTheme.colors.primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.subtitle_ass_enable_force),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MpxTheme.colors.onPrimary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
 
         Spacer(Modifier.height(8.dp))
         Row(
@@ -179,7 +213,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
                     currentSettings.copy(
                         subtitleStyle = style,
                         subtitleTextColor = "Preset",
-                    ),
+                    ).withSmartAssOverride(),
                 )
             },
             swatchHexForValue = { presetTextColorMpv(it) },
@@ -216,12 +250,12 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleSwitchRow(
             label = stringResource(R.string.subtitle_bold_label),
             checked = currentSettings.subtitleBold,
-            onCheckedChange = { onSettingsChanged(currentSettings.copy(subtitleBold = it)) },
+            onCheckedChange = { onSettingsChanged(currentSettings.copy(subtitleBold = it).withSmartAssOverride()) },
         )
         SubtitleSwitchRow(
             label = stringResource(R.string.subtitle_shadow_label),
             checked = currentSettings.subtitleShadow,
-            onCheckedChange = { onSettingsChanged(currentSettings.copy(subtitleShadow = it)) },
+            onCheckedChange = { onSettingsChanged(currentSettings.copy(subtitleShadow = it).withSmartAssOverride()) },
         )
 
         Spacer(Modifier.height(8.dp))
@@ -232,7 +266,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = TEXT_COLOR_OPTIONS,
             selectedValue = currentSettings.subtitleTextColor,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleTextColor = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleTextColor = it).withSmartAssOverride()) },
             swatchHexForValue = { value ->
                 if (value.equals("Preset", ignoreCase = true)) presetTextColorMpv(currentSettings.subtitleStyle)
                 else subtitleColorMpv(value)
@@ -244,7 +278,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = BACKGROUND_COLOR_OPTIONS,
             selectedValue = currentSettings.subtitleBackgroundColor,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBackgroundColor = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBackgroundColor = it).withSmartAssOverride()) },
             swatchHexForValue = { subtitleColorMpv(it) },
         )
 
@@ -253,7 +287,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = BORDER_COLOR_OPTIONS,
             selectedValue = currentSettings.subtitleBorderColor,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderColor = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderColor = it).withSmartAssOverride()) },
             swatchHexForValue = { subtitleColorMpv(it) },
         )
 
@@ -262,7 +296,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = BORDER_THICKNESS_OPTIONS,
             selectedValue = currentSettings.subtitleBorderThickness,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderThickness = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderThickness = it).withSmartAssOverride()) },
         )
 
         Spacer(Modifier.height(10.dp))

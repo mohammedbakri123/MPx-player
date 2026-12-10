@@ -175,3 +175,16 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
     options["sub-visibility"] = "yes"
     return options
 }
+
+/**
+ * When the user explicitly customizes visual subtitle styling (text color,
+ * background, border, bold, or shadow) while ASS override is still "Default",
+ * upgrade to "Force" so embedded ASS/SSA tracks actually honor the chosen look.
+ * Users can still switch ASS override back to Default/Scale/Strip at any time.
+ */
+fun AppSettings.withSmartAssOverride(): AppSettings =
+    if (subtitleAssOverride.equals("Default", ignoreCase = true)) {
+        copy(subtitleAssOverride = "Force")
+    } else {
+        this
+    }
