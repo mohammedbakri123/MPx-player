@@ -476,7 +476,7 @@ internal fun PlayerLayoutStudioTab(
             ToggleRow(
                 label = "Show quick action strip",
                 checked = settings.showPlayerStripMenu,
-                onCheckedChange = { onUpdate(settings.copy(showPlayerStripMenu = it)) },
+                onChange = { onUpdate(settings.copy(showPlayerStripMenu = it)) },
             )
         }
     }

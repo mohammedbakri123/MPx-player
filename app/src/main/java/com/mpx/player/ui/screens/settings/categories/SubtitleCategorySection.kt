@@ -81,7 +81,7 @@ fun SubtitleCategorySection(
             ToggleRow(
                 label = stringResource(R.string.subtitle_ass_override_toggle_title),
                 checked = assOverrideEnabled,
-                onCheckedChange = { enabled ->
+                onChange = { enabled ->
                     onUpdate(settings.copy(subtitleAssOverride = if (enabled) "Force" else "Default"))
                 },
             )
