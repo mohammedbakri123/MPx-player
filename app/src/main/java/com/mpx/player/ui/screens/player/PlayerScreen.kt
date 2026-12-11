@@ -841,7 +841,7 @@ fun PlayerScreen(
                 onOpenSheet = { playbackSheetPage = it },
                 onEnterPip = enterPip,
                 onTakeScreenshot = {
-                    coroutineScope.launch {
+                    scope.launch {
                         val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             com.mpx.player.util.ScreenshotHelper.captureAndSave(context) { path ->
                                 viewModel.takeScreenshot(path)
