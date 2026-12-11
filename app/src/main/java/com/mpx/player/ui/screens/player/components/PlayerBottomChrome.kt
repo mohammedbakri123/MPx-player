@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -407,19 +409,40 @@ fun PlayerBottomChrome(
                 }
 
                 val usePillUtilities = backdrop == PlayerControlsBackdrop.PILLS
+                val isPill = clusterStyle == TransportClusterStyle.FLOATING_PILL
+
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val barMetrics = remember(
+                    maxWidth,
+                    isPill,
+                    leftSlots.size,
+                    rightSlots.size,
+                    coreIds.size,
+                    clusterAlignment,
+                ) {
+                    computeTransportBarMetrics(
+                        availableWidthDp = maxWidth.value,
+                        isPill = isPill,
+                        leftSlotCount = leftSlots.size,
+                        rightSlotCount = rightSlots.size,
+                        coreCount = coreIds.size,
+                        alignment = clusterAlignment,
+                    )
+                }
 
                 @Composable
                 fun UtilityButton(id: String) {
+                    val btnSize = barMetrics.utilityButtonDp.dp
                     val pillMod = if (usePillUtilities) {
                         Modifier
-                            .size(44.dp)
+                            .size(btnSize)
                             .clip(CircleShape)
                             .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.78f))
                             .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.5f), CircleShape)
                             .mpxFocusHighlight(CircleShape)
                     } else {
                         Modifier
-                            .size(44.dp)
+                            .size(btnSize)
                             .mpxFocusHighlight(CircleShape)
                     }
                     when (id) {
@@ -502,20 +525,15 @@ fun PlayerBottomChrome(
                 fun CoreTransportCluster() {
                     if (coreIds.isEmpty()) return
                     val playPauseCorner by animateDpAsState(
-                        targetValue = if (state.isPlaying) {
-                            if (clusterStyle == TransportClusterStyle.FLOATING_PILL) 14.dp else 16.dp
-                        } else {
-                            28.dp
-                        },
+                        targetValue = if (state.isPlaying) 16.dp else 28.dp,
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMedium,
                         ),
                         label = "playPauseShape",
                     )
                     val playPauseShape = RoundedCornerShape(playPauseCorner)
 
-                    val isPill = clusterStyle == TransportClusterStyle.FLOATING_PILL
                     val containerModifier = if (isPill) {
                         Modifier
                             .clip(RoundedCornerShape(999.dp))
@@ -525,14 +543,17 @@ fun PlayerBottomChrome(
                                 color = MpxTheme.colors.border.copy(alpha = 0.6f),
                                 shape = RoundedCornerShape(999.dp),
                             )
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                            .padding(
+                                horizontal = barMetrics.pillHorizontalPaddingDp.dp,
+                                vertical = 4.dp,
+                            )
                     } else {
                         Modifier
                     }
 
                     Row(
                         modifier = containerModifier,
-                        horizontalArrangement = Arrangement.spacedBy(if (isPill) 4.dp else 18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(barMetrics.clusterSpacingDp.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         coreIds.forEach { id ->
@@ -541,7 +562,7 @@ fun PlayerBottomChrome(
                                     onClick = { viewModel.skipPrevious() },
                                     enabled = state.hasPrevious,
                                     modifier = Modifier
-                                        .size(if (isPill) 42.dp else 48.dp)
+                                        .size(barMetrics.prevNextSizeDp.dp)
                                         .mpxFocusHighlight(CircleShape),
                                 ) {
                                     Icon(
@@ -551,34 +572,59 @@ fun PlayerBottomChrome(
                                         modifier = Modifier.size(if (isPill) 24.dp else 28.dp),
                                     )
                                 }
-                                "play_pause" -> Box(
-                                    modifier = Modifier
-                                        .size(if (isPill) 44.dp else 56.dp)
-                                        .then(
-                                            if (playPauseFocusRequester != null) {
-                                                Modifier.focusRequester(playPauseFocusRequester)
-                                            } else {
-                                                Modifier
-                                            },
+                                "play_pause" -> if (isPill) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(barMetrics.playPauseSizeDp.dp)
+                                            .then(
+                                                if (playPauseFocusRequester != null) {
+                                                    Modifier.focusRequester(playPauseFocusRequester)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            )
+                                            .clip(CircleShape)
+                                            .mpxFocusHighlight(CircleShape)
+                                            .clickable { viewModel.togglePlayPause() },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
+                                            tint = MpxTheme.colors.textPrimary,
+                                            modifier = Modifier.size(26.dp),
                                         )
-                                        .clip(playPauseShape)
-                                        .background(MpxTheme.colors.primary.copy(alpha = 0.94f))
-                                        .mpxFocusHighlight(playPauseShape)
-                                        .clickable { viewModel.togglePlayPause() },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                        contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
-                                        tint = MpxTheme.colors.onPrimary,
-                                        modifier = Modifier.size(if (isPill) 26.dp else 32.dp),
-                                    )
+                                    }
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(barMetrics.playPauseSizeDp.dp)
+                                            .then(
+                                                if (playPauseFocusRequester != null) {
+                                                    Modifier.focusRequester(playPauseFocusRequester)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            )
+                                            .clip(playPauseShape)
+                                            .background(MpxTheme.colors.primary.copy(alpha = 0.94f))
+                                            .mpxFocusHighlight(playPauseShape)
+                                            .clickable { viewModel.togglePlayPause() },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
+                                            tint = MpxTheme.colors.onPrimary,
+                                            modifier = Modifier.size(32.dp),
+                                        )
+                                    }
                                 }
                                 "next" -> IconButton(
                                     onClick = { viewModel.skipNext() },
                                     enabled = state.hasNext,
                                     modifier = Modifier
-                                        .size(if (isPill) 42.dp else 48.dp)
+                                        .size(barMetrics.prevNextSizeDp.dp)
                                         .mpxFocusHighlight(CircleShape),
                                 ) {
                                     Icon(
@@ -594,29 +640,62 @@ fun PlayerBottomChrome(
                 }
 
                 when (clusterAlignment) {
-                    TransportClusterAlignment.CENTER -> Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (leftSlots.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.align(Alignment.CenterStart),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                leftSlots.forEach { UtilityButton(it) }
-                            }
-                        }
-                        Box(modifier = Modifier.align(Alignment.Center)) {
-                            CoreTransportCluster()
-                        }
-                        if (rightSlots.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.align(Alignment.CenterEnd),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                rightSlots.forEach { UtilityButton(it) }
+                    TransportClusterAlignment.CENTER -> {
+                        val minGapPx = with(density) { barMetrics.minGroupGapDp.dp.roundToPx() }
+                        Layout(
+                            modifier = Modifier.fillMaxWidth(),
+                            content = {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    leftSlots.forEach { UtilityButton(it) }
+                                }
+                                Box { CoreTransportCluster() }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    rightSlots.forEach { UtilityButton(it) }
+                                }
+                            },
+                        ) { measurables, constraints ->
+                            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                            val leftPlaceable = measurables[0].measure(loose)
+                            val clusterPlaceable = measurables[1].measure(loose)
+                            val rightPlaceable = measurables[2].measure(loose)
+                            val totalWidth = constraints.maxWidth
+                            val totalHeight = maxOf(
+                                leftPlaceable.height,
+                                clusterPlaceable.height,
+                                rightPlaceable.height,
+                            )
+                            val clusterX = computeCenteredClusterX(
+                                totalWidthPx = totalWidth,
+                                leftWidthPx = leftPlaceable.width,
+                                clusterWidthPx = clusterPlaceable.width,
+                                rightWidthPx = rightPlaceable.width,
+                                minGapPx = minGapPx,
+                            )
+                            layout(totalWidth, totalHeight) {
+                                if (leftPlaceable.width > 0) {
+                                    leftPlaceable.placeRelative(
+                                        x = 0,
+                                        y = (totalHeight - leftPlaceable.height) / 2,
+                                    )
+                                }
+                                if (clusterPlaceable.width > 0) {
+                                    clusterPlaceable.placeRelative(
+                                        x = clusterX,
+                                        y = (totalHeight - clusterPlaceable.height) / 2,
+                                    )
+                                }
+                                if (rightPlaceable.width > 0) {
+                                    rightPlaceable.placeRelative(
+                                        x = (totalWidth - rightPlaceable.width).coerceAtLeast(0),
+                                        y = (totalHeight - rightPlaceable.height) / 2,
+                                    )
+                                }
                             }
                         }
                     }
@@ -629,8 +708,9 @@ fun PlayerBottomChrome(
                         CoreTransportCluster()
                         val combined = (leftSlots + rightSlots).distinct().take(4)
                         if (combined.isNotEmpty()) {
+                            Spacer(Modifier.width(barMetrics.minGroupGapDp.dp))
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 combined.forEach { UtilityButton(it) }
@@ -646,16 +726,18 @@ fun PlayerBottomChrome(
                         val combined = (leftSlots + rightSlots).distinct().take(4)
                         if (combined.isNotEmpty()) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 combined.forEach { UtilityButton(it) }
                             }
+                            Spacer(Modifier.width(barMetrics.minGroupGapDp.dp))
                         } else {
                             Spacer(Modifier.width(1.dp))
                         }
                         CoreTransportCluster()
                     }
+                }
                 }
             }
 
@@ -681,5 +763,143 @@ fun PlayerBottomChrome(
                 }
             }
         }
+    }
+}
+
+internal data class TransportBarMetrics(
+    val utilityButtonDp: Float,
+    val slotSpacingDp: Float,
+    val clusterSpacingDp: Float,
+    val pillHorizontalPaddingDp: Float,
+    val prevNextSizeDp: Float,
+    val playPauseSizeDp: Float,
+    val minGroupGapDp: Float,
+)
+
+/**
+ * Computes responsive spacing and button metrics for the bottom transport bar so
+ * left slots, the core transport cluster, and right slots never overlap in any
+ * alignment or cluster style. With 0 or 1 slot per side (or generous width),
+ * returns the exact default sizes unchanged.
+ */
+internal fun computeTransportBarMetrics(
+    availableWidthDp: Float,
+    isPill: Boolean,
+    leftSlotCount: Int,
+    rightSlotCount: Int,
+    coreCount: Int,
+    alignment: TransportClusterAlignment,
+): TransportBarMetrics {
+    val defaultUtility = 44f
+    val defaultSlotSpacing = 4f
+    val defaultClusterSpacing = if (isPill) 4f else 18f
+    val defaultPillPad = if (isPill) 6f else 0f
+    val defaultPrevNext = if (isPill) 42f else 48f
+    val defaultPlayPause = if (isPill) 44f else 56f
+    val minGap = 4f
+
+    fun totalRequiredWidth(
+        utility: Float,
+        slotSpacing: Float,
+        clusterSpacing: Float,
+        pillPad: Float,
+        prevNext: Float,
+        playPause: Float,
+    ): Float {
+        val clusterWidth = if (coreCount <= 0) {
+            0f
+        } else {
+            val buttonsWidth = when (coreCount) {
+                1 -> playPause
+                2 -> prevNext + playPause
+                else -> prevNext * 2f + playPause
+            }
+            buttonsWidth + clusterSpacing * (coreCount - 1) + pillPad * 2f
+        }
+        return when (alignment) {
+            TransportClusterAlignment.CENTER -> {
+                val leftW = if (leftSlotCount > 0) leftSlotCount * utility + (leftSlotCount - 1) * slotSpacing else 0f
+                val rightW = if (rightSlotCount > 0) rightSlotCount * utility + (rightSlotCount - 1) * slotSpacing else 0f
+                val gaps = (if (leftSlotCount > 0 && coreCount > 0) minGap else 0f) +
+                    (if (rightSlotCount > 0 && coreCount > 0) minGap else 0f)
+                leftW + clusterWidth + rightW + gaps
+            }
+            TransportClusterAlignment.LEFT, TransportClusterAlignment.RIGHT -> {
+                val combinedCount = (leftSlotCount + rightSlotCount).coerceAtMost(4)
+                val slotsW = if (combinedCount > 0) combinedCount * utility + (combinedCount - 1) * slotSpacing else 0f
+                val gap = if (combinedCount > 0 && coreCount > 0) minGap else 0f
+                clusterWidth + slotsW + gap
+            }
+        }
+    }
+
+    // Tier 0: defaults (always used when 0/1 slots per side or plenty of width)
+    if (availableWidthDp <= 0f ||
+        totalRequiredWidth(defaultUtility, defaultSlotSpacing, defaultClusterSpacing, defaultPillPad, defaultPrevNext, defaultPlayPause) <= availableWidthDp
+    ) {
+        return TransportBarMetrics(
+            utilityButtonDp = defaultUtility,
+            slotSpacingDp = defaultSlotSpacing,
+            clusterSpacingDp = defaultClusterSpacing,
+            pillHorizontalPaddingDp = defaultPillPad,
+            prevNextSizeDp = defaultPrevNext,
+            playPauseSizeDp = defaultPlayPause,
+            minGroupGapDp = minGap,
+        )
+    }
+
+    // Tier 1: tighten spacing first without shrinking touch targets
+    val tightSlotSpacing = 0f
+    val tightClusterSpacing = if (isPill) 0f else 4f
+    val tightPillPad = if (isPill) 2f else 0f
+    if (totalRequiredWidth(defaultUtility, tightSlotSpacing, tightClusterSpacing, tightPillPad, defaultPrevNext, defaultPlayPause) <= availableWidthDp) {
+        return TransportBarMetrics(
+            utilityButtonDp = defaultUtility,
+            slotSpacingDp = tightSlotSpacing,
+            clusterSpacingDp = tightClusterSpacing,
+            pillHorizontalPaddingDp = tightPillPad,
+            prevNextSizeDp = defaultPrevNext,
+            playPauseSizeDp = defaultPlayPause,
+            minGroupGapDp = minGap,
+        )
+    }
+
+    // Tier 2: compact portrait with 2+2 slots — keep touch targets >= 40dp
+    val compactUtility = 40f
+    val compactClusterSpacing = if (isPill) 0f else 2f
+    val compactPrevNext = 40f
+    val compactPlayPause = if (isPill) 42f else 48f
+    return TransportBarMetrics(
+        utilityButtonDp = compactUtility,
+        slotSpacingDp = 0f,
+        clusterSpacingDp = compactClusterSpacing,
+        pillHorizontalPaddingDp = tightPillPad,
+        prevNextSizeDp = compactPrevNext,
+        playPauseSizeDp = compactPlayPause,
+        minGroupGapDp = minGap,
+    )
+}
+
+/**
+ * Places the transport cluster dead-center when room permits, shifting it only
+ * as far as needed to stay clear of [leftWidthPx] and [rightWidthPx] by at least
+ * [minGapPx]. Never overlaps either side.
+ */
+internal fun computeCenteredClusterX(
+    totalWidthPx: Int,
+    leftWidthPx: Int,
+    clusterWidthPx: Int,
+    rightWidthPx: Int,
+    minGapPx: Int,
+): Int {
+    val minX = if (leftWidthPx > 0) leftWidthPx + minGapPx else 0
+    val maxX = (if (rightWidthPx > 0) totalWidthPx - rightWidthPx - minGapPx else totalWidthPx) - clusterWidthPx
+    val idealX = (totalWidthPx - clusterWidthPx) / 2
+    return if (minX <= maxX) {
+        idealX.coerceIn(minX, maxX)
+    } else {
+        val availableStart = leftWidthPx
+        val availableEnd = (totalWidthPx - rightWidthPx).coerceAtLeast(availableStart)
+        ((availableStart + availableEnd - clusterWidthPx) / 2).coerceAtLeast(availableStart)
     }
 }
