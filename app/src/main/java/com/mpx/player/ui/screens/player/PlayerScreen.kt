@@ -479,8 +479,11 @@ fun PlayerScreen(
             !gestureState.showBrightnessIndicator && !gestureState.showVolumeIndicator &&
             !gestureState.showZoomIndicator && !topBarActionsListState.isScrollInProgress
         ) {
-            delay(3500)
-            controlsVisible = false
+            val hideSec = currentSettings.controlsAutoHideSeconds
+            if (hideSec > 0) {
+                delay(hideSec * 1000L)
+                controlsVisible = false
+            }
         }
     }
 
@@ -834,6 +837,25 @@ fun PlayerScreen(
                 state = state,
                 isLandscapeOrientation = isLandscapeOrientation,
                 onOpenSleepSheet = { playbackSheetPage = PlaybackSheetPage.SleepTimer },
+                currentSettings = currentSettings,
+                onOpenSheet = { playbackSheetPage = it },
+                onEnterPip = enterPip,
+                onTakeScreenshot = {
+                    coroutineScope.launch {
+                        val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.mpx.player.util.ScreenshotHelper.captureAndSave(context) { path ->
+                                viewModel.takeScreenshot(path)
+                            }
+                        }
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(
+                                if (saved) R.string.player_screenshot_saved else R.string.player_screenshot_failed,
+                            ),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
                 viewModel = viewModel,
                 isScrubbingSlider = isScrubbingSlider,
                 seekPreviewBitmap = seekPreviewBitmap,

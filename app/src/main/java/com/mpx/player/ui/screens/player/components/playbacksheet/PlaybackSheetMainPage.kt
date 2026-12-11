@@ -50,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.PLAYER_DROPDOWN_ITEM_IDS
+import com.mpx.player.domain.settings.parseDropdownMainItems
 import com.mpx.player.network.LocalMediaServer
 import com.mpx.player.playback.AspectRatioMode
 import com.mpx.player.playback.PlaybackController
@@ -60,99 +62,52 @@ import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.util.ScreenshotHelper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 /**
- * Level-1 minimal playback dropdown list: 7 crisp, scannable rows covering the
- * core mid-playback controls without section headers or card-in-card clutter.
+ * Level-1 minimal playback dropdown list driven by [AppSettings.playerDropdownMainItems].
  */
 @Composable
 internal fun PlaybackSheetMainPage(
     state: PlaybackState,
+    currentSettings: AppSettings,
     onPageChange: (PlaybackSheetPage?) -> Unit,
     playbackController: PlaybackController,
+    isFavourite: Boolean,
+    onToggleFavourite: () -> Unit,
+    onEnterPip: () -> Unit,
+    onToggleBackgroundPlay: () -> Unit,
+    onReplayTutorial: () -> Unit,
+    onAddToPlaylist: () -> Unit,
 ) {
-    val isVideo = state.currentItem?.isVideo == true
-    val selectedAudio = state.audioTracks.firstOrNull { it.isSelected }?.label
-        ?: stringResource(R.string.player_state_off)
-    val selectedSub = state.subtitleTracks.firstOrNull { it.isSelected }?.label
-        ?: stringResource(R.string.player_state_off)
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        DropdownMenuRow(
-            icon = Icons.Filled.Audiotrack,
-            title = stringResource(R.string.playback_sheet_audio_track),
-            value = if (state.audioTracks.isEmpty()) null else selectedAudio,
-            active = state.audioTracks.any { it.isSelected },
-            showChevron = true,
-            onClick = { onPageChange(PlaybackSheetPage.AudioTracks) },
-        )
-        if (isVideo) {
-            DropdownMenuRow(
-                icon = Icons.Filled.Subtitles,
-                title = stringResource(R.string.playback_sheet_subtitle_track),
-                value = selectedSub,
-                active = state.subtitleTracks.any { it.isSelected },
-                showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.SubtitleTracks) },
-            )
-        }
-        DropdownSpeedRow(
-            speed = state.speed,
-            onDecrease = {
-                playbackController.setSpeed((state.speed - 0.25f).coerceIn(0.25f, 4.0f))
-            },
-            onIncrease = {
-                playbackController.setSpeed((state.speed + 0.25f).coerceIn(0.25f, 4.0f))
-            },
-            onOpenPresets = { onPageChange(PlaybackSheetPage.Speed) },
-        )
-        if (isVideo) {
-            DropdownMenuRow(
-                icon = Icons.Filled.AspectRatio,
-                title = stringResource(R.string.playback_sheet_aspect),
-                value = stringResource(state.aspectRatio.labelRes),
-                active = state.aspectRatio != AspectRatioMode.FIT,
-                showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.AspectRatio) },
-            )
-            DropdownMenuRow(
-                icon = Icons.Filled.Memory,
-                title = stringResource(R.string.playback_sheet_decoder),
-                value = state.decoderMode.label,
-                active = false,
-                showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.Decoder) },
-            )
-        }
-        DropdownMenuRow(
-            icon = Icons.Filled.Timer,
-            title = stringResource(R.string.player_sleep_timer),
-            value = state.sleepTimerRemainingSeconds?.let { formatTimeMs(it * 1000L) }
-                ?: stringResource(R.string.player_sleep_timer_off),
-            active = state.sleepTimerRemainingSeconds != null,
-            showChevron = true,
-            onClick = { onPageChange(PlaybackSheetPage.SleepTimer) },
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            color = MpxTheme.colors.border.copy(alpha = 0.45f),
-            thickness = MpxHairline,
-        )
-        DropdownMenuRow(
-            icon = Icons.Filled.MoreHoriz,
-            title = stringResource(R.string.action_more),
-            showChevron = true,
-            onClick = { onPageChange(PlaybackSheetPage.More) },
-        )
+    val mainIds = remember(currentSettings.playerDropdownMainItems) {
+        parseDropdownMainItems(currentSettings.playerDropdownMainItems)
     }
+    val hasMoreItems = remember(mainIds) {
+        PLAYER_DROPDOWN_ITEM_IDS.any { it !in mainIds }
+    }
+    PlaybackDropdownItemList(
+        itemIds = mainIds,
+        state = state,
+        currentSettings = currentSettings,
+        onPageChange = onPageChange,
+        playbackController = playbackController,
+        isFavourite = isFavourite,
+        onToggleFavourite = onToggleFavourite,
+        onEnterPip = onEnterPip,
+        onToggleBackgroundPlay = onToggleBackgroundPlay,
+        onReplayTutorial = onReplayTutorial,
+        onAddToPlaylist = onAddToPlaylist,
+        showMoreFooter = hasMoreItems,
+    )
 }
 
 /**
- * Level-2 secondary tools list inside the same minimal dropdown card.
+ * Level-2 secondary tools list containing all items not promoted into Level 1.
  */
 @Composable
 internal fun PlaybackSheetMorePage(
@@ -167,12 +122,51 @@ internal fun PlaybackSheetMorePage(
     onReplayTutorial: () -> Unit,
     onAddToPlaylist: () -> Unit,
 ) {
+    val moreIds = remember(currentSettings.playerDropdownMainItems) {
+        val mainSet = parseDropdownMainItems(currentSettings.playerDropdownMainItems).toSet()
+        PLAYER_DROPDOWN_ITEM_IDS.filterNot { it in mainSet }
+    }
+    PlaybackDropdownItemList(
+        itemIds = moreIds,
+        state = state,
+        currentSettings = currentSettings,
+        onPageChange = onPageChange,
+        playbackController = playbackController,
+        isFavourite = isFavourite,
+        onToggleFavourite = onToggleFavourite,
+        onEnterPip = onEnterPip,
+        onToggleBackgroundPlay = onToggleBackgroundPlay,
+        onReplayTutorial = onReplayTutorial,
+        onAddToPlaylist = onAddToPlaylist,
+        showMoreFooter = false,
+    )
+}
+
+@Composable
+private fun PlaybackDropdownItemList(
+    itemIds: List<String>,
+    state: PlaybackState,
+    currentSettings: AppSettings,
+    onPageChange: (PlaybackSheetPage?) -> Unit,
+    playbackController: PlaybackController,
+    isFavourite: Boolean,
+    onToggleFavourite: () -> Unit,
+    onEnterPip: () -> Unit,
+    onToggleBackgroundPlay: () -> Unit,
+    onReplayTutorial: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    showMoreFooter: Boolean,
+) {
     val isVideo = state.currentItem?.isVideo == true
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var lanCastUrl by remember { mutableStateOf(LocalMediaServer.currentStreamUrl) }
     var showLanCastDialog by remember { mutableStateOf(false) }
 
+    val selectedAudio = state.audioTracks.firstOrNull { it.isSelected }?.label
+        ?: stringResource(R.string.player_state_off)
+    val selectedSub = state.subtitleTracks.firstOrNull { it.isSelected }?.label
+        ?: stringResource(R.string.player_state_off)
     val hasFilters = currentSettings.videoBrightness != 0 ||
         currentSettings.videoContrast != 0 ||
         currentSettings.videoSaturation != 0 ||
@@ -183,126 +177,26 @@ internal fun PlaybackSheetMorePage(
         currentSettings.ambientModeEnabled ||
         !currentSettings.hdrToneMapping.equals("auto", ignoreCase = true)
     val zoomActive = abs(currentSettings.videoZoom - 1f) > 0.01f
+    val isLocalMedia = state.currentItem != null &&
+        !state.currentItem.uri.startsWith("http://", ignoreCase = true) &&
+        !state.currentItem.uri.startsWith("https://", ignoreCase = true)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (isVideo) {
-            DropdownMenuRow(
-                icon = Icons.Filled.Tune,
-                title = stringResource(R.string.playback_sheet_video_filters),
-                value = if (hasFilters) "On" else null,
-                active = hasFilters,
-                showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.VideoFilters) },
-            )
-            DropdownMenuRow(
-                icon = Icons.Filled.ZoomIn,
-                title = stringResource(R.string.playback_sheet_zoom),
-                value = formatMultiplier(currentSettings.videoZoom),
-                active = zoomActive,
-                showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.Zoom) },
-            )
-            DropdownMenuRow(
-                icon = Icons.Filled.PictureInPictureAlt,
-                title = stringResource(R.string.player_menu_popup_play),
-                onClick = {
-                    onPageChange(null)
-                    onEnterPip()
-                },
-            )
-        }
-        DropdownMenuRow(
-            icon = Icons.Filled.Headphones,
-            title = stringResource(R.string.playback_sheet_background_play),
-            value = if (currentSettings.backgroundPlay) "On" else stringResource(R.string.player_state_off),
-            active = currentSettings.backgroundPlay,
-            onClick = onToggleBackgroundPlay,
-        )
-        DropdownMenuRow(
-            icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-            title = stringResource(R.string.playback_sheet_repeat),
-            value = when (state.repeatMode) {
-                RepeatMode.ONE -> stringResource(R.string.player_cd_repeat_one)
-                RepeatMode.ALL -> stringResource(R.string.player_cd_repeat_all)
-                else -> stringResource(R.string.player_state_off)
-            },
-            active = state.repeatMode != RepeatMode.OFF,
-            onClick = { playbackController.cycleRepeatMode() },
-        )
-        DropdownMenuRow(
-            icon = Icons.Filled.Shuffle,
-            title = stringResource(R.string.player_cd_shuffle),
-            value = if (state.shuffleEnabled) "On" else stringResource(R.string.player_state_off),
-            active = state.shuffleEnabled,
-            onClick = { playbackController.setShuffleEnabled(!state.shuffleEnabled) },
-        )
-        if (isVideo) {
-            val abValue = when {
-                state.abLoopAMs != null && state.abLoopBMs != null -> "A↔B"
-                state.abLoopAMs != null -> "A → ?"
-                else -> stringResource(R.string.player_state_off)
-            }
-            DropdownMenuRow(
-                icon = Icons.Filled.Loop,
-                title = stringResource(R.string.player_tool_ab_loop),
-                value = abValue,
-                active = state.abLoopAMs != null,
-                onClick = { playbackController.cycleAbLoop() },
-            )
-            DropdownMenuRow(
-                icon = Icons.Filled.CameraAlt,
-                title = stringResource(R.string.player_tool_screenshot),
-                onClick = {
-                    onPageChange(null)
-                    scope.launch {
-                        val saved = withContext(Dispatchers.IO) {
-                            ScreenshotHelper.captureAndSave(context) { path ->
-                                playbackController.takeScreenshot(path)
-                            }
-                        }
-                        Toast.makeText(
-                            context,
-                            context.getString(
-                                if (saved) R.string.player_screenshot_saved else R.string.player_screenshot_failed,
-                            ),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
-            )
-        }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            color = MpxTheme.colors.border.copy(alpha = 0.45f),
-            thickness = MpxHairline,
-        )
-        DropdownMenuRow(
-            icon = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-            title = stringResource(
-                if (isFavourite) R.string.player_cd_favourite_remove else R.string.player_cd_favourite_add,
-            ),
-            active = isFavourite,
-            onClick = onToggleFavourite,
-        )
-        DropdownMenuRow(
-            icon = Icons.AutoMirrored.Filled.PlaylistAdd,
-            title = stringResource(R.string.player_menu_add_playlist),
-            onClick = {
-                onPageChange(null)
-                onAddToPlaylist()
-            },
-        )
-        val isLocalMedia = state.currentItem != null &&
-            !state.currentItem.uri.startsWith("http://", ignoreCase = true) &&
-            !state.currentItem.uri.startsWith("https://", ignoreCase = true)
-        if (isLocalMedia) {
-            DropdownMenuRow(
-                icon = Icons.Filled.Cast,
-                title = stringResource(R.string.player_lan_cast_title),
-                value = if (lanCastUrl != null) "Live" else null,
-                active = lanCastUrl != null,
-                onClick = {
-                    val media = state.currentItem ?: return@DropdownMenuRow
+        itemIds.forEach { id ->
+            RenderDropdownItem(
+                id = id,
+                isVideo = isVideo,
+                isLocalMedia = isLocalMedia,
+                state = state,
+                currentSettings = currentSettings,
+                selectedAudio = selectedAudio,
+                selectedSub = selectedSub,
+                hasFilters = hasFilters,
+                zoomActive = zoomActive,
+                isFavourite = isFavourite,
+                lanCastUrl = lanCastUrl,
+                onLanCastClick = {
+                    val media = state.currentItem ?: return@RenderDropdownItem
                     val url = LocalMediaServer.currentStreamUrl ?: LocalMediaServer.start(context, media)
                     if (url != null) {
                         lanCastUrl = url
@@ -315,24 +209,30 @@ internal fun PlaybackSheetMorePage(
                         ).show()
                     }
                 },
+                onPageChange = onPageChange,
+                playbackController = playbackController,
+                onToggleFavourite = onToggleFavourite,
+                onEnterPip = onEnterPip,
+                onToggleBackgroundPlay = onToggleBackgroundPlay,
+                onReplayTutorial = onReplayTutorial,
+                onAddToPlaylist = onAddToPlaylist,
+                context = context,
+                scope = scope,
             )
         }
-        if (isVideo) {
+        if (showMoreFooter) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                color = MpxTheme.colors.border.copy(alpha = 0.45f),
+                thickness = MpxHairline,
+            )
             DropdownMenuRow(
-                icon = Icons.Filled.Info,
-                title = stringResource(R.string.media_info_title),
+                icon = Icons.Filled.MoreHoriz,
+                title = stringResource(R.string.action_more),
                 showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.MediaInfo) },
+                onClick = { onPageChange(PlaybackSheetPage.More) },
             )
         }
-        DropdownMenuRow(
-            icon = Icons.Filled.Info,
-            title = stringResource(R.string.player_menu_tutorial),
-            onClick = {
-                onPageChange(null)
-                onReplayTutorial()
-            },
-        )
     }
 
     if (showLanCastDialog && lanCastUrl != null) {
@@ -389,6 +289,224 @@ internal fun PlaybackSheetMorePage(
                 ) {
                     Text(stringResource(R.string.player_lan_cast_stop))
                 }
+            },
+        )
+    }
+}
+
+@Composable
+private fun RenderDropdownItem(
+    id: String,
+    isVideo: Boolean,
+    isLocalMedia: Boolean,
+    state: PlaybackState,
+    currentSettings: AppSettings,
+    selectedAudio: String,
+    selectedSub: String,
+    hasFilters: Boolean,
+    zoomActive: Boolean,
+    isFavourite: Boolean,
+    lanCastUrl: String?,
+    onLanCastClick: () -> Unit,
+    onPageChange: (PlaybackSheetPage?) -> Unit,
+    playbackController: PlaybackController,
+    onToggleFavourite: () -> Unit,
+    onEnterPip: () -> Unit,
+    onToggleBackgroundPlay: () -> Unit,
+    onReplayTutorial: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    context: Context,
+    scope: CoroutineScope,
+) {
+    when (id) {
+        "audio" -> DropdownMenuRow(
+            icon = Icons.Filled.Audiotrack,
+            title = stringResource(R.string.playback_sheet_audio_track),
+            value = if (state.audioTracks.isEmpty()) null else selectedAudio,
+            active = state.audioTracks.any { it.isSelected },
+            showChevron = true,
+            onClick = { onPageChange(PlaybackSheetPage.AudioTracks) },
+        )
+        "subtitles" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.Subtitles,
+                title = stringResource(R.string.playback_sheet_subtitle_track),
+                value = selectedSub,
+                active = state.subtitleTracks.any { it.isSelected },
+                showChevron = true,
+                onClick = { onPageChange(PlaybackSheetPage.SubtitleTracks) },
+            )
+        }
+        "speed" -> DropdownSpeedRow(
+            speed = state.speed,
+            onDecrease = {
+                playbackController.setSpeed((state.speed - 0.25f).coerceIn(0.25f, 4.0f))
+            },
+            onIncrease = {
+                playbackController.setSpeed((state.speed + 0.25f).coerceIn(0.25f, 4.0f))
+            },
+            onOpenPresets = { onPageChange(PlaybackSheetPage.Speed) },
+        )
+        "aspect" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.AspectRatio,
+                title = stringResource(R.string.playback_sheet_aspect),
+                value = stringResource(state.aspectRatio.labelRes),
+                active = state.aspectRatio != AspectRatioMode.FIT,
+                showChevron = true,
+                onClick = { onPageChange(PlaybackSheetPage.AspectRatio) },
+            )
+        }
+        "decoder" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.Memory,
+                title = stringResource(R.string.playback_sheet_decoder),
+                value = state.decoderMode.label,
+                active = false,
+                showChevron = true,
+                onClick = { onPageChange(PlaybackSheetPage.Decoder) },
+            )
+        }
+        "sleep" -> DropdownMenuRow(
+            icon = Icons.Filled.Timer,
+            title = stringResource(R.string.player_sleep_timer),
+            value = state.sleepTimerRemainingSeconds?.let { formatTimeMs(it * 1000L) }
+                ?: stringResource(R.string.player_sleep_timer_off),
+            active = state.sleepTimerRemainingSeconds != null,
+            showChevron = true,
+            onClick = { onPageChange(PlaybackSheetPage.SleepTimer) },
+        )
+        "filters" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.Tune,
+                title = stringResource(R.string.playback_sheet_video_filters),
+                value = if (hasFilters) "On" else null,
+                active = hasFilters,
+                showChevron = true,
+                onClick = { onPageChange(PlaybackSheetPage.VideoFilters) },
+            )
+        }
+        "zoom" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.ZoomIn,
+                title = stringResource(R.string.playback_sheet_zoom),
+                value = formatMultiplier(currentSettings.videoZoom),
+                active = zoomActive,
+                showChevron = true,
+                onClick = { onPageChange(PlaybackSheetPage.Zoom) },
+            )
+        }
+        "pip" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.PictureInPictureAlt,
+                title = stringResource(R.string.player_menu_popup_play),
+                onClick = {
+                    onPageChange(null)
+                    onEnterPip()
+                },
+            )
+        }
+        "background" -> DropdownMenuRow(
+            icon = Icons.Filled.Headphones,
+            title = stringResource(R.string.playback_sheet_background_play),
+            value = if (currentSettings.backgroundPlay) "On" else stringResource(R.string.player_state_off),
+            active = currentSettings.backgroundPlay,
+            onClick = onToggleBackgroundPlay,
+        )
+        "repeat" -> DropdownMenuRow(
+            icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+            title = stringResource(R.string.playback_sheet_repeat),
+            value = when (state.repeatMode) {
+                RepeatMode.ONE -> stringResource(R.string.player_cd_repeat_one)
+                RepeatMode.ALL -> stringResource(R.string.player_cd_repeat_all)
+                else -> stringResource(R.string.player_state_off)
+            },
+            active = state.repeatMode != RepeatMode.OFF,
+            onClick = { playbackController.cycleRepeatMode() },
+        )
+        "shuffle" -> DropdownMenuRow(
+            icon = Icons.Filled.Shuffle,
+            title = stringResource(R.string.player_cd_shuffle),
+            value = if (state.shuffleEnabled) "On" else stringResource(R.string.player_state_off),
+            active = state.shuffleEnabled,
+            onClick = { playbackController.setShuffleEnabled(!state.shuffleEnabled) },
+        )
+        "ab_loop" -> if (isVideo) {
+            val abValue = when {
+                state.abLoopAMs != null && state.abLoopBMs != null -> "A↔B"
+                state.abLoopAMs != null -> "A → ?"
+                else -> stringResource(R.string.player_state_off)
+            }
+            DropdownMenuRow(
+                icon = Icons.Filled.Loop,
+                title = stringResource(R.string.player_tool_ab_loop),
+                value = abValue,
+                active = state.abLoopAMs != null,
+                onClick = { playbackController.cycleAbLoop() },
+            )
+        }
+        "screenshot" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.CameraAlt,
+                title = stringResource(R.string.player_tool_screenshot),
+                onClick = {
+                    onPageChange(null)
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) {
+                            ScreenshotHelper.captureAndSave(context) { path ->
+                                playbackController.takeScreenshot(path)
+                            }
+                        }
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                if (saved) R.string.player_screenshot_saved else R.string.player_screenshot_failed,
+                            ),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+            )
+        }
+        "favourite" -> DropdownMenuRow(
+            icon = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            title = stringResource(
+                if (isFavourite) R.string.player_cd_favourite_remove else R.string.player_cd_favourite_add,
+            ),
+            active = isFavourite,
+            onClick = onToggleFavourite,
+        )
+        "playlist" -> DropdownMenuRow(
+            icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+            title = stringResource(R.string.player_menu_add_playlist),
+            onClick = {
+                onPageChange(null)
+                onAddToPlaylist()
+            },
+        )
+        "lan_cast" -> if (isLocalMedia) {
+            DropdownMenuRow(
+                icon = Icons.Filled.Cast,
+                title = stringResource(R.string.player_lan_cast_title),
+                value = if (lanCastUrl != null) "Live" else null,
+                active = lanCastUrl != null,
+                onClick = onLanCastClick,
+            )
+        }
+        "media_info" -> if (isVideo) {
+            DropdownMenuRow(
+                icon = Icons.Filled.Info,
+                title = stringResource(R.string.media_info_title),
+                showChevron = true,
+                onClick = { onPageChange(PlaybackSheetPage.MediaInfo) },
+            )
+        }
+        "tutorial" -> DropdownMenuRow(
+            icon = Icons.Filled.Info,
+            title = stringResource(R.string.player_menu_tutorial),
+            onClick = {
+                onPageChange(null)
+                onReplayTutorial()
             },
         )
     }

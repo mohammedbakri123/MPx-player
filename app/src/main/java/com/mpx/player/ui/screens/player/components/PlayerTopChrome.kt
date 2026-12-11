@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.PlayerControlsBackdrop
+import com.mpx.player.domain.settings.PlayerMenuPosition
 import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
@@ -111,7 +113,7 @@ fun PlayerTopChrome(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .playerControlsScrim(hideBackground = hideControlsBackground, isTop = true)
+            .playerControlsScrim(hideBackground = hideControlsBackground || PlayerControlsBackdrop.fromId(currentSettings.playerControlsBackdrop) == PlayerControlsBackdrop.MINIMAL, isTop = true)
             .displayCutoutPadding()
             .padding(top = 12.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,9 +128,11 @@ fun PlayerTopChrome(
             )
         }
         val isVideo = state.currentItem?.isVideo == true
+        val menuPos = PlayerMenuPosition.fromId(currentSettings.playerMenuPosition)
         val renderedHeaderIds = headerIds.filter { id ->
             when (id) {
                 "clock_battery", "decoder" -> isVideo && !minimalUi
+                "more" -> menuPos == PlayerMenuPosition.TOP_RIGHT
                 else -> true
             }
         }
