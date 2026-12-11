@@ -70,10 +70,11 @@ import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxTheme
 
 private enum class PlayerLayoutSection {
+    STUDIO,
+    DROPDOWN,
     TRANSPORT,
     HEADER,
     MENU,
-    SHEET,
 }
 
 /**
@@ -85,18 +86,15 @@ private enum class PlayerLayoutSection {
 fun PlayerLayoutScreen(
     viewModel: SettingsViewModel,
 ) {
+    val currentSettings by viewModel.settings.collectAsState()
     val visibleTransport by viewModel.visibleTransportButtons.collectAsState()
     val hiddenTransport by viewModel.hiddenTransportButtons.collectAsState()
     val visibleHeader by viewModel.visibleHeaderItems.collectAsState()
     val hiddenHeader by viewModel.hiddenHeaderItems.collectAsState()
     val visibleMenu by viewModel.visibleMenuItems.collectAsState()
     val hiddenMenu by viewModel.hiddenMenuItems.collectAsState()
-    val visibleSheetSections by viewModel.visibleSheetSections.collectAsState()
-    val hiddenSheetSections by viewModel.hiddenSheetSections.collectAsState()
-    val visibleSheetTiles by viewModel.visibleSheetTiles.collectAsState()
-    val hiddenSheetTiles by viewModel.hiddenSheetTiles.collectAsState()
 
-    var selectedSection by rememberSaveable { mutableStateOf(PlayerLayoutSection.TRANSPORT) }
+    var selectedSection by rememberSaveable { mutableStateOf(PlayerLayoutSection.STUDIO) }
     val sections = PlayerLayoutSection.entries
 
     Column(
@@ -111,14 +109,15 @@ fun PlayerLayoutScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(sections) { section ->
-                val labelRes = when (section) {
-                    PlayerLayoutSection.TRANSPORT -> R.string.pref_layout_tab_transport
-                    PlayerLayoutSection.HEADER -> R.string.pref_layout_tab_header
-                    PlayerLayoutSection.MENU -> R.string.pref_layout_tab_menu
-                    PlayerLayoutSection.SHEET -> R.string.pref_layout_tab_sheet
+                val label = when (section) {
+                    PlayerLayoutSection.STUDIO -> "Studio"
+                    PlayerLayoutSection.DROPDOWN -> "Dropdown"
+                    PlayerLayoutSection.TRANSPORT -> stringResource(R.string.pref_layout_tab_transport)
+                    PlayerLayoutSection.HEADER -> stringResource(R.string.pref_layout_tab_header)
+                    PlayerLayoutSection.MENU -> stringResource(R.string.pref_layout_tab_menu)
                 }
                 MpxFilterChip(
-                    label = stringResource(labelRes),
+                    label = label,
                     selected = selectedSection == section,
                     onClick = { selectedSection = section },
                 )
@@ -128,6 +127,14 @@ fun PlayerLayoutScreen(
         Spacer(modifier = Modifier.height(MpxSpaceL))
 
         when (selectedSection) {
+            PlayerLayoutSection.STUDIO -> PlayerLayoutStudioTab(
+                settings = currentSettings,
+                onUpdate = { viewModel.updateSettings(it, commit = true) },
+            )
+            PlayerLayoutSection.DROPDOWN -> PlayerDropdownEditorTab(
+                settings = currentSettings,
+                onUpdate = { viewModel.updateSettings(it, commit = true) },
+            )
             PlayerLayoutSection.TRANSPORT -> PlayerLayoutSectionEditor(
                 description = stringResource(R.string.pref_layout_transport_desc),
                 visibleHeader = stringResource(R.string.pref_layout_transport_visible_header),
@@ -173,39 +180,7 @@ fun PlayerLayoutScreen(
                 resetLabel = stringResource(R.string.pref_layout_reset),
                 onReset = viewModel::resetMenuLayout,
             )
-            PlayerLayoutSection.SHEET -> {
-                PlayerLayoutSectionEditor(
-                    description = stringResource(R.string.pref_layout_sheet_desc),
-                    visibleHeader = stringResource(R.string.pref_layout_sheet_sections_visible_header),
-                    visibleIds = visibleSheetSections,
-                    hiddenIds = hiddenSheetSections,
-                    labelResForId = ::playbackSheetSectionLabelRes,
-                    iconForId = ::sheetSectionIcon,
-                    isRequired = { visibleSheetSections.size <= 1 },
-                    onMoveUp = viewModel::moveSheetSectionUp,
-                    onMoveDown = viewModel::moveSheetSectionDown,
-                    onHide = viewModel::hideSheetSection,
-                    onShow = viewModel::showSheetSection,
-                    resetLabel = stringResource(R.string.pref_layout_sheet_reset_sections),
-                    onReset = viewModel::resetSheetSectionsLayout,
-                )
-                Spacer(modifier = Modifier.height(MpxSpaceL))
-                PlayerLayoutSectionEditor(
-                    description = null,
-                    visibleHeader = stringResource(R.string.pref_layout_sheet_tiles_visible_header),
-                    visibleIds = visibleSheetTiles,
-                    hiddenIds = hiddenSheetTiles,
-                    labelResForId = ::playbackSheetTileLabelRes,
-                    iconForId = ::sheetTileIcon,
-                    isRequired = { false },
-                    onMoveUp = viewModel::moveSheetTileUp,
-                    onMoveDown = viewModel::moveSheetTileDown,
-                    onHide = viewModel::hideSheetTile,
-                    onShow = viewModel::showSheetTile,
-                    resetLabel = stringResource(R.string.pref_layout_sheet_reset_tiles),
-                    onReset = viewModel::resetSheetTilesLayout,
-                )
-            }
+
         }
     }
 }
