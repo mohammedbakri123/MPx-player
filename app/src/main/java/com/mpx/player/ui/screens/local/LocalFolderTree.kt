@@ -483,7 +483,7 @@ fun LocalFolderTree(
                         FolderItemRow(
                             folder = row.folder,
                             showThumbnails = showThumbnails,
-                            thumbnailSize = thumbnailSize,
+                            thumbnailSize = ThumbnailSize.MEDIUM,
                             showSize = showSize,
                             showDate = showDate,
                             isSelected = isSelected(row.folder),
@@ -496,7 +496,7 @@ fun LocalFolderTree(
                     }
                     HorizontalDivider(
                         modifier = Modifier.padding(
-                            start = folderDividerStart(thumbnailSize) + treeExpanderSize + treeIndentStep * row.depth
+                            start = folderDividerStart() + treeExpanderSize + treeIndentStep * row.depth
                         ),
                         color = MpxTheme.colors.border,
                         thickness = MpxHairline,

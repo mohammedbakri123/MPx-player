@@ -77,16 +77,8 @@ fun AudioFolderRow(
             .padding(horizontal = MpxSpaceL, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tileSize = when (thumbnailSize) {
-            ThumbnailSize.SMALL -> 40.dp
-            ThumbnailSize.MEDIUM -> 52.dp
-            ThumbnailSize.LARGE -> 72.dp
-        }
-        val iconSize = when (thumbnailSize) {
-            ThumbnailSize.SMALL -> 22.dp
-            ThumbnailSize.MEDIUM -> 28.dp
-            ThumbnailSize.LARGE -> 36.dp
-        }
+        val tileSize = 52.dp
+        val iconSize = 28.dp
         // Rounded icon tile with selected check.
         Box(
             modifier = Modifier
@@ -190,16 +182,8 @@ fun AudioFolderGridCard(
         Column(
             modifier = Modifier.padding(10.dp),
         ) {
-            val cardThumbHeight = when (thumbnailSize) {
-                ThumbnailSize.SMALL -> 86.dp
-                ThumbnailSize.MEDIUM -> 114.dp
-                ThumbnailSize.LARGE -> 148.dp
-            }
-            val gridIconSize = when (thumbnailSize) {
-                ThumbnailSize.SMALL -> 30.dp
-                ThumbnailSize.MEDIUM -> 38.dp
-                ThumbnailSize.LARGE -> 48.dp
-            }
+            val cardThumbHeight = 114.dp
+            val gridIconSize = 38.dp
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

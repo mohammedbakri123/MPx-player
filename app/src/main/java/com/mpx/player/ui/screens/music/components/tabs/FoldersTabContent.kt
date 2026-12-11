@@ -78,11 +78,7 @@ fun FoldersTabContent(
                             else onFolderClick(folder)
                         },
                     )
-                    val dividerStart = when (thumbnailSize) {
-                        ThumbnailSize.SMALL -> 70.dp
-                        ThumbnailSize.MEDIUM -> 82.dp
-                        ThumbnailSize.LARGE -> 102.dp
-                    }
+                    val dividerStart = 82.dp
                     HorizontalDivider(
                         modifier = Modifier.padding(start = dividerStart),
                         color = MpxTheme.colors.border,

@@ -46,6 +46,7 @@ import com.mpx.player.R
 import com.mpx.player.domain.model.FavouriteItem
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.VideoFile
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.EmptyStateView
 import com.mpx.player.ui.components.MpxBadge
@@ -259,7 +260,7 @@ fun LocalSearchScreen(
                                 FolderItemRow(
                                     folder = folder,
                                     showThumbnails = showThumbnails,
-                                    thumbnailSize = resolvedThumbnailSize,
+                                    thumbnailSize = ThumbnailSize.MEDIUM,
                                     showSize = showFieldSize,
                                     showDate = showFieldDate,
                                     showCount = showFieldCount,

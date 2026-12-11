@@ -50,6 +50,7 @@ import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.PlaybackHistoryItem
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.screens.local.SortField
 import com.mpx.player.ui.components.AsyncVideoThumbnail
@@ -313,7 +314,7 @@ fun LocalRootContent(
                         expandedKeys = expandedTreeFolders,
                         onToggleExpand = onToggleTreeFolder,
                         showThumbnails = appSettings.showThumbnails,
-                        thumbnailSize = thumbnailSize,
+                        thumbnailSize = ThumbnailSize.MEDIUM,
                         showSize = appSettings.showFieldSize,
                         showDate = appSettings.showFieldDate,
                         showCount = appSettings.showFieldCount,
@@ -343,7 +344,7 @@ fun LocalRootContent(
                                 FolderItemRow(
                                     folder = folder,
                                     showThumbnails = appSettings.showThumbnails,
-                                    thumbnailSize = thumbnailSize,
+                                    thumbnailSize = ThumbnailSize.MEDIUM,
                                     showSize = appSettings.showFieldSize,
                                     showDate = appSettings.showFieldDate,
                                     isSelected = selectedFolderIds.contains(
@@ -358,7 +359,7 @@ fun LocalRootContent(
                                     },
                                 )
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = folderDividerStart(thumbnailSize)),
+                                    modifier = Modifier.padding(start = folderDividerStart()),
                                     color = MpxTheme.colors.border,
                                     thickness = MpxHairline,
                                 )
@@ -387,7 +388,7 @@ fun LocalRootContent(
                                 FolderItemGridCard(
                                     folder = folder,
                                     showThumbnails = appSettings.showThumbnails,
-                                    thumbnailSize = thumbnailSize,
+                                    thumbnailSize = ThumbnailSize.MEDIUM,
                                     gridColumns = resolvedFolderGridColumns,
                                     showSize = appSettings.showFieldSize,
                                     showDate = appSettings.showFieldDate,

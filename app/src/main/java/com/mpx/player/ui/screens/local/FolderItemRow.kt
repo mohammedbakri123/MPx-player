@@ -45,11 +45,8 @@ import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
-internal fun folderDividerStart(size: ThumbnailSize): androidx.compose.ui.unit.Dp = when (size) {
-    ThumbnailSize.SMALL -> 88.dp
-    ThumbnailSize.MEDIUM -> 104.dp
-    ThumbnailSize.LARGE -> 144.dp
-}
+internal fun folderDividerStart(@Suppress("UNUSED_PARAMETER") size: ThumbnailSize = ThumbnailSize.MEDIUM): androidx.compose.ui.unit.Dp =
+    104.dp
 
 private fun formatFolderDate(epochMillis: Long): String {
     if (epochMillis <= 0L) return ""
@@ -77,26 +74,12 @@ fun FolderItemRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val thumbWidth = when (thumbnailSize) {
-        ThumbnailSize.SMALL -> 56.dp
-        ThumbnailSize.MEDIUM -> 72.dp
-        ThumbnailSize.LARGE -> 112.dp
-    }
-    val thumbHeight = when (thumbnailSize) {
-        ThumbnailSize.SMALL -> 40.dp
-        ThumbnailSize.MEDIUM -> 52.dp
-        ThumbnailSize.LARGE -> 66.dp
-    }
-    val thumbIconSize = when (thumbnailSize) {
-        ThumbnailSize.SMALL -> 22.dp
-        ThumbnailSize.MEDIUM -> 28.dp
-        ThumbnailSize.LARGE -> 36.dp
-    }
-    val (decodeW, decodeH) = when (thumbnailSize) {
-        ThumbnailSize.SMALL -> 240 to 180
-        ThumbnailSize.MEDIUM -> 320 to 240
-        ThumbnailSize.LARGE -> 480 to 320
-    }
+    // Folder thumbnails stay at Medium dimensions regardless of the video thumbnail size setting.
+    val thumbWidth = 72.dp
+    val thumbHeight = 52.dp
+    val thumbIconSize = 28.dp
+    val decodeW = 320
+    val decodeH = 240
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -270,7 +253,9 @@ fun FolderItemGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (decodeW, decodeH) = gridDecodeDimensions(thumbnailSize, gridColumns)
+    // Folder grid cards stay at Medium dimensions regardless of the video thumbnail size setting.
+    val fixedFolderSize = ThumbnailSize.MEDIUM
+    val (decodeW, decodeH) = gridDecodeDimensions(fixedFolderSize, gridColumns)
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -289,7 +274,7 @@ fun FolderItemGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(gridThumbnailAspectRatio(thumbnailSize))
+                    .aspectRatio(gridThumbnailAspectRatio(fixedFolderSize))
                     .clip(MpxShapes.small)
                     .background(MpxTheme.colors.black),
                 contentAlignment = Alignment.Center,
@@ -297,7 +282,7 @@ fun FolderItemGridCard(
                 AsyncFolderThumbnail(
                     folder = folder,
                     modifier = Modifier.fillMaxSize(),
-                    iconSize = if (thumbnailSize == ThumbnailSize.LARGE || gridColumns <= 1) 48.dp else 40.dp,
+                    iconSize = if (gridColumns <= 1) 48.dp else 40.dp,
                     showThumbnails = showThumbnails,
                     decodeWidth = decodeW,
                     decodeHeight = decodeH,
