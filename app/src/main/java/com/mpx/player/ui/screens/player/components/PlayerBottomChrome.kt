@@ -1,26 +1,23 @@
 package com.mpx.player.ui.screens.player.components
 
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.Spring
 import android.graphics.Bitmap
 import android.view.KeyEvent as AndroidKeyEvent
 import android.widget.Toast
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,18 +25,23 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -69,17 +70,26 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
+import com.mpx.player.domain.settings.PlayerControlsBackdrop
+import com.mpx.player.domain.settings.PlayerMenuPosition
+import com.mpx.player.domain.settings.PlayerSeekBarPosition
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
+import com.mpx.player.domain.settings.TransportClusterAlignment
+import com.mpx.player.domain.settings.TransportClusterStyle
+import com.mpx.player.domain.settings.parseBottomSlots
 import com.mpx.player.playback.PlaybackState
-import com.mpx.player.ui.screens.settings.parsePlayerTransportLayout
 import com.mpx.player.ui.components.player.formatTimeMs
+import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
 import com.mpx.player.ui.screens.player.state.SideSeekDirection
 import com.mpx.player.ui.screens.player.util.computePreviewPopupOffsetPx
+import com.mpx.player.ui.screens.settings.parsePlayerTransportLayout
 import com.mpx.player.ui.theme.LocalIsTv
+import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -87,12 +97,13 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Bottom transport cluster for [com.mpx.player.ui.screens.player.PlayerScreen].
- * - Two rows over a subtle bottom gradient scrim (respects `hideControlsBackground`):
- *   1. Current time, wavy seek bar with chapter markers, and total duration
- *   2. Customizable transport buttons (default: Lock, Previous, hero Play/Pause, Next, Rotation)
- * - Portrait: 16dp horizontal edge inset. Landscape: 24dp inset, max 580dp wide.
- * - Sits above navigation bar via [navigationBarsPadding].
+ * Bottom transport chrome for [com.mpx.player.ui.screens.player.PlayerScreen].
+ *
+ * Supports Player Layout Studio customisation:
+ * - Floating Pill (default minimal) or Classic transport cluster style
+ * - Left / Center / Right placement for the Prev · Play/Pause · Next cluster
+ * - Cross-zone Bottom Left & Bottom Right utility slots (including optional ⋮ menu button)
+ * - Seekbar positioned above or below the transport row
  */
 @Composable
 fun PlayerBottomChrome(
@@ -115,6 +126,10 @@ fun PlayerBottomChrome(
     seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
     seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
+    currentSettings: AppSettings = AppSettings(),
+    onOpenSheet: (PlaybackSheetPage) -> Unit = {},
+    onEnterPip: () -> Unit = {},
+    onTakeScreenshot: () -> Unit = {},
     onDpadSeek: ((SideSeekDirection) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -126,6 +141,13 @@ fun PlayerBottomChrome(
     var sliderLeftInRootPx by remember { mutableFloatStateOf(0f) }
     var sliderWidthPx by remember { mutableFloatStateOf(0f) }
     var previewCardWidthPx by remember { mutableFloatStateOf(0f) }
+
+    val clusterStyle = TransportClusterStyle.fromId(currentSettings.transportClusterStyle)
+    val clusterAlignment = TransportClusterAlignment.fromId(currentSettings.transportClusterAlignment)
+    val seekBarPosition = PlayerSeekBarPosition.fromId(currentSettings.playerSeekBarPosition)
+    val menuPosition = PlayerMenuPosition.fromId(currentSettings.playerMenuPosition)
+    val backdrop = PlayerControlsBackdrop.fromId(currentSettings.playerControlsBackdrop)
+    val effectiveHideBg = hideControlsBackground || backdrop == PlayerControlsBackdrop.MINIMAL
 
     val edgeInset = PlayerChromeLayoutMetrics.edgeInset(isLandscapeOrientation)
     val dockModifier = if (isLandscapeOrientation) {
@@ -142,9 +164,9 @@ fun PlayerBottomChrome(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .playerControlsScrim(hideBackground = hideControlsBackground, isTop = false)
+            .playerControlsScrim(hideBackground = effectiveHideBg, isTop = false)
             .navigationBarsPadding()
-            .padding(top = 28.dp, bottom = if (isLandscapeOrientation) 20.dp else 14.dp),
+            .padding(top = 24.dp, bottom = if (isLandscapeOrientation) 18.dp else 14.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
@@ -196,7 +218,6 @@ fun PlayerBottomChrome(
                 Spacer(Modifier.height(10.dp))
             }
 
-            // Sleep Timer active chip near dock
             if (state.sleepTimerRemainingSeconds != null) {
                 val remaining = state.sleepTimerRemainingSeconds ?: 0L
                 val hours = remaining / 3600
@@ -211,9 +232,7 @@ fun PlayerBottomChrome(
                     shape = RoundedCornerShape(20.dp),
                     backgroundColor = MpxTheme.colors.primaryVariant.copy(alpha = 0.85f),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
@@ -261,10 +280,386 @@ fun PlayerBottomChrome(
                 Spacer(Modifier.height(8.dp))
             }
 
-            // Expressive airy bottom transport cluster (gradient scrim replaces boxy dock)
-            Box(
-                modifier = dockModifier.consumeUnconsumedPointerEvents(),
-            ) {
+            val seekBarRow: @Composable () -> Unit = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = formatTimeMs(displayedCurrentTime),
+                        color = MpxTheme.colors.textPrimary,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.widthIn(min = 56.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Start,
+                    )
+
+                    val bufferedFrac = if (currentDuration > 0L) {
+                        (state.bufferedPositionMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+                    val chapterFracs = if (state.chapters.isNotEmpty() && currentDuration > 0L) {
+                        state.chapters.map { it.timeMs.toFloat() / currentDuration.toFloat() }
+                    } else emptyList()
+
+                    WavySeekBar(
+                        value = sliderProgress,
+                        onValueChange = onSliderChange,
+                        onValueChangeFinished = onSliderChangeFinished,
+                        isPlaying = state.isPlaying,
+                        isScrubbing = isScrubbingSlider,
+                        activeColor = MpxTheme.colors.primary,
+                        inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.28f),
+                        bufferedFraction = bufferedFrac,
+                        chapterFractions = chapterFracs,
+                        barStyle = seekBarStyle,
+                        thumbStyle = seekBarThumbStyle,
+                        thickness = seekBarThickness,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 4.dp)
+                            .mpxFocusHighlight(MpxShapes.large)
+                            .then(
+                                if (onDpadSeek != null) {
+                                    Modifier.onPreviewKeyEvent { keyEvent ->
+                                        val native = keyEvent.nativeKeyEvent
+                                        when (native.keyCode) {
+                                            AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
+                                                if (native.action == AndroidKeyEvent.ACTION_DOWN) {
+                                                    onDpadSeek(SideSeekDirection.BACKWARD)
+                                                }
+                                                true
+                                            }
+                                            AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                                if (native.action == AndroidKeyEvent.ACTION_DOWN) {
+                                                    onDpadSeek(SideSeekDirection.FORWARD)
+                                                }
+                                                true
+                                            }
+                                            else -> false
+                                        }
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .onGloballyPositioned { coords ->
+                                sliderLeftInRootPx = coords.positionInRoot().x
+                                sliderWidthPx = coords.size.width.toFloat()
+                            },
+                    )
+
+                    Text(
+                        text = formatTimeMs(currentDuration),
+                        color = MpxTheme.colors.textPrimary.copy(alpha = 0.7f),
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.widthIn(min = 56.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+
+            val transportBarRow: @Composable () -> Unit = {
+                val visibleTransportIds = remember(
+                    playerTransportLayout,
+                    hiddenPlayerTransportIds,
+                    isTv,
+                ) {
+                    parsePlayerTransportLayout(
+                        playerTransportLayout,
+                        hiddenPlayerTransportIds,
+                    ).filter { id -> !isTv || id != "rotation" }
+                }
+
+                val coreTransportSet = setOf("previous", "play_pause", "next")
+                val coreIds = visibleTransportIds.filter { it in coreTransportSet }
+
+                val leftSlots = remember(
+                    currentSettings.playerBottomLeftSlots,
+                    menuPosition,
+                    isTv,
+                ) {
+                    buildList {
+                        if (menuPosition == PlayerMenuPosition.BOTTOM_LEFT) add("more")
+                        parseBottomSlots(currentSettings.playerBottomLeftSlots).forEach { id ->
+                            if (!isTv || id != "rotation") add(id)
+                        }
+                    }.distinct().take(2)
+                }
+
+                val rightSlots = remember(
+                    currentSettings.playerBottomRightSlots,
+                    menuPosition,
+                    isTv,
+                ) {
+                    buildList {
+                        parseBottomSlots(currentSettings.playerBottomRightSlots).forEach { id ->
+                            if (!isTv || id != "rotation") add(id)
+                        }
+                        if (menuPosition == PlayerMenuPosition.BOTTOM_RIGHT) add("more")
+                    }.distinct().take(2)
+                }
+
+                val usePillUtilities = backdrop == PlayerControlsBackdrop.PILLS
+
+                @Composable
+                fun UtilityButton(id: String) {
+                    val pillMod = if (usePillUtilities) {
+                        Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.78f))
+                            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.5f), CircleShape)
+                            .mpxFocusHighlight(CircleShape)
+                    } else {
+                        Modifier
+                            .size(44.dp)
+                            .mpxFocusHighlight(CircleShape)
+                    }
+                    when (id) {
+                        "lock" -> IconButton(onClick = { viewModel.setLocked(true) }, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.LockOpen,
+                                contentDescription = stringResource(R.string.player_cd_lock),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        "rotation" -> IconButton(onClick = { viewModel.toggleRotation() }, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.ScreenRotation,
+                                contentDescription = stringResource(R.string.playback_sheet_rotation),
+                                tint = if (isLandscapeOrientation) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        "more" -> IconButton(onClick = { onOpenSheet(PlaybackSheetPage.Main) }, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.player_cd_more),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        "subtitles" -> IconButton(onClick = { onOpenSheet(PlaybackSheetPage.SubtitleTracks) }, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.Subtitles,
+                                contentDescription = stringResource(R.string.playback_sheet_subtitle_track),
+                                tint = if (state.subtitleTracks.any { it.isSelected }) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        "audio" -> IconButton(onClick = { onOpenSheet(PlaybackSheetPage.AudioTracks) }, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.Audiotrack,
+                                contentDescription = stringResource(R.string.playback_sheet_audio_track),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        "aspect" -> IconButton(onClick = { onOpenSheet(PlaybackSheetPage.AspectRatio) }, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.AspectRatio,
+                                contentDescription = stringResource(R.string.playback_sheet_aspect),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        "speed" -> IconButton(onClick = { onOpenSheet(PlaybackSheetPage.Speed) }, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.Speed,
+                                contentDescription = stringResource(R.string.playback_sheet_speed_title),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        "pip" -> IconButton(onClick = onEnterPip, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.PictureInPictureAlt,
+                                contentDescription = stringResource(R.string.player_menu_popup_play),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        "screenshot" -> IconButton(onClick = onTakeScreenshot, modifier = pillMod) {
+                            Icon(
+                                Icons.Filled.CameraAlt,
+                                contentDescription = stringResource(R.string.player_tool_screenshot),
+                                tint = MpxTheme.colors.textPrimary,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                    }
+                }
+
+                @Composable
+                fun CoreTransportCluster() {
+                    if (coreIds.isEmpty()) return
+                    val playPauseCorner by animateDpAsState(
+                        targetValue = if (state.isPlaying) {
+                            if (clusterStyle == TransportClusterStyle.FLOATING_PILL) 14.dp else 16.dp
+                        } else {
+                            28.dp
+                        },
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                        label = "playPauseShape",
+                    )
+                    val playPauseShape = RoundedCornerShape(playPauseCorner)
+
+                    val isPill = clusterStyle == TransportClusterStyle.FLOATING_PILL
+                    val containerModifier = if (isPill) {
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.88f))
+                            .border(
+                                width = MpxHairline,
+                                color = MpxTheme.colors.border.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(999.dp),
+                            )
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    } else {
+                        Modifier
+                    }
+
+                    Row(
+                        modifier = containerModifier,
+                        horizontalArrangement = Arrangement.spacedBy(if (isPill) 4.dp else 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        coreIds.forEach { id ->
+                            when (id) {
+                                "previous" -> IconButton(
+                                    onClick = { viewModel.skipPrevious() },
+                                    enabled = state.hasPrevious,
+                                    modifier = Modifier
+                                        .size(if (isPill) 42.dp else 48.dp)
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.SkipPrevious,
+                                        contentDescription = stringResource(R.string.player_cd_previous),
+                                        tint = if (state.hasPrevious) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(if (isPill) 24.dp else 28.dp),
+                                    )
+                                }
+                                "play_pause" -> Box(
+                                    modifier = Modifier
+                                        .size(if (isPill) 44.dp else 56.dp)
+                                        .then(
+                                            if (playPauseFocusRequester != null) {
+                                                Modifier.focusRequester(playPauseFocusRequester)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .clip(playPauseShape)
+                                        .background(MpxTheme.colors.primary.copy(alpha = 0.94f))
+                                        .mpxFocusHighlight(playPauseShape)
+                                        .clickable { viewModel.togglePlayPause() },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
+                                        tint = MpxTheme.colors.onPrimary,
+                                        modifier = Modifier.size(if (isPill) 26.dp else 32.dp),
+                                    )
+                                }
+                                "next" -> IconButton(
+                                    onClick = { viewModel.skipNext() },
+                                    enabled = state.hasNext,
+                                    modifier = Modifier
+                                        .size(if (isPill) 42.dp else 48.dp)
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.SkipNext,
+                                        contentDescription = stringResource(R.string.player_cd_next),
+                                        tint = if (state.hasNext) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(if (isPill) 24.dp else 28.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                when (clusterAlignment) {
+                    TransportClusterAlignment.CENTER -> Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (leftSlots.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.align(Alignment.CenterStart),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                leftSlots.forEach { UtilityButton(it) }
+                            }
+                        }
+                        Box(modifier = Modifier.align(Alignment.Center)) {
+                            CoreTransportCluster()
+                        }
+                        if (rightSlots.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                rightSlots.forEach { UtilityButton(it) }
+                            }
+                        }
+                    }
+
+                    TransportClusterAlignment.LEFT -> Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CoreTransportCluster()
+                        val combined = (leftSlots + rightSlots).distinct().take(4)
+                        if (combined.isNotEmpty()) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                combined.forEach { UtilityButton(it) }
+                            }
+                        }
+                    }
+
+                    TransportClusterAlignment.RIGHT -> Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val combined = (leftSlots + rightSlots).distinct().take(4)
+                        if (combined.isNotEmpty()) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                combined.forEach { UtilityButton(it) }
+                            }
+                        } else {
+                            Spacer(Modifier.width(1.dp))
+                        }
+                        CoreTransportCluster()
+                    }
+                }
+            }
+
+            Box(modifier = dockModifier.consumeUnconsumedPointerEvents()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -274,255 +669,14 @@ fun PlayerBottomChrome(
                         }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
-                    // Top row: current time, slider, total time
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = formatTimeMs(displayedCurrentTime),
-                            color = MpxTheme.colors.textPrimary,
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.widthIn(min = 56.dp),
-                            maxLines = 1,
-                            softWrap = false,
-                            textAlign = TextAlign.Start,
-                        )
-
-                        // Issue #178: chapter markers on the seek bar.
-                        // The Slider is wrapped in a Box so chapter ticks
-                        // can overlay its track. The Material3 track
-                        // spans thumbRadius (10.dp) in from each edge,
-                        // so the tick overlay uses the same horizontal
-                        // inset — a tick at fraction f then sits exactly
-                        // on the track at f. Ticks are visual only (no
-                        // touch handling): the Slider already seeks on
-                        // tap, so tapping near a tick seeks there.
-                        // Chapters at 0 or past the end carry no marker.
-                        val bufferedFrac = if (currentDuration > 0L) {
-                            (state.bufferedPositionMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
-                        } else 0f
-                        val chapterFracs = if (state.chapters.isNotEmpty() && currentDuration > 0L) {
-                            state.chapters.map { it.timeMs.toFloat() / currentDuration.toFloat() }
-                        } else emptyList()
-
-                        WavySeekBar(
-                            value = sliderProgress,
-                            onValueChange = onSliderChange,
-                            onValueChangeFinished = onSliderChangeFinished,
-                            isPlaying = state.isPlaying,
-                            isScrubbing = isScrubbingSlider,
-                            activeColor = MpxTheme.colors.primary,
-                            inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.28f),
-                            bufferedFraction = bufferedFrac,
-                            chapterFractions = chapterFracs,
-                            barStyle = seekBarStyle,
-                            thumbStyle = seekBarThumbStyle,
-                            thickness = seekBarThickness,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 4.dp)
-                                .mpxFocusHighlight(MpxShapes.large)
-                                .then(
-                                    if (onDpadSeek != null) {
-                                        Modifier.onPreviewKeyEvent { keyEvent ->
-                                            val native = keyEvent.nativeKeyEvent
-                                            when (native.keyCode) {
-                                                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
-                                                    if (native.action == AndroidKeyEvent.ACTION_DOWN) {
-                                                        onDpadSeek(SideSeekDirection.BACKWARD)
-                                                    }
-                                                    true
-                                                }
-                                                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
-                                                    if (native.action == AndroidKeyEvent.ACTION_DOWN) {
-                                                        onDpadSeek(SideSeekDirection.FORWARD)
-                                                    }
-                                                    true
-                                                }
-                                                else -> false
-                                            }
-                                        }
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .onGloballyPositioned { coords ->
-                                    sliderLeftInRootPx = coords.positionInRoot().x
-                                    sliderWidthPx = coords.size.width.toFloat()
-                                },
-                        )
-
-                        Text(
-                            text = formatTimeMs(currentDuration),
-                            color = MpxTheme.colors.textPrimary.copy(alpha = 0.7f),
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.widthIn(min = 56.dp),
-                            maxLines = 1,
-                            softWrap = false,
-                            textAlign = TextAlign.End,
-                        )
-                    }
-
-                    Spacer(Modifier.height(4.dp))
-
-                    // Bottom row: customizable transport buttons (#540)
-                    val visibleTransportIds = remember(
-                        playerTransportLayout,
-                        hiddenPlayerTransportIds,
-                        isTv,
-                    ) {
-                        parsePlayerTransportLayout(
-                            playerTransportLayout,
-                            hiddenPlayerTransportIds,
-                        ).filter { id -> !isTv || id != "rotation" }
-                    }
-
-                    // Partition into 3 balanced zones: Start utilities | Center transport (Prev / Play / Next) | End utilities
-                    val coreTransportSet = setOf("previous", "play_pause", "next")
-                    val firstCoreIdx = visibleTransportIds.indexOfFirst { it in coreTransportSet }
-                    val startIds = if (firstCoreIdx > 0) {
-                        visibleTransportIds.take(firstCoreIdx).filterNot { it in coreTransportSet }
+                    if (seekBarPosition == PlayerSeekBarPosition.BELOW_CONTROLS) {
+                        transportBarRow()
+                        Spacer(Modifier.height(6.dp))
+                        seekBarRow()
                     } else {
-                        emptyList()
-                    }
-                    val centerIds = visibleTransportIds.filter { it in coreTransportSet }
-                    val endIds = if (firstCoreIdx >= 0) {
-                        visibleTransportIds.drop(firstCoreIdx).filterNot { it in coreTransportSet }
-                    } else {
-                        visibleTransportIds
-                    }
-
-                    @Composable
-                    fun TransportButton(id: String) {
-                        when (id) {
-                            "lock" -> IconButton(
-                                onClick = { viewModel.setLocked(true) },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .mpxFocusHighlight(CircleShape),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.LockOpen,
-                                    contentDescription = stringResource(R.string.player_cd_lock),
-                                    tint = MpxTheme.colors.textPrimary,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                            "previous" -> IconButton(
-                                onClick = { viewModel.skipPrevious() },
-                                enabled = state.hasPrevious,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .mpxFocusHighlight(CircleShape),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.SkipPrevious,
-                                    contentDescription = stringResource(R.string.player_cd_previous),
-                                    tint = if (state.hasPrevious) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                            "play_pause" -> {
-                                // Material 3 Expressive morphing Play/Pause hero button
-                                val playPauseCorner by animateDpAsState(
-                                    targetValue = if (state.isPlaying) 16.dp else 28.dp,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMedium,
-                                    ),
-                                    label = "playPauseShape",
-                                )
-                                val playPauseShape = RoundedCornerShape(playPauseCorner)
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .then(
-                                            if (playPauseFocusRequester != null) {
-                                                Modifier.focusRequester(playPauseFocusRequester)
-                                            } else {
-                                                Modifier
-                                            },
-                                        )
-                                        .clip(playPauseShape)
-                                        .background(MpxTheme.colors.primary.copy(alpha = 0.92f))
-                                        .mpxFocusHighlight(playPauseShape)
-                                        .clickable { viewModel.togglePlayPause() },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                        contentDescription = if (state.isPlaying) stringResource(R.string.player_cd_pause) else stringResource(R.string.player_cd_play),
-                                        tint = MpxTheme.colors.onPrimary,
-                                        modifier = Modifier.size(32.dp),
-                                    )
-                                }
-                            }
-                            "next" -> IconButton(
-                                onClick = { viewModel.skipNext() },
-                                enabled = state.hasNext,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .mpxFocusHighlight(CircleShape),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.SkipNext,
-                                    contentDescription = stringResource(R.string.player_cd_next),
-                                    tint = if (state.hasNext) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                            "rotation" -> IconButton(
-                                onClick = { viewModel.toggleRotation() },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .mpxFocusHighlight(CircleShape),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.ScreenRotation,
-                                    contentDescription = stringResource(R.string.playback_sheet_rotation),
-                                    tint = if (isLandscapeOrientation) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (startIds.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.align(Alignment.CenterStart),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                startIds.forEach { TransportButton(it) }
-                            }
-                        }
-                        if (centerIds.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.align(Alignment.Center),
-                                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                centerIds.forEach { TransportButton(it) }
-                            }
-                        }
-                        if (endIds.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.align(Alignment.CenterEnd),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                endIds.forEach { TransportButton(it) }
-                            }
-                        }
+                        seekBarRow()
+                        Spacer(Modifier.height(6.dp))
+                        transportBarRow()
                     }
                 }
             }

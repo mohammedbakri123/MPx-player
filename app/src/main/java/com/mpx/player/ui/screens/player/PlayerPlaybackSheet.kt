@@ -66,6 +66,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.PlayerMenuPosition
 import com.mpx.player.playback.MediaInfo
 import com.mpx.player.playback.PlaybackController
 import com.mpx.player.playback.PlaybackState
@@ -244,6 +245,17 @@ fun PlayerPlaybackSheet(
     }
 
     val maxPopoverHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp.coerceAtMost(460.dp)
+    val menuPosition = PlayerMenuPosition.fromId(sheetState.currentSettings.playerMenuPosition)
+    val popoverAlignment = when (menuPosition) {
+        PlayerMenuPosition.TOP_RIGHT -> Alignment.TopEnd
+        PlayerMenuPosition.BOTTOM_RIGHT -> Alignment.BottomEnd
+        PlayerMenuPosition.BOTTOM_LEFT -> Alignment.BottomStart
+    }
+    val popoverOrigin = when (menuPosition) {
+        PlayerMenuPosition.TOP_RIGHT -> TransformOrigin(1f, 0f)
+        PlayerMenuPosition.BOTTOM_RIGHT -> TransformOrigin(1f, 1f)
+        PlayerMenuPosition.BOTTOM_LEFT -> TransformOrigin(0f, 1f)
+    }
     var popoverVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { popoverVisible = true }
 
@@ -273,18 +285,18 @@ fun PlayerPlaybackSheet(
                 )
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(top = 10.dp, end = 12.dp, start = 12.dp, bottom = 12.dp),
-            contentAlignment = Alignment.TopEnd,
+            contentAlignment = popoverAlignment,
         ) {
             AnimatedVisibility(
                 visible = popoverVisible,
                 enter = scaleIn(
                     initialScale = 0.92f,
-                    transformOrigin = TransformOrigin(1f, 0f),
+                    transformOrigin = popoverOrigin,
                     animationSpec = tween(150),
                 ) + fadeIn(tween(140)),
                 exit = scaleOut(
                     targetScale = 0.94f,
-                    transformOrigin = TransformOrigin(1f, 0f),
+                    transformOrigin = popoverOrigin,
                     animationSpec = tween(110),
                 ) + fadeOut(tween(110)),
             ) {
@@ -433,8 +445,15 @@ private fun PlaybackSheetPageContent(
             when (currentPage) {
                 PlaybackSheetPage.Main -> PlaybackSheetMainPage(
                     state = sheetState.state,
+                    currentSettings = sheetState.currentSettings,
                     onPageChange = sheetState.onPageChange,
                     playbackController = sheetState.playbackController,
+                    isFavourite = sheetState.isFavourite,
+                    onToggleFavourite = sheetState.onToggleFavourite,
+                    onEnterPip = sheetState.onEnterPip,
+                    onToggleBackgroundPlay = sheetState.onToggleBackgroundPlay,
+                    onReplayTutorial = sheetState.onReplayTutorial,
+                    onAddToPlaylist = sheetState.onAddToPlaylist,
                 )
                 PlaybackSheetPage.More -> PlaybackSheetMorePage(
                     state = sheetState.state,
