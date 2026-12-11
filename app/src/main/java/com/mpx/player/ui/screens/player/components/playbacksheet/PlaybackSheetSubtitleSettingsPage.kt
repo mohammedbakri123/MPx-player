@@ -50,7 +50,6 @@ import com.mpx.player.playback.presetTextColorMpv
 import com.mpx.player.playback.resetSubtitleStyle
 import com.mpx.player.playback.subtitleColorMpv
 import com.mpx.player.playback.subtitleScaleFactor
-import androidx.compose.material3.Surface
 import com.mpx.player.playback.subtitleSpeedClamped
 import com.mpx.player.playback.withSmartAssOverride
 import com.mpx.player.ui.components.StepperRow
@@ -150,37 +149,31 @@ internal fun PlaybackSheetSubtitleSettingsPage(
     Column(modifier = Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(6.dp))
         SubtitleStylePreviewCard(settings = currentSettings)
-        if (currentSettings.subtitleAssOverride.equals("Default", ignoreCase = true)) {
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MpxTheme.colors.surfaceVariant)
-                    .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.subtitle_ass_default_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MpxTheme.colors.textSecondary,
-                    modifier = Modifier.weight(1f),
-                )
-                Surface(
-                    onClick = { onSettingsChanged(currentSettings.copy(subtitleAssOverride = "Force")) },
-                    shape = RoundedCornerShape(10.dp),
-                    color = MpxTheme.colors.primary,
-                ) {
-                    Text(
-                        text = stringResource(R.string.subtitle_ass_enable_force),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MpxTheme.colors.onPrimary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+        Spacer(Modifier.height(8.dp))
+        val assOverrideEnabled = !currentSettings.subtitleAssOverride.equals("Default", ignoreCase = true)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MpxTheme.colors.surfaceVariant)
+                .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
+            SubtitleSwitchRow(
+                label = stringResource(R.string.subtitle_ass_override_toggle_title),
+                checked = assOverrideEnabled,
+                onCheckedChange = { enabled ->
+                    onSettingsChanged(
+                        currentSettings.copy(subtitleAssOverride = if (enabled) "Force" else "Default"),
                     )
-                }
-            }
+                },
+            )
+            Text(
+                text = stringResource(R.string.subtitle_ass_override_toggle_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpxTheme.colors.textSecondary,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
         }
 
         Spacer(Modifier.height(8.dp))

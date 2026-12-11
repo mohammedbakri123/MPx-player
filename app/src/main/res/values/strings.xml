@@ -309,6 +309,8 @@
     <string name="subtitle_ass_strip">Strip embedded styles</string>
     <string name="subtitle_ass_default_notice">Styled ASS/SSA subtitles ignore color and background while override is Default.</string>
     <string name="subtitle_ass_enable_force">Enable Force</string>
+    <string name="subtitle_ass_override_toggle_title">ASS/SSA Subtitles Override</string>
+    <string name="subtitle_ass_override_toggle_desc">Apply your custom color, background, border, and font to styled ASS/SSA tracks.</string>
     <string name="player_preferred_audio_lang_header">Default audio language</string>
     <string name="player_preferred_audio_lang_desc">Automatically prefer this audio track when available</string>
     <string name="subtitle_preferred_lang_header">Default subtitle language</string>

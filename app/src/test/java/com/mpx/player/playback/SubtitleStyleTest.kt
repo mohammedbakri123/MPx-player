@@ -22,7 +22,7 @@ class SubtitleStyleTest {
         assertEquals("yes", options["sub-bold"])
         assertEquals("0", options["sub-shadow-offset"])
         assertNull(options["sub-shadow-color"])
-        assertNull(options["sub-ass-override"])
+        assertEquals("yes", options["sub-ass-override"])
     }
 
     @Test
