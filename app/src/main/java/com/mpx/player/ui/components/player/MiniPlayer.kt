@@ -56,8 +56,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.mpx.player.playback.PlaybackState
+import kotlin.math.abs
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +109,10 @@ fun MiniPlayer(
     playbackCoordinator: PlaybackCoordinator,
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
+    onBoundsChanged: ((Rect) -> Unit)? = null,
+    hideForMorph: Boolean = false,
+    onVerticalDragDelta: ((Float) -> Unit)? = null,
+    onVerticalDragEnd: ((velocityYPxPerSec: Float) -> Unit)? = null,
 ) {
     val state by playbackCoordinator.playbackState.collectAsState()
     val item = state.currentItem
@@ -150,20 +164,95 @@ fun MiniPlayer(
     ) {
         val displayItem = item ?: lastItem ?: return@AnimatedVisibility
 
-        val progress = if (state.durationMs > 0) {
-            (state.currentPositionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+        val dragModifier = if (!displayItem.isVideo && onVerticalDragDelta != null && onVerticalDragEnd != null) {
+            Modifier.pointerInput(displayItem.id, onVerticalDragDelta, onVerticalDragEnd) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    val velocityTracker = VelocityTracker()
+                    velocityTracker.addPosition(down.uptimeMillis, down.position)
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var lockedVertical = false
+                    val slop = viewConfiguration.touchSlop
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed || change.isConsumed) {
+                            break
+                        }
+                        val delta = change.position - change.previousPosition
+                        totalDx += delta.x
+                        totalDy += delta.y
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        if (!lockedVertical) {
+                            if (abs(totalDx) > slop && abs(totalDx) >= abs(totalDy)) {
+                                break
+                            }
+                            if (totalDy < -slop && abs(totalDy) > abs(totalDx) * 1.2f) {
+                                lockedVertical = true
+                            }
+                        }
+                        if (lockedVertical) {
+                            change.consume()
+                            onVerticalDragDelta(delta.y)
+                        }
+                    }
+                    if (lockedVertical) {
+                        onVerticalDragEnd(velocityTracker.calculateVelocity().y)
+                    }
+                }
+            }
         } else {
-            0f
+            Modifier
         }
 
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .mpxFocusHighlight(MpxShapes.small)
-                .clickable { onOpenPlayer() },
-            color = MpxTheme.colors.black,
-            tonalElevation = 0.dp,
-        ) {
+        val cardModifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coords ->
+                onBoundsChanged?.invoke(coords.boundsInRoot())
+            }
+            .graphicsLayer { alpha = if (hideForMorph) 0f else 1f }
+            .then(dragModifier)
+
+        MiniPlayerCardContent(
+            state = state,
+            displayItem = displayItem,
+            playbackCoordinator = playbackCoordinator,
+            miniInsets = miniInsets,
+            onOpenPlayer = onOpenPlayer,
+            onShowQueue = { showQueue = true },
+            modifier = cardModifier,
+        )
+    }
+}
+
+@Composable
+internal fun MiniPlayerCardContent(
+    state: PlaybackState,
+    displayItem: PlayableMedia,
+    playbackCoordinator: PlaybackCoordinator,
+    miniInsets: WindowInsets = WindowInsets.navigationBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Horizontal),
+    onOpenPlayer: () -> Unit = {},
+    onShowQueue: () -> Unit = {},
+    backgroundColor: Color = MpxTheme.colors.black,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (state.durationMs > 0) {
+        (state.currentPositionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .mpxFocusHighlight(MpxShapes.small)
+            .clickable { onOpenPlayer() },
+        color = backgroundColor,
+        tonalElevation = 0.dp,
+    ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Real live progress indicator bar
                 LinearProgressIndicator(
@@ -308,7 +397,7 @@ fun MiniPlayer(
 
                     // Queue button (issue #73): opens the real current queue.
                     IconButton(
-                        onClick = { showQueue = true },
+                        onClick = onShowQueue,
                         modifier = Modifier
                             .size(32.dp)
                             .mpxFocusHighlight(CircleShape),
@@ -337,7 +426,6 @@ fun MiniPlayer(
                 }
             }
         }
-    }
 }
 
 /**

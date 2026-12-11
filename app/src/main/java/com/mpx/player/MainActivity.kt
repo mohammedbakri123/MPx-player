@@ -13,8 +13,37 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.lerp as lerpDp
+import androidx.compose.ui.util.lerp
+import com.mpx.player.ui.components.player.MiniPlayerCardContent
+import com.mpx.player.ui.components.player.MiniPlayerMorphCornerRadiusDp
+import com.mpx.player.ui.components.player.MiniPlayerMorphFullContentSettleDp
+import com.mpx.player.ui.components.player.fullContentAlpha
+import com.mpx.player.ui.components.player.fullContentTranslationY
+import com.mpx.player.ui.components.player.miniContentAlpha
+import com.mpx.player.ui.components.player.rememberMiniPlayerMorphState
+import com.mpx.player.ui.theme.MpxPlayerTransitionDuration
+import com.mpx.player.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -26,6 +55,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.Alignment
@@ -120,7 +150,11 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabEnter(
     tabOrder: List<String>,
     density: Density,
     isRtl: Boolean = false,
+    reducedMotion: Boolean = false,
 ): EnterTransition {
+    if (reducedMotion || initialState.destination.route == Screen.Player.route) {
+        return EnterTransition.None
+    }
     val from = tabOrder.indexOf(initialState.destination.route)
     val to = tabOrder.indexOf(targetState.destination.route)
     return if (from >= 0 && to >= 0 && from != to) {
@@ -139,7 +173,15 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabExit(
     tabOrder: List<String>,
     density: Density,
     isRtl: Boolean = false,
+    reducedMotion: Boolean = false,
 ): ExitTransition {
+    if (reducedMotion) {
+        return ExitTransition.None
+    }
+    if (targetState.destination.route == Screen.Player.route) {
+        // Keep the underlying screen static while the player slides up over it.
+        return fadeOut(animationSpec = tween(MpxPlayerTransitionDuration), targetAlpha = 0.999f)
+    }
     val from = tabOrder.indexOf(initialState.destination.route)
     val to = tabOrder.indexOf(targetState.destination.route)
     return if (from >= 0 && to >= 0 && from != to) {
@@ -195,6 +237,7 @@ class MainActivity : ComponentActivity() {
     // without this the activity cannot tell whether the Player is visible.
     // Null until the first composition reports; null means "not Player".
     private var currentRoute by mutableStateOf<String?>(null)
+    private var isAudioSheetExpanded by mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -305,7 +348,7 @@ class MainActivity : ComponentActivity() {
                 else -> systemIsDark
             }
             val isPlayerRoute = currentRoute == Screen.Player.route
-            val useDarkBars = isPlayerRoute || isDarkTheme
+            val useDarkBars = isPlayerRoute || isAudioSheetExpanded || isDarkTheme
             LaunchedEffect(useDarkBars) {
                 enableEdgeToEdge(
                     statusBarStyle = if (useDarkBars) SystemBarStyle.dark(Color.TRANSPARENT)
@@ -423,6 +466,9 @@ class MainActivity : ComponentActivity() {
                             if (route != Screen.Player.route) {
                                 PipUtils.updatePipParams(this@MainActivity, settingsRepository.load(), false)
                             }
+                        },
+                        onAudioSheetExpandedChanged = { expanded ->
+                            isAudioSheetExpanded = expanded
                         },
                     )
                 }
@@ -638,6 +684,7 @@ fun MpxApp(
     // Issue #206: reports the NavHost's current route to the activity,
     // which gates Home-press PiP on the Player being visible.
     onDestinationChanged: ((String?) -> Unit)? = null,
+    onAudioSheetExpandedChanged: ((Boolean) -> Unit)? = null,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -668,11 +715,44 @@ fun MpxApp(
     }
 
 
-    LaunchedEffect(openPlayerRequested) {
-        if (openPlayerRequested) {
+    val reducedMotion = rememberReducedMotion()
+    val morphScope = rememberCoroutineScope()
+    val audioMorphState = rememberMiniPlayerMorphState()
+    val playbackState by playbackCoordinator.playbackState.collectAsState()
+    val activePlaybackItem = playbackState.currentItem
+    val isActiveAudio = activePlaybackItem != null && !activePlaybackItem.isVideo
+
+    val openPlayer: () -> Unit = {
+        val liveItem = playbackCoordinator.playbackState.value.currentItem
+        if (liveItem != null && !liveItem.isVideo && !isInPipMode) {
+            morphScope.launch { audioMorphState.expand(reducedMotion = reducedMotion) }
+        } else {
             navController.navigate(Screen.Player.route) {
                 launchSingleTop = true
             }
+        }
+    }
+
+    LaunchedEffect(audioMorphState.isExpandedOrExpanding) {
+        onAudioSheetExpandedChanged?.invoke(audioMorphState.isExpandedOrExpanding)
+    }
+
+    LaunchedEffect(activePlaybackItem?.id, activePlaybackItem?.isVideo, isInPipMode) {
+        if (activePlaybackItem == null || isInPipMode) {
+            if (audioMorphState.isVisible) {
+                audioMorphState.collapse(reducedMotion = true)
+            }
+        } else if (activePlaybackItem.isVideo && audioMorphState.isVisible) {
+            audioMorphState.collapse(reducedMotion = true)
+            navController.navigate(Screen.Player.route) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(openPlayerRequested) {
+        if (openPlayerRequested) {
+            openPlayer()
             onResetOpenPlayer?.invoke()
         }
     }
@@ -730,6 +810,15 @@ fun MpxApp(
         }
     }
 
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val fullWidthDp = maxWidth
+    val fullHeightDp = maxHeight
+    val rootWidthPx = with(LocalDensity.current) { fullWidthDp.toPx() }
+    val rootHeightPx = with(LocalDensity.current) { fullHeightDp.toPx() }
+    val fallbackMiniHeightPx = with(LocalDensity.current) { 64.dp.toPx() }
+    val morphDragRangePx = (rootHeightPx - (if (audioMorphState.miniBounds.height > 0f) audioMorphState.miniBounds.height else fallbackMiniHeightPx))
+        .coerceAtLeast(1f)
+
     Row(modifier = Modifier.fillMaxSize()) {
         if (isTv) {
             AnimatedVisibility(
@@ -782,7 +871,19 @@ fun MpxApp(
                         // Real Media3 persistent MiniPlayer bar
                         MiniPlayer(
                             playbackCoordinator = playbackCoordinator,
-                            onOpenPlayer = { navController.navigate(Screen.Player.route) { launchSingleTop = true } },
+                            onOpenPlayer = openPlayer,
+                            onBoundsChanged = { bounds -> audioMorphState.miniBounds = bounds },
+                            hideForMorph = isActiveAudio && audioMorphState.fraction > 0.001f,
+                            onVerticalDragDelta = { deltaY ->
+                                morphScope.launch {
+                                    audioMorphState.dragByDeltaY(deltaY, morphDragRangePx)
+                                }
+                            },
+                            onVerticalDragEnd = { velocityY ->
+                                morphScope.launch {
+                                    audioMorphState.settleFromDrag(velocityY, morphDragRangePx, reducedMotion)
+                                }
+                            },
                         )
                         if (!isTv) {
                             // #157 dock: mpvEx-style NavigationBar (28dp rounded top
@@ -885,16 +986,16 @@ fun MpxApp(
                 navController = navController,
                 startDestination = startTabRoute,
                 modifier = Modifier.fillMaxSize(),
-            enterTransition = { mpxTabEnter(allTabRoutes, density, isRtl) },
-            exitTransition = { mpxTabExit(allTabRoutes, density, isRtl) },
-            popEnterTransition = { mpxTabEnter(allTabRoutes, density, isRtl) },
-            popExitTransition = { mpxTabExit(allTabRoutes, density, isRtl) },
+            enterTransition = { mpxTabEnter(allTabRoutes, density, isRtl, reducedMotion) },
+            exitTransition = { mpxTabExit(allTabRoutes, density, isRtl, reducedMotion) },
+            popEnterTransition = { mpxTabEnter(allTabRoutes, density, isRtl, reducedMotion) },
+            popExitTransition = { mpxTabExit(allTabRoutes, density, isRtl, reducedMotion) },
         ) {
             composable(Screen.Local.route) {
                 LocalScreen(
                     permissionLauncher = localPermissionLauncher,
                     permissionResultHandler = localPermissionHandler,
-                    onOpenPlayer = { navController.navigate(Screen.Player.route) },
+                    onOpenPlayer = openPlayer,
                     onOpenSettings = { navController.navigate(Screen.Settings.route) },
                     // File-list Media Information (mpvEx-style): the
                     // path is URL-encoded into the route by createRoute.
@@ -912,7 +1013,7 @@ fun MpxApp(
                 MusicScreen(
                     permissionLauncher = musicPermissionLauncher,
                     permissionResultHandler = musicPermissionHandler,
-                    onOpenPlayer = { navController.navigate(Screen.Player.route) },
+                    onOpenPlayer = openPlayer,
                     playbackCoordinator = playbackCoordinator,
                 )
             }
@@ -920,7 +1021,7 @@ fun MpxApp(
                 NetworkScreen(
                     sharedUrl = sharedNetworkUrl,
                     onSharedUrlConsumed = onSharedNetworkUrlConsumed,
-                    onOpenPlayer = { navController.navigate(Screen.Player.route) },
+                    onOpenPlayer = openPlayer,
                 )
             }
             composable(Screen.Me.route) {
@@ -932,7 +1033,7 @@ fun MpxApp(
                     onOpenLocal = { navigateToTab(Screen.Local.route) },
                     onOpenMusic = { navigateToTab(Screen.Music.route) },
                     onOpenSettings = { navController.navigate(Screen.Settings.route) },
-                    onOpenPlayer = { navController.navigate(Screen.Player.route) },
+                    onOpenPlayer = openPlayer,
                     onOpenAboutBeta = { navController.navigate(Screen.AboutBeta.route) },
                     onOpenHistory = { navController.navigate(Screen.History.route) },
                     onOpenPlaylists = { navController.navigate(Screen.Playlists.route) },
@@ -945,14 +1046,14 @@ fun MpxApp(
             composable(Screen.History.route) {
                 HistoryScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    onOpenPlayer = { navController.navigate(Screen.Player.route) },
+                    onOpenPlayer = openPlayer,
                     playbackCoordinator = playbackCoordinator,
                 )
             }
             composable(Screen.Playlists.route) {
                 PlaylistsScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    onOpenPlayer = { navController.navigate(Screen.Player.route) },
+                    onOpenPlayer = openPlayer,
                     playbackCoordinator = playbackCoordinator,
                 )
             }
@@ -1007,7 +1108,57 @@ fun MpxApp(
                     onNavigateBack = { navController.popBackStack() },
                 )
             }
-            composable(Screen.Player.route) {
+            composable(
+                route = Screen.Player.route,
+                enterTransition = {
+                    if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideInVertically(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                            initialOffsetY = { it },
+                        ) + fadeIn(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                        )
+                    }
+                },
+                exitTransition = {
+                    if (reducedMotion) {
+                        ExitTransition.None
+                    } else {
+                        slideOutVertically(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                            targetOffsetY = { it },
+                        ) + fadeOut(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                        )
+                    }
+                },
+                popEnterTransition = {
+                    if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideInVertically(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                            initialOffsetY = { it },
+                        ) + fadeIn(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                        )
+                    }
+                },
+                popExitTransition = {
+                    if (reducedMotion) {
+                        ExitTransition.None
+                    } else {
+                        slideOutVertically(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                            targetOffsetY = { it },
+                        ) + fadeOut(
+                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
+                        )
+                    }
+                },
+            ) {
                 // #152: the player ignores the Light theme and always renders
                 // dark. MpxTheme provides the palette via CompositionLocal, so
                 // wrapping the route re-themes the whole PlayerScreen subtree
@@ -1041,6 +1192,114 @@ fun MpxApp(
         } // closes the #176 swipe Box around the NavHost
     }
     } // closes the TV navigation Row
+
+    // Single-window audio mini-player <-> full-player sheet morph overlay.
+    if (audioMorphState.isVisible && activePlaybackItem != null && !activePlaybackItem.isVideo && !isInPipMode) {
+        PredictiveBackHandler(enabled = audioMorphState.isVisible) { progressFlow ->
+            try {
+                progressFlow.collect { backEvent ->
+                    if (!reducedMotion) {
+                        audioMorphState.snapFraction(1f - backEvent.progress)
+                    }
+                }
+                audioMorphState.collapse(reducedMotion = reducedMotion)
+            } catch (_: CancellationException) {
+                audioMorphState.expand(reducedMotion = reducedMotion)
+            }
+        }
+
+        val morphDensity = LocalDensity.current
+        val f = audioMorphState.fraction.coerceIn(0f, 1f)
+        val measured = audioMorphState.miniBounds
+        val startRect = if (measured != Rect.Zero && measured.width > 0f && measured.height > 0f) {
+            measured
+        } else {
+            Rect(0f, rootHeightPx - fallbackMiniHeightPx, rootWidthPx, rootHeightPx)
+        }
+        val leftPx = lerp(startRect.left, 0f, f)
+        val topPx = lerp(startRect.top, 0f, f)
+        val widthPx = lerp(startRect.width, rootWidthPx, f)
+        val heightPx = lerp(startRect.height, rootHeightPx, f)
+        val cornerRadius = lerpDp(MiniPlayerMorphCornerRadiusDp, 0.dp, f)
+        val sheetBg = lerpColor(MpxTheme.colors.surface, MpxTheme.colors.black, f)
+        val miniAlpha = miniContentAlpha(f)
+        val fullAlpha = fullContentAlpha(f)
+        val settlePx = with(morphDensity) { MiniPlayerMorphFullContentSettleDp.toPx() }
+        val fullOffsetY = fullContentTranslationY(fullAlpha, settlePx)
+        val sheetWidthDp = with(morphDensity) { widthPx.toDp() }
+        val sheetHeightDp = with(morphDensity) { heightPx.toDp() }
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
+                .size(width = sheetWidthDp, height = sheetHeightDp)
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(sheetBg),
+        ) {
+            if (f > 0.25f || fullAlpha > 0.001f) {
+                Box(
+                    modifier = Modifier
+                        .requiredSize(width = fullWidthDp, height = fullHeightDp)
+                        .align(Alignment.TopStart)
+                        .graphicsLayer {
+                            alpha = fullAlpha
+                            translationY = fullOffsetY
+                        },
+                ) {
+                    MpxTheme(
+                        theme = "Dark",
+                        palette = currentPalette,
+                        themeColor = currentThemeColor,
+                        customAccentHex = currentCustomAccentHex,
+                        cornerStyle = currentCornerStyle,
+                        cardStyle = currentCardStyle,
+                        bottomDockStyle = currentBottomDockStyle,
+                        fontFamily = currentFontFamily,
+                        uiDensity = currentUiDensity,
+                    ) {
+                        PlayerScreen(
+                            subtitleLauncher = subtitleLauncher,
+                            subtitleResultHandler = subtitleHandler,
+                            onClose = {
+                                morphScope.launch {
+                                    audioMorphState.collapse(reducedMotion = reducedMotion)
+                                }
+                            },
+                            playbackCoordinator = playbackCoordinator,
+                            isInPipMode = false,
+                            onMorphDragDelta = { deltaY ->
+                                morphScope.launch {
+                                    audioMorphState.dragByDeltaY(deltaY, morphDragRangePx)
+                                }
+                            },
+                            onMorphDragEnd = { velocityY ->
+                                morphScope.launch {
+                                    audioMorphState.settleFromDrag(velocityY, morphDragRangePx, reducedMotion)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (miniAlpha > 0.001f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer { alpha = miniAlpha },
+                ) {
+                    MiniPlayerCardContent(
+                        state = playbackState,
+                        displayItem = activePlaybackItem,
+                        playbackCoordinator = playbackCoordinator,
+                        backgroundColor = ComposeColor.Transparent,
+                    )
+                }
+            }
+        }
+    }
+    } // closes root BoxWithConstraints
 
     // Issue #418: the automatic update dialog, above the Scaffold.
     pendingUpdate?.let { release ->
