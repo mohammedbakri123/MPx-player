@@ -8,6 +8,14 @@ import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_SECTIONS
 import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_TILES
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
+import com.mpx.player.domain.settings.DEFAULT_BOTTOM_LEFT_SLOTS
+import com.mpx.player.domain.settings.DEFAULT_BOTTOM_RIGHT_SLOTS
+import com.mpx.player.domain.settings.DEFAULT_DROPDOWN_MAIN_ITEMS
+import com.mpx.player.domain.settings.PlayerControlsBackdrop
+import com.mpx.player.domain.settings.PlayerMenuPosition
+import com.mpx.player.domain.settings.PlayerSeekBarPosition
+import com.mpx.player.domain.settings.TransportClusterAlignment
+import com.mpx.player.domain.settings.TransportClusterStyle
 import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
 
 /**
@@ -166,7 +174,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             appUpdateAutoCheck = prefs.getBoolean("app_update_auto_check", true),
             appUpdateIncludeBeta = prefs.getBoolean("app_update_include_beta", false),
             skippedUpdateTag = prefs.getString("skipped_update_tag", "") ?: "",
-            showPlayerStripMenu = prefs.getBoolean("show_player_strip_menu", true),
+            showPlayerStripMenu = prefs.getBoolean("show_player_strip_menu", false),
             minimalPlayerUi = prefs.getBoolean("minimal_player_ui", false),
             hidePlayerControlsBackground = prefs.getBoolean("hide_player_controls_background", false),
             volumeBoostEnabled = prefs.getBoolean("volume_boost_enabled", true),
@@ -188,6 +196,15 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             seekBarStyle = prefs.getString("seek_bar_style", "Wavy") ?: "Wavy",
             seekBarThumbStyle = prefs.getString("seek_bar_thumb_style", "Pill") ?: "Pill",
             seekBarThickness = prefs.getString("seek_bar_thickness", "Medium") ?: "Medium",
+            playerMenuPosition = prefs.getString("player_menu_position", PlayerMenuPosition.TOP_RIGHT.id) ?: PlayerMenuPosition.TOP_RIGHT.id,
+            transportClusterStyle = prefs.getString("transport_cluster_style", TransportClusterStyle.FLOATING_PILL.id) ?: TransportClusterStyle.FLOATING_PILL.id,
+            transportClusterAlignment = prefs.getString("transport_cluster_alignment", TransportClusterAlignment.CENTER.id) ?: TransportClusterAlignment.CENTER.id,
+            playerBottomLeftSlots = prefs.getString("player_bottom_left_slots", DEFAULT_BOTTOM_LEFT_SLOTS) ?: DEFAULT_BOTTOM_LEFT_SLOTS,
+            playerBottomRightSlots = prefs.getString("player_bottom_right_slots", DEFAULT_BOTTOM_RIGHT_SLOTS) ?: DEFAULT_BOTTOM_RIGHT_SLOTS,
+            playerDropdownMainItems = prefs.getString("player_dropdown_main_items", DEFAULT_DROPDOWN_MAIN_ITEMS) ?: DEFAULT_DROPDOWN_MAIN_ITEMS,
+            playerSeekBarPosition = prefs.getString("player_seek_bar_position", PlayerSeekBarPosition.ABOVE_CONTROLS.id) ?: PlayerSeekBarPosition.ABOVE_CONTROLS.id,
+            playerControlsBackdrop = prefs.getString("player_controls_backdrop", PlayerControlsBackdrop.MINIMAL.id) ?: PlayerControlsBackdrop.MINIMAL.id,
+            controlsAutoHideSeconds = prefs.getInt("controls_auto_hide_seconds", 3),
         )
 
         // Issue #257: one-time migration of the legacy "sensor"
@@ -345,6 +362,15 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("seek_bar_style", settings.seekBarStyle)
             .putString("seek_bar_thumb_style", settings.seekBarThumbStyle)
             .putString("seek_bar_thickness", settings.seekBarThickness)
+            .putString("player_menu_position", settings.playerMenuPosition)
+            .putString("transport_cluster_style", settings.transportClusterStyle)
+            .putString("transport_cluster_alignment", settings.transportClusterAlignment)
+            .putString("player_bottom_left_slots", settings.playerBottomLeftSlots)
+            .putString("player_bottom_right_slots", settings.playerBottomRightSlots)
+            .putString("player_dropdown_main_items", settings.playerDropdownMainItems)
+            .putString("player_seek_bar_position", settings.playerSeekBarPosition)
+            .putString("player_controls_backdrop", settings.playerControlsBackdrop)
+            .putInt("controls_auto_hide_seconds", settings.controlsAutoHideSeconds)
         // Issue #191: commit = true writes synchronously (layout saves
         // only — see the interface KDoc). apply() only queues the disk
         // write, and a swipe-away right after a layout change could kill
