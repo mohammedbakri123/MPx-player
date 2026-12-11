@@ -1,0 +1,186 @@
+package com.mpx.player.domain.settings
+
+/**
+ * Player Layout Studio domain models, defaults, parsers, and presets.
+ *
+ * Keeps all player HUD customisation strongly typed while persisting simple
+ * stable string/int keys in [AppSettings] for clean backup compatibility.
+ */
+
+const val DEFAULT_BOTTOM_LEFT_SLOTS = "lock"
+const val DEFAULT_BOTTOM_RIGHT_SLOTS = "rotation"
+const val DEFAULT_DROPDOWN_MAIN_ITEMS = "audio,subtitles,speed,aspect,decoder,sleep"
+
+/** Actions that can be assigned to Bottom Left / Bottom Right utility slots. */
+val PLAYER_BOTTOM_SLOT_IDS: List<String> = listOf(
+    "lock",
+    "rotation",
+    "subtitles",
+    "audio",
+    "aspect",
+    "speed",
+    "pip",
+    "screenshot",
+)
+
+/** All items that can live in Level 1 vs. More ▸ of the minimal playback dropdown. */
+val PLAYER_DROPDOWN_ITEM_IDS: List<String> = listOf(
+    "audio",
+    "subtitles",
+    "speed",
+    "aspect",
+    "decoder",
+    "sleep",
+    "filters",
+    "zoom",
+    "pip",
+    "background",
+    "repeat",
+    "shuffle",
+    "ab_loop",
+    "screenshot",
+    "favourite",
+    "playlist",
+    "lan_cast",
+    "media_info",
+    "tutorial",
+)
+
+enum class PlayerMenuPosition(val id: String, val label: String) {
+    TOP_RIGHT("TopRight", "Top right"),
+    BOTTOM_RIGHT("BottomRight", "Bottom right"),
+    BOTTOM_LEFT("BottomLeft", "Bottom left"),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): PlayerMenuPosition =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: TOP_RIGHT
+    }
+}
+
+enum class TransportClusterStyle(val id: String, val label: String) {
+    FLOATING_PILL("FloatingPill", "Floating Pill"),
+    CLASSIC("Classic", "Classic"),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): TransportClusterStyle =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: FLOATING_PILL
+    }
+}
+
+enum class TransportClusterAlignment(val id: String, val label: String) {
+    LEFT("Left", "Left"),
+    CENTER("Center", "Center"),
+    RIGHT("Right", "Right"),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): TransportClusterAlignment =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: CENTER
+    }
+}
+
+enum class PlayerSeekBarPosition(val id: String, val label: String) {
+    ABOVE_CONTROLS("Above", "Above controls"),
+    BELOW_CONTROLS("Below", "Below controls"),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): PlayerSeekBarPosition =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: ABOVE_CONTROLS
+    }
+}
+
+enum class PlayerControlsBackdrop(val id: String, val label: String) {
+    MINIMAL("Minimal", "Minimal"),
+    GRADIENT("Gradient", "Gradient"),
+    PILLS("Pills", "Floating Pills"),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): PlayerControlsBackdrop =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: MINIMAL
+    }
+}
+
+enum class PlayerLayoutPreset(
+    val id: String,
+    val label: String,
+    val subtitle: String,
+) {
+    MINIMAL("Minimal", "Minimal", "Floating pill, clean bar, strip off"),
+    THUMB_FIRST("ThumbFirst", "Thumb-First", "Menu & quick controls at bottom"),
+    POWER("Power", "Power", "Quick strip, clock & decoder badge"),
+    CINEMA("Cinema", "Cinema", "Transparent icons, seekbar below"),
+}
+
+fun parseBottomSlots(raw: String, maxCount: Int = 2): List<String> =
+    raw.split(",")
+        .map { it.trim() }
+        .filter { it in PLAYER_BOTTOM_SLOT_IDS }
+        .distinct()
+        .take(maxCount)
+
+fun parseDropdownMainItems(raw: String): List<String> {
+    val parsed = raw.split(",")
+        .map { it.trim() }
+        .filter { it in PLAYER_DROPDOWN_ITEM_IDS }
+        .distinct()
+    return parsed.ifEmpty { DEFAULT_DROPDOWN_MAIN_ITEMS.split(",") }
+}
+
+fun AppSettings.applyPlayerLayoutPreset(preset: PlayerLayoutPreset): AppSettings = when (preset) {
+    PlayerLayoutPreset.MINIMAL -> copy(
+        showPlayerStripMenu = false,
+        minimalPlayerUi = false,
+        playerMenuPosition = PlayerMenuPosition.TOP_RIGHT.id,
+        transportClusterStyle = TransportClusterStyle.FLOATING_PILL.id,
+        transportClusterAlignment = TransportClusterAlignment.CENTER.id,
+        playerBottomLeftSlots = "lock",
+        playerBottomRightSlots = "rotation",
+        playerSeekBarPosition = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
+        playerControlsBackdrop = PlayerControlsBackdrop.MINIMAL.id,
+        hidePlayerControlsBackground = false,
+        hiddenPlayerHeaderIds = "clock_battery,decoder",
+    )
+    PlayerLayoutPreset.THUMB_FIRST -> copy(
+        showPlayerStripMenu = false,
+        minimalPlayerUi = false,
+        playerMenuPosition = PlayerMenuPosition.BOTTOM_RIGHT.id,
+        transportClusterStyle = TransportClusterStyle.FLOATING_PILL.id,
+        transportClusterAlignment = TransportClusterAlignment.CENTER.id,
+        playerBottomLeftSlots = "lock,subtitles",
+        playerBottomRightSlots = "aspect",
+        playerSeekBarPosition = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
+        playerControlsBackdrop = PlayerControlsBackdrop.MINIMAL.id,
+        hidePlayerControlsBackground = false,
+        hiddenPlayerHeaderIds = "clock_battery,decoder",
+    )
+    PlayerLayoutPreset.POWER -> copy(
+        showPlayerStripMenu = true,
+        minimalPlayerUi = false,
+        playerMenuPosition = PlayerMenuPosition.TOP_RIGHT.id,
+        transportClusterStyle = TransportClusterStyle.CLASSIC.id,
+        transportClusterAlignment = TransportClusterAlignment.CENTER.id,
+        playerBottomLeftSlots = "lock",
+        playerBottomRightSlots = "rotation",
+        playerSeekBarPosition = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
+        playerControlsBackdrop = PlayerControlsBackdrop.PILLS.id,
+        hidePlayerControlsBackground = false,
+        hiddenPlayerHeaderIds = "",
+    )
+    PlayerLayoutPreset.CINEMA -> copy(
+        showPlayerStripMenu = false,
+        minimalPlayerUi = true,
+        playerMenuPosition = PlayerMenuPosition.TOP_RIGHT.id,
+        transportClusterStyle = TransportClusterStyle.FLOATING_PILL.id,
+        transportClusterAlignment = TransportClusterAlignment.CENTER.id,
+        playerBottomLeftSlots = "lock",
+        playerBottomRightSlots = "rotation",
+        playerSeekBarPosition = PlayerSeekBarPosition.BELOW_CONTROLS.id,
+        playerControlsBackdrop = PlayerControlsBackdrop.MINIMAL.id,
+        hidePlayerControlsBackground = true,
+        hiddenPlayerHeaderIds = "clock_battery,decoder",
+    )
+}

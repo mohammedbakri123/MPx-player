@@ -194,7 +194,7 @@ data class AppSettings(
     val appUpdateIncludeBeta: Boolean = false,
     val skippedUpdateTag: String = "",
     // Floating island redesign: toggle to show/hide the player quick action strip
-    val showPlayerStripMenu: Boolean = true,
+    val showPlayerStripMenu: Boolean = false,
     // Minimal now playing screen (issue #531): hides quick-action strip, clock/battery pill, and decoder badge.
     val minimalPlayerUi: Boolean = false,
     // Controls scrim option (issue #538): black bar is ON by default; when true, hides the
@@ -223,6 +223,16 @@ data class AppSettings(
     val seekBarStyle: String = "Wavy", // Wavy, Flat, Capsule, Minimal
     val seekBarThumbStyle: String = "Pill", // Pill, Circle, AutoHide
     val seekBarThickness: String = "Medium", // Thin, Medium, Thick
+    // Player Layout Studio: cross-zone slots, transport cluster style/alignment, dropdown & chrome
+    val playerMenuPosition: String = PlayerMenuPosition.TOP_RIGHT.id,
+    val transportClusterStyle: String = TransportClusterStyle.FLOATING_PILL.id,
+    val transportClusterAlignment: String = TransportClusterAlignment.CENTER.id,
+    val playerBottomLeftSlots: String = DEFAULT_BOTTOM_LEFT_SLOTS,
+    val playerBottomRightSlots: String = DEFAULT_BOTTOM_RIGHT_SLOTS,
+    val playerDropdownMainItems: String = DEFAULT_DROPDOWN_MAIN_ITEMS,
+    val playerSeekBarPosition: String = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
+    val playerControlsBackdrop: String = PlayerControlsBackdrop.MINIMAL.id,
+    val controlsAutoHideSeconds: Int = 3, // 2, 3, 5, or 0 (manual)
 ) {
     /**
      * Total number of currently visible music tabs.
