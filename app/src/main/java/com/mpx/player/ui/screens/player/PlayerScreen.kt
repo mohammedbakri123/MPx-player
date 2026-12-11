@@ -13,8 +13,19 @@ import android.os.Build
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import com.mpx.player.ui.components.player.computeVideoPredictiveBackTransform
+import com.mpx.player.ui.theme.MpxEasingStandard
+import com.mpx.player.ui.theme.MpxPredictiveBackCancelDuration
+import com.mpx.player.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.CancellationException
 import com.mpx.player.ui.screens.player.state.setScreenBrightness
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -97,6 +108,8 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     playbackCoordinator: PlaybackCoordinator,
     isInPipMode: Boolean = false,
+    onMorphDragDelta: ((Float) -> Unit)? = null,
+    onMorphDragEnd: ((velocityYPxPerSec: Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val isTv = LocalIsTv.current
@@ -426,6 +439,44 @@ fun PlayerScreen(
 
     val hasActiveDialog = showAddToPlaylistDialog || showCreatePlaylistDialog || subtitleErrorDialogText != null || showVideoEnhancements
 
+    // Predictive-back preview for non-morph (video) playback: scales down to 0.955
+    // pivoted at the swipe edge, shifts 4% of screen width away from the swipe edge,
+    // and fades controls by up to 20%. Cancelling restores smoothly over 140 ms.
+    val reducedMotion = rememberReducedMotion()
+    val predictiveBackProgress = remember { Animatable(0f) }
+    var predictiveBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+    val videoPredictiveBackEnabled = !isAudioMode &&
+        !isInPipMode &&
+        !state.isLocked &&
+        !showVideoEnhancements &&
+        playbackSheetPage == null &&
+        !showTutorial &&
+        !hasActiveDialog
+
+    PredictiveBackHandler(enabled = videoPredictiveBackEnabled) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent ->
+                predictiveBackEdge = backEvent.swipeEdge
+                if (!reducedMotion) {
+                    predictiveBackProgress.snapTo(backEvent.progress.coerceIn(0f, 1f))
+                }
+            }
+            onClose()
+        } catch (_: CancellationException) {
+            if (reducedMotion) {
+                predictiveBackProgress.snapTo(0f)
+            } else {
+                predictiveBackProgress.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(
+                        durationMillis = MpxPredictiveBackCancelDuration,
+                        easing = MpxEasingStandard,
+                    ),
+                )
+            }
+        }
+    }
+
     LaunchedEffect(
         controlsVisible,
         state.isLocked,
@@ -609,9 +660,29 @@ fun PlayerScreen(
         }
     }
 
+    val predictiveControlsAlpha = computeVideoPredictiveBackTransform(
+        progress = predictiveBackProgress.value,
+        isLeftEdge = predictiveBackEdge == BackEventCompat.EDGE_LEFT,
+        screenWidthPx = 0f,
+    ).controlsAlpha
+
     Box(
         modifier = modifier
             .fillMaxSize()
+            .graphicsLayer {
+                val p = predictiveBackProgress.value
+                if (!isAudioMode && p > 0f) {
+                    val t = computeVideoPredictiveBackTransform(
+                        progress = p,
+                        isLeftEdge = predictiveBackEdge == BackEventCompat.EDGE_LEFT,
+                        screenWidthPx = size.width,
+                    )
+                    scaleX = t.scale
+                    scaleY = t.scale
+                    translationX = t.translationX
+                    transformOrigin = TransformOrigin(t.pivotX, 0.5f)
+                }
+            }
             .background(MpxTheme.colors.black)
             .focusRequester(rootFocusRequester)
             .focusable()
@@ -749,6 +820,8 @@ fun PlayerScreen(
                 seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
                 seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
                 seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
+                onMorphDragDelta = onMorphDragDelta,
+                onMorphDragEnd = onMorphDragEnd,
             )
         } else {
         // Video Surface
@@ -795,7 +868,9 @@ fun PlayerScreen(
             visible = chromeVisible,
             enter = playerChromeEnterTransition(-chromeSlidePx),
             exit = playerChromeExitTransition(-chromeSlidePx),
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .graphicsLayer { alpha = predictiveControlsAlpha },
         ) {
             PlayerTopChrome(
                 onClose = onClose,
@@ -818,7 +893,9 @@ fun PlayerScreen(
             visible = chromeVisible,
             enter = playerChromeEnterTransition(chromeSlidePx),
             exit = playerChromeExitTransition(chromeSlidePx),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .graphicsLayer { alpha = predictiveControlsAlpha },
         ) {
             PlayerBottomChrome(
                 displayedCurrentTime = displayedCurrentTime,

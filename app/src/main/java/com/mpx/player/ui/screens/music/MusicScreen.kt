@@ -81,7 +81,7 @@ import com.mpx.player.ui.screens.music.components.MusicTopBar
 import com.mpx.player.ui.screens.music.components.rememberMusicSelectionActions
 import com.mpx.player.ui.screens.music.components.tabs.AlbumsTabContent
 import com.mpx.player.ui.screens.music.components.tabs.ArtistsTabContent
-import com.mpx.player.domain.settings.parseThumbnailSize
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.ui.screens.music.components.tabs.FoldersTabContent
 import com.mpx.player.ui.screens.music.components.tabs.PlaylistsTabContent
 import com.mpx.player.ui.screens.music.components.tabs.TracksTabContent
@@ -656,7 +656,7 @@ fun MusicScreen(
                                 FoldersTabContent(
                                     folders = sortedFolders,
                                     viewMode = viewMode,
-                                    thumbnailSize = parseThumbnailSize(appSettings.thumbnailSize),
+                                    thumbnailSize = ThumbnailSize.MEDIUM,
                                     selectedFolderIds = selectedFolderIds,
                                     isSelectionMode = isFolderSelectionMode,
                                     onToggleFolderSelection = { viewModel.toggleFolderSelection(it) },

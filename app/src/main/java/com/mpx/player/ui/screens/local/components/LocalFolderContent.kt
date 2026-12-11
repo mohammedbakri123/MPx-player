@@ -33,6 +33,7 @@ import com.mpx.player.R
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.EmptyStateView
 import com.mpx.player.ui.components.MpxLoadingIndicator
@@ -141,7 +142,7 @@ fun LocalFolderContent(
                             FolderItemRow(
                                 folder = subfolder,
                                 showThumbnails = appSettings.showThumbnails,
-                                thumbnailSize = thumbnailSize,
+                                thumbnailSize = ThumbnailSize.MEDIUM,
                                 showSize = appSettings.showFieldSize,
                                 showDate = appSettings.showFieldDate,
                                 isSelected = false,
@@ -151,7 +152,7 @@ fun LocalFolderContent(
                                 onClick = { if (!isSelectionMode) onOpenFolder(subfolder) },
                             )
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = folderDividerStart(thumbnailSize)),
+                                modifier = Modifier.padding(start = folderDividerStart()),
                                 color = MpxTheme.colors.border,
                                 thickness = MpxHairline,
                             )
@@ -214,7 +215,7 @@ fun LocalFolderContent(
                             FolderItemRow(
                                 folder = subfolder,
                                 showThumbnails = appSettings.showThumbnails,
-                                thumbnailSize = thumbnailSize,
+                                thumbnailSize = ThumbnailSize.MEDIUM,
                                 showSize = appSettings.showFieldSize,
                                 showDate = appSettings.showFieldDate,
                                 isSelected = false,

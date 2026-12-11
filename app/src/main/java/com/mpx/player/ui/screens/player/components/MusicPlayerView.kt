@@ -98,6 +98,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -158,6 +159,8 @@ fun MusicPlayerView(
     seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
     seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
+    onMorphDragDelta: ((Float) -> Unit)? = null,
+    onMorphDragEnd: ((velocityYPxPerSec: Float) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -255,9 +258,11 @@ fun MusicPlayerView(
                     ),
                 ),
             )
-            .pointerInput(Unit) {
+            .pointerInput(onMorphDragDelta, onMorphDragEnd) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = true)
+                    val velocityTracker = VelocityTracker()
+                    velocityTracker.addPosition(down.uptimeMillis, down.position)
                     var totalDx = 0f
                     var totalDy = 0f
                     var lockedVertical = false
@@ -273,6 +278,7 @@ fun MusicPlayerView(
                         val delta = change.position - change.previousPosition
                         totalDx += delta.x
                         totalDy += delta.y
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
                         if (!lockedVertical) {
                             if (abs(totalDx) > slop && abs(totalDx) >= totalDy) {
                                 break
@@ -283,11 +289,19 @@ fun MusicPlayerView(
                         }
                         if (lockedVertical) {
                             change.consume()
-                            verticalDragOffsetY = totalDy.coerceIn(0f, maxDrag)
+                            if (onMorphDragDelta != null) {
+                                onMorphDragDelta(delta.y)
+                            } else {
+                                verticalDragOffsetY = totalDy.coerceIn(0f, maxDrag)
+                            }
                         }
                     }
-                    if (lockedVertical && verticalDragOffsetY > dismissThreshold) {
-                        onClose()
+                    if (lockedVertical) {
+                        if (onMorphDragEnd != null) {
+                            onMorphDragEnd(velocityTracker.calculateVelocity().y)
+                        } else if (verticalDragOffsetY > dismissThreshold) {
+                            onClose()
+                        }
                     }
                     verticalDragOffsetY = 0f
                 }
