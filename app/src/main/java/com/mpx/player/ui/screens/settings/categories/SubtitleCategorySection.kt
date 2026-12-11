@@ -14,14 +14,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.font.FontWeight
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.PREFERRED_SUBTITLE_LANGUAGE_OPTIONS
 import com.mpx.player.playback.withSmartAssOverride
@@ -75,6 +71,37 @@ fun SubtitleCategorySection(
                         ),
                     )
                 }
+            }
+        }
+
+        // Explicit ASS/SSA Subtitles Override toggle
+        val assOverrideEnabled = !settings.subtitleAssOverride.equals("Default", ignoreCase = true)
+        SettingsSubheader(text = stringResource(R.string.subtitle_ass_override_toggle_title))
+        SettingsGroupCard {
+            ToggleRow(
+                label = stringResource(R.string.subtitle_ass_override_toggle_title),
+                checked = assOverrideEnabled,
+                onCheckedChange = { enabled ->
+                    onUpdate(settings.copy(subtitleAssOverride = if (enabled) "Force" else "Default"))
+                },
+            )
+            Text(
+                text = stringResource(R.string.subtitle_ass_override_toggle_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            )
+            if (assOverrideEnabled) {
+                SettingsGroupDivider()
+                SettingsChoicePillRow(
+                    options = listOf(
+                        "Force" to stringResource(R.string.subtitle_ass_force),
+                        "Strip" to stringResource(R.string.subtitle_ass_strip),
+                        "Scale" to stringResource(R.string.subtitle_ass_scale),
+                    ),
+                    selected = settings.subtitleAssOverride,
+                    onSelect = { mode -> onUpdate(settings.copy(subtitleAssOverride = mode)) },
+                )
             }
         }
 
@@ -233,48 +260,7 @@ fun SubtitleCategorySection(
             )
         }
 
-        SettingsSubheader(text = stringResource(R.string.subtitle_ass_header))
-        SettingsGroupCard {
-            SettingsChoicePillRow(
-                options = listOf(
-                    "Default" to stringResource(R.string.subtitle_ass_default),
-                    "Scale" to stringResource(R.string.subtitle_ass_scale),
-                    "Force" to stringResource(R.string.subtitle_ass_force),
-                    "Strip" to stringResource(R.string.subtitle_ass_strip),
-                ),
-                selected = settings.subtitleAssOverride,
-                onSelect = { mode -> onUpdate(settings.copy(subtitleAssOverride = mode)) },
-            )
-            if (settings.subtitleAssOverride.equals("Default", ignoreCase = true)) {
-                SettingsGroupDivider()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.subtitle_ass_default_notice),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MpxTheme.colors.textSecondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Surface(
-                        onClick = { onUpdate(settings.copy(subtitleAssOverride = "Force")) },
-                        shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
-                        color = MpxTheme.colors.primary,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.subtitle_ass_enable_force),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MpxTheme.colors.onPrimary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-            }
-        }
+
 
         // Sync & Speed
         Spacer(Modifier.height(16.dp))

@@ -162,11 +162,11 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
     // controls instead of just under the picture. MX Player sizes
     // subtitles to the video the same way.
     options["sub-scale-with-window"] = "no"
-    when (settings.subtitleAssOverride.lowercase()) {
-        "scale" -> options["sub-ass-override"] = "scale"
-        "force" -> options["sub-ass-override"] = "force"
-        "strip" -> options["sub-ass-override"] = "strip"
-        else -> { /* "Default": leave mpv's own default untouched */ }
+    options["sub-ass-override"] = when (settings.subtitleAssOverride.lowercase()) {
+        "scale" -> "scale"
+        "force" -> "force"
+        "strip" -> "strip"
+        else -> "yes" // mpv default: preserves ASS styling while allowing live reset from Force/Strip
     }
     // Subtitle timing (issue #79): runtime-changeable in mpv, applied live
     // by the same PlayerScreen push path as the other sub-* options.
