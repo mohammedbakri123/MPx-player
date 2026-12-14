@@ -193,10 +193,6 @@ class PlaybackCoordinator(
      * the next diagnostic. */
     private var preparingWatchdogJob: Job? = null
     @Volatile
-    private var isAppInForeground: Boolean = false
-    @Volatile
-    private var isBrowserForeground: Boolean = false
-    @Volatile
     var isPlayerActivityVisible: Boolean = false
         private set
 
@@ -1199,26 +1195,12 @@ class PlaybackCoordinator(
         resumeManager.clearAll()
     }
 
-    /**
-     * Fresh background play setting for background service gating (D-3, D-12).
-     */
-    fun setAppInForeground(inForeground: Boolean) {
-        isBrowserForeground = inForeground
-        updateCombinedForeground()
-    }
-
     fun setPlayerActivityVisible(visible: Boolean) {
         isPlayerActivityVisible = visible
-        updateCombinedForeground()
     }
 
     fun setPipActive(active: Boolean) {
         _isPipActive.value = active
-        updateCombinedForeground()
-    }
-
-    private fun updateCombinedForeground() {
-        isAppInForeground = isBrowserForeground || isPlayerActivityVisible || _isPipActive.value
     }
 
     fun isAudioPlayback(): Boolean =

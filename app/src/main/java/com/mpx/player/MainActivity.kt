@@ -541,19 +541,16 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         isLaunchingPlayerActivity = false
-        playbackCoordinator.setAppInForeground(true)
     }
 
     override fun onResume() {
         super.onResume()
         isLaunchingPlayerActivity = false
-        playbackCoordinator.setAppInForeground(true)
     }
 
     override fun onPause() {
         super.onPause()
         if (isFinishing) {
-            playbackCoordinator.setAppInForeground(false)
             if (!playbackCoordinator.isPlayerActivityVisible &&
                 !playbackCoordinator.isPipActive.value &&
                 !playbackCoordinator.isBackgroundPlayEnabled()
@@ -583,7 +580,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        playbackCoordinator.setAppInForeground(false)
         if (playbackCoordinator.isPlayerActivityVisible || playbackCoordinator.isPipActive.value) {
             return
         }
