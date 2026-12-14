@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,14 +14,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,7 +52,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -91,7 +98,6 @@ import com.mpx.player.ui.screens.player.state.SideSeekDirection
 import com.mpx.player.ui.screens.player.util.computePreviewPopupOffsetPx
 import com.mpx.player.ui.screens.settings.parsePlayerTransportLayout
 import com.mpx.player.ui.theme.LocalIsTv
-import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -105,7 +111,8 @@ import kotlin.math.roundToInt
  * - Floating Pill (default minimal) or Classic transport cluster style
  * - Left / Center / Right placement for the Prev · Play/Pause · Next cluster
  * - Cross-zone Bottom Left & Bottom Right utility slots (including optional ⋮ menu button)
- * - Seekbar positioned above or below the transport row
+ * - Seekbar positioned above or below the transport row, aligned end-to-end with [PlayerTopChrome]
+ * - Clickable duration counter toggling total duration and remaining time
  */
 @Composable
 fun PlayerBottomChrome(
@@ -143,6 +150,7 @@ fun PlayerBottomChrome(
     var sliderLeftInRootPx by remember { mutableFloatStateOf(0f) }
     var sliderWidthPx by remember { mutableFloatStateOf(0f) }
     var previewCardWidthPx by remember { mutableFloatStateOf(0f) }
+    var showRemainingTime by rememberSaveable { mutableStateOf(false) }
 
     val clusterStyle = TransportClusterStyle.fromId(currentSettings.transportClusterStyle)
     val clusterAlignment = TransportClusterAlignment.fromId(currentSettings.transportClusterAlignment)
@@ -152,22 +160,21 @@ fun PlayerBottomChrome(
     val effectiveHideBg = hideControlsBackground || backdrop == PlayerControlsBackdrop.MINIMAL
 
     val edgeInset = PlayerChromeLayoutMetrics.edgeInset(isLandscapeOrientation)
-    val dockModifier = if (isLandscapeOrientation) {
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = edgeInset)
-            .widthIn(max = PlayerChromeLayoutMetrics.LandscapeTransportMaxWidth)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = edgeInset)
-    }
+    val horizontalSafeInsets = WindowInsets.displayCutout
+        .union(WindowInsets.navigationBars)
+        .only(WindowInsetsSides.Horizontal)
+    val bottomSafeInsets = WindowInsets.navigationBars
+        .only(WindowInsetsSides.Bottom)
+    val dockModifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = edgeInset)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .playerControlsScrim(hideBackground = effectiveHideBg, isTop = false)
-            .navigationBarsPadding()
+            .windowInsetsPadding(horizontalSafeInsets)
+            .windowInsetsPadding(bottomSafeInsets)
             .padding(top = 24.dp, bottom = if (isLandscapeOrientation) 18.dp else 14.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -353,17 +360,30 @@ fun PlayerBottomChrome(
                             },
                     )
 
-                    Text(
-                        text = formatTimeMs(currentDuration),
-                        color = MpxTheme.colors.textPrimary.copy(alpha = 0.7f),
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.widthIn(min = 56.dp),
-                        maxLines = 1,
-                        softWrap = false,
-                        textAlign = TextAlign.End,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .widthIn(min = 60.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .mpxFocusHighlight(RoundedCornerShape(6.dp))
+                            .clickable { showRemainingTime = !showRemainingTime }
+                            .padding(vertical = 6.dp),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Text(
+                            text = formatDurationOrRemaining(
+                                positionMs = displayedCurrentTime,
+                                durationMs = currentDuration,
+                                showRemaining = showRemainingTime,
+                            ),
+                            color = MpxTheme.colors.textPrimary.copy(alpha = 0.78f),
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.End,
+                        )
+                    }
                 }
             }
 
@@ -436,9 +456,7 @@ fun PlayerBottomChrome(
                     val pillMod = if (usePillUtilities) {
                         Modifier
                             .size(btnSize)
-                            .clip(CircleShape)
-                            .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.78f))
-                            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.5f), CircleShape)
+                            .playerPillSurface(hideBackground = false, shape = CircleShape)
                             .mpxFocusHighlight(CircleShape)
                     } else {
                         Modifier
@@ -536,13 +554,7 @@ fun PlayerBottomChrome(
 
                     val containerModifier = if (isPill) {
                         Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.88f))
-                            .border(
-                                width = MpxHairline,
-                                color = MpxTheme.colors.border.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(999.dp),
-                            )
+                            .playerPillSurface(hideBackground = false, shape = CircleShape)
                             .padding(
                                 horizontal = barMetrics.pillHorizontalPaddingDp.dp,
                                 vertical = 4.dp,
@@ -749,7 +761,7 @@ fun PlayerBottomChrome(
                             dockLeftInRootPx = coords.positionInRoot().x
                             dockWidthPx = coords.size.width.toFloat()
                         }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(vertical = 4.dp),
                 ) {
                     if (seekBarPosition == PlayerSeekBarPosition.BELOW_CONTROLS) {
                         transportBarRow()
@@ -764,6 +776,23 @@ fun PlayerBottomChrome(
             }
         }
     }
+}
+
+/**
+ * Formats the right-side seekbar counter as either total duration (`42:22`)
+ * or remaining time (`-42:14`) when [showRemaining] is toggled on.
+ */
+internal fun formatDurationOrRemaining(
+    positionMs: Long,
+    durationMs: Long,
+    showRemaining: Boolean,
+): String {
+    val safeDuration = durationMs.coerceAtLeast(0L)
+    if (!showRemaining || safeDuration <= 0L) {
+        return formatTimeMs(safeDuration)
+    }
+    val remainingMs = (safeDuration - positionMs.coerceAtLeast(0L)).coerceAtLeast(0L)
+    return "-${formatTimeMs(remainingMs)}"
 }
 
 internal data class TransportBarMetrics(
