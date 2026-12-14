@@ -431,42 +431,40 @@ class PlaybackQueue(
             val currentIndex = state.currentIndex.coerceIn(0, currentQueue.lastIndex)
             val rest = currentQueue.filterIndexed { index, _ -> index != currentIndex }.shuffled()
             val newQueue = listOf(currentQueue[currentIndex]) + rest
-            currentQueue = newQueue
-            engine.load(newQueue, 0, position)
-            engine.setSpeed(speed)
-            if (wasPlaying) engine.play()
-            host.publishQueueOrder(
-                items = newQueue,
-                currentIndex = 0,
-                shuffleEnabled = true,
-                hasPrevious = false,
-                hasNext = newQueue.size > 1,
-            )
-            // Issue #149: the shuffled order is the live order now.
-            persistQueue(0)
+            applyReorderedQueue(newQueue, index = 0, shuffleEnabled = true, position = position, speed = speed, wasPlaying = wasPlaying)
         } else {
             val original = unshuffledQueue
             unshuffledQueue = null
             if (original != null && original.isNotEmpty()) {
                 val index = original.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
-                currentQueue = original
-                engine.load(original, index, position)
-                engine.setSpeed(speed)
-                if (wasPlaying) engine.play()
-                host.publishQueueOrder(
-                    items = original,
-                    currentIndex = index,
-                    shuffleEnabled = false,
-                    hasPrevious = index > 0,
-                    hasNext = index < original.lastIndex,
-                )
-                // Issue #149: the restored pre-shuffle order is live again.
-                persistQueue(index)
+                applyReorderedQueue(original, index = index, shuffleEnabled = false, position = position, speed = speed, wasPlaying = wasPlaying)
             } else {
                 host.publishShuffleEnabled(false)
             }
         }
         host.refreshPosition()
+    }
+
+    private fun applyReorderedQueue(
+        reordered: List<PlayableMedia>,
+        index: Int,
+        shuffleEnabled: Boolean,
+        position: Long,
+        speed: Float,
+        wasPlaying: Boolean,
+    ) {
+        currentQueue = reordered
+        engine.load(reordered, index, position)
+        engine.setSpeed(speed)
+        if (wasPlaying) engine.play()
+        host.publishQueueOrder(
+            items = reordered,
+            currentIndex = index,
+            shuffleEnabled = shuffleEnabled,
+            hasPrevious = index > 0,
+            hasNext = index < reordered.lastIndex,
+        )
+        persistQueue(index)
     }
 
     /**
