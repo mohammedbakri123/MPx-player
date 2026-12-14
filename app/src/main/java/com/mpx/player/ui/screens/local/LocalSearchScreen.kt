@@ -112,6 +112,11 @@ fun LocalSearchScreen(
     onToggleVideoSelection: (VideoFile) -> Unit = {},
     // Issue #321: search-result list rows get the favourite heart too.
     favourites: List<FavouriteItem> = emptyList(),
+    watchedUris: Set<String> = emptySet(),
+    playedUris: Set<String> = emptySet(),
+    newFolderKeys: Set<String> = emptySet(),
+    dimWatchedVideos: Boolean = true,
+    markNewVideos: Boolean = true,
     onToggleVideoFavourite: (VideoFile) -> Unit = {},
     onFolderClick: (MediaFolder) -> Unit,
     onVideoClick: (VideoFile) -> Unit,
@@ -266,6 +271,7 @@ fun LocalSearchScreen(
                                     showDate = showFieldDate,
                                     showCount = showFieldCount,
                                     showFullName = showFullName,
+                                    isNew = markNewVideos && (folder.id.ifBlank { folder.path }) in newFolderKeys,
                                     // #144: tap toggles while selecting,
                                     // long-press enters selection mode.
                                     isSelected = selectedFolderIds.contains(
@@ -311,6 +317,8 @@ fun LocalSearchScreen(
                                     showDate = showFieldDate,
                                     showDuration = showFieldDuration,
                                     showLocation = showFieldLocation,
+                                    isWatched = dimWatchedVideos && isVideoInUriSet(video, watchedUris),
+                                    isNew = markNewVideos && isVideoNewAndUnplayed(video, playedUris),
                                     // #144: tap toggles while selecting,
                                     // long-press enters selection mode.
                                     isSelected = selectedVideoIds.contains(

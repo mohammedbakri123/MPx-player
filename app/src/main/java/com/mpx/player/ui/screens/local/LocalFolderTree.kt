@@ -415,6 +415,8 @@ fun LocalFolderTree(
     listState: LazyListState = rememberLazyListState(),
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     lastPlayedFolderKey: String? = null,
+    newFolderKeys: Set<String> = emptySet(),
+    markNewVideos: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     // Issue #173: the primary storage root is labelled Home (localized);
@@ -482,6 +484,7 @@ fun LocalFolderTree(
                         } else {
                             Spacer(Modifier.width(treeExpanderSize))
                         }
+                        val rowFolderKey = treeKey(row.folder)
                         FolderItemRow(
                             folder = row.folder,
                             showThumbnails = showThumbnails,
@@ -489,7 +492,8 @@ fun LocalFolderTree(
                             showSize = showSize,
                             showDate = showDate,
                             isSelected = isSelected(row.folder),
-                            isLastPlayed = lastPlayedFolderKey != null && treeKey(row.folder) == lastPlayedFolderKey,
+                            isLastPlayed = lastPlayedFolderKey != null && rowFolderKey == lastPlayedFolderKey,
+                            isNew = markNewVideos && rowFolderKey in newFolderKeys,
                             onLongClick = { onLongClick(row.folder) },
                             showCount = showCount,
                             showFullName = showFullName,

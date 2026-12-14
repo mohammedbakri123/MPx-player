@@ -45,6 +45,8 @@ import com.mpx.player.ui.screens.local.VideoItemGridCard
 import com.mpx.player.ui.screens.local.VideoItemRow
 import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.screens.local.folderDividerStart
+import com.mpx.player.ui.screens.local.isVideoInUriSet
+import com.mpx.player.ui.screens.local.isVideoNewAndUnplayed
 import com.mpx.player.ui.screens.local.resumeProgressForVideo
 import com.mpx.player.ui.screens.local.videoDividerStart
 import com.mpx.player.ui.theme.LocalIsTv
@@ -74,6 +76,9 @@ fun LocalFolderContent(
     onPlayVideo: (List<VideoFile>, Int) -> Unit,
     lastPlayedFolderKey: String? = null,
     lastPlayedVideoKey: String? = null,
+    watchedUris: Set<String> = emptySet(),
+    playedUris: Set<String> = emptySet(),
+    newFolderKeys: Set<String> = emptySet(),
     resumePositions: List<PlaybackResumePosition> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
@@ -154,6 +159,7 @@ fun LocalFolderContent(
                                 showDate = appSettings.showFieldDate,
                                 isSelected = false,
                                 isLastPlayed = lastPlayedFolderKey != null && subfolderKey == lastPlayedFolderKey,
+                                isNew = appSettings.markNewVideos && subfolderKey in newFolderKeys,
                                 onLongClick = {},
                                 showCount = appSettings.showFieldCount,
                                 showFullName = appSettings.showFullName,
@@ -183,6 +189,8 @@ fun LocalFolderContent(
                                 showLocation = appSettings.showFieldLocation,
                                 isSelected = selectedVideoIds.contains(videoKey),
                                 isLastPlayed = lastPlayedVideoKey != null && videoKey == lastPlayedVideoKey,
+                                isWatched = appSettings.dimWatchedVideos && isVideoInUriSet(video, watchedUris),
+                                isNew = appSettings.markNewVideos && isVideoNewAndUnplayed(video, playedUris),
                                 resumeProgress = if (appSettings.resumePlayback) {
                                     resumeProgressForVideo(video, resumePositions)
                                 } else {
@@ -234,6 +242,7 @@ fun LocalFolderContent(
                                 showDate = appSettings.showFieldDate,
                                 isSelected = false,
                                 isLastPlayed = lastPlayedFolderKey != null && subfolderKey == lastPlayedFolderKey,
+                                isNew = appSettings.markNewVideos && subfolderKey in newFolderKeys,
                                 onLongClick = {},
                                 showCount = appSettings.showFieldCount,
                                 showFullName = appSettings.showFullName,
@@ -259,6 +268,8 @@ fun LocalFolderContent(
                                 showLocation = appSettings.showFieldLocation,
                                 isSelected = selectedVideoIds.contains(videoKey),
                                 isLastPlayed = lastPlayedVideoKey != null && videoKey == lastPlayedVideoKey,
+                                isWatched = appSettings.dimWatchedVideos && isVideoInUriSet(video, watchedUris),
+                                isNew = appSettings.markNewVideos && isVideoNewAndUnplayed(video, playedUris),
                                 resumeProgress = if (appSettings.resumePlayback) {
                                     resumeProgressForVideo(video, resumePositions)
                                 } else {

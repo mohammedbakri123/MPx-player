@@ -539,6 +539,34 @@ class EngineEventTranslatorTest {
         assertTrue(dispatchedEvents.contains(PlaybackEvent.StartPositionTicker))
     }
 
+    @Test
+    fun `STATE_ENDED marks current item completed`() = runTest {
+        val f = createFixture(this)
+        val item = f.video("v1", durationMs = 100_000L)
+        f.queue.playQueue(listOf(item), 0)
+        f.engine.duration = 100_000L
+
+        f.translator.onPlaybackStateChanged(PlayerEngine.STATE_ENDED)
+
+        assertEquals(listOf("v1" to 100_000L), f.eventHost.completedHistoryCalls)
+    }
+
+    @Test
+    fun `pause at 95 percent marks completed and pause at 50 percent does not`() = runTest {
+        val f = createFixture(this)
+        val item = f.video("v1", durationMs = 100_000L)
+        f.queue.playQueue(listOf(item), 0)
+        f.engine.duration = 100_000L
+
+        f.engine.currentPosition = 50_000L
+        f.translator.onIsPlayingChanged(false)
+        assertTrue(f.eventHost.completedHistoryCalls.isEmpty())
+
+        f.engine.currentPosition = 95_000L
+        f.translator.onIsPlayingChanged(false)
+        assertEquals(listOf("v1" to 100_000L), f.eventHost.completedHistoryCalls)
+    }
+
 
     /**
      * Fake queue store: in-memory, mirroring the real store's
@@ -709,6 +737,7 @@ class EngineEventTranslatorTest {
         override var state: PlaybackState = PlaybackState()
         val historyCalls = mutableListOf<Pair<String, Long>>()
         val pauseHistoryCalls = mutableListOf<Triple<String, Long, Long>>()
+        val completedHistoryCalls = mutableListOf<Pair<String, Long>>()
         val speedCalls = mutableListOf<Float>()
         val errorCalls = mutableListOf<Exception>()
         var backgroundServiceCalls: Int = 0
@@ -746,6 +775,10 @@ class EngineEventTranslatorTest {
 
         override fun recordPauseHistory(item: PlayableMedia, positionMs: Long, durationMs: Long) {
             pauseHistoryCalls.add(Triple(item.id, positionMs, durationMs))
+        }
+
+        override fun markHistoryCompleted(item: PlayableMedia, durationMs: Long) {
+            completedHistoryCalls.add(item.id to durationMs)
         }
 
         override fun cancelLoadWatchdog() {

@@ -28,6 +28,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -631,6 +632,41 @@ class PlaybackCoordinatorTest {
     }
 
     @Test
+    fun `completion flag marks on ENDED and 95 percent pause, survives replay at 10s, and clears on clearHistory`() = runTest {
+        val f = createFixture(this)
+        f.playVideos("v1")
+        f.engine.duration = 100_000L
+
+        // Pause at 50% does not mark completed
+        f.engine.currentPosition = 50_000L
+        f.coordinator.engineEventTranslator.onIsPlayingChanged(false)
+        assertFalse("content://video/v1" in f.persistence.observeCompletedUris().first())
+
+        // Pause at 95% marks completed
+        f.engine.currentPosition = 95_000L
+        f.coordinator.engineEventTranslator.onIsPlayingChanged(false)
+        assertTrue("content://video/v1" in f.persistence.observeCompletedUris().first())
+
+        // Replay and pause at 10s must NOT clear the completed flag
+        f.playVideos("v1")
+        f.engine.duration = 100_000L
+        f.engine.currentPosition = 10_000L
+        f.coordinator.engineEventTranslator.onIsPlayingChanged(false)
+        assertTrue("content://video/v1" in f.persistence.observeCompletedUris().first())
+
+        // clearHistory clears completed flags
+        f.persistence.clearHistory()
+        assertTrue(f.persistence.observeCompletedUris().first().isEmpty())
+        assertTrue(f.persistence.observePlayedUris().first().isEmpty())
+
+        // ENDED marks completed
+        f.playVideos("v1")
+        f.engine.duration = 100_000L
+        f.coordinator.engineEventTranslator.onPlaybackStateChanged(PlayerEngine.STATE_ENDED)
+        assertTrue("content://video/v1" in f.persistence.observeCompletedUris().first())
+    }
+
+    @Test
     fun `foreground video playback does not start background service until app leaves foreground`() = runTest {
         val f = createFixture(this, AppSettings(backgroundPlay = true))
         f.coordinator.setAppInForeground(true)
@@ -1015,6 +1051,7 @@ class PlaybackCoordinatorTest {
             override fun stopPositionTicker() = Unit
             override fun flushPosition() = Unit
             override fun recordPauseHistory(item: PlayableMedia, positionMs: Long, durationMs: Long) = Unit
+            override fun markHistoryCompleted(item: PlayableMedia, durationMs: Long) = Unit
             override fun cancelLoadWatchdog() = Unit
             override fun publishEngineState(playbackState: Int, isPreparing: Boolean, userNotification: String?) = Unit
             override fun maybeAutoDetectSubtitles() = Unit

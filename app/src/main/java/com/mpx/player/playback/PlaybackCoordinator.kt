@@ -382,6 +382,26 @@ class PlaybackCoordinator(
                     }
                 }
             }
+            is PlaybackEvent.MarkHistoryCompleted -> {
+                scope.launch(ioDispatcher) {
+                    try {
+                        persistenceRepository.markHistoryCompleted(
+                            PlaybackHistoryItem(
+                                mediaUri = event.item.uri,
+                                mediaId = event.item.id,
+                                title = event.item.title,
+                                subtitle = event.item.subtitle,
+                                isVideo = event.item.isVideo,
+                                lastPlayedAt = System.currentTimeMillis(),
+                                playbackPositionMs = event.durationMs,
+                                durationMs = event.durationMs,
+                                isCompleted = true,
+                            ),
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }
             is PlaybackEvent.ClearAutoDetectAttempts -> {
                 subtitleManager.clearAutoDetectAttempts()
             }
@@ -400,6 +420,10 @@ class PlaybackCoordinator(
                 errorLog("Engine error encountered", event.error)
             }
         }
+    }
+
+    override fun markHistoryCompleted(item: PlayableMedia, durationMs: Long) {
+        stateStore.markHistoryCompleted(item, durationMs)
     }
 
     override val currentItem: PlayableMedia?
@@ -880,6 +904,15 @@ class PlaybackCoordinator(
     }
 
     override fun stop() {
+        val stoppingItem = _playbackState.value.currentItem
+        if (stoppingItem != null) {
+            val pos = engine.currentPosition
+            val dur = engine.duration
+            val effectiveDuration = if (dur > 0L) dur else stoppingItem.durationMs
+            if (isWatchedPosition(pos, effectiveDuration)) {
+                stateStore.markHistoryCompleted(stoppingItem, effectiveDuration)
+            }
+        }
         pausedForTransientFocus = false
         audioFocusManager.abandonAudioFocus()
         cancelSleepTimer()

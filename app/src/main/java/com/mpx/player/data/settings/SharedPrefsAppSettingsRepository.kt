@@ -111,6 +111,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         liquidGlassHighlightStrength = prefs.getFloat("liquid_glass_highlight_strength", 1.0f).coerceIn(0f, 2f),
         progressiveDockBlur = prefs.getBoolean("progressive_dock_blur", true),
         showContinueWatching = prefs.getBoolean("show_continue_watching", true),
+        dimWatchedVideos = prefs.getBoolean("dim_watched_videos", true),
+        markNewVideos = prefs.getBoolean("mark_new_videos", true),
         fontFamily = prefs.getString("font_family", "System") ?: "System",
         uiDensity = prefs.getString("ui_density", "Default") ?: "Default",
         popupPlayEnabled = prefs.getBoolean("popup_play_enabled", true),
@@ -291,6 +293,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putFloat("liquid_glass_highlight_strength", settings.liquidGlassHighlightStrength.coerceIn(0f, 2f))
             .putBoolean("progressive_dock_blur", settings.progressiveDockBlur)
             .putBoolean("show_continue_watching", settings.showContinueWatching)
+            .putBoolean("dim_watched_videos", settings.dimWatchedVideos)
+            .putBoolean("mark_new_videos", settings.markNewVideos)
             .putString("font_family", settings.fontFamily)
             .putString("ui_density", settings.uiDensity)
             .putBoolean("popup_play_enabled", settings.popupPlayEnabled)

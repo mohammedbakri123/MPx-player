@@ -31,7 +31,10 @@ interface MediaPersistenceRepository {
     suspend fun getHistory(limit: Int = 100, offset: Int = 0): List<PlaybackHistoryItem>
     // #265: reactive total for the counts in Me / Music / History.
     fun observeHistoryCount(): Flow<Int>
+    fun observeCompletedUris(): Flow<List<String>>
+    fun observePlayedUris(): Flow<List<String>>
     suspend fun recordHistory(item: PlaybackHistoryItem)
+    suspend fun markHistoryCompleted(item: PlaybackHistoryItem)
     suspend fun deleteHistoryItem(mediaUri: String)
     suspend fun clearHistory()
 

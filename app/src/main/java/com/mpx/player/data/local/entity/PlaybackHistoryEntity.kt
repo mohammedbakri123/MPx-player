@@ -24,6 +24,7 @@ data class PlaybackHistoryEntity(
     val lastPlayedAt: Long = System.currentTimeMillis(),
     val playbackPositionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val isCompleted: Boolean = false,
 ) {
     fun toDomain(): PlaybackHistoryItem = PlaybackHistoryItem(
         mediaUri = mediaUri,
@@ -34,6 +35,7 @@ data class PlaybackHistoryEntity(
         lastPlayedAt = lastPlayedAt,
         playbackPositionMs = playbackPositionMs,
         durationMs = durationMs,
+        isCompleted = isCompleted,
     )
 
     companion object {
@@ -46,6 +48,7 @@ data class PlaybackHistoryEntity(
             lastPlayedAt = domain.lastPlayedAt,
             playbackPositionMs = domain.playbackPositionMs,
             durationMs = domain.durationMs,
+            isCompleted = domain.isCompleted,
         )
     }
 }

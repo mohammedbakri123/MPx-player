@@ -748,7 +748,10 @@ class PlaybackQueueTest {
         override fun observeHistory(limit: Int, offset: Int): Flow<List<PlaybackHistoryItem>> = flowOf(emptyList())
         override suspend fun getHistory(limit: Int, offset: Int): List<PlaybackHistoryItem> = emptyList()
         override fun observeHistoryCount(): Flow<Int> = flowOf(0)
+        override fun observeCompletedUris(): Flow<List<String>> = flowOf(emptyList())
+        override fun observePlayedUris(): Flow<List<String>> = flowOf(emptyList())
         override suspend fun recordHistory(item: PlaybackHistoryItem) = Unit
+        override suspend fun markHistoryCompleted(item: PlaybackHistoryItem) = Unit
         override suspend fun deleteHistoryItem(mediaUri: String) = Unit
         override suspend fun clearHistory() = Unit
         override fun observePlaylists(): Flow<List<CustomPlaylist>> = flowOf(emptyList())

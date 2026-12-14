@@ -97,6 +97,8 @@ data class AppSettings(
     val liquidGlassHighlightStrength: Float = 1.0f,
     val progressiveDockBlur: Boolean = true,
     val showContinueWatching: Boolean = true,
+    val dimWatchedVideos: Boolean = true,
+    val markNewVideos: Boolean = true,
     val fontFamily: String = AppFontFamily.SYSTEM.key,
     val uiDensity: String = UiDensity.DEFAULT.key,
     val popupPlayEnabled: Boolean = true,

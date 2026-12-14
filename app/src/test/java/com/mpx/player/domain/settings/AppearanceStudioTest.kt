@@ -29,6 +29,8 @@ class AppearanceStudioTest {
         assertEquals(1.0f, defaults.liquidGlassHighlightStrength, 1e-4f)
         assertEquals(true, defaults.progressiveDockBlur)
         assertEquals(true, defaults.showContinueWatching)
+        assertEquals(true, defaults.dimWatchedVideos)
+        assertEquals(true, defaults.markNewVideos)
         assertEquals(AppFontFamily.SYSTEM, parseAppFontFamily(defaults.fontFamily))
         assertEquals(UiDensity.DEFAULT, parseUiDensity(defaults.uiDensity))
         assertEquals(SurfaceDepth.TRUE_BLACK, parseSurfaceDepth(defaults.themeColor))

@@ -33,7 +33,7 @@ import com.mpx.player.data.local.entity.PlaylistItemEntity
         PlaylistItemEntity::class,
         PlaybackResumeEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false,
 )
 abstract class MpxDatabase : RoomDatabase() {
@@ -258,6 +258,18 @@ abstract class MpxDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Persists per-item completion in playback_history for dimming watched videos.
+         * Existing rows upgrade with isCompleted = 0 (not watched).
+         */
+        val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `playback_history` ADD COLUMN `isCompleted` INTEGER NOT NULL DEFAULT 0",
+                )
+            }
+        }
+
         fun getInstance(context: Context): MpxDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -278,6 +290,7 @@ abstract class MpxDatabase : RoomDatabase() {
                         MIGRATION_10_11,
                         MIGRATION_11_12,
                         MIGRATION_12_13,
+                        MIGRATION_13_14,
                     )
                     .fallbackToDestructiveMigration()
                     .build()

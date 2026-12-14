@@ -1,5 +1,7 @@
 package com.mpx.player.ui.screens.local
 
+import com.mpx.player.data.repository.NEW_VIDEO_WINDOW_DAYS
+import com.mpx.player.data.repository.isVideoWithinNewWindow
 import com.mpx.player.domain.model.AudioAlbum
 import com.mpx.player.domain.model.AudioArtist
 import com.mpx.player.domain.model.AudioFolder
@@ -734,6 +736,78 @@ class LocalViewModelTest {
         assertEquals(0.25f, resumeProgressForVideo(v1, positions)!!, 1e-4f)
         assertNull(resumeProgressForVideo(vShort, positions))
         assertNull(resumeProgressForVideo(v1.copy(durationMs = 0L), listOf(positions.first().copy(durationMs = 0L))))
+    }
+
+    @Test
+    fun `7-day new video window marks 6d23h as new and 7d1h as not new`() {
+        val nowMillis = 1_700_000_000_000L
+        val nowSec = nowMillis / 1000L
+        val sixDays23HoursSec = nowSec - (NEW_VIDEO_WINDOW_DAYS * 24L - 1L) * 3600L
+        val sevenDays1HourSec = nowSec - (NEW_VIDEO_WINDOW_DAYS * 24L + 1L) * 3600L
+
+        assertTrue(isVideoWithinNewWindow(dateAddedSec = sixDays23HoursSec, dateModifiedSec = 0L, nowMillis = nowMillis))
+        assertTrue(isVideoWithinNewWindow(dateAddedSec = 0L, dateModifiedSec = sixDays23HoursSec, nowMillis = nowMillis))
+        assertFalse(isVideoWithinNewWindow(dateAddedSec = sevenDays1HourSec, dateModifiedSec = sevenDays1HourSec, nowMillis = nowMillis))
+    }
+
+    @Test
+    fun `watchedUris, playedUris, and newFolderKeys derive from history and clear on clearHistory`() = runTest {
+        setTestMainDispatcher()
+        val fRecentUnplayed = folder("b1", "/Movies/Recent")
+        val fPlayedOnly = folder("b2", "/Movies/Played")
+        val fOld = folder("b3", "/Movies/Old")
+        val vNewUnplayed = VideoFile(
+            id = "v1",
+            title = "ep1",
+            path = "/Movies/Recent/ep1.mkv",
+            contentUri = "content://media/external/video/media/1",
+            bucketId = "b1",
+            isNew = true,
+        )
+        val vNewPlayed = VideoFile(
+            id = "v2",
+            title = "ep2",
+            path = "/Movies/Played/ep2.mkv",
+            contentUri = "content://media/external/video/media/2",
+            bucketId = "b2",
+            isNew = true,
+        )
+        val vOld = VideoFile(
+            id = "v3",
+            title = "old",
+            path = "/Movies/Old/old.mkv",
+            contentUri = "content://media/external/video/media/3",
+            bucketId = "b3",
+            isNew = false,
+        )
+        media.folders = listOf(fRecentUnplayed, fPlayedOnly, fOld)
+        media.videos = listOf(vNewUnplayed, vNewPlayed, vOld)
+        persistence.historyFlow.value = listOf(
+            PlaybackHistoryItem(
+                mediaUri = vNewPlayed.contentUri,
+                mediaId = vNewPlayed.id,
+                title = vNewPlayed.title,
+                isVideo = true,
+                isCompleted = true,
+            ),
+        )
+
+        val viewModel = createViewModel()
+        viewModel.reloadFolders()
+
+        assertTrue(isVideoNewAndUnplayed(vNewUnplayed, viewModel.playedUris.value))
+        assertFalse(isVideoNewAndUnplayed(vNewPlayed, viewModel.playedUris.value))
+        assertFalse(isVideoNewAndUnplayed(vOld, viewModel.playedUris.value))
+
+        assertTrue(isVideoInUriSet(vNewPlayed, viewModel.watchedUris.value))
+        assertFalse(isVideoInUriSet(vNewUnplayed, viewModel.watchedUris.value))
+
+        assertEquals(setOf("b1"), viewModel.newFolderKeys.value)
+
+        persistence.clearHistory()
+        assertTrue(viewModel.watchedUris.value.isEmpty())
+        assertTrue(viewModel.playedUris.value.isEmpty())
+        assertEquals(setOf("b1", "b2"), viewModel.newFolderKeys.value)
     }
 
     private fun folder(id: String, path: String, name: String = path.substringAfterLast('/')) =

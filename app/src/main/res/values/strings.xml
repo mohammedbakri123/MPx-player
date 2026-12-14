@@ -178,6 +178,10 @@
     <string name="appearance_liquid_glass_enable_hint">Select Liquid Glass for Dock or Player pills above to use these optics across the app.</string>
     <string name="appearance_continue_watching_label">Continue Watching panel</string>
     <string name="appearance_continue_watching_desc">Show the last-played video card at the top of Local</string>
+    <string name="appearance_dim_watched_label">Dim watched videos</string>
+    <string name="appearance_dim_watched_desc">Fade thumbnails and titles of videos watched to the end</string>
+    <string name="appearance_mark_new_label">Mark new videos</string>
+    <string name="appearance_mark_new_desc">Show a NEW badge on unplayed videos added in the last 7 days</string>
     <string name="appearance_typography_header">Typography &amp; density</string>
     <string name="appearance_font_family_label">Font family</string>
     <string name="appearance_font_system">System</string>

@@ -734,6 +734,29 @@ class LocalViewModel(
         list.map { it.mediaUri }.toSet()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
+    /** Uncapped set of completed media URIs for dimming watched videos. */
+    val watchedUris: StateFlow<Set<String>> = persistence.observeCompletedUris()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Uncapped set of played media URIs for clearing the NEW badge on first play. */
+    val playedUris: StateFlow<Set<String>> = persistence.observePlayedUris()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Folder keys (id if non-blank, else path) that contain at least one new unplayed video. */
+    val newFolderKeys: StateFlow<Set<String>> = combine(
+        folders,
+        allVideos,
+        playedUris,
+    ) { folderList, videoList, played ->
+        computeNewFolderKeys(folderList, videoList, played)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        computeNewFolderKeys(folders.value, allVideos.value, playedUris.value),
+    )
+
     /** Observed playback history, newest first — powers the #378
      * quick-play FAB and #534 Continue Watching action. */
     val history: StateFlow<List<PlaybackHistoryItem>> =
@@ -1044,6 +1067,50 @@ private fun PlaybackHistoryItem.isPlayableVideoEntry(): Boolean =
 private fun PlaybackHistoryItem.matchesVideo(video: VideoFile): Boolean =
     (mediaId.isNotBlank() && video.id == mediaId) ||
         (mediaUri.isNotBlank() && (video.path == mediaUri || video.contentUri == mediaUri))
+
+internal fun isVideoInUriSet(video: VideoFile, uris: Set<String>): Boolean =
+    uris.isNotEmpty() && (
+        (video.contentUri.isNotBlank() && video.contentUri in uris) ||
+            (video.path.isNotBlank() && video.path in uris)
+        )
+
+internal fun isVideoNewAndUnplayed(video: VideoFile, playedUris: Set<String>): Boolean =
+    video.isNew && !isVideoInUriSet(video, playedUris)
+
+internal fun computeNewFolderKeys(
+    folders: List<MediaFolder>,
+    videos: List<VideoFile>,
+    playedUris: Set<String>,
+): Set<String> {
+    if (folders.isEmpty() || videos.isEmpty()) return emptySet()
+    val folderKeyById = HashMap<String, String>(folders.size)
+    val folderKeyByPath = HashMap<String, String>(folders.size)
+    for (folder in folders) {
+        val key = folder.id.ifBlank { folder.path }
+        if (folder.id.isNotBlank()) {
+            folderKeyById[folder.id] = key
+        }
+        if (folder.path.isNotBlank()) {
+            folderKeyByPath[normalizedTreePath(folder.path).lowercase()] = key
+        }
+    }
+    val newKeys = HashSet<String>()
+    for (video in videos) {
+        if (!isVideoNewAndUnplayed(video, playedUris)) continue
+        val byBucket = if (video.bucketId.isNotBlank()) folderKeyById[video.bucketId] else null
+        if (byBucket != null) {
+            newKeys.add(byBucket)
+            continue
+        }
+        if (video.path.isNotBlank() && !video.path.startsWith("content://")) {
+            val parent = File(video.path).parent?.let(::normalizedTreePath)?.lowercase()
+            if (!parent.isNullOrBlank()) {
+                folderKeyByPath[parent]?.let { newKeys.add(it) }
+            }
+        }
+    }
+    return newKeys
+}
 
 internal fun resolveLastPlayedFolderKey(
     entries: List<PlaybackHistoryItem>,

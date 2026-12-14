@@ -99,8 +99,20 @@ class RoomMediaPersistenceRepository(
         return playbackHistoryDao.observeHistoryCount()
     }
 
+    override fun observeCompletedUris(): Flow<List<String>> {
+        return playbackHistoryDao.observeCompletedUris()
+    }
+
+    override fun observePlayedUris(): Flow<List<String>> {
+        return playbackHistoryDao.observePlayedUris()
+    }
+
     override suspend fun recordHistory(item: PlaybackHistoryItem) {
-        playbackHistoryDao.upsertHistory(PlaybackHistoryEntity.fromDomain(item))
+        playbackHistoryDao.upsertHistoryPreservingCompletion(PlaybackHistoryEntity.fromDomain(item))
+    }
+
+    override suspend fun markHistoryCompleted(item: PlaybackHistoryItem) {
+        playbackHistoryDao.markHistoryCompleted(PlaybackHistoryEntity.fromDomain(item.copy(isCompleted = true)))
     }
 
     override suspend fun deleteHistoryItem(mediaUri: String) {

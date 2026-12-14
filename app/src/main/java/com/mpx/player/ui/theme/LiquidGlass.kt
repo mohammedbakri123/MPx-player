@@ -5,6 +5,7 @@ import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader as AndroidShader
 import android.os.Build
+import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
@@ -257,7 +258,7 @@ half4 main(float2 fragCoord) {
     // Circular-bevel optical refraction profile: steep light bending along the curved edge,
     // relaxing smoothly to undistorted transparency across the flat interior.
     float dome = sqrt(max(1.0 - edgeFactor * edgeFactor, 0.04));
-    float bevelBend = pow(edgeFactor, 1.55) / max(dome, 0.25);
+    float bevelBend = pow(max(edgeFactor, 0.0001), 1.55) / max(dome, 0.25);
     float centerBow = (1.0 - smoothstep(0.0, min(halfSize.x, halfSize.y), depth)) * 0.08;
     float maxOffset = max(uOutset * 0.90, 0.0);
     float2 refractDir = -n * clamp(bevelBend * uRefractionAmount * 0.44, 0.0, maxOffset)
@@ -414,7 +415,9 @@ fun Modifier.mpxLiquidGlassSurface(
         }
         val refractShader = remember {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                runCatching { RuntimeShader(LIQUID_GLASS_REFRACT_AGSL) }.getOrNull()
+                runCatching { RuntimeShader(LIQUID_GLASS_REFRACT_AGSL) }
+                    .onFailure { Log.w(LIQUID_GLASS_TAG, "Failed to compile LIQUID_GLASS_REFRACT_AGSL", it) }
+                    .getOrNull()
             } else {
                 null
             }
@@ -576,7 +579,11 @@ private fun Modifier.liquidGlassFallbackSurface(
     val coreAlpha = (liquidGlassCoreAlpha(isLight = isLight, isOverVideo = isOverVideo, hasLiveBackdrop = false) *
         config.opacity).coerceIn(0f, 0.92f)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        val shader = remember { runCatching { RuntimeShader(LIQUID_GLASS_FALLBACK_AGSL) }.getOrNull() }
+        val shader = remember {
+            runCatching { RuntimeShader(LIQUID_GLASS_FALLBACK_AGSL) }
+                .onFailure { Log.w(LIQUID_GLASS_TAG, "Failed to compile LIQUID_GLASS_FALLBACK_AGSL", it) }
+                .getOrNull()
+        }
         if (shader != null) {
             return this
                 .clip(shape)
@@ -620,6 +627,8 @@ private fun Modifier.liquidGlassFallbackSurface(
             },
         )
 }
+
+private const val LIQUID_GLASS_TAG = "MpxLiquidGlass"
 
 private fun liquidGlassFallbackRimBrush(isLight: Boolean, highlightStrength: Float): Brush {
     val s = highlightStrength.coerceIn(0f, 2f)
