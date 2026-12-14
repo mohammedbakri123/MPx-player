@@ -35,6 +35,7 @@ interface PlaybackController {
     fun clearDecoderFallbackNote()
     fun clearUserNotification()
     fun stop()
+    fun setSurfaceExiting(exiting: Boolean) = Unit
     fun attachSurface(surface: Surface)
     fun detachSurface()
     fun detachSurface(surface: Surface) = detachSurface()

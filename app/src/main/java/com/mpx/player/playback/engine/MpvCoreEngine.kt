@@ -260,6 +260,9 @@ internal class MpvCoreEngine(
     private var seekInFlight: Boolean = false
 
     @Volatile
+    private var volumeMutedForExit: Boolean = false
+
+    @Volatile
     private var loadFailedForCurrentItem: Boolean = false
 
     @Volatile
@@ -803,8 +806,12 @@ internal class MpvCoreEngine(
     }
 
 
+    internal fun setSurfaceExiting(exiting: Boolean) {
+        surfaceManager.isExiting = exiting
+    }
+
     internal fun attachSurface(surface: Surface) {
-        if (isReleased) return
+        if (isReleased || surfaceManager.isExiting) return
         val queue = getCurrentQueue()
         val index = getCurrentMediaIndex()
         val willLoad = pendingLoad != null ||
@@ -856,7 +863,7 @@ internal class MpvCoreEngine(
      * gpu-context never learned the real surface size.
      */
     internal fun onSurfaceChanged(width: Int, height: Int) {
-        if (!mpvInitialized || isReleased) return
+        if (!mpvInitialized || isReleased || surfaceManager.isExiting) return
         surfaceManager.onSurfaceChanged(width, height)
     }
 
@@ -880,6 +887,13 @@ internal class MpvCoreEngine(
 
     internal fun load(items: List<PlayableMedia>, startIndex: Int, resumeMs: Long) {
         if (isReleased) return
+        if (volumeMutedForExit) {
+            volumeMutedForExit = false
+            try {
+                port.setPropertyDouble("volume", 100.0)
+            } catch (_: Exception) {
+            }
+        }
         if (items.isEmpty()) {
             // Issue #212: an empty queue is a fresh context — no current
             // item, so no fallback override or in-flight reload survives.
@@ -1316,6 +1330,59 @@ internal class MpvCoreEngine(
     }
 
 
+    internal fun silenceForExit() {
+        if (!mpvInitialized || isReleased) return
+        try {
+            port.setPropertyBoolean("pause", true)
+            cachedIsPlaying = false
+            playRequested = false
+            volumeMutedForExit = true
+            port.setPropertyDouble("volume", 0.0)
+        } catch (e: Exception) {
+            Log.w(TAG, "Error silencing MPV on exit", e)
+        }
+    }
+
+    internal fun prepareAsyncStop(): Long {
+        if (isReleased) return loadGeneration
+        pendingLoad = null
+        pendingSeekMs = null
+        pendingAudioUri = null
+        activeMediaId = null
+        activeMediaUri = null
+        loadIssued = false
+        lastMpvEvent = "none"
+        val gen = ++loadGeneration
+        currentLoadGeneration = 0L
+        fileLoadedForCurrentItem = false
+        seekInFlight = false
+        loadFailedForCurrentItem = false
+        cachedPositionMs = 0L
+        cachedDurationMs = 0L
+        cachedBufferedMs = 0L
+        cachedVideoWidth = 0
+        cachedVideoHeight = 0
+        fallbackReloadPending = false
+        fallbackHwdecStage = null
+        cachedIsPlaying = false
+        playRequested = false
+        cachedPlaybackState = PlayerEngine.STATE_IDLE
+        return gen
+    }
+
+    internal fun executeAsyncStop(expectedGeneration: Long) {
+        if (isReleased || loadGeneration != expectedGeneration) return
+        try {
+            port.command("stop")
+            if (volumeMutedForExit && loadGeneration == expectedGeneration && !isReleased) {
+                volumeMutedForExit = false
+                port.setPropertyDouble("volume", 100.0)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error stopping MPV asynchronously", e)
+        }
+    }
+
     internal fun stop() {
         if (isReleased) return
         pendingLoad = null
@@ -1355,6 +1422,10 @@ internal class MpvCoreEngine(
         fallbackHwdecStage = null
         try {
             port.command("stop")
+            if (volumeMutedForExit) {
+                volumeMutedForExit = false
+                port.setPropertyDouble("volume", 100.0)
+            }
             cachedIsPlaying = false
             // Issue #246: a deliberate stop ends the play intent too, so
             // a stale intent cannot auto-play a later paused restore if

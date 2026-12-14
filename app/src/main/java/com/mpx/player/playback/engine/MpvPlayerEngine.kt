@@ -441,6 +441,17 @@ class MpvPlayerEngine(
         subtitles.replaceMediaItem(index, media)
 
 
+    override fun setSurfaceExiting(exiting: Boolean) = core.setSurfaceExiting(exiting)
+
+    override fun silenceForExit() = core.silenceForExit()
+
+    override fun prepareAsyncStop(): Long {
+        subtitles.cleanupForStopOrRelease()
+        return core.prepareAsyncStop()
+    }
+
+    override fun executeAsyncStop(expectedGeneration: Long) = core.executeAsyncStop(expectedGeneration)
+
     override fun stop() {
         // Issue #332: subtitle cleanup first (pending-subtitle fds,
         // pin/remembered/confirmation), then the core stop — same order

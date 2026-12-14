@@ -669,13 +669,16 @@ class PlaybackCoordinatorTest {
     @Test
     fun `foreground video playback does not start background service until app leaves foreground`() = runTest {
         val f = createFixture(this, AppSettings(backgroundPlay = true))
-        f.coordinator.setAppInForeground(true)
+        // Since the player moved to its own PlayerActivity, "foreground
+        // video" means the player activity is visible — setAppInForeground
+        // only tracks the browser now and no longer gates the service.
+        f.coordinator.setPlayerActivityVisible(true)
         f.playVideos("v1")
 
         f.coordinator.engineEventTranslator.onIsPlayingChanged(true)
         assertEquals(0, f.backgroundService.startCalls)
 
-        f.coordinator.setAppInForeground(false)
+        f.coordinator.setPlayerActivityVisible(false)
         f.coordinator.engineEventTranslator.onIsPlayingChanged(true)
         assertEquals(1, f.backgroundService.startCalls)
     }

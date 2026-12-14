@@ -258,6 +258,30 @@ interface PlayerEngine {
     fun replaceMediaItem(index: Int, media: PlayableMedia): ReplaceMediaItemResult
 
     /**
+     * Marks whether the host player UI is finishing so surface callbacks and VO
+     * recovery become no-ops until the next player session starts.
+     */
+    fun setSurfaceExiting(exiting: Boolean) {}
+
+    /**
+     * Freezes and mutes native playback immediately on player exit without
+     * blocking the main thread on native `stop` teardown.
+     */
+    fun silenceForExit() {}
+
+    /**
+     * Clears pending loads/state synchronously on Main and returns a generation
+     * token for [executeAsyncStop] to finish native teardown off-thread.
+     */
+    fun prepareAsyncStop(): Long = 0L
+
+    /**
+     * Executes native `stop` asynchronously when [expectedGeneration] still
+     * matches the latest load generation.
+     */
+    fun executeAsyncStop(expectedGeneration: Long) {}
+
+    /**
      * Stops playback without releasing resources.
      */
     fun stop()

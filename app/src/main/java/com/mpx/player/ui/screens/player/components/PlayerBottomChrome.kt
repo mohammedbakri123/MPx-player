@@ -139,6 +139,7 @@ fun PlayerBottomChrome(
     onOpenSheet: (PlaybackSheetPage) -> Unit = {},
     onEnterPip: () -> Unit = {},
     onTakeScreenshot: () -> Unit = {},
+    onToggleRotation: (() -> Unit)? = null,
     onDpadSeek: ((SideSeekDirection) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -472,7 +473,10 @@ fun PlayerBottomChrome(
                                 modifier = Modifier.size(21.dp),
                             )
                         }
-                        "rotation" -> IconButton(onClick = { viewModel.toggleRotation() }, modifier = pillMod) {
+                        "rotation" -> IconButton(
+                            onClick = { onToggleRotation?.invoke() ?: viewModel.toggleRotation() },
+                            modifier = pillMod,
+                        ) {
                             Icon(
                                 Icons.Filled.ScreenRotation,
                                 contentDescription = stringResource(R.string.playback_sheet_rotation),

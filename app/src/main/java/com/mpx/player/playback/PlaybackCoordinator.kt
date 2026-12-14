@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The string resources the coordinator needs. The production
@@ -192,6 +194,14 @@ class PlaybackCoordinator(
     private var preparingWatchdogJob: Job? = null
     @Volatile
     private var isAppInForeground: Boolean = false
+    @Volatile
+    private var isBrowserForeground: Boolean = false
+    @Volatile
+    var isPlayerActivityVisible: Boolean = false
+        private set
+
+    private val _isPipActive = MutableStateFlow(false)
+    val isPipActive: StateFlow<Boolean> = _isPipActive.asStateFlow()
     private fun cancelPreparingWatchdog() {
         preparingWatchdogJob?.cancel()
         preparingWatchdogJob = null
@@ -340,7 +350,7 @@ class PlaybackCoordinator(
             is PlaybackEvent.CancelLoadWatchdog -> cancelPreparingWatchdog()
             is PlaybackEvent.StartBackgroundService -> {
                 val isVideo = _playbackState.value.currentItem?.isVideo == true
-                if (!isVideo || !isAppInForeground) {
+                if (!isVideo || (!isPlayerActivityVisible && !_isPipActive.value)) {
                     backgroundService.start()
                 }
             }
@@ -903,6 +913,117 @@ class PlaybackCoordinator(
         return playbackQueue.restorePersistedQueueIfEmpty()
     }
 
+    override fun setSurfaceExiting(exiting: Boolean) {
+        engine.setSurfaceExiting(exiting)
+    }
+
+    /**
+     * Freezes and mutes native playback immediately on player exit without
+     * blocking on native `stop` teardown.
+     */
+    fun silenceForExit() {
+        pausedForTransientFocus = false
+        audioFocusManager.abandonAudioFocus()
+        engine.silenceForExit()
+    }
+
+    /**
+     * Synchronously flushes current playback position, resume state, and
+     * history to Room (bounded to 400 ms) so MainActivity resumes with fresh state.
+     */
+    fun savePlaybackStateSync() {
+        val item = _playbackState.value.currentItem ?: return
+        val pos = engine.currentPosition.coerceAtLeast(0L)
+        val dur = engine.duration.coerceAtLeast(0L)
+        val effectiveDuration = if (dur > 0L) dur else item.durationMs
+        _playbackState.update {
+            it.copy(
+                currentPositionMs = pos,
+                durationMs = dur,
+            )
+        }
+        runBlocking(ioDispatcher) {
+            withTimeoutOrNull(400L) {
+                if (pos > 1_500L && (effectiveDuration <= 0L || pos < effectiveDuration - 2_000L)) {
+                    resumeManager.saveResumePositionSync(
+                        id = item.id,
+                        positionMs = pos,
+                        mediaUri = item.uri,
+                        durationMs = effectiveDuration,
+                    )
+                } else if (effectiveDuration > 0L) {
+                    resumeManager.clearResumePositionSync(
+                        id = item.id,
+                        mediaUri = item.uri,
+                    )
+                }
+                val historyItem = PlaybackHistoryItem(
+                    mediaUri = item.uri,
+                    mediaId = item.id,
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    isVideo = item.isVideo,
+                    lastPlayedAt = System.currentTimeMillis(),
+                    playbackPositionMs = if (isWatchedPosition(pos, effectiveDuration)) effectiveDuration else pos,
+                    durationMs = effectiveDuration,
+                    isCompleted = isWatchedPosition(pos, effectiveDuration),
+                )
+                try {
+                    if (historyItem.isCompleted) {
+                        persistenceRepository.markHistoryCompleted(historyItem)
+                    } else {
+                        persistenceRepository.recordHistory(historyItem)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    /**
+     * Clears queue/UI playback state synchronously on Main so the browser
+     * resumes without a stale MiniPlayer, and returns a generation token for
+     * [executeAsyncStop].
+     */
+    fun prepareAsyncStop(): Long {
+        pausedForTransientFocus = false
+        audioFocusManager.abandonAudioFocus()
+        cancelSleepTimer()
+        cancelPreparingWatchdog()
+        stopTicker()
+        backgroundService.stop()
+        playbackQueue.clearForStop()
+        subtitleManager.clearAutoDetectAttempts()
+        val gen = engine.prepareAsyncStop()
+        _playbackState.update {
+            it.copy(
+                currentItem = null,
+                queue = emptyList(),
+                shuffleEnabled = false,
+                playbackState = PlayerEngine.STATE_IDLE,
+                isPlaying = false,
+                isBackgroundPlaying = false,
+                isVideoBackgroundActive = false,
+                currentPositionMs = 0L,
+                durationMs = 0L,
+                isPreparing = false,
+                playbackMetrics = null,
+                mpvLoadStage = null,
+            )
+        }
+        return gen
+    }
+
+    /**
+     * Executes native `stop` asynchronously on [ioDispatcher] so Activity
+     * teardown never blocks the browser resuming.
+     */
+    fun executeAsyncStop(expectedGeneration: Long) {
+        scope.launch(ioDispatcher) {
+            engine.executeAsyncStop(expectedGeneration)
+        }
+    }
+
     override fun stop() {
         val stoppingItem = _playbackState.value.currentItem
         if (stoppingItem != null) {
@@ -1082,7 +1203,22 @@ class PlaybackCoordinator(
      * Fresh background play setting for background service gating (D-3, D-12).
      */
     fun setAppInForeground(inForeground: Boolean) {
-        isAppInForeground = inForeground
+        isBrowserForeground = inForeground
+        updateCombinedForeground()
+    }
+
+    fun setPlayerActivityVisible(visible: Boolean) {
+        isPlayerActivityVisible = visible
+        updateCombinedForeground()
+    }
+
+    fun setPipActive(active: Boolean) {
+        _isPipActive.value = active
+        updateCombinedForeground()
+    }
+
+    private fun updateCombinedForeground() {
+        isAppInForeground = isBrowserForeground || isPlayerActivityVisible || _isPipActive.value
     }
 
     fun isAudioPlayback(): Boolean =

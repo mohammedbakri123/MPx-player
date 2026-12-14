@@ -184,6 +184,45 @@ class PlaybackResumeManager(
     }
 
     /**
+     * Synchronously saves resume position into the in-memory map AND commits
+     * the Room upsert on the caller's coroutine context so an exiting
+     * PlayerActivity guarantees fresh state before the browser resumes.
+     */
+    suspend fun saveResumePositionSync(
+        id: String,
+        positionMs: Long,
+        mediaUri: String = "",
+        durationMs: Long = 0L,
+    ) {
+        if (positionMs <= 1_500L) return
+        val key = resumeKey(mediaUri, id)
+        resumeMap[key] = positionMs
+        lastDbWrite[key] = SystemClock.elapsedRealtime() to positionMs
+        try {
+            persistenceRepository?.saveResumePosition(
+                mediaId = key,
+                mediaUri = mediaUri.ifBlank { id },
+                positionMs = positionMs,
+                durationMs = durationMs,
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Synchronously clears resume position from cache and Room.
+     */
+    suspend fun clearResumePositionSync(id: String, mediaUri: String = "") {
+        val key = resumeKey(mediaUri, id)
+        resumeMap.remove(key)
+        lastDbWrite.remove(key)
+        try {
+            persistenceRepository?.clearResumePosition(key)
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
      * Clears resume position from in-memory cache and Room database.
      * The cleared key is [resumeKey] of [mediaUri] (falling back to [id]) —
      * never the bare id alone (issue #227).

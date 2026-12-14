@@ -3,23 +3,15 @@ package com.mpx.player.ui.screens.player
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.os.Handler
-import android.os.Looper
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.view.KeyEvent as AndroidKeyEvent
-import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.BackEventCompat
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.State
-import androidx.compose.runtime.withFrameNanos
-import androidx.core.util.Consumer
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.animation.core.Animatable
@@ -52,9 +44,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -109,11 +99,7 @@ import com.mpx.player.util.PipUtils
 import com.mpx.player.util.SubtitleUtils
 import com.mpx.player.util.SubtitleValidationResult
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 import kotlinx.coroutines.yield
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -125,14 +111,15 @@ fun PlayerScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     playbackCoordinator: PlaybackCoordinator,
+    viewModel: PlayerViewModel = koinViewModel(),
     isInPipMode: Boolean = false,
-    onPortraitExitStarted: (() -> Unit)? = null,
+    onStopAndClose: (() -> Unit)? = null,
+    onToggleRotation: (() -> Unit)? = null,
     onMorphDragDelta: ((Float) -> Unit)? = null,
     onMorphDragEnd: ((velocityYPxPerSec: Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val isTv = LocalIsTv.current
-    val viewModel: PlayerViewModel = koinViewModel()
     val activity = LocalView.current.context as? Activity
     val currentSettings by viewModel.settings.collectAsState()
 
@@ -170,49 +157,8 @@ fun PlayerScreen(
         viewModel.restoreQueueIfEmpty()
     }
 
-    val isLandscapeOrientation by viewModel.isLandscapeOrientation.collectAsState()
-    val targetOrientation by viewModel.targetOrientation.collectAsState()
-
+    val isLandscapeOrientation = isTv || LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isAudioMode = state.currentItem?.isVideo == false && !isInPipMode
-    var isClosing by remember { mutableStateOf(false) }
-    val exitScrimAlpha = remember { Animatable(0f) }
-    val currentOrientationState = rememberUpdatedState(LocalConfiguration.current.orientation)
-
-    LaunchedEffect(targetOrientation, isInPipMode, isAudioMode, isClosing, activity, isTv) {
-        if (!isTv && !isInPipMode && !isClosing) {
-            activity?.requestedOrientation = if (isAudioMode) {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            } else {
-                targetOrientation
-            }
-        }
-    }
-
-    // Snapshot pre-player orientation so exiting a landscape video returns cleanly
-    // to portrait if the user launched playback from portrait, then releases back
-    // to the original requestedOrientation once the screen settles.
-    val prePlayerRequestedOrientation = remember(activity) {
-        activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
-    val enteredFromPortrait = remember(activity) {
-        activity?.resources?.configuration?.orientation == Configuration.ORIENTATION_PORTRAIT
-    }
-
-    DisposableEffect(activity, isTv) {
-        // Cancel any pending orientation-release timer from a prior PlayerScreen exit
-        // so it cannot fire mid-playback and unexpectedly unlock orientation.
-        PendingOrientationRelease.cancel()
-        onDispose {
-            if (!isTv && activity != null) {
-                if (enteredFromPortrait && isPortraitReturnEligible(prePlayerRequestedOrientation)) {
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    PendingOrientationRelease.schedule(activity, PORTRAIT_RELEASE_DELAY_MS)
-                } else {
-                    activity.requestedOrientation = prePlayerRequestedOrientation
-                }
-            }
-        }
-    }
 
     // Window-brightness & display refresh rate reset on screen disposal — MUST stay at root scope
     DisposableEffect(Unit) {
@@ -250,17 +196,6 @@ fun PlayerScreen(
 
     DisposableEffect(subtitleResultHandler) {
         onDispose { subtitleResultHandler.callback = null }
-    }
-
-    // Stop on dispose when background play is off (issue #92) — MUST stay at root scope
-    DisposableEffect(Unit) {
-        onDispose {
-            val activityInPip = activity?.isInPictureInPictureMode == true
-            val isAudio = viewModel.playbackState.value.currentItem?.isVideo == false
-            if (!activityInPip && !isAudio && !viewModel.loadSettingsNow().backgroundPlay) {
-                viewModel.stop()
-            }
-        }
     }
 
     SideEffect {
@@ -462,67 +397,9 @@ fun PlayerScreen(
     val reducedMotion = rememberReducedMotion()
     val predictiveBackProgress = remember { Animatable(0f) }
     var predictiveBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
-    val requestVideoClose: (Boolean) -> Unit = { fromPredictiveBack ->
-        if (isAudioMode || isInPipMode) {
-            onClose()
-        } else if (!isClosing) {
-            isClosing = true
-            controlsVisible = false
-            playbackSheetPage = null
-            scope.launch {
-                if (reducedMotion) {
-                    exitScrimAlpha.snapTo(1f)
-                    predictiveBackProgress.snapTo(0f)
-                } else {
-                    if (fromPredictiveBack || predictiveBackProgress.value > 0f) {
-                        launch {
-                            predictiveBackProgress.animateTo(
-                                targetValue = 0f,
-                                animationSpec = tween(durationMillis = 90, easing = MpxEasingStandard),
-                            )
-                        }
-                    }
-                    exitScrimAlpha.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 90, easing = MpxEasingStandard),
-                    )
-                }
-                val willPreRotate = shouldPreRotateToPortrait(
-                    isTv = isTv,
-                    isInPipMode = isInPipMode,
-                    isAudioMode = isAudioMode,
-                    enteredFromPortrait = enteredFromPortrait,
-                    prePlayerRequestedOrientation = prePlayerRequestedOrientation,
-                    currentOrientation = currentOrientationState.value,
-                ) && activity != null
-                if (willPreRotate) {
-                    PendingOrientationRelease.cancel()
-                    // Hold an Activity-root mask across popBackStack() until portrait bounds settle
-                    // so slow config dispatch never exposes the library screen in landscape.
-                    onPortraitExitStarted?.invoke()
-                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    val rotatedToPortrait = withTimeoutOrNull(PRE_ROTATE_PORTRAIT_TIMEOUT_MS) {
-                        awaitPortraitOrientation(activity, currentOrientationState)
-                    } != null
-                    if (rotatedToPortrait) {
-                        // Commit one portrait frame under the opaque exit scrim before
-                        // popping the back stack so the library never flashes sideways.
-                        withFrameNanos { }
-                    }
-                }
-                onClose()
-            }
-        }
-    }
-
-    // Swallow repeated Back presses while the exit scrim and portrait pre-rotation are running.
-    BackHandler(enabled = isClosing) {
-        // Wait for requestVideoClose to finish rotating and call onClose().
-    }
 
     val videoPredictiveBackEnabled = !isAudioMode &&
         !isInPipMode &&
-        !isClosing &&
         !state.isLocked &&
         !showVideoEnhancements &&
         playbackSheetPage == null &&
@@ -537,7 +414,7 @@ fun PlayerScreen(
                     predictiveBackProgress.snapTo(backEvent.progress.coerceIn(0f, 1f))
                 }
             }
-            requestVideoClose(true)
+            onClose()
         } catch (_: CancellationException) {
             if (reducedMotion) {
                 predictiveBackProgress.snapTo(0f)
@@ -642,14 +519,17 @@ fun PlayerScreen(
             }
         }
         onDispose {
-            activity?.window?.let { w ->
-                WindowInsetsControllerCompat(w, w.decorView)
-                    .show(WindowInsetsCompat.Type.systemBars())
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val lp = w.attributes
-                    lp.layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-                    w.attributes = lp
+            val act = activity ?: return@onDispose
+            if (!act.isFinishing) {
+                act.window?.let { w ->
+                    WindowInsetsControllerCompat(w, w.decorView)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        val lp = w.attributes
+                        lp.layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                        w.attributes = lp
+                    }
                 }
             }
         }
@@ -803,8 +683,12 @@ fun PlayerScreen(
                         true
                     }
                     PlayerKeyCommand.STOP_AND_CLOSE -> {
-                        viewModel.stop()
-                        requestVideoClose(false)
+                        if (onStopAndClose != null) {
+                            onStopAndClose()
+                        } else {
+                            viewModel.stop()
+                            onClose()
+                        }
                         true
                     }
                     PlayerKeyCommand.SKIP_NEXT -> {
@@ -912,18 +796,14 @@ fun PlayerScreen(
                 .background(Color.Black)
                 .mpxBackdropSource(videoBackdropState),
         ) {
-            // Detach the video surface once the opaque exit scrim covers the frame so no
-            // leftover video punch-hole leaks during portrait pre-rotation or popBackStack().
-            if (!shouldDetachVideoSurfaceForExit(isClosing = isClosing, exitScrimAlpha = exitScrimAlpha.value)) {
-                PlayerVideoSurface(
-                    viewModel = viewModel,
-                    currentSettings = currentSettings,
-                    lastMpvSubtitleSettings = lastMpvSubtitleSettings,
-                    useTextureSurface = useLiquidGlassVideoBackdrop,
-                    backdropState = videoBackdropState,
-                    onTextureFrameReadyChanged = { textureFrameReady = it },
-                )
-            }
+            PlayerVideoSurface(
+                viewModel = viewModel,
+                currentSettings = currentSettings,
+                lastMpvSubtitleSettings = lastMpvSubtitleSettings,
+                useTextureSurface = useLiquidGlassVideoBackdrop,
+                backdropState = videoBackdropState,
+                onTextureFrameReadyChanged = { textureFrameReady = it },
+            )
 
             if (currentSettings.ambientModeEnabled && !isInPipMode) {
                 AmbientLetterboxOverlay(
@@ -975,7 +855,7 @@ fun PlayerScreen(
                 .graphicsLayer { alpha = predictiveControlsAlpha },
         ) {
             PlayerTopChrome(
-                onClose = { requestVideoClose(false) },
+                onClose = onClose,
                 state = state,
                 currentSettings = currentSettings,
                 isFavourite = isFavourite,
@@ -1020,6 +900,7 @@ fun PlayerScreen(
                 currentSettings = currentSettings,
                 onOpenSheet = { playbackSheetPage = it },
                 onEnterPip = enterPip,
+                onToggleRotation = onToggleRotation,
                 onTakeScreenshot = {
                     scope.launch {
                         val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -1071,16 +952,6 @@ fun PlayerScreen(
                 currentSettings = currentSettings,
                 onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
                 onDismiss = { showVideoEnhancements = false },
-            )
-        }
-
-        // Opaque exit scrim masks SurfaceView HWC layer before portrait pre-rotation and popBackStack
-        if (!isAudioMode && exitScrimAlpha.value > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = exitScrimAlpha.value }
-                    .background(MpxTheme.colors.black),
             )
         }
 
@@ -1143,119 +1014,4 @@ fun PlayerScreen(
     )
 
 
-}
-
-/**
- * Returns true when leaving a landscape video that was launched from portrait,
- * meaning the activity should rotate back to portrait under the player's exit
- * scrim before popping the back stack so the library never flashes in landscape.
- */
-internal const val PRE_ROTATE_PORTRAIT_TIMEOUT_MS = 2000L
-private const val PORTRAIT_RELEASE_DELAY_MS = 1200L
-
-internal fun shouldDetachVideoSurfaceForExit(
-    isClosing: Boolean,
-    exitScrimAlpha: Float,
-): Boolean = isClosing && exitScrimAlpha >= 0.99f
-
-internal fun isPortraitReturnEligible(prePlayerRequestedOrientation: Int): Boolean =
-    prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED ||
-        prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-
-internal fun shouldPreRotateToPortrait(
-    isTv: Boolean,
-    isInPipMode: Boolean,
-    isAudioMode: Boolean,
-    enteredFromPortrait: Boolean,
-    prePlayerRequestedOrientation: Int,
-    currentOrientation: Int,
-): Boolean = !isTv &&
-    !isInPipMode &&
-    !isAudioMode &&
-    enteredFromPortrait &&
-    isPortraitReturnEligible(prePlayerRequestedOrientation) &&
-    currentOrientation == Configuration.ORIENTATION_LANDSCAPE
-
-private fun isPortraitWindowSettled(activity: Activity): Boolean {
-    if (activity.resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) {
-        return false
-    }
-    val decorView = activity.window?.decorView ?: return true
-    return decorView.width <= 0 || decorView.height >= decorView.width
-}
-
-/**
- * Suspends until the host window reports [Configuration.ORIENTATION_PORTRAIT] and its
- * decor bounds have settled to portrait proportions.
- * Prefers [ComponentActivity.addOnConfigurationChangedListener] + [View.OnLayoutChangeListener]
- * so MIUI/HyperOS and Android 11+ orientation transitions complete before popping.
- */
-private suspend fun awaitPortraitOrientation(
-    activity: android.app.Activity,
-    currentOrientationState: State<Int>,
-) {
-    if (isPortraitWindowSettled(activity) &&
-        currentOrientationState.value == Configuration.ORIENTATION_PORTRAIT
-    ) {
-        return
-    }
-    if (activity is ComponentActivity) {
-        suspendCancellableCoroutine<Unit> { continuation ->
-            val decorView = activity.window?.decorView
-            var configListener: Consumer<Configuration>? = null
-            var layoutListener: View.OnLayoutChangeListener? = null
-
-            fun cleanup() {
-                configListener?.let { activity.removeOnConfigurationChangedListener(it) }
-                layoutListener?.let { decorView?.removeOnLayoutChangeListener(it) }
-            }
-
-            fun checkSettled() {
-                if (isPortraitWindowSettled(activity) && continuation.isActive) {
-                    cleanup()
-                    continuation.resume(Unit)
-                }
-            }
-
-            configListener = Consumer<Configuration> { checkSettled() }
-            layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> checkSettled() }
-            activity.addOnConfigurationChangedListener(configListener)
-            decorView?.addOnLayoutChangeListener(layoutListener)
-            continuation.invokeOnCancellation { cleanup() }
-            // Re-check after registering in case configuration/layout flipped concurrently.
-            checkSettled()
-        }
-    } else {
-        snapshotFlow { currentOrientationState.value }
-            .first { it == Configuration.ORIENTATION_PORTRAIT }
-    }
-}
-
-/**
- * Tracks and cancels the delayed post-exit reset from `SCREEN_ORIENTATION_PORTRAIT`
- * back to `SCREEN_ORIENTATION_UNSPECIFIED` so rapidly re-entering [PlayerScreen]
- * never gets its orientation unlocked mid-playback by a stale timer.
- */
-internal object PendingOrientationRelease {
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private var pendingRunnable: Runnable? = null
-
-    fun cancel() {
-        pendingRunnable?.let { mainHandler.removeCallbacks(it) }
-        pendingRunnable = null
-    }
-
-    fun schedule(activity: android.app.Activity, delayMs: Long) {
-        cancel()
-        val runnable = Runnable {
-            pendingRunnable = null
-            if (!activity.isDestroyed && !activity.isFinishing &&
-                activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            ) {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
-        }
-        pendingRunnable = runnable
-        mainHandler.postDelayed(runnable, delayMs)
-    }
 }

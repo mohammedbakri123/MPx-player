@@ -81,6 +81,9 @@ data class PlayableMedia(
     val filePath: String? = null,
     /** Optional companion audio stream URL (e.g., adaptive YouTube video+audio pair). */
     val audioUri: String? = null,
+    val widthPx: Int = 0,
+    val heightPx: Int = 0,
+    val rotationDegrees: Int = 0,
 )
 
 data class AudioTrackInfo(
