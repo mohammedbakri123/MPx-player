@@ -1,12 +1,5 @@
 package com.mpx.player
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -17,205 +10,33 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color as ComposeColor
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.lerp as lerpDp
-import androidx.compose.ui.util.lerp
-import com.mpx.player.ui.components.player.MiniPlayerCardContent
-import com.mpx.player.ui.components.player.MiniPlayerMorphCornerRadiusDp
-import com.mpx.player.ui.components.player.MiniPlayerMorphFullContentSettleDp
-import com.mpx.player.ui.components.player.fullContentAlpha
-import com.mpx.player.ui.components.player.fullContentTranslationY
-import com.mpx.player.ui.components.player.miniContentAlpha
-import com.mpx.player.ui.components.player.rememberMiniPlayerMorphState
-import com.mpx.player.ui.theme.isSystemAnimatorDisabled
-import com.mpx.player.ui.theme.rememberReducedMotion
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
-import com.mpx.player.ui.theme.MpxTheme
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.EaseIn
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.height
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.AppSettingsRepository
+import com.mpx.player.network.SharedLink
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
-import org.koin.android.ext.android.inject
-import com.mpx.player.ui.components.player.MiniPlayer
-import com.mpx.player.ui.navigation.Screen
-import com.mpx.player.ui.navigation.navigationTabs
-import com.mpx.player.ui.navigation.resolveStartTabRoute
-import com.mpx.player.ui.navigation.visibleNavigationTabs
-import com.mpx.player.ui.screens.about.AboutBetaScreen
 import com.mpx.player.ui.ActivityResultHandler
-import com.mpx.player.ui.screens.local.FileMediaInfoScreen
-import com.mpx.player.ui.screens.local.LocalScreen
-import com.mpx.player.ui.screens.me.HistoryScreen
-import com.mpx.player.ui.screens.me.MeScreen
-import com.mpx.player.ui.screens.me.PlaylistsScreen
-import com.mpx.player.network.SharedLink
-import com.mpx.player.ui.screens.music.MusicScreen
+import com.mpx.player.ui.app.MpxActivityLaunchers
+import com.mpx.player.ui.app.MpxApp
+import com.mpx.player.ui.app.MpxAppearanceCallbacks
+import com.mpx.player.ui.app.MpxLocalizedCompositionHost
 import com.mpx.player.ui.screens.player.PlayerActivity
-import com.mpx.player.ui.screens.player.PlayerScreen
-import com.mpx.player.ui.screens.network.NetworkScreen
-import com.mpx.player.ui.screens.settings.SettingsScreen
-import com.mpx.player.ui.screens.settings.OverlaySettingsScreen
-import com.mpx.player.ui.screens.settings.AdvancedSettingsScreen
-import com.mpx.player.ui.screens.settings.AppUpdateDialog
-import com.mpx.player.update.AppUpdateChecker
+import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.isSystemAnimatorDisabled
 import com.mpx.player.util.LocaleHelper
-import com.mpx.player.util.TvUtils
 import java.util.Locale
-import com.mpx.player.ui.components.MpxBottomBar
-import com.mpx.player.ui.components.MpxDockTab
-import com.mpx.player.ui.components.MpxNavigationRail
-import com.mpx.player.ui.components.MpxRailTab
-import com.mpx.player.domain.settings.BottomDockStyle
-import com.mpx.player.domain.settings.DockSurfaceStyle
-import com.mpx.player.domain.settings.LiquidGlassConfig
-import com.mpx.player.domain.settings.parseBottomDockStyle
-import com.mpx.player.domain.settings.parseDockSurfaceStyle
-import com.mpx.player.domain.settings.toLiquidGlassConfig
-import com.mpx.player.ui.theme.LocalBottomOverlayPadding
-import com.mpx.player.ui.theme.LocalIsTv
-import com.mpx.player.ui.theme.LocalMpxBackdrop
-import com.mpx.player.ui.theme.LocalMpxHazeState
-import com.mpx.player.ui.theme.mpxBackdropSource
-import com.mpx.player.ui.theme.rememberMpxBackdropState
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-import com.mpx.player.ui.theme.MpxEasingStandard
-import com.mpx.player.ui.theme.MpxMotionStandard
-
-/**
- * mpvEx-style tab transitions (#157): between dock tabs the new page slides
- * in 48dp from the direction of travel and fades (250ms, standard easing),
- * the old page slides out the other way and fades faster; any other
- * navigation is a plain 250ms fade. mpvEx's MainScreen does the same with
- * AnimatedContent (250ms slide + fade, 48dp).
- */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabEnter(
-    tabOrder: List<String>,
-    density: Density,
-    isRtl: Boolean = false,
-    reducedMotion: Boolean = false,
-): EnterTransition {
-    if (reducedMotion) {
-        return EnterTransition.None
-    }
-    val from = tabOrder.indexOf(initialState.destination.route)
-    val to = tabOrder.indexOf(targetState.destination.route)
-    return if (from >= 0 && to >= 0 && from != to) {
-        val direction = (if (to > from) 1 else -1) * (if (isRtl) -1 else 1)
-        val slidePx = with(density) { 48.dp.roundToPx() } * direction
-        slideInHorizontally(
-            animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard),
-        ) { slidePx } +
-            fadeIn(animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard))
-    } else {
-        fadeIn(animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard))
-    }
-}
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabExit(
-    tabOrder: List<String>,
-    density: Density,
-    isRtl: Boolean = false,
-    reducedMotion: Boolean = false,
-): ExitTransition {
-    if (reducedMotion) {
-        return ExitTransition.None
-    }
-    val from = tabOrder.indexOf(initialState.destination.route)
-    val to = tabOrder.indexOf(targetState.destination.route)
-    return if (from >= 0 && to >= 0 && from != to) {
-        val direction = (if (to > from) 1 else -1) * (if (isRtl) -1 else 1)
-        val slidePx = with(density) { 48.dp.roundToPx() } * direction
-        slideOutHorizontally(
-            animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard),
-        ) { -slidePx } +
-            fadeOut(animationSpec = tween(MpxMotionStandard / 2, easing = MpxEasingStandard))
-    } else {
-        fadeOut(animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard))
-    }
-}
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
     // Migration Phase 1c: dependencies come from Koin, not from
@@ -223,19 +44,8 @@ class MainActivity : ComponentActivity() {
     // di/AppModule and di/PlaybackModule.
     private val settingsRepository: AppSettingsRepository by inject()
     private val playbackCoordinator: PlaybackCoordinator by inject()
-    private var currentLanguage by mutableStateOf(LocaleHelper.LANGUAGE_SYSTEM)
-    private var currentTheme by mutableStateOf("System")
-    private var currentPalette by mutableStateOf("Mono")
-    private var currentThemeColor by mutableStateOf("TrueBlack")
-    private var currentCustomAccentHex by mutableStateOf("#3B82F6")
-    private var currentCornerStyle by mutableStateOf("Balanced")
-    private var currentCardStyle by mutableStateOf("Outlined")
-    private var currentBottomDockStyle by mutableStateOf("Floating")
-    private var currentDockSurfaceStyle by mutableStateOf("Solid")
-    private var currentPlayerPillStyle by mutableStateOf("Minimal")
-    private var currentLiquidGlass by mutableStateOf(LiquidGlassConfig())
-    private var currentFontFamily by mutableStateOf("System")
-    private var currentUiDensity by mutableStateOf("Default")
+
+    private var currentSettings by mutableStateOf(AppSettings())
     private var openPlayerOnStart by mutableStateOf(false)
     // Issue #416: a link shared to the app — the URL pre-fills the
     // Network tab's field. Same pattern as the player-open flag
@@ -248,13 +58,13 @@ class MainActivity : ComponentActivity() {
     // font-scale or density change rebuilds them from the live
     // resources.configuration instead of leaving the stale snapshot
     // that isSystemInDarkTheme() reads through LocalConfiguration.
-    private var configEpoch by mutableStateOf(0)
+    private var configEpoch by mutableIntStateOf(0)
     // Live system uiMode captured before attachBaseContext() freezes
     // resources.configuration via createConfigurationContext(), and
     // updated on every onConfigurationChanged(newConfig). This lets
     // "System" theme and system bars flip immediately when the device's
     // Dark/Light mode changes without restarting the app.
-    private var liveSystemUiMode by mutableStateOf(Configuration.UI_MODE_NIGHT_UNDEFINED)
+    private var liveSystemUiMode by mutableIntStateOf(Configuration.UI_MODE_NIGHT_UNDEFINED)
     private var isAudioSheetExpanded by mutableStateOf(false)
     private var isLaunchingPlayerActivity = false
 
@@ -316,20 +126,7 @@ class MainActivity : ComponentActivity() {
         // the window is created so the running UI is unaffected.
         setTheme(R.style.Theme_MPx)
         super.onCreate(savedInstanceState)
-        val initialSettings = settingsRepository.load()
-        currentLanguage = initialSettings.appLanguage
-        currentTheme = initialSettings.appTheme
-        currentPalette = initialSettings.colorPalette
-        currentThemeColor = initialSettings.themeColor
-        currentCustomAccentHex = initialSettings.customAccentHex
-        currentCornerStyle = initialSettings.cornerStyle
-        currentCardStyle = initialSettings.cardStyle
-        currentBottomDockStyle = initialSettings.bottomDockStyle
-        currentDockSurfaceStyle = initialSettings.dockSurfaceStyle
-        currentPlayerPillStyle = initialSettings.playerPillStyle
-        currentLiquidGlass = initialSettings.toLiquidGlassConfig()
-        currentFontFamily = initialSettings.fontFamily
-        currentUiDensity = initialSettings.uiDensity
+        currentSettings = settingsRepository.load()
 
         checkOpenPlayerIntent(intent)
 
@@ -339,32 +136,54 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val launchers = MpxActivityLaunchers(
+            localPermissionLauncher = localPermissionLauncher,
+            localPermissionHandler = localPermissionHandler,
+            musicPermissionLauncher = musicPermissionLauncher,
+            musicPermissionHandler = musicPermissionHandler,
+            subtitleLauncher = subtitleLauncher,
+            subtitleHandler = subtitleHandler,
+            mpvConfigFolderLauncher = mpvConfigFolderLauncher,
+            mpvConfigFolderHandler = mpvConfigFolderHandler,
+            settingsExportLauncher = settingsExportLauncher,
+            settingsExportHandler = settingsExportHandler,
+            settingsImportLauncher = settingsImportLauncher,
+            settingsImportHandler = settingsImportHandler,
+        )
+        val appearanceCallbacks = MpxAppearanceCallbacks(
+            onLanguageChanged = { newLang ->
+                currentSettings = currentSettings.copy(appLanguage = newLang)
+                val persisted = settingsRepository.load()
+                settingsRepository.save(persisted.copy(appLanguage = newLang), commit = false)
+                LocaleHelper.applyAppLocale(this@MainActivity, newLang)
+            },
+            onThemeChanged = { newTheme ->
+                currentSettings = currentSettings.copy(appTheme = newTheme)
+            },
+            onPaletteChanged = { newPalette ->
+                currentSettings = currentSettings.copy(colorPalette = newPalette)
+            },
+            onThemeColorChanged = { newThemeColor ->
+                currentSettings = currentSettings.copy(themeColor = newThemeColor)
+            },
+            onAppearanceChanged = { updated ->
+                currentSettings = updated
+            },
+        )
+
         setContent {
             // Issue #365: the status/navigation bars follow the app
             // theme — the same resolution MpxTheme uses below (System
             // follows the device, legacy Midnight/Classic read as Dark).
             // Transparent scrims, so the app background shows through
             // edge to edge; the Scaffold owns the insets, so the layout
-            // does not move. The player manages its own bars during
-            // playback (WindowInsetsControllerCompat there) and this
-            // only sets the default state for the main screens.
-            // Issue #377: the Player route skips the Scaffold's padding
-            // (zero in the NavHost Box below) so the video never resizes
-            // when the bars show or hide; PlayerScreen pads only its own
-            // chrome instead.
-            // Issue #373: the Player page is a video surface, not an
-            // app page — it always renders dark, so the bars there
-            // always get the dark treatment (transparent, light
-            // icons), never the app theme. In Light theme the old
-            // code drew dark icons over a black video. currentRoute
-            // is activity state, so a route change recomposes this
-            // and the SideEffect below re-runs with the right style.
+            // does not move.
             val systemIsDark = when (liveSystemUiMode and Configuration.UI_MODE_NIGHT_MASK) {
                 Configuration.UI_MODE_NIGHT_YES -> true
                 Configuration.UI_MODE_NIGHT_NO -> false
                 else -> isSystemInDarkTheme()
             }
-            val isDarkTheme = when (currentTheme) {
+            val isDarkTheme = when (currentSettings.appTheme) {
                 "Light" -> false
                 "Dark", "Midnight", "Classic" -> true
                 else -> systemIsDark
@@ -378,84 +197,20 @@ class MainActivity : ComponentActivity() {
                     else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
                 )
             }
-            val targetLocale = remember(currentLanguage) {
-                LocaleHelper.getLocale(currentLanguage)
-            }
-            val isRtl = remember(targetLocale) {
-                LocaleHelper.isRtl(targetLocale)
-            }
-            val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-            // Issue #248: keyed on configEpoch as well as the locale —
-            // a handled configuration change (dark-mode toggle,
-            // font-scale, density) rebuilds these from the live
-            // resources.configuration. Without the key they would keep
-            // the snapshot taken at first composition and the "System"
-            // theme would never follow the system.
-            val localizedConfig = remember(this, targetLocale, configEpoch, liveSystemUiMode) {
-                Configuration(resources.configuration).apply {
-                    setLocale(targetLocale)
-                    setLayoutDirection(targetLocale)
-                    val nightBits = liveSystemUiMode and Configuration.UI_MODE_NIGHT_MASK
-                    if (nightBits != Configuration.UI_MODE_NIGHT_UNDEFINED) {
-                        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightBits
-                    }
-                }
-            }
-            val localizedContext = remember(this, localizedConfig) {
-                createConfigurationContext(localizedConfig)
-            }
-            val isTv = remember(this, configEpoch) {
-                TvUtils.isTelevisionDevice(this)
-            }
 
-            CompositionLocalProvider(
-                LocalContext provides localizedContext,
-                LocalConfiguration provides localizedConfig,
-                LocalLayoutDirection provides layoutDirection,
-                LocalIsTv provides isTv,
-                LocalActivityResultRegistryOwner provides this@MainActivity,
+            MpxLocalizedCompositionHost(
+                activity = this@MainActivity,
+                language = currentSettings.appLanguage,
+                configEpoch = configEpoch,
+                liveSystemUiMode = liveSystemUiMode,
             ) {
-                MpxTheme(
-                    theme = currentTheme,
-                    palette = currentPalette,
-                    themeColor = currentThemeColor,
-                    customAccentHex = currentCustomAccentHex,
-                    cornerStyle = currentCornerStyle,
-                    cardStyle = currentCardStyle,
-                    bottomDockStyle = currentBottomDockStyle,
-                    dockSurfaceStyle = currentDockSurfaceStyle,
-                    playerPillStyle = currentPlayerPillStyle,
-                    liquidGlass = currentLiquidGlass,
-                    fontFamily = currentFontFamily,
-                    uiDensity = currentUiDensity,
-                ) {
+                MpxTheme(settings = currentSettings) {
                     MpxApp(
-                        localPermissionLauncher = localPermissionLauncher,
-                        localPermissionHandler = localPermissionHandler,
-                        musicPermissionLauncher = musicPermissionLauncher,
-                        musicPermissionHandler = musicPermissionHandler,
-                        subtitleLauncher = subtitleLauncher,
-                        subtitleHandler = subtitleHandler,
-                        mpvConfigFolderLauncher = mpvConfigFolderLauncher,
-                        mpvConfigFolderHandler = mpvConfigFolderHandler,
-                        settingsExportLauncher = settingsExportLauncher,
-                        settingsExportHandler = settingsExportHandler,
-                        settingsImportLauncher = settingsImportLauncher,
-                        settingsImportHandler = settingsImportHandler,
+                        launchers = launchers,
                         playbackCoordinator = playbackCoordinator,
                         settingsRepository = settingsRepository,
-                        currentLanguage = currentLanguage,
-                        currentPalette = currentPalette,
-                        currentThemeColor = currentThemeColor,
-                        currentCustomAccentHex = currentCustomAccentHex,
-                        currentCornerStyle = currentCornerStyle,
-                        currentCardStyle = currentCardStyle,
-                        currentBottomDockStyle = currentBottomDockStyle,
-                        currentDockSurfaceStyle = currentDockSurfaceStyle,
-                        currentPlayerPillStyle = currentPlayerPillStyle,
-                        currentLiquidGlass = currentLiquidGlass,
-                        currentFontFamily = currentFontFamily,
-                        currentUiDensity = currentUiDensity,
+                        appearanceSettings = currentSettings,
+                        appearanceCallbacks = appearanceCallbacks,
                         openPlayerRequested = openPlayerOnStart,
                         onResetOpenPlayer = { openPlayerOnStart = false },
                         onLaunchPlayerActivity = { fromMiniPlayer ->
@@ -463,26 +218,6 @@ class MainActivity : ComponentActivity() {
                         },
                         sharedNetworkUrl = sharedNetworkUrlOnStart,
                         onSharedNetworkUrlConsumed = { sharedNetworkUrlOnStart = null },
-                        onLanguageChanged = { newLang ->
-                            currentLanguage = newLang
-                            val s = settingsRepository.load()
-                            settingsRepository.save(s.copy(appLanguage = newLang), commit = false)
-                            LocaleHelper.applyAppLocale(this@MainActivity, newLang)
-                        },
-                        onThemeChanged = { currentTheme = it },
-                        onPaletteChanged = { currentPalette = it },
-                        onThemeColorChanged = { currentThemeColor = it },
-                        onAppearanceChanged = { updated ->
-                            currentCustomAccentHex = updated.customAccentHex
-                            currentCornerStyle = updated.cornerStyle
-                            currentCardStyle = updated.cardStyle
-                            currentBottomDockStyle = updated.bottomDockStyle
-                            currentDockSurfaceStyle = updated.dockSurfaceStyle
-                            currentPlayerPillStyle = updated.playerPillStyle
-                            currentLiquidGlass = updated.toLiquidGlassConfig()
-                            currentFontFamily = updated.fontFamily
-                            currentUiDensity = updated.uiDensity
-                        },
                         onAudioSheetExpandedChanged = { expanded ->
                             isAudioSheetExpanded = expanded
                         },
@@ -555,12 +290,7 @@ class MainActivity : ComponentActivity() {
                 !playbackCoordinator.isPipActive.value &&
                 !playbackCoordinator.isBackgroundPlayEnabled()
             ) {
-                if (playbackCoordinator.playbackState.value.isPlaying) {
-                    playbackCoordinator.pause()
-                }
-                playbackCoordinator.setVideoBackgroundActive(false)
-                playbackCoordinator.setBackgroundPlaying(false)
-                PlaybackService.stop(this)
+                stopPlaybackAndClearBackground()
             }
             return
         }
@@ -587,12 +317,7 @@ class MainActivity : ComponentActivity() {
         val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
 
         if (!allowBackground) {
-            if (state.isPlaying) {
-                playbackCoordinator.pause()
-            }
-            playbackCoordinator.setVideoBackgroundActive(false)
-            playbackCoordinator.setBackgroundPlaying(false)
-            PlaybackService.stop(this)
+            stopPlaybackAndClearBackground()
         } else {
             if (state.isPlaying) {
                 PlaybackService.startForActivePlayback(
@@ -613,13 +338,17 @@ class MainActivity : ComponentActivity() {
             !playbackCoordinator.isPipActive.value &&
             !playbackCoordinator.isBackgroundPlayEnabled()
         ) {
-            if (playbackCoordinator.playbackState.value.isPlaying) {
-                playbackCoordinator.pause()
-            }
-            playbackCoordinator.setVideoBackgroundActive(false)
-            playbackCoordinator.setBackgroundPlaying(false)
-            PlaybackService.stop(this)
+            stopPlaybackAndClearBackground()
         }
+    }
+
+    private fun stopPlaybackAndClearBackground() {
+        if (playbackCoordinator.playbackState.value.isPlaying) {
+            playbackCoordinator.pause()
+        }
+        playbackCoordinator.setVideoBackgroundActive(false)
+        playbackCoordinator.setBackgroundPlaying(false)
+        PlaybackService.stop(this)
     }
 
     // Issue #248: uiMode/fontScale/density are in configChanges, so a
@@ -631,702 +360,5 @@ class MainActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         liveSystemUiMode = newConfig.uiMode
         configEpoch++
-    }
-}
-
-@Composable
-fun MpxApp(
-    localPermissionLauncher: ActivityResultLauncher<String>,
-    localPermissionHandler: ActivityResultHandler<Boolean>,
-    musicPermissionLauncher: ActivityResultLauncher<String>,
-    musicPermissionHandler: ActivityResultHandler<Boolean>,
-    subtitleLauncher: ActivityResultLauncher<Array<String>>,
-    subtitleHandler: ActivityResultHandler<android.net.Uri?>,
-    // Issue #432: the mpv config folder picker, threaded to Advanced.
-    mpvConfigFolderLauncher: ActivityResultLauncher<android.net.Uri?>,
-    mpvConfigFolderHandler: ActivityResultHandler<android.net.Uri?>,
-    // Issue #433: the full-settings XML export/import pickers, same.
-    settingsExportLauncher: ActivityResultLauncher<String>,
-    settingsExportHandler: ActivityResultHandler<android.net.Uri?>,
-    settingsImportLauncher: ActivityResultLauncher<Array<String>>,
-    settingsImportHandler: ActivityResultHandler<android.net.Uri?>,
-    // Migration Phase 1c: supplied by MainActivity from Koin; no
-    // longer nullable with a hand-built fallback.
-    playbackCoordinator: PlaybackCoordinator,
-    settingsRepository: AppSettingsRepository,
-    currentLanguage: String = LocaleHelper.LANGUAGE_SYSTEM,
-    currentPalette: String = "Mono",
-    currentThemeColor: String = "TrueBlack",
-    currentCustomAccentHex: String = "#3B82F6",
-    currentCornerStyle: String = "Balanced",
-    currentCardStyle: String = "Outlined",
-    currentBottomDockStyle: String = "Floating",
-    currentDockSurfaceStyle: String = "Solid",
-    currentPlayerPillStyle: String = "Minimal",
-    currentLiquidGlass: LiquidGlassConfig = LiquidGlassConfig(),
-    currentFontFamily: String = "System",
-    currentUiDensity: String = "Default",
-    openPlayerRequested: Boolean = false,
-    onResetOpenPlayer: (() -> Unit)? = null,
-    onLaunchPlayerActivity: (fromMiniPlayer: Boolean) -> Unit = {},
-    // Issue #416: a link shared to the app — the Network tab opens
-    // with the URL pre-filled. The consume callback runs in the
-    // Network screen, not here: clearing the URL in the navigation
-    // effect below could clear it before the screen composes and
-    // sees it.
-    sharedNetworkUrl: String? = null,
-    onSharedNetworkUrlConsumed: (() -> Unit)? = null,
-    onLanguageChanged: ((String) -> Unit)? = null,
-    onThemeChanged: ((String) -> Unit)? = null,
-    onPaletteChanged: ((String) -> Unit)? = null,
-    onThemeColorChanged: ((String) -> Unit)? = null,
-    onAppearanceChanged: ((com.mpx.player.domain.settings.AppSettings) -> Unit)? = null,
-    onAudioSheetExpandedChanged: ((Boolean) -> Unit)? = null,
-) {
-    val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = backStackEntry?.destination
-    val visibleEntries by navController.visibleEntries.collectAsState()
-
-    // Issue #176: swipe on the page switches dock tabs. The dock tap
-    // and the swipe share this one navigate block (persist lastTabRoute,
-    // pop up to the start destination with state saved, single top,
-    // restore state), so a swipe lands exactly where a tap would.
-    fun navigateToTab(route: String) {
-        // Issue #228: commit the last-tab save synchronously — a swipe-away
-        // right after a tab switch must not lose which tab was open.
-        settingsRepository.save(
-            settingsRepository.load().copy(lastTabRoute = route),
-            commit = true,
-        )
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
-
-
-    val reducedMotion = rememberReducedMotion()
-    val morphScope = rememberCoroutineScope()
-    val audioMorphState = rememberMiniPlayerMorphState()
-    val playbackState by playbackCoordinator.playbackState.collectAsState()
-    val activePlaybackItem = playbackState.currentItem
-    val isActiveAudio = activePlaybackItem != null && !activePlaybackItem.isVideo
-
-    val openPlayer: () -> Unit = {
-        val liveItem = playbackCoordinator.playbackState.value.currentItem
-        if (liveItem != null && !liveItem.isVideo) {
-            morphScope.launch { audioMorphState.expand(reducedMotion = reducedMotion) }
-        } else {
-            onLaunchPlayerActivity(false)
-        }
-    }
-
-    val openPlayerFromMiniPlayer: () -> Unit = {
-        val liveItem = playbackCoordinator.playbackState.value.currentItem
-        if (liveItem != null && !liveItem.isVideo) {
-            morphScope.launch { audioMorphState.expand(reducedMotion = reducedMotion) }
-        } else {
-            onLaunchPlayerActivity(true)
-        }
-    }
-
-    LaunchedEffect(audioMorphState.isExpandedOrExpanding) {
-        onAudioSheetExpandedChanged?.invoke(audioMorphState.isExpandedOrExpanding)
-    }
-
-    LaunchedEffect(activePlaybackItem?.id, activePlaybackItem?.isVideo) {
-        if (activePlaybackItem == null) {
-            if (audioMorphState.isVisible) {
-                audioMorphState.collapse(reducedMotion = true)
-            }
-        } else if (activePlaybackItem.isVideo && audioMorphState.isVisible) {
-            audioMorphState.collapse(reducedMotion = true)
-            onLaunchPlayerActivity(true)
-        }
-    }
-
-    LaunchedEffect(openPlayerRequested) {
-        if (openPlayerRequested) {
-            openPlayerFromMiniPlayer()
-            onResetOpenPlayer?.invoke()
-        }
-    }
-
-    // Issue #416: a link shared to the app — same pattern again,
-    // the Network dock tab, with the URL riding along to the
-    // screen below. The URL itself is consumed there, not here.
-    LaunchedEffect(sharedNetworkUrl) {
-        if (sharedNetworkUrl != null) {
-            navigateToTab(Screen.Network.route)
-        }
-    }
-
-    // Issue #418: automatic app-update check on launch (Seal's
-    // AppUpdater) — once per launch, only when the setting is on
-    // and the network is available. An available release opens the
-    // same dialog as the manual check; up to date / failed stays
-    // silent. The dialog renders below, above whatever tab is
-    // showing.
-    var pendingUpdate by remember { mutableStateOf<AppUpdateChecker.Release?>(null) }
-    LaunchedEffect(Unit) {
-        val loadedSettings = settingsRepository.load()
-        if (BuildConfig.SELF_UPDATE_ENABLED && loadedSettings.appUpdateAutoCheck) {
-            val includeBeta = loadedSettings.appUpdateIncludeBeta || AppUpdateChecker.isBetaBuild()
-            when (val result = AppUpdateChecker.checkForUpdate(includePreReleases = includeBeta)) {
-                is AppUpdateChecker.CheckResult.Available -> {
-                    if (result.release.tag != loadedSettings.skippedUpdateTag) {
-                        pendingUpdate = result.release
-                    }
-                }
-                else -> { /* Up to date or failed: stay silent. */ }
-            }
-        }
-    }
-
-    val isTv = LocalIsTv.current
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var currentSettings by remember { mutableStateOf(settingsRepository.load()) }
-    val allTabRoutes = remember { navigationTabs.map { it.route } }
-    val visibleTabs = remember(currentSettings) { visibleNavigationTabs(currentSettings) }
-    val visibleTabOrder = remember(visibleTabs) { visibleTabs.map { it.route } }
-    val showDock = currentDestination?.route in allTabRoutes
-
-    LaunchedEffect(currentDestination?.route, sharedNetworkUrl) {
-        val reloaded = settingsRepository.load()
-        if (reloaded != currentSettings) {
-            currentSettings = reloaded
-        }
-        val latestVisibleOrder = visibleNavigationTabs(reloaded).map { it.route }
-        val route = currentDestination?.route ?: return@LaunchedEffect
-        if (route in allTabRoutes && route !in latestVisibleOrder && sharedNetworkUrl == null) {
-            navigateToTab(latestVisibleOrder.first())
-        } else if (route in latestVisibleOrder && reloaded.lastTabRoute != route) {
-            settingsRepository.save(reloaded.copy(lastTabRoute = route), commit = false)
-        }
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-    val fullWidthDp = maxWidth
-    val fullHeightDp = maxHeight
-    val rootWidthPx = with(LocalDensity.current) { fullWidthDp.toPx() }
-    val rootHeightPx = with(LocalDensity.current) { fullHeightDp.toPx() }
-    val fallbackMiniHeightPx = with(LocalDensity.current) { 64.dp.toPx() }
-    val morphDragRangePx = (rootHeightPx - (if (audioMorphState.miniBounds.height > 0f) audioMorphState.miniBounds.height else fallbackMiniHeightPx))
-        .coerceAtLeast(1f)
-
-    Row(modifier = Modifier.fillMaxSize()) {
-        if (isTv) {
-            AnimatedVisibility(
-                visible = showDock,
-                enter = slideInHorizontally(
-                    animationSpec = tween(300, easing = MpxEasingStandard),
-                ) { if (isRtl) it else -it },
-                exit = slideOutHorizontally(
-                    animationSpec = tween(300, easing = MpxEasingStandard),
-                ) { if (isRtl) it else -it },
-            ) {
-                MpxNavigationRail {
-                    visibleTabs.forEach { tab ->
-                        val selected = currentDestination?.hierarchy?.any {
-                            it.route == tab.route
-                        } == true
-                        MpxRailTab(
-                            label = stringResource(tab.labelRes),
-                            icon = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            selected = selected,
-                            onClick = { navigateToTab(tab.route) },
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    MpxRailTab(
-                        label = stringResource(R.string.settings_title),
-                        icon = Icons.Outlined.Settings,
-                        selected = false,
-                        onClick = { navController.navigate(Screen.Settings.route) { launchSingleTop = true } },
-                    )
-                }
-            }
-        }
-
-        val mainHazeState = remember { HazeState() }
-        val mainBackdropState = rememberMpxBackdropState()
-        val activeDockSurface = parseDockSurfaceStyle(currentDockSurfaceStyle)
-        val activeDockLayout = parseBottomDockStyle(currentBottomDockStyle)
-        val captureMainBackdrop = activeDockSurface == DockSurfaceStyle.LIQUID_GLASS &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        LaunchedEffect(currentDestination?.route, visibleEntries.size, captureMainBackdrop) {
-            if (captureMainBackdrop) {
-                delay(MpxMotionStandard.toLong() + 32L)
-                mainBackdropState.notifyContentUpdated()
-            }
-        }
-        var bottomOverlayHeightDp by remember { mutableStateOf(0.dp) }
-        val overlayDensity = LocalDensity.current
-        val scaffoldWindowInsets = if (showDock) {
-            WindowInsets.statusBars.union(
-                WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-            )
-        } else {
-            ScaffoldDefaults.contentWindowInsets
-        }
-
-        Scaffold(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            contentWindowInsets = scaffoldWindowInsets,
-        ) { padding ->
-        // #157 / #539: reopen on the last dock tab if still visible, else first visible tab.
-        val startTabRoute = remember {
-            val initial = settingsRepository.load()
-            resolveStartTabRoute(initial.lastTabRoute, visibleNavigationTabs(initial))
-        }
-
-        // #157: density is captured here (composable scope) because
-        // AnimatedContentTransitionScope has no density in this Compose
-        // version — mpvEx's identical with(density) usage relies on a
-        // newer animation artifact. The transition lambdas below are
-        // not composable, so they take the captured value.
-        val density = LocalDensity.current
-        // Issue #176: swipe left/right on the page switches dock tabs
-        // (this reverses the old tap-only dock rule, per the user). The
-        // detector lives on a Box around the NavHost — the MiniPlayer
-        // and dock sit in the bottomBar, outside it, so swipes there do
-        // nothing. Active only on the four tabs; no wrap at the ends.
-        // A horizontal drag on a horizontally scrolling child (a chips
-        // row) is consumed by that child, not the page. Direction
-        // follows the tab order, and the mpxTabEnter/mpxTabExit
-        // transitions slide the right way.
-        // Issue #245: the in-tab search page is still the Local route,
-        // so a swipe there used to switch tabs and destroy the typed
-        // query (the page and its query are plain remember, lost when
-        // the composition is disposed). LocalScreen reports the page
-        // state through onSearchPageChanged below; while it is open the
-        // detector is off — dock taps still switch tabs, they are
-        // deliberate. The flag is a pointerInput key, so the detector
-        // restarts — and re-reads the flag — the moment the page opens
-        // or closes; a drag in flight then just resets totalDrag, which
-        // is harmless.
-        var isLocalSearchOpen by remember { mutableStateOf(false) }
-        val swipeThresholdPx = with(density) { 100.dp.toPx() }
-        val scaffoldRouteModifier = Modifier
-            .fillMaxSize()
-            .padding(padding)
-            .consumeWindowInsets(padding)
-
-        CompositionLocalProvider(
-            LocalMpxHazeState provides mainHazeState,
-            LocalMpxBackdrop provides if (captureMainBackdrop) mainBackdropState else null,
-            LocalBottomOverlayPadding provides if (showDock) bottomOverlayHeightDp else 0.dp,
-        ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                // Keep the NavHost container full-bleed; destinations apply Scaffold padding individually.
-                .fillMaxSize()
-                .hazeSource(state = mainHazeState)
-                .then(
-                    if (captureMainBackdrop) {
-                        Modifier.mpxBackdropSource(mainBackdropState)
-                    } else {
-                        Modifier
-                    },
-                )
-                .then(
-                    if (isTv || currentDestination?.route !in visibleTabOrder || isLocalSearchOpen) {
-                        Modifier
-                    } else {
-                        Modifier.pointerInput(visibleTabOrder, currentDestination?.route, isLocalSearchOpen, isRtl) {
-                            var totalDrag = 0f
-                            detectHorizontalDragGestures(
-                                onHorizontalDrag = { _, dragAmount ->
-                                    totalDrag += dragAmount
-                                },
-                                onDragEnd = {
-                                    val currentIndex = visibleTabOrder.indexOf(currentDestination?.route)
-                                    if (currentIndex >= 0 && !isLocalSearchOpen) {
-                                        val effectiveDrag = if (isRtl) -totalDrag else totalDrag
-                                        when {
-                                            effectiveDrag < -swipeThresholdPx && currentIndex < visibleTabOrder.lastIndex ->
-                                                navigateToTab(visibleTabOrder[currentIndex + 1])
-                                            effectiveDrag > swipeThresholdPx && currentIndex > 0 ->
-                                                navigateToTab(visibleTabOrder[currentIndex - 1])
-                                        }
-                                    }
-                                    totalDrag = 0f
-                                },
-                                onDragCancel = { totalDrag = 0f },
-                            )
-                        }
-                    },
-                ),
-        ) {
-            NavHost(
-                navController = navController,
-                startDestination = startTabRoute,
-                modifier = Modifier.fillMaxSize(),
-            enterTransition = { mpxTabEnter(allTabRoutes, density, isRtl, reducedMotion) },
-            exitTransition = { mpxTabExit(allTabRoutes, density, isRtl, reducedMotion) },
-            popEnterTransition = { mpxTabEnter(allTabRoutes, density, isRtl, reducedMotion) },
-            popExitTransition = { mpxTabExit(allTabRoutes, density, isRtl, reducedMotion) },
-        ) {
-            composable(Screen.Local.route) {
-                Box(scaffoldRouteModifier) {
-                LocalScreen(
-                    permissionLauncher = localPermissionLauncher,
-                    permissionResultHandler = localPermissionHandler,
-                    onOpenPlayer = openPlayer,
-                    onOpenSettings = { navController.navigate(Screen.Settings.route) },
-                    // File-list Media Information (mpvEx-style): the
-                    // path is URL-encoded into the route by createRoute.
-                    onOpenFileMediaInfo = { path ->
-                        navController.navigate(Screen.FileMediaInfo.createRoute(path))
-                    },
-                    playbackCoordinator = playbackCoordinator,
-                    // Issue #245: while the search page is open the
-                    // tab-swipe detector above is off, so a swipe
-                    // mid-search cannot switch tabs and destroy the query.
-                    onSearchPageChanged = { isLocalSearchOpen = it },
-                )
-                }
-            }
-            composable(Screen.Music.route) {
-                Box(scaffoldRouteModifier) {
-                MusicScreen(
-                    permissionLauncher = musicPermissionLauncher,
-                    permissionResultHandler = musicPermissionHandler,
-                    onOpenPlayer = openPlayer,
-                    playbackCoordinator = playbackCoordinator,
-                )
-                }
-            }
-            composable(Screen.Network.route) {
-                Box(scaffoldRouteModifier) {
-                NetworkScreen(
-                    sharedUrl = sharedNetworkUrl,
-                    onSharedUrlConsumed = onSharedNetworkUrlConsumed,
-                    onOpenPlayer = openPlayer,
-                )
-                }
-            }
-            composable(Screen.Me.route) {
-                Box(scaffoldRouteModifier) {
-                MeScreen(
-                    // Issue #251: route tab shortcuts through
-                    // navigateToTab, which persists lastTabRoute — the
-                    // inline navigate() above never did, so after a
-                    // kill/reopen the app restored the stale dock tab.
-                    onOpenLocal = { navigateToTab(Screen.Local.route) },
-                    onOpenMusic = { navigateToTab(Screen.Music.route) },
-                    onOpenSettings = { navController.navigate(Screen.Settings.route) },
-                    onOpenPlayer = openPlayer,
-                    onOpenAboutBeta = { navController.navigate(Screen.AboutBeta.route) },
-                    onOpenHistory = { navController.navigate(Screen.History.route) },
-                    onOpenPlaylists = { navController.navigate(Screen.Playlists.route) },
-                    onOpenNetwork = { navigateToTab(Screen.Network.route) },
-                    playbackCoordinator = playbackCoordinator,
-                    currentLanguage = currentLanguage,
-                    onLanguageChanged = onLanguageChanged,
-                )
-                }
-            }
-            composable(Screen.History.route) {
-                Box(scaffoldRouteModifier) {
-                HistoryScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenPlayer = openPlayer,
-                    playbackCoordinator = playbackCoordinator,
-                )
-                }
-            }
-            composable(Screen.Playlists.route) {
-                Box(scaffoldRouteModifier) {
-                PlaylistsScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenPlayer = openPlayer,
-                    playbackCoordinator = playbackCoordinator,
-                )
-                }
-            }
-            composable(Screen.Settings.route) {
-                Box(scaffoldRouteModifier) {
-                SettingsScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenOverlaySettings = { navController.navigate(Screen.OverlaySettings.route) },
-                    onOpenAdvancedSettings = { navController.navigate(Screen.AdvancedSettings.route) },
-                    onOpenAboutBeta = { navController.navigate(Screen.AboutBeta.route) },
-                    currentLanguage = currentLanguage,
-                    onLanguageChanged = onLanguageChanged,
-                    onThemeChanged = onThemeChanged,
-                    onPaletteChanged = onPaletteChanged,
-                    onThemeColorChanged = onThemeColorChanged,
-                    onAppearanceChanged = onAppearanceChanged,
-                    playbackCoordinator = playbackCoordinator,
-                )
-                }
-            }
-            composable(Screen.OverlaySettings.route) {
-                Box(scaffoldRouteModifier) {
-                OverlaySettingsScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    playbackCoordinator = playbackCoordinator,
-                )
-                }
-            }
-            composable(Screen.AdvancedSettings.route) {
-                Box(scaffoldRouteModifier) {
-                AdvancedSettingsScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    mpvConfigFolderLauncher = mpvConfigFolderLauncher,
-                    mpvConfigFolderHandler = mpvConfigFolderHandler,
-                    settingsExportLauncher = settingsExportLauncher,
-                    settingsExportHandler = settingsExportHandler,
-                    settingsImportLauncher = settingsImportLauncher,
-                    settingsImportHandler = settingsImportHandler,
-                )
-                }
-            }
-            composable(Screen.AboutBeta.route) {
-                Box(scaffoldRouteModifier) {
-                AboutBetaScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                )
-                }
-            }
-            // File-list Media Information (mpvEx-style): the path
-            // argument arrives URL-decoded by the navigation library.
-            composable(
-                route = Screen.FileMediaInfo.route,
-                arguments = listOf(
-                    navArgument("filePath") { type = NavType.StringType },
-                ),
-            ) { backStackEntry ->
-                val filePath = backStackEntry.arguments?.getString("filePath") ?: ""
-                Box(scaffoldRouteModifier) {
-                FileMediaInfoScreen(
-                    filePath = filePath,
-                    onNavigateBack = { navController.popBackStack() },
-                )
-                }
-            }
-        }
-        } // closes the #176 swipe Box around the NavHost
-
-        val showProgressiveDockBlur = showDock &&
-            !isTv &&
-            activeDockLayout != BottomDockStyle.DOCKED &&
-            activeDockSurface != DockSurfaceStyle.SOLID &&
-            currentLiquidGlass.progressiveDockBlur &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            bottomOverlayHeightDp > 0.dp
-        if (showProgressiveDockBlur) {
-            val progressiveBg = MpxTheme.colors.black
-            val progressiveRadius = (26.dp * currentLiquidGlass.blur.coerceIn(0.25f, 2f))
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(bottomOverlayHeightDp + 28.dp)
-                    .hazeEffect(state = mainHazeState) {
-                        blurRadius = progressiveRadius
-                        noiseFactor = 0f
-                        backgroundColor = progressiveBg
-                        tints = listOf(HazeTint(progressiveBg.copy(alpha = 0.14f)))
-                        progressive = HazeProgressive.verticalGradient(
-                            easing = EaseIn,
-                            startY = 0f,
-                            startIntensity = 0f,
-                            endY = Float.POSITIVE_INFINITY,
-                            endIntensity = 1f,
-                            preferPerformance = false,
-                        )
-                    },
-            )
-        }
-
-        androidx.compose.animation.AnimatedVisibility(
-            visible = showDock,
-            enter = slideInVertically(
-                animationSpec = tween(300, easing = MpxEasingStandard),
-            ) { it },
-            exit = slideOutVertically(
-                animationSpec = tween(300, easing = MpxEasingStandard),
-            ) { it },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .onSizeChanged { size ->
-                    bottomOverlayHeightDp = with(overlayDensity) { size.height.toDp() }
-                },
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                MiniPlayer(
-                    playbackCoordinator = playbackCoordinator,
-                    onOpenPlayer = openPlayerFromMiniPlayer,
-                    onBoundsChanged = { bounds -> audioMorphState.miniBounds = bounds },
-                    hideForMorph = isActiveAudio && audioMorphState.fraction > 0.001f,
-                    onVerticalDragDelta = { deltaY ->
-                        morphScope.launch {
-                            audioMorphState.dragByDeltaY(deltaY, morphDragRangePx)
-                        }
-                    },
-                    onVerticalDragEnd = { velocityY ->
-                        morphScope.launch {
-                            audioMorphState.settleFromDrag(velocityY, morphDragRangePx, reducedMotion)
-                        }
-                    },
-                )
-                if (!isTv) {
-                    MpxBottomBar {
-                        visibleTabs.forEach { tab ->
-                            val selected = currentDestination?.hierarchy?.any {
-                                it.route == tab.route
-                            } == true
-                            MpxDockTab(
-                                label = stringResource(tab.labelRes),
-                                icon = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                selected = selected,
-                                onClick = { navigateToTab(tab.route) },
-                            )
-                        }
-                    }
-                }
-            }
-        } // closes AnimatedVisibility(showDock)
-        } // closes overlay Box
-        } // closes CompositionLocalProvider
-    }
-    } // closes the TV navigation Row
-
-    // Single-window audio mini-player <-> full-player sheet morph overlay.
-    if (audioMorphState.isVisible && activePlaybackItem != null && !activePlaybackItem.isVideo) {
-        PredictiveBackHandler(enabled = audioMorphState.isVisible) { progressFlow ->
-            try {
-                progressFlow.collect { backEvent ->
-                    if (!reducedMotion) {
-                        audioMorphState.snapFraction(1f - backEvent.progress)
-                    }
-                }
-                audioMorphState.collapse(reducedMotion = reducedMotion)
-            } catch (_: CancellationException) {
-                audioMorphState.expand(reducedMotion = reducedMotion)
-            }
-        }
-
-        val morphDensity = LocalDensity.current
-        val f = audioMorphState.fraction.coerceIn(0f, 1f)
-        val measured = audioMorphState.miniBounds
-        val startRect = if (measured != Rect.Zero && measured.width > 0f && measured.height > 0f) {
-            measured
-        } else {
-            Rect(0f, rootHeightPx - fallbackMiniHeightPx, rootWidthPx, rootHeightPx)
-        }
-        val leftPx = lerp(startRect.left, 0f, f)
-        val topPx = lerp(startRect.top, 0f, f)
-        val widthPx = lerp(startRect.width, rootWidthPx, f)
-        val heightPx = lerp(startRect.height, rootHeightPx, f)
-        val isFloatingMini = !isTv && !currentBottomDockStyle.equals("Docked", ignoreCase = true)
-        val startCornerRadius = if (isFloatingMini) MiniPlayerMorphCornerRadiusDp else 0.dp
-        val startSurface = if (isFloatingMini) MpxTheme.colors.surfaceElevated else MpxTheme.colors.surfaceRaised
-        val cornerRadius = lerpDp(startCornerRadius, 0.dp, f)
-        val sheetBg = lerpColor(startSurface, MpxTheme.colors.black, f)
-        val miniAlpha = miniContentAlpha(f)
-        val fullAlpha = fullContentAlpha(f)
-        val settlePx = with(morphDensity) { MiniPlayerMorphFullContentSettleDp.toPx() }
-        val fullOffsetY = fullContentTranslationY(fullAlpha, settlePx)
-        val sheetWidthDp = with(morphDensity) { widthPx.toDp() }
-        val sheetHeightDp = with(morphDensity) { heightPx.toDp() }
-
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
-                .size(width = sheetWidthDp, height = sheetHeightDp)
-                .clip(RoundedCornerShape(cornerRadius))
-                .background(sheetBg),
-        ) {
-            if (f > 0.25f || fullAlpha > 0.001f) {
-                Box(
-                    modifier = Modifier
-                        .requiredSize(width = fullWidthDp, height = fullHeightDp)
-                        .align(Alignment.TopStart)
-                        .graphicsLayer {
-                            alpha = fullAlpha
-                            translationY = fullOffsetY
-                        },
-                ) {
-                    MpxTheme(
-                        theme = "Dark",
-                        palette = currentPalette,
-                        themeColor = currentThemeColor,
-                        customAccentHex = currentCustomAccentHex,
-                        cornerStyle = currentCornerStyle,
-                        cardStyle = currentCardStyle,
-                        bottomDockStyle = currentBottomDockStyle,
-                        dockSurfaceStyle = currentDockSurfaceStyle,
-                        playerPillStyle = currentPlayerPillStyle,
-                        liquidGlass = currentLiquidGlass,
-                        fontFamily = currentFontFamily,
-                        uiDensity = currentUiDensity,
-                    ) {
-                        PlayerScreen(
-                            subtitleLauncher = subtitleLauncher,
-                            subtitleResultHandler = subtitleHandler,
-                            onClose = {
-                                morphScope.launch {
-                                    audioMorphState.collapse(reducedMotion = reducedMotion)
-                                }
-                            },
-                            isInPipMode = false,
-                            onMorphDragDelta = { deltaY ->
-                                morphScope.launch {
-                                    audioMorphState.dragByDeltaY(deltaY, morphDragRangePx)
-                                }
-                            },
-                            onMorphDragEnd = { velocityY ->
-                                morphScope.launch {
-                                    audioMorphState.settleFromDrag(velocityY, morphDragRangePx, reducedMotion)
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-
-            if (miniAlpha > 0.001f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                        .graphicsLayer { alpha = miniAlpha },
-                ) {
-                    MiniPlayerCardContent(
-                        state = playbackState,
-                        displayItem = activePlaybackItem,
-                        playbackCoordinator = playbackCoordinator,
-                        isFloatingCard = isFloatingMini,
-                        showBorder = false,
-                        backgroundColor = ComposeColor.Transparent,
-                    )
-                }
-            }
-        }
-    }
-    } // closes root BoxWithConstraints
-
-    // Issue #418: the automatic update dialog, above the Scaffold.
-    pendingUpdate?.let { release ->
-        AppUpdateDialog(
-            release = release,
-            onDismiss = { pendingUpdate = null },
-            onSkipVersion = {
-                val cur = settingsRepository.load()
-                settingsRepository.save(cur.copy(skippedUpdateTag = release.tag))
-                pendingUpdate = null
-            },
-        )
     }
 }

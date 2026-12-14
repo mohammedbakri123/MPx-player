@@ -13,38 +13,29 @@ import android.os.PowerManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import com.mpx.player.R
 import com.mpx.player.applyAppThemeNightMode
 import com.mpx.player.domain.settings.AppSettingsRepository
-import com.mpx.player.domain.settings.toLiquidGlassConfig
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
 import com.mpx.player.ui.ActivityResultHandler
-import com.mpx.player.ui.theme.LocalIsTv
+import com.mpx.player.ui.app.MpxLocalizedCompositionHost
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.isSystemAnimatorDisabled
 import com.mpx.player.util.DisplayRefreshRateHelper
 import com.mpx.player.util.LocaleHelper
 import com.mpx.player.util.PipUtils
-import com.mpx.player.util.TvUtils
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.util.Locale
@@ -130,50 +121,15 @@ class PlayerActivity : ComponentActivity() {
 
         setContent {
             val currentSettings by playerViewModel.settings.collectAsState()
-            val targetLocale = remember(currentSettings.appLanguage) {
-                LocaleHelper.getLocale(currentSettings.appLanguage)
-            }
-            val isRtl = remember(targetLocale) {
-                LocaleHelper.isRtl(targetLocale)
-            }
-            val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-            val localizedConfig = remember(this, targetLocale, configEpoch, liveSystemUiMode) {
-                Configuration(resources.configuration).apply {
-                    setLocale(targetLocale)
-                    setLayoutDirection(targetLocale)
-                    val nightBits = liveSystemUiMode and Configuration.UI_MODE_NIGHT_MASK
-                    if (nightBits != Configuration.UI_MODE_NIGHT_UNDEFINED) {
-                        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightBits
-                    }
-                }
-            }
-            val localizedContext = remember(this, localizedConfig) {
-                createConfigurationContext(localizedConfig)
-            }
-            val isTv = remember(this, configEpoch) {
-                TvUtils.isTelevisionDevice(this)
-            }
-
-            CompositionLocalProvider(
-                LocalContext provides localizedContext,
-                LocalConfiguration provides localizedConfig,
-                LocalLayoutDirection provides layoutDirection,
-                LocalIsTv provides isTv,
-                LocalActivityResultRegistryOwner provides this@PlayerActivity,
+            MpxLocalizedCompositionHost(
+                activity = this@PlayerActivity,
+                language = currentSettings.appLanguage,
+                configEpoch = configEpoch,
+                liveSystemUiMode = liveSystemUiMode,
             ) {
                 MpxTheme(
-                    theme = "Dark",
-                    palette = currentSettings.colorPalette,
-                    themeColor = currentSettings.themeColor,
-                    customAccentHex = currentSettings.customAccentHex,
-                    cornerStyle = currentSettings.cornerStyle,
-                    cardStyle = currentSettings.cardStyle,
-                    bottomDockStyle = currentSettings.bottomDockStyle,
-                    dockSurfaceStyle = currentSettings.dockSurfaceStyle,
-                    playerPillStyle = currentSettings.playerPillStyle,
-                    liquidGlass = currentSettings.toLiquidGlassConfig(),
-                    fontFamily = currentSettings.fontFamily,
-                    uiDensity = currentSettings.uiDensity,
+                    settings = currentSettings,
+                    themeOverride = "Dark",
                 ) {
                     PlayerScreen(
                         subtitleLauncher = subtitleLauncher,
