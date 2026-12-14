@@ -26,11 +26,13 @@ internal class AdaptiveOrientationTracker {
         private set
 
     private var currentVideoIsLandscape: Boolean? = null
+    private var lastPhysical: PhysicalDeviceOrientation? = null
 
     fun reset() {
         hasObservedLandscape = false
         followedOrientation = null
         currentVideoIsLandscape = null
+        lastPhysical = null
     }
 
     /**
@@ -42,8 +44,13 @@ internal class AdaptiveOrientationTracker {
         val isLandscapeVideo = videoAspect > 1.0
         if (currentVideoIsLandscape != isLandscapeVideo) {
             currentVideoIsLandscape = isLandscapeVideo
-            hasObservedLandscape = false
-            followedOrientation = null
+            if (isLandscapeVideo && lastPhysical == PhysicalDeviceOrientation.LANDSCAPE) {
+                hasObservedLandscape = true
+                followedOrientation = PhysicalDeviceOrientation.LANDSCAPE
+            } else {
+                hasObservedLandscape = false
+                followedOrientation = null
+            }
         }
     }
 
@@ -60,11 +67,12 @@ internal class AdaptiveOrientationTracker {
         videoIsLandscape: Boolean,
         hasManualOverride: Boolean,
     ): Boolean {
+        val previousPhysical = lastPhysical
+        lastPhysical = physical
         if (!autoScreenRotation) {
             return false
         }
-        val previous = followedOrientation
-        val transitioned = previous != null && previous != physical
+        val transitioned = previousPhysical != null && previousPhysical != physical
 
         if (physical == PhysicalDeviceOrientation.LANDSCAPE) {
             hasObservedLandscape = true
@@ -72,10 +80,14 @@ internal class AdaptiveOrientationTracker {
 
         if (hasManualOverride) {
             if (transitioned) {
-                followedOrientation = physical
+                followedOrientation = if (!videoIsLandscape || hasObservedLandscape || physical == PhysicalDeviceOrientation.LANDSCAPE) {
+                    physical
+                } else {
+                    null
+                }
                 return true
             }
-            if (previous == null) {
+            if (followedOrientation == null && (!videoIsLandscape || hasObservedLandscape || physical == PhysicalDeviceOrientation.LANDSCAPE)) {
                 followedOrientation = physical
             }
             return false

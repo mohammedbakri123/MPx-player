@@ -305,4 +305,59 @@ class PlayerOrientationPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun `adaptive tracker clears manual override when tilting after upright wide launch`() {
+        val tracker = AdaptiveOrientationTracker()
+        tracker.onVideoAspectChanged(1.77)
+
+        // Launch wide video while holding upright (followedOrientation stays null).
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.PORTRAIT,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = false,
+            ),
+        )
+        assertNull(tracker.followedOrientation)
+
+        // User taps rotation button to force portrait, then tilts phone sideways to landscape.
+        assertTrue(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+            ),
+        )
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, tracker.followedOrientation)
+    }
+
+    @Test
+    fun `adaptive tracker preserves landscape observation when video aspect arrives late`() {
+        val tracker = AdaptiveOrientationTracker()
+
+        // Device is held in landscape before video dimensions arrive.
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = false,
+                hasManualOverride = false,
+            ),
+        )
+        tracker.onVideoAspectChanged(1.77)
+        assertTrue(tracker.hasObservedLandscape)
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, tracker.followedOrientation)
+
+        // Rotating upright to portrait now switches player to portrait.
+        tracker.onPhysicalOrientation(
+            physical = PhysicalDeviceOrientation.PORTRAIT,
+            autoScreenRotation = true,
+            videoIsLandscape = true,
+            hasManualOverride = false,
+        )
+        assertEquals(PhysicalDeviceOrientation.PORTRAIT, tracker.followedOrientation)
+    }
 }

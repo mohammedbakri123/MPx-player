@@ -78,7 +78,7 @@ fun RowScope.MpxDockTab(
     modifier: Modifier = Modifier,
 ) {
     val dockSurfaceStyle = MpxTheme.appearance.dockSurfaceStyle
-    val isGlassDock = dockSurfaceStyle != DockSurfaceStyle.SOLID
+    val isFrostedDock = dockSurfaceStyle != DockSurfaceStyle.SOLID
     val isCompact = MpxTheme.appearance.bottomDockStyle == BottomDockStyle.COMPACT
     val tint = if (selected) MpxTheme.colors.primary else MpxTheme.colors.textMuted
     val interactionSource = remember { MutableInteractionSource() }
@@ -99,12 +99,12 @@ fun RowScope.MpxDockTab(
         contentAlignment = Alignment.Center,
     ) {
         val pillModifier = if (selected) {
-            val pillAlpha = if (isGlassDock) 0.24f else 0.16f
+            val pillAlpha = if (isFrostedDock) 0.24f else 0.16f
             Modifier
                 .clip(CircleShape)
                 .background(MpxTheme.colors.primary.copy(alpha = pillAlpha))
                 .then(
-                    if (isGlassDock) {
+                    if (isFrostedDock) {
                         Modifier.border(
                             width = MpxHairline,
                             color = MpxTheme.colors.primary.copy(alpha = 0.55f),

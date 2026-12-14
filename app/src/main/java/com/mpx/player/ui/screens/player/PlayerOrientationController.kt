@@ -165,6 +165,7 @@ internal class PlayerOrientationController(
             isTv = isTv,
             isInMultiWindow = multiWindow,
             isAudio = isAudio,
+            sensorOrientation = sensorOrientationFlow.value,
             aspectProvider = {
                 rememberedAspect ?: PlayerOrientationPolicy.aspectFromSourceGeometry(width, height, rotation)
             },
@@ -200,6 +201,7 @@ internal class PlayerOrientationController(
                 isTv = TvUtils.isTelevisionDevice(activity),
                 isInMultiWindow = isInMultiWindowMode(),
                 isAudio = playbackCoordinator.playbackState.value.currentItem?.isVideo == false,
+                sensorOrientation = sensorOrientationFlow.value,
                 aspectProvider = {
                     PlayerOrientationPolicy.aspectFromSourceGeometry(w, h, rot)
                 },
