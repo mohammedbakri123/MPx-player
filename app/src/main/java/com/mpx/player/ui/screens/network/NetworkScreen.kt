@@ -82,6 +82,7 @@ import com.mpx.player.ui.components.MpxCompactTopBar
 import com.mpx.player.ui.screens.settings.PreferenceCard
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import kotlinx.coroutines.Dispatchers
@@ -298,7 +299,7 @@ fun NetworkScreen(
                     else -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 12.dp, bottom = 96.dp),
+                            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
                         ) {
                             item {
                                 PreferenceCard {
@@ -411,7 +412,7 @@ fun NetworkScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
         ) {
             // 1. Direct Stream Link Card
             item {

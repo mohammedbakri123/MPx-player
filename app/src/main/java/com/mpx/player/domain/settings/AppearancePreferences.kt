@@ -43,6 +43,21 @@ enum class BottomDockStyle(val key: String) {
     COMPACT("Compact"),
 }
 
+/** Surface material applied to the bottom navigation dock and floating mini-player. */
+enum class DockSurfaceStyle(val key: String) {
+    SOLID("Solid"),
+    FROSTED("Frosted"),
+    LIQUID_GLASS("LiquidGlass"),
+}
+
+/** Pill chrome material applied to floating controls on the video playback screen. */
+enum class PlayerPillStyle(val key: String) {
+    MINIMAL("Minimal"),
+    LIQUID_GLASS("LiquidGlass"),
+    FROSTED("Frosted"),
+    SOLID("Solid"),
+}
+
 /** App-wide typeface family. */
 enum class AppFontFamily(val key: String) {
     SYSTEM("System"),
@@ -76,6 +91,14 @@ fun parseCardStyle(raw: String?): CardStyle =
 fun parseBottomDockStyle(raw: String?): BottomDockStyle =
     BottomDockStyle.values().firstOrNull { it.key.equals(raw?.trim(), ignoreCase = true) }
         ?: BottomDockStyle.FLOATING
+
+fun parseDockSurfaceStyle(raw: String?): DockSurfaceStyle =
+    DockSurfaceStyle.values().firstOrNull { it.key.equals(raw?.trim(), ignoreCase = true) }
+        ?: DockSurfaceStyle.SOLID
+
+fun parsePlayerPillStyle(raw: String?): PlayerPillStyle =
+    PlayerPillStyle.values().firstOrNull { it.key.equals(raw?.trim(), ignoreCase = true) }
+        ?: PlayerPillStyle.MINIMAL
 
 fun parseAppFontFamily(raw: String?): AppFontFamily =
     AppFontFamily.values().firstOrNull { it.key.equals(raw?.trim(), ignoreCase = true) }

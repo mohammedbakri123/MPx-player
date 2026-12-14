@@ -632,7 +632,7 @@ class PlaybackCoordinator(
     }
 
     override fun togglePlayPause() {
-        if (engine.isPlaying) {
+        if (engine.isPlaying || _playbackState.value.isPlaying) {
             pause()
         } else {
             play()

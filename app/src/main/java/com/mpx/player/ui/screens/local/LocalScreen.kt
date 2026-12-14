@@ -94,6 +94,7 @@ import com.mpx.player.ui.screens.local.components.LocalSelectionBar
 import com.mpx.player.ui.screens.local.components.LocalSelectionTopBar
 import com.mpx.player.ui.screens.local.components.LocalStatusStrip
 import com.mpx.player.ui.theme.MpxShapes
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxDrillTransform
 import com.mpx.player.ui.theme.mpxFastFadeTransform
@@ -420,7 +421,7 @@ fun LocalScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MpxTheme.colors.black,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current)) },
         topBar = {
             val topBarState: LocalTopBarState = when {
                 isSelectionMode -> LocalTopBarState.Selection
@@ -520,6 +521,7 @@ fun LocalScreen(
                 targetState = fabState,
                 transitionSpec = { mpxFastFadeTransform() },
                 label = "localFab",
+                modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current),
             ) { activeFab ->
                 when (activeFab) {
                     LocalFabState.FOLDER -> {
@@ -622,15 +624,16 @@ fun LocalScreen(
             }
         },
         bottomBar = {
-            val bottomBarState = when {
-                isSelectionMode -> LocalBottomBarState.SELECTION
-                currentFolder == null && !showSearchPage -> LocalBottomBarState.STATUS
-                else -> LocalBottomBarState.NONE
+            val bottomBarState = if (isSelectionMode) {
+                LocalBottomBarState.SELECTION
+            } else {
+                LocalBottomBarState.NONE
             }
             AnimatedContent(
                 targetState = bottomBarState,
                 transitionSpec = { mpxFastFadeTransform() },
                 label = "localBottomBar",
+                modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current),
             ) { activeBottomBar ->
                 when (activeBottomBar) {
                     LocalBottomBarState.SELECTION -> {
@@ -641,14 +644,7 @@ fun LocalScreen(
                             onToggleSelectionFavourite = actions::toggleSelectionFavourite,
                         )
                     }
-                    LocalBottomBarState.STATUS -> {
-                        LocalStatusStrip(
-                            isFileView = appSettings.fileView,
-                            filteredVideosCount = filteredVideos.size,
-                            filteredFolders = filteredFolders,
-                        )
-                    }
-                    LocalBottomBarState.NONE -> Unit
+                    LocalBottomBarState.STATUS, LocalBottomBarState.NONE -> Unit
                 }
             }
         },

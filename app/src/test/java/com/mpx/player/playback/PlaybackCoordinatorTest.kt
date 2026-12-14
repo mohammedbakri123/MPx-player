@@ -315,6 +315,18 @@ class PlaybackCoordinatorTest {
     }
 
     @Test
+    fun `togglePlayPause pauses when coordinator state is playing even if engine flag lags`() = runTest {
+        val f = createFixture(this)
+        f.coordinator.engineEventTranslator.onIsPlayingChanged(true)
+        f.engine.isPlaying = false
+
+        f.coordinator.togglePlayPause()
+
+        assertEquals(1, f.engine.pauseCalls)
+        assertEquals(0, f.engine.playCalls)
+    }
+
+    @Test
     fun `togglePlayPause plays when idle`() = runTest {
         val f = createFixture(this)
 

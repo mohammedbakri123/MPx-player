@@ -956,12 +956,20 @@ internal class MpvCoreEngine(
         // output is needed, so a missing surface cannot fail them).
         val hasSurface = surfaceManager.hasSurface
         if (targetItem.isVideo && !hasSurface) {
-            pendingLoad = Triple(items, targetIndex, resumeMs)
-            mainHandler.post {
-                // Issue #283: no isAuto flag (it was always false).
-                engineListener?.onMediaItemTransition(targetIndex)
+            if (surfaceManager.voIsNull) {
+                // Background video playback (surface was detached to vo=null):
+                // load immediately in audio-only mode so MiniPlayer and system
+                // notification Next/Previous/EOF auto-advance work without
+                // waiting for PlayerScreen to re-attach a surface.
+                surfaceManager.prepareBackgroundAudioOnlyForLoad()
+            } else {
+                pendingLoad = Triple(items, targetIndex, resumeMs)
+                mainHandler.post {
+                    // Issue #283: no isAuto flag (it was always false).
+                    engineListener?.onMediaItemTransition(targetIndex)
+                }
+                return
             }
-            return
         }
 
         // Issue #212: a fallback reload carries the stepped-down stage
@@ -1132,10 +1140,18 @@ internal class MpvCoreEngine(
             // this when it flushes a not-yet-loaded file (cachedIsPlaying
             // is false while idle, so it cannot carry the intent).
             playRequested = true
-            // Deliberately NOT forcing cachedIsPlaying=true here: that lie is
-            // exactly the "pause button showing over a black 00:00 screen"
-            // symptom — the real playing state arrives via the pause/idle
-            // property observers once libmpv actually starts.
+            // Sync cachedIsPlaying when a file is already loaded and libmpv
+            // confirms it is unpaused and active (e.g. when mpv suppresses a
+            // duplicate property event after backgrounding or VO switch).
+            // Never force cachedIsPlaying=true while idle or before FILE_LOADED.
+            if (fileLoadedForCurrentItem) {
+                val isPaused = port.getPropertyBoolean("pause") ?: true
+                val isIdle = port.getPropertyBoolean("idle-active") ?: true
+                if (!isPaused && !isIdle && !cachedIsPlaying) {
+                    cachedIsPlaying = true
+                    mainHandler.post { engineListener?.onIsPlayingChanged(true) }
+                }
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error playing MPV", e)
         }

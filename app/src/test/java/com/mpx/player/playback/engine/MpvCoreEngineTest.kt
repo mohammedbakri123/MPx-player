@@ -1065,4 +1065,71 @@ class MpvCoreEngineTest {
         // Still 1.2, not updated to 2.0
         assertEquals(1.2, (fakePort.recordedProperties["speed"] as Number).toDouble(), 0.001)
     }
+
+    @Test
+    fun `background video skipNext loads immediately in audio-only mode and restores video on reattach`() {
+        val engine = createEngine()
+        val video1 = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "Video 1", isVideo = true)
+        val video2 = PlayableMedia(id = "v2", uri = "http://localhost/v2.mp4", title = "Video 2", isVideo = true)
+        fakeHost.queue.addAll(listOf(video1, video2))
+        fakeHost.currentIndex = 0
+
+        engine.attachSurface(surface)
+        engine.load(fakeHost.queue, 0, 0L)
+        fakePort.recordedProperties["path"] = video1.uri
+        fakePort.recordedProperties["vid"] = "1"
+        fakePort.recordedProperties["pause"] = false
+        fakePort.recordedProperties["idle-active"] = false
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+        fakePort.emitProperty("pause", false)
+        assertTrue(engine.cachedIsPlaying)
+
+        // Detach surface (entering MiniPlayer / background audio playback)
+        engine.detachSurface()
+        assertTrue(engine.voIsNull)
+        assertEquals("null", fakePort.recordedProperties["vo"])
+        assertEquals("no", fakePort.recordedProperties["vid"])
+
+        // Skip to next video while surfaceless — must issue loadfile immediately, not defer
+        fakePort.recordedCommands.clear()
+        engine.seekToNextMediaItem()
+
+        val loadCmd = fakePort.recordedCommands.find { it.firstOrNull() == "loadfile" }
+        assertNotNull("Expected immediate background loadfile for next video", loadCmd)
+        assertEquals(video2.uri, loadCmd?.get(1))
+        assertNull("Background video load must not be parked in pendingLoad", engine.pendingLoad)
+        assertEquals("null", fakePort.recordedProperties["vo"])
+        assertEquals("no", fakePort.recordedProperties["vid"])
+        assertEquals("no", fakePort.recordedProperties["force-window"])
+
+        // Reattaching surface restores video track and GPU VO
+        engine.attachSurface(surface)
+        assertFalse(engine.voIsNull)
+        assertEquals("gpu", fakePort.recordedProperties["vo"])
+        assertEquals("auto", fakePort.recordedProperties["vid"])
+    }
+
+    @Test
+    fun `play syncs cachedIsPlaying when file is already loaded and unpaused`() {
+        val engine = createEngine()
+        val video = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "Video 1", isVideo = true)
+        fakeHost.queue.add(video)
+        fakeHost.currentIndex = 0
+
+        engine.attachSurface(surface)
+        engine.load(video, 0L)
+        fakePort.recordedProperties["path"] = video.uri
+        fakePort.recordedProperties["idle-active"] = false
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+
+        engine.pause()
+        assertFalse(engine.cachedIsPlaying)
+
+        // Simulate port updating pause=false without emitting a separate property event
+        fakeListener.isPlaying = null
+        engine.play()
+
+        assertTrue(engine.cachedIsPlaying)
+        assertEquals(true, fakeListener.isPlaying)
+    }
 }

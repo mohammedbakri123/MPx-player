@@ -20,6 +20,9 @@ class AppearanceStudioTest {
         assertEquals(CornerStyle.BALANCED, parseCornerStyle(defaults.cornerStyle))
         assertEquals(CardStyle.OUTLINED, parseCardStyle(defaults.cardStyle))
         assertEquals(BottomDockStyle.FLOATING, parseBottomDockStyle(defaults.bottomDockStyle))
+        assertEquals(DockSurfaceStyle.SOLID, parseDockSurfaceStyle(defaults.dockSurfaceStyle))
+        assertEquals(PlayerPillStyle.MINIMAL, parsePlayerPillStyle(defaults.playerPillStyle))
+        assertEquals(true, defaults.showContinueWatching)
         assertEquals(AppFontFamily.SYSTEM, parseAppFontFamily(defaults.fontFamily))
         assertEquals(UiDensity.DEFAULT, parseUiDensity(defaults.uiDensity))
         assertEquals(SurfaceDepth.TRUE_BLACK, parseSurfaceDepth(defaults.themeColor))
@@ -73,5 +76,19 @@ class AppearanceStudioTest {
         val mono = mpxTypographyFor(AppFontFamily.MONOSPACE)
         assertNotEquals(sys.bodyLarge.fontFamily, serif.bodyLarge.fontFamily)
         assertNotEquals(sys.bodyLarge.fontFamily, mono.bodyLarge.fontFamily)
+    }
+
+    @Test
+    fun `dock surface and player pill parsers handle all valid keys and fall back safely`() {
+        assertEquals(DockSurfaceStyle.SOLID, parseDockSurfaceStyle("Solid"))
+        assertEquals(DockSurfaceStyle.FROSTED, parseDockSurfaceStyle("frosted"))
+        assertEquals(DockSurfaceStyle.LIQUID_GLASS, parseDockSurfaceStyle("LiquidGlass"))
+        assertEquals(DockSurfaceStyle.SOLID, parseDockSurfaceStyle("unknown"))
+
+        assertEquals(PlayerPillStyle.MINIMAL, parsePlayerPillStyle("Minimal"))
+        assertEquals(PlayerPillStyle.LIQUID_GLASS, parsePlayerPillStyle("liquidglass"))
+        assertEquals(PlayerPillStyle.FROSTED, parsePlayerPillStyle("Frosted"))
+        assertEquals(PlayerPillStyle.SOLID, parsePlayerPillStyle("Solid"))
+        assertEquals(PlayerPillStyle.MINIMAL, parsePlayerPillStyle(null))
     }
 }

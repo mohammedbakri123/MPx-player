@@ -52,6 +52,7 @@ import com.mpx.player.ui.components.EmptyStateView
 import com.mpx.player.ui.components.MpxBadge
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.fuzzySearch
@@ -239,7 +240,7 @@ fun LocalSearchScreen(
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 80.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 80.dp + LocalBottomOverlayPadding.current),
                     ) {
                         // Folders first, then files — the same order Local
                         // uses, each group under its own header. The rows

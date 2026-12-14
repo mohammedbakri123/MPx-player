@@ -79,6 +79,7 @@ import com.mpx.player.ui.components.me.PrivacySecurityDialog
 import com.mpx.player.ui.components.persistence.FavouritesDialog
 import com.mpx.player.ui.screens.settings.PreferenceCard
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.LocaleHelper
@@ -138,7 +139,7 @@ fun MeScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MpxTheme.colors.black,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current)) },
         topBar = {
             MpxCompactTopBar(
                 title = {
@@ -171,7 +172,7 @@ fun MeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
         ) {
             // 1. Personal Collection Strip (History, Favourites, Playlists)
             item {

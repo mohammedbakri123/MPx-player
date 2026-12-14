@@ -26,7 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.PREFERRED_AUDIO_LANGUAGE_OPTIONS
+import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.domain.settings.SeekBarStyle
+import com.mpx.player.domain.settings.parsePlayerPillStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
 import com.mpx.player.domain.settings.parseSeekBarStyle
@@ -49,6 +51,7 @@ fun PlayerCategorySection(
     onStopBackgroundPlayback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activePillStyle = parsePlayerPillStyle(settings.playerPillStyle)
     val activeBarStyle = parseSeekBarStyle(settings.seekBarStyle)
     val activeThumbStyle = parseSeekBarThumbStyle(settings.seekBarThumbStyle)
     val activeThickness = parseSeekBarThickness(settings.seekBarThickness)
@@ -90,6 +93,23 @@ fun PlayerCategorySection(
             ) {
                 onUpdate(settings.copy(hidePlayerControlsBackground = it))
             }
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.appearance_player_pill_style_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    PlayerPillStyle.MINIMAL to stringResource(R.string.appearance_player_pill_minimal),
+                    PlayerPillStyle.LIQUID_GLASS to stringResource(R.string.appearance_player_pill_liquid_glass),
+                    PlayerPillStyle.FROSTED to stringResource(R.string.appearance_player_pill_frosted),
+                    PlayerPillStyle.SOLID to stringResource(R.string.appearance_player_pill_solid),
+                ),
+                selected = activePillStyle,
+                onSelect = { pill -> onUpdate(settings.copy(playerPillStyle = pill.key)) },
+            )
             SettingsGroupDivider()
             ToggleRow(
                 label = stringResource(R.string.player_background_play),
