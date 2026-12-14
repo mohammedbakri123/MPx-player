@@ -389,7 +389,9 @@ fun MpxApp(
                             )
                         }
 
-                        AnimatedVisibility(
+                        // Fully qualified: inside this Box the plain name resolves to the
+                        // RowScope overload, which cannot be called here (as on master).
+                        androidx.compose.animation.AnimatedVisibility(
                             visible = showDock,
                             enter = slideInVertically(
                                 animationSpec = tween(300, easing = MpxEasingStandard),
