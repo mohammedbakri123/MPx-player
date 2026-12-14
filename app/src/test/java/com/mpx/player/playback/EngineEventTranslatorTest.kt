@@ -544,6 +544,7 @@ class EngineEventTranslatorTest {
         val f = createFixture(this)
         val item = f.video("v1", durationMs = 100_000L)
         f.queue.playQueue(listOf(item), 0)
+        f.eventHost.state = PlaybackState(currentItem = item)
         f.engine.duration = 100_000L
 
         f.translator.onPlaybackStateChanged(PlayerEngine.STATE_ENDED)
@@ -556,6 +557,7 @@ class EngineEventTranslatorTest {
         val f = createFixture(this)
         val item = f.video("v1", durationMs = 100_000L)
         f.queue.playQueue(listOf(item), 0)
+        f.eventHost.state = PlaybackState(currentItem = item, isPlaying = true)
         f.engine.duration = 100_000L
 
         f.engine.currentPosition = 50_000L
