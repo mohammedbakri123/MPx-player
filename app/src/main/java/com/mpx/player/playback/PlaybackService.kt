@@ -315,5 +315,22 @@ class PlaybackService : Service(), KoinComponent {
                 Log.w(TAG, "Unable to stop PlaybackService", e)
             }
         }
+
+        /**
+         * Marks background playback state (video-background vs audio-only) on
+         * [coordinator] and promotes [PlaybackService] for active playback.
+         */
+        fun startForActivePlayback(
+            context: Context,
+            coordinator: PlaybackCoordinator,
+            isVideo: Boolean,
+        ) {
+            if (isVideo) {
+                coordinator.setVideoBackgroundActive(true)
+            } else {
+                coordinator.setBackgroundPlaying(true)
+            }
+            start(context, allowBackground = true)
+        }
     }
 }

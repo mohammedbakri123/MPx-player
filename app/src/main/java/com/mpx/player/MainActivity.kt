@@ -595,12 +595,11 @@ class MainActivity : ComponentActivity() {
             PlaybackService.stop(this)
         } else {
             if (state.isPlaying) {
-                if (state.currentItem?.isVideo == true) {
-                    playbackCoordinator.setVideoBackgroundActive(true)
-                } else {
-                    playbackCoordinator.setBackgroundPlaying(true)
-                }
-                PlaybackService.start(this, allowBackground = true)
+                PlaybackService.startForActivePlayback(
+                    context = this,
+                    coordinator = playbackCoordinator,
+                    isVideo = state.currentItem?.isVideo == true,
+                )
             }
         }
     }
@@ -1281,7 +1280,6 @@ fun MpxApp(
                                     audioMorphState.collapse(reducedMotion = reducedMotion)
                                 }
                             },
-                            playbackCoordinator = playbackCoordinator,
                             isInPipMode = false,
                             onMorphDragDelta = { deltaY ->
                                 morphScope.launch {
