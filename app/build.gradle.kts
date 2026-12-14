@@ -69,8 +69,8 @@ android {
         // tag (issue #414). Release discipline: when tagging a release, bump
         // these literals to the new version in the release commit, so the code
         // at the tag parses to the release version.
-        versionCode = 20805
-        versionName = "2.8.5"
+        versionCode = 20806
+        versionName = "2.8.6"
         versionCode = releaseVersionCode
         versionName = releaseTag
 
