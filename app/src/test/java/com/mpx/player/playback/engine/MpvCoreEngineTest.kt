@@ -1132,4 +1132,46 @@ class MpvCoreEngineTest {
         assertTrue(engine.cachedIsPlaying)
         assertEquals(true, fakeListener.isPlaying)
     }
+
+    @Test
+    fun `videoWidth and videoHeight prefer rotation-adjusted video-out-params over raw dwidth`() {
+        val engine = createEngine()
+        // Phone-recorded vertical video: coded 1920x1080 with 90deg rotation -> output 1080x1920
+        fakePort.recordedProperties["dwidth"] = 1920
+        fakePort.recordedProperties["dheight"] = 1080
+        fakePort.recordedProperties["video-out-params/dw"] = 1080
+        fakePort.recordedProperties["video-out-params/dh"] = 1920
+
+        assertEquals(1080, engine.videoWidth)
+        assertEquals(1920, engine.videoHeight)
+    }
+
+    @Test
+    fun `FILE_LOADED re-notifies video dimensions for same-resolution next video`() {
+        val engine = createEngine()
+        val v1 = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "V1", isVideo = true)
+        val v2 = PlayableMedia(id = "v2", uri = "http://localhost/v2.mp4", title = "V2", isVideo = true)
+        fakeHost.queue.addAll(listOf(v1, v2))
+        fakeHost.mediaIndex = 0
+        engine.attachSurface(surface)
+
+        fakePort.recordedProperties["dwidth"] = 1920
+        fakePort.recordedProperties["dheight"] = 1080
+        engine.load(fakeHost.queue, 0, 0L)
+        fakePort.recordedProperties["path"] = v1.uri
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+        assertEquals(1920, fakeListener.videoWidth)
+        assertEquals(1080, fakeListener.videoHeight)
+
+        // Transition to same-resolution video v2 without a separate dwidth property event
+        fakeListener.videoWidth = 0
+        fakeListener.videoHeight = 0
+        fakeHost.mediaIndex = 1
+        engine.load(fakeHost.queue, 1, 0L)
+        fakePort.recordedProperties["path"] = v2.uri
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+
+        assertEquals(1920, fakeListener.videoWidth)
+        assertEquals(1080, fakeListener.videoHeight)
+    }
 }

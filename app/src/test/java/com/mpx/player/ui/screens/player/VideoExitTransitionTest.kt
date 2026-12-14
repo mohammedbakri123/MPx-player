@@ -75,4 +75,42 @@ class VideoExitTransitionTest {
             ),
         )
     }
+
+    @Test
+    fun `pre-rotates to portrait when re-entering within portrait hold window`() {
+        assertTrue(
+            shouldPreRotateToPortrait(
+                isTv = false,
+                isInPipMode = false,
+                isAudioMode = false,
+                enteredFromPortrait = true,
+                prePlayerRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+                currentOrientation = Configuration.ORIENTATION_LANDSCAPE,
+            ),
+        )
+    }
+
+    @Test
+    fun `skips pre-rotation when host activity had explicit landscape lock`() {
+        assertFalse(
+            shouldPreRotateToPortrait(
+                isTv = false,
+                isInPipMode = false,
+                isAudioMode = false,
+                enteredFromPortrait = true,
+                prePlayerRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+                currentOrientation = Configuration.ORIENTATION_LANDSCAPE,
+            ),
+        )
+        assertFalse(
+            shouldPreRotateToPortrait(
+                isTv = false,
+                isInPipMode = false,
+                isAudioMode = false,
+                enteredFromPortrait = true,
+                prePlayerRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+                currentOrientation = Configuration.ORIENTATION_LANDSCAPE,
+            ),
+        )
+    }
 }

@@ -14,7 +14,11 @@ import android.view.KeyEvent as AndroidKeyEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.BackEventCompat
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.State
+import androidx.compose.runtime.withFrameNanos
+import androidx.core.util.Consumer
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.animation.core.Animatable
@@ -100,7 +104,9 @@ import com.mpx.player.util.SubtitleValidationResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlinx.coroutines.yield
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -185,20 +191,14 @@ fun PlayerScreen(
     }
 
     DisposableEffect(activity, isTv) {
+        // Cancel any pending orientation-release timer from a prior PlayerScreen exit
+        // so it cannot fire mid-playback and unexpectedly unlock orientation.
+        PendingOrientationRelease.cancel()
         onDispose {
             if (!isTv && activity != null) {
-                if (enteredFromPortrait && prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+                if (enteredFromPortrait && isPortraitReturnEligible(prePlayerRequestedOrientation)) {
                     activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    Handler(Looper.getMainLooper()).postDelayed(
-                        {
-                            if (!activity.isDestroyed && !activity.isFinishing &&
-                                activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                            ) {
-                                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                            }
-                        },
-                        1200L,
-                    )
+                    PendingOrientationRelease.schedule(activity, PORTRAIT_RELEASE_DELAY_MS)
                 } else {
                     activity.requestedOrientation = prePlayerRequestedOrientation
                 }
@@ -488,15 +488,25 @@ fun PlayerScreen(
                         currentOrientation = currentOrientationState.value,
                     ) && activity != null
                 ) {
+                    PendingOrientationRelease.cancel()
                     activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    withTimeoutOrNull(300L) {
-                        snapshotFlow { currentOrientationState.value }
-                            .first { it == Configuration.ORIENTATION_PORTRAIT }
+                    val rotatedToPortrait = withTimeoutOrNull(PRE_ROTATE_PORTRAIT_TIMEOUT_MS) {
+                        awaitPortraitOrientation(activity, currentOrientationState)
+                    } != null
+                    if (rotatedToPortrait) {
+                        // Commit one portrait frame under the opaque exit scrim before
+                        // popping the back stack so the library never flashes sideways.
+                        withFrameNanos { }
                     }
                 }
                 onClose()
             }
         }
+    }
+
+    // Swallow repeated Back presses while the exit scrim and portrait pre-rotation are running.
+    BackHandler(enabled = isClosing) {
+        // Wait for requestVideoClose to finish rotating and call onClose().
     }
 
     val videoPredictiveBackEnabled = !isAudioMode &&
@@ -1101,6 +1111,13 @@ fun PlayerScreen(
  * meaning the activity should rotate back to portrait under the player's exit
  * scrim before popping the back stack so the library never flashes in landscape.
  */
+internal const val PRE_ROTATE_PORTRAIT_TIMEOUT_MS = 1200L
+private const val PORTRAIT_RELEASE_DELAY_MS = 1200L
+
+internal fun isPortraitReturnEligible(prePlayerRequestedOrientation: Int): Boolean =
+    prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED ||
+        prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+
 internal fun shouldPreRotateToPortrait(
     isTv: Boolean,
     isInPipMode: Boolean,
@@ -1112,5 +1129,74 @@ internal fun shouldPreRotateToPortrait(
     !isInPipMode &&
     !isAudioMode &&
     enteredFromPortrait &&
-    prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED &&
+    isPortraitReturnEligible(prePlayerRequestedOrientation) &&
     currentOrientation == Configuration.ORIENTATION_LANDSCAPE
+
+/**
+ * Suspends until the host window reports [Configuration.ORIENTATION_PORTRAIT].
+ * Prefers [ComponentActivity.addOnConfigurationChangedListener] so MIUI/HyperOS and
+ * Android 11+ orientation transitions are observed immediately without waiting for a
+ * root recomposition cycle, falling back to [currentOrientationState] otherwise.
+ */
+private suspend fun awaitPortraitOrientation(
+    activity: android.app.Activity,
+    currentOrientationState: State<Int>,
+) {
+    if (activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT ||
+        currentOrientationState.value == Configuration.ORIENTATION_PORTRAIT
+    ) {
+        return
+    }
+    if (activity is ComponentActivity) {
+        suspendCancellableCoroutine<Unit> { continuation ->
+            val listener = Consumer<Configuration> { newConfig ->
+                if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT && continuation.isActive) {
+                    continuation.resume(Unit)
+                }
+            }
+            activity.addOnConfigurationChangedListener(listener)
+            continuation.invokeOnCancellation {
+                activity.removeOnConfigurationChangedListener(listener)
+            }
+            // Re-check after registering in case the configuration flipped concurrently.
+            if (activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT &&
+                continuation.isActive
+            ) {
+                activity.removeOnConfigurationChangedListener(listener)
+                continuation.resume(Unit)
+            }
+        }
+    } else {
+        snapshotFlow { currentOrientationState.value }
+            .first { it == Configuration.ORIENTATION_PORTRAIT }
+    }
+}
+
+/**
+ * Tracks and cancels the delayed post-exit reset from `SCREEN_ORIENTATION_PORTRAIT`
+ * back to `SCREEN_ORIENTATION_UNSPECIFIED` so rapidly re-entering [PlayerScreen]
+ * never gets its orientation unlocked mid-playback by a stale timer.
+ */
+internal object PendingOrientationRelease {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingRunnable: Runnable? = null
+
+    fun cancel() {
+        pendingRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingRunnable = null
+    }
+
+    fun schedule(activity: android.app.Activity, delayMs: Long) {
+        cancel()
+        val runnable = Runnable {
+            pendingRunnable = null
+            if (!activity.isDestroyed && !activity.isFinishing &&
+                activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            ) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+        pendingRunnable = runnable
+        mainHandler.postDelayed(runnable, delayMs)
+    }
+}

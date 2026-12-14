@@ -156,6 +156,8 @@ internal class MpvLifecycleManager(
         port.observeProperty("vo", MpvPort.PropertyFormat.STRING)
         port.observeProperty("dwidth", MpvPort.PropertyFormat.INT64)
         port.observeProperty("dheight", MpvPort.PropertyFormat.INT64)
+        port.observeProperty("video-out-params/dw", MpvPort.PropertyFormat.INT64)
+        port.observeProperty("video-out-params/dh", MpvPort.PropertyFormat.INT64)
         port.observeProperty("track-list", MpvPort.PropertyFormat.NONE)
     }
 
