@@ -244,37 +244,14 @@ class MpvPlayerEngine(
     }
 
 
-    // --- Delegating accessors for the state MpvCoreEngine now owns ---
-    // The not-yet-moved code below still reads/writes it by its old
-    // names; each step that moves a function deletes the accessors it
-    // no longer needs.
     private val port: MpvPort get() = core.port
 
-    // Phase 4 step 1: read-only here on purpose. A `var` with an
-    // explicit `private set` body generates a JVM setter
-    // `setDecoderMode(DecoderMode)` that clashes with the PlayerEngine
-    // `setDecoderMode(mode)` function below (the old backing-field
-    // `private set` did not); internal writes go through `core`
-    // directly (see MpvEngineConfig.applyHwdecForMode). Externally this is unchanged:
-    // the old setter was private too.
     val decoderMode: DecoderMode
         get() = core.decoderMode
 
-    private var fileLoadedForCurrentItem: Boolean
-        get() = core.fileLoadedForCurrentItem
-        set(value) { core.fileLoadedForCurrentItem = value }
-    private var cachedPositionMs: Long
-        get() = core.cachedPositionMs
-        set(value) { core.cachedPositionMs = value }
-    private var cachedIsPlaying: Boolean
-        get() = core.cachedIsPlaying
-        set(value) { core.cachedIsPlaying = value }
-    private var fallbackHwdecStage: MpvCoreEngine.DecoderStage?
-        get() = core.fallbackHwdecStage
-        set(value) { core.fallbackHwdecStage = value }
-    private var fallbackReloadPending: Boolean
-        get() = core.fallbackReloadPending
-        set(value) { core.fallbackReloadPending = value }
+    private val fileLoadedForCurrentItem: Boolean get() = core.fileLoadedForCurrentItem
+    private val cachedPositionMs: Long get() = core.cachedPositionMs
+    private val cachedIsPlaying: Boolean get() = core.cachedIsPlaying
     private val mpvInitialized: Boolean get() = core.mpvInitialized
     private val isReleased: Boolean get() = core.isReleased
 
@@ -378,41 +355,12 @@ class MpvPlayerEngine(
                 videoZoomAtAspectZoomEntry = null
             }
             currentAspectRatio = mode
-            when (mode) {
-                AspectRatioMode.FIT -> {
-                    port.setPropertyString("video-aspect-override", "no")
-                    port.setPropertyDouble("panscan", 0.0)
-                    port.setPropertyString("video-unscaled", "no")
-                }
-                AspectRatioMode.FILL -> {
-                    port.setPropertyString("video-aspect-override", "no")
-                    port.setPropertyDouble("panscan", 1.0)
-                    port.setPropertyString("video-unscaled", "no")
-                }
-                AspectRatioMode.ZOOM -> {
-                    port.setPropertyString("video-aspect-override", "no")
-                    port.setPropertyDouble("panscan", 1.0)
-                    port.setPropertyString("video-unscaled", "no")
-                    // Magnify 2x beyond FILL's crop-to-fill: video-zoom is
-                    // log2, so MpvEngineConfig.mpvVideoZoom(2.0f) == 1.0.
-                    setRuntimeProperty("video-zoom", MpvEngineConfig.mpvVideoZoom(2.0f).toString())
-                }
-                AspectRatioMode.SIXTEEN_NINE -> {
-                    port.setPropertyString("video-aspect-override", "16:9")
-                    port.setPropertyDouble("panscan", 0.0)
-                    port.setPropertyString("video-unscaled", "no")
-                }
-                AspectRatioMode.FOUR_THREE -> {
-                    port.setPropertyString("video-aspect-override", "4:3")
-                    port.setPropertyDouble("panscan", 0.0)
-                    port.setPropertyString("video-unscaled", "no")
-                }
-                AspectRatioMode.ORIGINAL -> {
-                    port.setPropertyString("video-aspect-override", "no")
-                    port.setPropertyDouble("panscan", 0.0)
-                    // True 1:1: mpv displays the video at native size.
-                    port.setPropertyString("video-unscaled", "yes")
-                }
+            val profile = aspectRatioProfileFor(mode)
+            port.setPropertyString("video-aspect-override", profile.aspectOverride)
+            port.setPropertyDouble("panscan", profile.panscan)
+            port.setPropertyString("video-unscaled", profile.videoUnscaled)
+            profile.videoZoomLinear?.let { zoom ->
+                setRuntimeProperty("video-zoom", MpvEngineConfig.mpvVideoZoom(zoom).toString())
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed setting aspect ratio $mode in MPV", e)
@@ -478,8 +426,8 @@ class MpvPlayerEngine(
         if (decoderMode == mode) return
         // Issue #212: a deferred fallback reload must not override the
         // user's explicit choice.
-        fallbackHwdecStage = null
-        fallbackReloadPending = false
+        core.fallbackHwdecStage = null
+        core.fallbackReloadPending = false
         config.applyHwdecForMode(mode)
         // A live hwdec property change only affects the NEXT decoder init, so
         // the current stream would keep its old decoder and the pill would go
@@ -586,5 +534,21 @@ class MpvPlayerEngine(
         val currentMedia = queue.getOrNull(index) ?: return null
         val durationMs = if (core.duration > 0) core.duration else currentMedia.durationMs.takeIf { it > 0 }
         return tracks.getMediaInfo(currentMedia, durationMs)
+    }
+
+    private data class AspectRatioProfile(
+        val aspectOverride: String,
+        val panscan: Double,
+        val videoUnscaled: String,
+        val videoZoomLinear: Float? = null,
+    )
+
+    private fun aspectRatioProfileFor(mode: AspectRatioMode): AspectRatioProfile = when (mode) {
+        AspectRatioMode.FIT -> AspectRatioProfile(aspectOverride = "no", panscan = 0.0, videoUnscaled = "no")
+        AspectRatioMode.FILL -> AspectRatioProfile(aspectOverride = "no", panscan = 1.0, videoUnscaled = "no")
+        AspectRatioMode.ZOOM -> AspectRatioProfile(aspectOverride = "no", panscan = 1.0, videoUnscaled = "no", videoZoomLinear = 2.0f)
+        AspectRatioMode.SIXTEEN_NINE -> AspectRatioProfile(aspectOverride = "16:9", panscan = 0.0, videoUnscaled = "no")
+        AspectRatioMode.FOUR_THREE -> AspectRatioProfile(aspectOverride = "4:3", panscan = 0.0, videoUnscaled = "no")
+        AspectRatioMode.ORIGINAL -> AspectRatioProfile(aspectOverride = "no", panscan = 0.0, videoUnscaled = "yes")
     }
 }
