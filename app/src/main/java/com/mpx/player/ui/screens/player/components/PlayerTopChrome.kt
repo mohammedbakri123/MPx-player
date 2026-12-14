@@ -6,8 +6,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.text.format.DateFormat
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -68,8 +72,6 @@ import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
 import com.mpx.player.ui.screens.settings.parsePlayerHeaderLayout
-import com.mpx.player.ui.screens.settings.parsePlayerMenuLayout
-import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import java.util.Date
@@ -95,6 +97,9 @@ fun PlayerTopChrome(
     onAddToPlaylist: () -> Unit,
     viewModel: PlayerViewModel,
     modifier: Modifier = Modifier,
+    isStripExpanded: Boolean = false,
+    onStripExpandedChange: ((Boolean) -> Unit)? = null,
+    onStripBoundsChanged: ((Rect) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val minimalUi = currentSettings.minimalPlayerUi
@@ -103,17 +108,15 @@ fun PlayerTopChrome(
     val effectiveHideBg = hideControlsBackground || backdrop == PlayerControlsBackdrop.MINIMAL
     val usePillButtons = backdrop == PlayerControlsBackdrop.PILLS
     val edgeInset = PlayerChromeLayoutMetrics.edgeInset(isLandscapeOrientation)
-    var isStripExpanded by remember { mutableStateOf(false) }
+    var localStripExpanded by remember { mutableStateOf(false) }
+    val effectiveStripExpanded = if (onStripExpandedChange != null) isStripExpanded else localStripExpanded
+    val setStripExpanded: (Boolean) -> Unit = onStripExpandedChange ?: { localStripExpanded = it }
 
-    val stripWidthFraction by animateFloatAsState(
-        targetValue = if (isLandscapeOrientation) {
-            if (isStripExpanded) 0.80f else 0.30f
-        } else {
-            if (isStripExpanded) 0.95f else 0.80f
-        },
-        animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),
-        label = "stripWidthFraction",
-    )
+    LaunchedEffect(effectiveStripExpanded) {
+        if (!effectiveStripExpanded) {
+            topBarActionsListState.scrollToItem(0)
+        }
+    }
 
     val topSafeInsets = WindowInsets.statusBars
         .union(WindowInsets.displayCutout)
@@ -252,41 +255,45 @@ fun PlayerTopChrome(
             }
         }
 
-        // 2. Strip Menu: floating strip under the header (controlled by settings toggle).
-        // In portrait it stays centered (80% / 95% expanded). In landscape
-        // it aligns to the LEFT edge — same edge inset as the header —
-        // instead of floating centered on screen.
-        val visibleStripIds = remember(
+        // 2. Strip Menu: compact left-aligned floating pill under the header.
+        // Collapsed by default (shows only leading actions + expand arrow);
+        // expands cleanly to reveal all remaining actions without overlapping header or bottom controls.
+        val stripState = remember(
             currentSettings.playerMenuLayout,
             currentSettings.hiddenPlayerMenuIds,
+            isVideo,
+            effectiveStripExpanded,
         ) {
-            parsePlayerMenuLayout(
-                currentSettings.playerMenuLayout,
-                currentSettings.hiddenPlayerMenuIds,
+            resolveQuickStripDisplayState(
+                playerMenuLayout = currentSettings.playerMenuLayout,
+                hiddenPlayerMenuIds = currentSettings.hiddenPlayerMenuIds,
+                isVideo = isVideo,
+                isExpanded = effectiveStripExpanded,
             )
         }
-        if (currentSettings.showPlayerStripMenu && !minimalUi && visibleStripIds.isNotEmpty()) {
+        if (currentSettings.showPlayerStripMenu && !minimalUi && stripState.displayedIds.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Box(
-                modifier = if (isLandscapeOrientation) {
-                    Modifier
-                        .align(Alignment.Start)
-                        .padding(start = edgeInset)
-                        .fillMaxWidth(stripWidthFraction)
-                } else {
-                    Modifier.fillMaxWidth(stripWidthFraction)
-                },
-                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.Start)
+                    .padding(horizontal = edgeInset),
+                contentAlignment = Alignment.CenterStart,
             ) {
                 FloatingIsland(
                     shape = CircleShape,
                     hideBackground = hideControlsBackground,
                     elevation = 0.dp,
+                    modifier = Modifier.onGloballyPositioned { coords ->
+                        onStripBoundsChanged?.invoke(coords.boundsInRoot())
+                    },
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        modifier = Modifier
+                            .animateContentSize(
+                                animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),
+                            )
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
                     ) {
                         PlayerTopBarActions(
                             modifier = Modifier.weight(1f, fill = false),
@@ -300,23 +307,24 @@ fun PlayerTopChrome(
                             onToggleBackgroundPlay = onToggleBackgroundPlay,
                             onAddToPlaylist = onAddToPlaylist,
                             playbackController = viewModel,
+                            displayedIds = stripState.displayedIds,
                         )
 
-                        if (visibleStripIds.size > 1) {
+                        if (stripState.canExpand) {
                             IconButton(
-                                onClick = { isStripExpanded = !isStripExpanded },
+                                onClick = { setStripExpanded(!stripState.isExpanded) },
                                 modifier = Modifier
                                     .size(40.dp)
                                     .mpxFocusHighlight(CircleShape),
                             ) {
                                 Icon(
-                                    imageVector = if (isStripExpanded) {
+                                    imageVector = if (stripState.isExpanded) {
                                         Icons.AutoMirrored.Filled.KeyboardArrowLeft
                                     } else {
                                         Icons.AutoMirrored.Filled.KeyboardArrowRight
                                     },
                                     contentDescription = stringResource(
-                                        if (isStripExpanded) R.string.player_cd_collapse else R.string.player_cd_expand,
+                                        if (stripState.isExpanded) R.string.player_cd_collapse else R.string.player_cd_expand,
                                     ),
                                     tint = MpxTheme.colors.textPrimary,
                                     modifier = Modifier.size(20.dp),

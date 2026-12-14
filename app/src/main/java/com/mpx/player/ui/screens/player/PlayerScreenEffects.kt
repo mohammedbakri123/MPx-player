@@ -272,6 +272,7 @@ internal fun PlayerFocusAndAutoHideEffects(
     gestureState: PlayerGestureState,
     topBarActionsListState: LazyListState,
     keyInteractionEpoch: Int,
+    isTopStripExpanded: Boolean = false,
 ) {
     LaunchedEffect(
         controlsVisible,
@@ -319,6 +320,7 @@ internal fun PlayerFocusAndAutoHideEffects(
         gestureState.showZoomIndicator,
         topBarActionsListState.isScrollInProgress,
         keyInteractionEpoch,
+        isTopStripExpanded,
     ) {
         if (controlsVisible && state.isPlaying && playbackSheetPage == null &&
             !showTutorial && !hasActiveDialog &&

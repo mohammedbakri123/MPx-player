@@ -173,4 +173,191 @@ class PlayerOrientationPolicyTest {
             PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = false),
         )
     }
+
+    @Test
+    fun `wide video follows physical portrait rotation while portrait video stays portrait`() {
+        val autoSettings = AppSettings(autoScreenRotation = true)
+
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                sensorOrientation = null,
+                aspectProvider = { 1.77 },
+            ),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                sensorOrientation = PhysicalDeviceOrientation.PORTRAIT,
+                aspectProvider = { 1.77 },
+            ),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                sensorOrientation = PhysicalDeviceOrientation.LANDSCAPE,
+                aspectProvider = { 1.77 },
+            ),
+        )
+
+        // Portrait video stays portrait even when device tilts sideways.
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                sensorOrientation = PhysicalDeviceOrientation.LANDSCAPE,
+                aspectProvider = { 0.5625 },
+            ),
+        )
+    }
+
+    @Test
+    fun `physicalOrientationFromDegrees maps upright portrait, landscape, deadzones, and unknown`() {
+        assertNull(PlayerOrientationPolicy.physicalOrientationFromDegrees(-1))
+        assertEquals(PhysicalDeviceOrientation.PORTRAIT, PlayerOrientationPolicy.physicalOrientationFromDegrees(0))
+        assertEquals(PhysicalDeviceOrientation.PORTRAIT, PlayerOrientationPolicy.physicalOrientationFromDegrees(20))
+        assertEquals(PhysicalDeviceOrientation.PORTRAIT, PlayerOrientationPolicy.physicalOrientationFromDegrees(345))
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, PlayerOrientationPolicy.physicalOrientationFromDegrees(90))
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, PlayerOrientationPolicy.physicalOrientationFromDegrees(270))
+        assertNull(PlayerOrientationPolicy.physicalOrientationFromDegrees(45))
+        assertNull(PlayerOrientationPolicy.physicalOrientationFromDegrees(180))
+    }
+
+    @Test
+    fun `adaptive tracker preserves wide launch landscape until device rotates to landscape then portrait`() {
+        val tracker = AdaptiveOrientationTracker()
+        tracker.onVideoAspectChanged(1.77)
+
+        // Launched while held upright: must NOT snap immediately back to portrait.
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.PORTRAIT,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = false,
+            ),
+        )
+        assertNull(tracker.followedOrientation)
+
+        // User tilts phone sideways to landscape, then back upright to portrait.
+        tracker.onPhysicalOrientation(
+            physical = PhysicalDeviceOrientation.LANDSCAPE,
+            autoScreenRotation = true,
+            videoIsLandscape = true,
+            hasManualOverride = false,
+        )
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, tracker.followedOrientation)
+
+        tracker.onPhysicalOrientation(
+            physical = PhysicalDeviceOrientation.PORTRAIT,
+            autoScreenRotation = true,
+            videoIsLandscape = true,
+            hasManualOverride = false,
+        )
+        assertEquals(PhysicalDeviceOrientation.PORTRAIT, tracker.followedOrientation)
+
+        // Switching to a portrait video then back to a wide video resets for fresh wide launch.
+        tracker.onVideoAspectChanged(0.56)
+        assertNull(tracker.followedOrientation)
+        tracker.onVideoAspectChanged(1.77)
+        assertNull(tracker.followedOrientation)
+    }
+
+    @Test
+    fun `adaptive tracker clears manual button override only on physical rotation transition in auto mode`() {
+        val tracker = AdaptiveOrientationTracker()
+        tracker.onVideoAspectChanged(1.77)
+
+        // Initial baseline reading while holding portrait does not clear manual button tap.
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.PORTRAIT,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+            ),
+        )
+        // Rotating to landscape clears the manual override and updates followed orientation.
+        assertTrue(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+            ),
+        )
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, tracker.followedOrientation)
+
+        // Fixed orientation mode ignores physical rotations.
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.PORTRAIT,
+                autoScreenRotation = false,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `adaptive tracker clears manual override when tilting after upright wide launch`() {
+        val tracker = AdaptiveOrientationTracker()
+        tracker.onVideoAspectChanged(1.77)
+
+        // Launch wide video while holding upright (followedOrientation stays null).
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.PORTRAIT,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = false,
+            ),
+        )
+        assertNull(tracker.followedOrientation)
+
+        // User taps rotation button to force portrait, then tilts phone sideways to landscape.
+        assertTrue(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+            ),
+        )
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, tracker.followedOrientation)
+    }
+
+    @Test
+    fun `adaptive tracker preserves landscape observation when video aspect arrives late`() {
+        val tracker = AdaptiveOrientationTracker()
+
+        // Device is held in landscape before video dimensions arrive.
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = false,
+                hasManualOverride = false,
+            ),
+        )
+        tracker.onVideoAspectChanged(1.77)
+        assertTrue(tracker.hasObservedLandscape)
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, tracker.followedOrientation)
+
+        // Rotating upright to portrait now switches player to portrait.
+        tracker.onPhysicalOrientation(
+            physical = PhysicalDeviceOrientation.PORTRAIT,
+            autoScreenRotation = true,
+            videoIsLandscape = true,
+            hasManualOverride = false,
+        )
+        assertEquals(PhysicalDeviceOrientation.PORTRAIT, tracker.followedOrientation)
+    }
 }

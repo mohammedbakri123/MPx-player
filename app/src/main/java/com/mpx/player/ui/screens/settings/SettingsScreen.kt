@@ -404,11 +404,5 @@ internal fun shouldNotifyAppearanceChanged(current: AppSettings, next: AppSettin
         next.bottomDockStyle != current.bottomDockStyle ||
         next.dockSurfaceStyle != current.dockSurfaceStyle ||
         next.playerPillStyle != current.playerPillStyle ||
-        next.liquidGlassOpacity != current.liquidGlassOpacity ||
-        next.liquidGlassBlur != current.liquidGlassBlur ||
-        next.liquidGlassRefraction != current.liquidGlassRefraction ||
-        next.liquidGlassChromaticAberration != current.liquidGlassChromaticAberration ||
-        next.liquidGlassHighlightStrength != current.liquidGlassHighlightStrength ||
-        next.progressiveDockBlur != current.progressiveDockBlur ||
         next.fontFamily != current.fontFamily ||
         next.uiDensity != current.uiDensity

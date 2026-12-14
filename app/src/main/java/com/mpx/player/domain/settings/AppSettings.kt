@@ -90,12 +90,6 @@ data class AppSettings(
     val bottomDockStyle: String = BottomDockStyle.FLOATING.key,
     val dockSurfaceStyle: String = DockSurfaceStyle.SOLID.key,
     val playerPillStyle: String = PlayerPillStyle.MINIMAL.key,
-    val liquidGlassOpacity: Float = 1.0f,
-    val liquidGlassBlur: Float = 1.0f,
-    val liquidGlassRefraction: Float = 1.0f,
-    val liquidGlassChromaticAberration: Boolean = true,
-    val liquidGlassHighlightStrength: Float = 1.0f,
-    val progressiveDockBlur: Boolean = true,
     val showContinueWatching: Boolean = true,
     val dimWatchedVideos: Boolean = true,
     val markNewVideos: Boolean = true,
@@ -337,16 +331,6 @@ data class AppSettings(
         }
     }
 }
-
-/** Extracts bounded [LiquidGlassConfig] from [AppSettings]. */
-fun AppSettings.toLiquidGlassConfig(): LiquidGlassConfig = LiquidGlassConfig(
-    opacity = liquidGlassOpacity,
-    blur = liquidGlassBlur,
-    refraction = liquidGlassRefraction,
-    chromaticAberration = liquidGlassChromaticAberration,
-    highlightStrength = liquidGlassHighlightStrength,
-    progressiveDockBlur = progressiveDockBlur,
-).bounded()
 
 /** Thumbnail size options (#532). */
 enum class ThumbnailSize(val key: String) {

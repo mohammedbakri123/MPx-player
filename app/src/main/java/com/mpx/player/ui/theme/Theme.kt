@@ -26,7 +26,6 @@ import com.mpx.player.domain.settings.CardStyle
 import com.mpx.player.domain.settings.CornerStyle
 import com.mpx.player.domain.settings.DEFAULT_CUSTOM_ACCENT_HEX
 import com.mpx.player.domain.settings.DockSurfaceStyle
-import com.mpx.player.domain.settings.LiquidGlassConfig
 import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.domain.settings.SurfaceDepth
 import com.mpx.player.domain.settings.UiDensity
@@ -38,7 +37,6 @@ import com.mpx.player.domain.settings.parseDockSurfaceStyle
 import com.mpx.player.domain.settings.parsePlayerPillStyle
 import com.mpx.player.domain.settings.parseSurfaceDepth
 import com.mpx.player.domain.settings.parseUiDensity
-import com.mpx.player.domain.settings.toLiquidGlassConfig
 
 /** Live app-wide appearance customization tokens provided by [MpxTheme]. */
 @Immutable
@@ -49,7 +47,6 @@ data class MpxAppearance(
     val bottomDockStyle: BottomDockStyle = BottomDockStyle.FLOATING,
     val dockSurfaceStyle: DockSurfaceStyle = DockSurfaceStyle.SOLID,
     val playerPillStyle: PlayerPillStyle = PlayerPillStyle.MINIMAL,
-    val liquidGlass: LiquidGlassConfig = LiquidGlassConfig(),
     val fontFamily: AppFontFamily = AppFontFamily.SYSTEM,
     val uiDensity: UiDensity = UiDensity.DEFAULT,
 ) {
@@ -341,7 +338,6 @@ fun MpxTheme(
     bottomDockStyle: String = BottomDockStyle.FLOATING.key,
     dockSurfaceStyle: String = DockSurfaceStyle.SOLID.key,
     playerPillStyle: String = PlayerPillStyle.MINIMAL.key,
-    liquidGlass: LiquidGlassConfig = LiquidGlassConfig(),
     fontFamily: String = AppFontFamily.SYSTEM.key,
     uiDensity: String = UiDensity.DEFAULT.key,
     content: @Composable () -> Unit,
@@ -368,7 +364,6 @@ fun MpxTheme(
         bottomDockStyle = resolvedDockStyle,
         dockSurfaceStyle = resolvedDockSurfaceStyle,
         playerPillStyle = resolvedPlayerPillStyle,
-        liquidGlass = liquidGlass.bounded(),
         fontFamily = resolvedFontFamily,
         uiDensity = resolvedUiDensity,
     )
@@ -443,7 +438,6 @@ fun MpxTheme(
     bottomDockStyle = settings.bottomDockStyle,
     dockSurfaceStyle = settings.dockSurfaceStyle,
     playerPillStyle = settings.playerPillStyle,
-    liquidGlass = settings.toLiquidGlassConfig(),
     fontFamily = settings.fontFamily,
     uiDensity = settings.uiDensity,
     content = content,

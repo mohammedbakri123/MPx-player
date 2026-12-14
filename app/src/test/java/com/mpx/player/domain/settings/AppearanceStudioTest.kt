@@ -22,12 +22,6 @@ class AppearanceStudioTest {
         assertEquals(BottomDockStyle.FLOATING, parseBottomDockStyle(defaults.bottomDockStyle))
         assertEquals(DockSurfaceStyle.SOLID, parseDockSurfaceStyle(defaults.dockSurfaceStyle))
         assertEquals(PlayerPillStyle.MINIMAL, parsePlayerPillStyle(defaults.playerPillStyle))
-        assertEquals(1.0f, defaults.liquidGlassOpacity, 1e-4f)
-        assertEquals(1.0f, defaults.liquidGlassBlur, 1e-4f)
-        assertEquals(1.0f, defaults.liquidGlassRefraction, 1e-4f)
-        assertEquals(true, defaults.liquidGlassChromaticAberration)
-        assertEquals(1.0f, defaults.liquidGlassHighlightStrength, 1e-4f)
-        assertEquals(true, defaults.progressiveDockBlur)
         assertEquals(true, defaults.showContinueWatching)
         assertEquals(true, defaults.dimWatchedVideos)
         assertEquals(true, defaults.markNewVideos)
@@ -90,13 +84,16 @@ class AppearanceStudioTest {
     fun `dock surface and player pill parsers handle all valid keys and fall back safely`() {
         assertEquals(DockSurfaceStyle.SOLID, parseDockSurfaceStyle("Solid"))
         assertEquals(DockSurfaceStyle.FROSTED, parseDockSurfaceStyle("frosted"))
-        assertEquals(DockSurfaceStyle.LIQUID_GLASS, parseDockSurfaceStyle("LiquidGlass"))
         assertEquals(DockSurfaceStyle.SOLID, parseDockSurfaceStyle("unknown"))
+        assertEquals(listOf(DockSurfaceStyle.SOLID, DockSurfaceStyle.FROSTED), DockSurfaceStyle.values().toList())
 
         assertEquals(PlayerPillStyle.MINIMAL, parsePlayerPillStyle("Minimal"))
-        assertEquals(PlayerPillStyle.LIQUID_GLASS, parsePlayerPillStyle("liquidglass"))
         assertEquals(PlayerPillStyle.FROSTED, parsePlayerPillStyle("Frosted"))
         assertEquals(PlayerPillStyle.SOLID, parsePlayerPillStyle("Solid"))
         assertEquals(PlayerPillStyle.MINIMAL, parsePlayerPillStyle(null))
+        assertEquals(
+            listOf(PlayerPillStyle.MINIMAL, PlayerPillStyle.FROSTED, PlayerPillStyle.SOLID),
+            PlayerPillStyle.values().toList(),
+        )
     }
 }

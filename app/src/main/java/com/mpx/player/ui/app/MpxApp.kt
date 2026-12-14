@@ -1,8 +1,6 @@
 package com.mpx.player.ui.app
 
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
@@ -57,10 +55,7 @@ import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.AppSettingsRepository
 import com.mpx.player.domain.settings.BottomDockStyle
-import com.mpx.player.domain.settings.DockSurfaceStyle
 import com.mpx.player.domain.settings.parseBottomDockStyle
-import com.mpx.player.domain.settings.parseDockSurfaceStyle
-import com.mpx.player.domain.settings.toLiquidGlassConfig
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.ui.components.MpxBottomBar
 import com.mpx.player.ui.components.MpxDockTab
@@ -75,21 +70,13 @@ import com.mpx.player.ui.navigation.visibleNavigationTabs
 import com.mpx.player.ui.screens.settings.AppUpdateDialog
 import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.LocalIsTv
-import com.mpx.player.ui.theme.LocalMpxBackdrop
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxEasingStandard
-import com.mpx.player.ui.theme.MpxMotionStandard
 import com.mpx.player.ui.theme.MpxTheme
-import com.mpx.player.ui.theme.mpxBackdropSource
-import com.mpx.player.ui.theme.rememberMpxBackdropState
 import com.mpx.player.ui.theme.rememberReducedMotion
 import com.mpx.player.update.AppUpdateChecker
-import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -109,7 +96,6 @@ fun MpxApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val visibleEntries by navController.visibleEntries.collectAsState()
 
     fun navigateToTab(route: String) {
         settingsRepository.save(
@@ -251,18 +237,6 @@ fun MpxApp(
             }
 
             val mainHazeState = remember { HazeState() }
-            val mainBackdropState = rememberMpxBackdropState()
-            val activeDockSurface = parseDockSurfaceStyle(appearanceSettings.dockSurfaceStyle)
-            val activeDockLayout = parseBottomDockStyle(appearanceSettings.bottomDockStyle)
-            val liquidGlass = appearanceSettings.toLiquidGlassConfig()
-            val captureMainBackdrop = activeDockSurface == DockSurfaceStyle.LIQUID_GLASS &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            LaunchedEffect(currentDestination?.route, visibleEntries.size, captureMainBackdrop) {
-                if (captureMainBackdrop) {
-                    delay(MpxMotionStandard.toLong() + 32L)
-                    mainBackdropState.notifyContentUpdated()
-                }
-            }
             var bottomOverlayHeightDp by remember { mutableStateOf(0.dp) }
             val overlayDensity = LocalDensity.current
             val scaffoldWindowInsets = if (showDock) {
@@ -293,7 +267,6 @@ fun MpxApp(
 
                 CompositionLocalProvider(
                     LocalMpxHazeState provides mainHazeState,
-                    LocalMpxBackdrop provides if (captureMainBackdrop) mainBackdropState else null,
                     LocalBottomOverlayPadding provides if (showDock) bottomOverlayHeightDp else 0.dp,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -301,13 +274,6 @@ fun MpxApp(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .hazeSource(state = mainHazeState)
-                                .then(
-                                    if (captureMainBackdrop) {
-                                        Modifier.mpxBackdropSource(mainBackdropState)
-                                    } else {
-                                        Modifier
-                                    },
-                                )
                                 .then(
                                     if (isTv || currentDestination?.route !in visibleTabOrder || isLocalSearchOpen) {
                                         Modifier
@@ -354,38 +320,6 @@ fun MpxApp(
                                 onOpenPlayer = { openActivePlayer(fromMiniPlayer = false) },
                                 onNavigateToTab = ::navigateToTab,
                                 onLocalSearchPageChanged = { isLocalSearchOpen = it },
-                            )
-                        }
-
-                        val showProgressiveDockBlur = showDock &&
-                            !isTv &&
-                            activeDockLayout != BottomDockStyle.DOCKED &&
-                            activeDockSurface != DockSurfaceStyle.SOLID &&
-                            liquidGlass.progressiveDockBlur &&
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                            bottomOverlayHeightDp > 0.dp
-                        if (showProgressiveDockBlur) {
-                            val progressiveBg = MpxTheme.colors.black
-                            val progressiveRadius = (26.dp * liquidGlass.blur.coerceIn(0.25f, 2f))
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .height(bottomOverlayHeightDp + 28.dp)
-                                    .hazeEffect(state = mainHazeState) {
-                                        blurRadius = progressiveRadius
-                                        noiseFactor = 0f
-                                        backgroundColor = progressiveBg
-                                        tints = listOf(HazeTint(progressiveBg.copy(alpha = 0.14f)))
-                                        progressive = HazeProgressive.verticalGradient(
-                                            easing = EaseIn,
-                                            startY = 0f,
-                                            startIntensity = 0f,
-                                            endY = Float.POSITIVE_INFINITY,
-                                            endIntensity = 1f,
-                                            preferPerformance = false,
-                                        )
-                                    },
                             )
                         }
 

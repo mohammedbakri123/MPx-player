@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.domain.settings.BottomDockStyle
 import com.mpx.player.domain.settings.DockSurfaceStyle
-import com.mpx.player.ui.theme.LocalMpxBackdrop
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxIconSize
@@ -62,8 +61,6 @@ import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxSpaceXs
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
-import com.mpx.player.ui.theme.mpxLiquidGlassSurface
-import com.mpx.player.ui.theme.selectedDockTabPillAlpha
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.hazeEffect
 
@@ -81,7 +78,7 @@ fun RowScope.MpxDockTab(
     modifier: Modifier = Modifier,
 ) {
     val dockSurfaceStyle = MpxTheme.appearance.dockSurfaceStyle
-    val isGlassDock = dockSurfaceStyle != DockSurfaceStyle.SOLID
+    val isFrostedDock = dockSurfaceStyle != DockSurfaceStyle.SOLID
     val isCompact = MpxTheme.appearance.bottomDockStyle == BottomDockStyle.COMPACT
     val tint = if (selected) MpxTheme.colors.primary else MpxTheme.colors.textMuted
     val interactionSource = remember { MutableInteractionSource() }
@@ -102,12 +99,12 @@ fun RowScope.MpxDockTab(
         contentAlignment = Alignment.Center,
     ) {
         val pillModifier = if (selected) {
-            val pillAlpha = selectedDockTabPillAlpha(dockSurfaceStyle)
+            val pillAlpha = if (isFrostedDock) 0.24f else 0.16f
             Modifier
                 .clip(CircleShape)
                 .background(MpxTheme.colors.primary.copy(alpha = pillAlpha))
                 .then(
-                    if (isGlassDock) {
+                    if (isFrostedDock) {
                         Modifier.border(
                             width = MpxHairline,
                             color = MpxTheme.colors.primary.copy(alpha = 0.55f),
@@ -356,9 +353,8 @@ fun MpxCompactTopBar(
 }
 
 /**
- * Shared dock & mini-player surface modifier supporting [DockSurfaceStyle.SOLID],
- * [DockSurfaceStyle.FROSTED] (live Haze blur over scrolling content), and
- * [DockSurfaceStyle.LIQUID_GLASS] (live Haze blur + refractive sheen + crisp specular rim).
+ * Shared dock & mini-player surface modifier supporting [DockSurfaceStyle.SOLID] and
+ * [DockSurfaceStyle.FROSTED] (live Haze frost blur over scrolling content).
  */
 @Composable
 fun Modifier.mpxDockSurface(
@@ -412,35 +408,6 @@ fun Modifier.mpxDockSurface(
                     } else {
                         Modifier
                     },
-                )
-        }
-
-        DockSurfaceStyle.LIQUID_GLASS -> {
-            val backdrop = LocalMpxBackdrop.current
-            val fallbackBlur = if (backdrop == null && hazeState != null) {
-                Modifier
-                    .clip(shape)
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeDefaults.style(
-                            blurRadius = 14.dp,
-                            backgroundColor = if (isLight) Color(0xFFF3F6FC) else Color(0xFF0A0F1A),
-                            tint = HazeDefaults.tint(Color.Transparent),
-                        ),
-                    )
-            } else {
-                Modifier
-            }
-            this
-                .then(fallbackBlur)
-                .mpxLiquidGlassSurface(
-                    shape = shape,
-                    isLight = isLight,
-                    isOverVideo = false,
-                    backdrop = backdrop,
-                    backdropBaseColor = MpxTheme.colors.black,
-                    showRim = showBorder && !isDocked,
-                    shadowElevation = if (isDocked) 0.dp else 8.dp,
                 )
         }
     }

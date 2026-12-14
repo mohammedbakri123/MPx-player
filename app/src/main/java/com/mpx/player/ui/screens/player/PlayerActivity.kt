@@ -94,6 +94,7 @@ class PlayerActivity : ComponentActivity() {
         playbackCoordinator.setSurfaceExiting(false)
         if (savedInstanceState == null && !isReentryIntent(intent)) {
             PlayerOrientationPolicy.clearManualOverrideForFreshLaunch()
+            orientationController.resetAdaptiveTrackerForFreshLaunch()
         }
         orientationController.applyInitialOrientation(intent)
 
@@ -159,6 +160,7 @@ class PlayerActivity : ComponentActivity() {
         playbackCoordinator.setSurfaceExiting(false)
         if (!isReentryIntent(intent)) {
             PlayerOrientationPolicy.clearManualOverrideForFreshLaunch()
+            orientationController.resetAdaptiveTrackerForFreshLaunch()
         }
         orientationController.cancelLateGeometry()
         orientationController.applyInitialOrientation(intent)

@@ -3,6 +3,114 @@ package com.mpx.player.ui.screens.player
 import android.content.pm.ActivityInfo
 import com.mpx.player.domain.settings.AppSettings
 
+/** Coarse physical device orientation derived from accelerometer/orientation sensor degrees. */
+enum class PhysicalDeviceOrientation {
+    PORTRAIT,
+    LANDSCAPE,
+}
+
+/**
+ * Tracks physical device rotation transitions for Adaptive Rotation (`autoScreenRotation = true`).
+ *
+ * Launching a wide video while holding the phone upright must still open in landscape; once
+ * the device has been observed in landscape (at launch or after tilting sideways), rotating the
+ * phone upright switches the player to portrait (`SENSOR_PORTRAIT`), and rotating sideways
+ * returns to landscape (`SENSOR_LANDSCAPE`). Portrait videos stay portrait unless manually
+ * toggled via the rotation button.
+ */
+internal class AdaptiveOrientationTracker {
+    var hasObservedLandscape: Boolean = false
+        private set
+
+    var followedOrientation: PhysicalDeviceOrientation? = null
+        private set
+
+    private var currentVideoIsLandscape: Boolean? = null
+    private var lastPhysical: PhysicalDeviceOrientation? = null
+
+    fun reset() {
+        hasObservedLandscape = false
+        followedOrientation = null
+        currentVideoIsLandscape = null
+        lastPhysical = null
+    }
+
+    /**
+     * Updates the tracker when the active video's natural aspect becomes known or changes
+     * between portrait and landscape (e.g., playlist item change).
+     */
+    fun onVideoAspectChanged(videoAspect: Double?) {
+        if (videoAspect == null || !videoAspect.isFinite() || videoAspect <= 0.0) return
+        val isLandscapeVideo = videoAspect > 1.0
+        if (currentVideoIsLandscape != isLandscapeVideo) {
+            currentVideoIsLandscape = isLandscapeVideo
+            if (isLandscapeVideo && lastPhysical == PhysicalDeviceOrientation.LANDSCAPE) {
+                hasObservedLandscape = true
+                followedOrientation = PhysicalDeviceOrientation.LANDSCAPE
+            } else {
+                hasObservedLandscape = false
+                followedOrientation = null
+            }
+        }
+    }
+
+    /**
+     * Records a stable physical orientation reading.
+     *
+     * Returns `true` when an active manual rotation-button override should be cleared
+     * because the user physically rotated the device into a different orientation under
+     * Adaptive Rotation.
+     */
+    fun onPhysicalOrientation(
+        physical: PhysicalDeviceOrientation,
+        autoScreenRotation: Boolean,
+        videoIsLandscape: Boolean,
+        hasManualOverride: Boolean,
+    ): Boolean {
+        val previousPhysical = lastPhysical
+        lastPhysical = physical
+        if (!autoScreenRotation) {
+            return false
+        }
+        val transitioned = previousPhysical != null && previousPhysical != physical
+
+        if (physical == PhysicalDeviceOrientation.LANDSCAPE) {
+            hasObservedLandscape = true
+        }
+
+        if (hasManualOverride) {
+            if (transitioned) {
+                followedOrientation = if (!videoIsLandscape || hasObservedLandscape || physical == PhysicalDeviceOrientation.LANDSCAPE) {
+                    physical
+                } else {
+                    null
+                }
+                return true
+            }
+            if (followedOrientation == null && (!videoIsLandscape || hasObservedLandscape || physical == PhysicalDeviceOrientation.LANDSCAPE)) {
+                followedOrientation = physical
+            }
+            return false
+        }
+
+        if (!videoIsLandscape) {
+            followedOrientation = physical
+            return false
+        }
+
+        if (physical == PhysicalDeviceOrientation.LANDSCAPE) {
+            followedOrientation = PhysicalDeviceOrientation.LANDSCAPE
+        } else if (hasObservedLandscape) {
+            followedOrientation = PhysicalDeviceOrientation.PORTRAIT
+        } else {
+            // Phone was already upright at launch: keep initial video landscape until
+            // the user tilts into landscape or taps the rotation button.
+            followedOrientation = null
+        }
+        return false
+    }
+}
+
 /**
  * Single source of truth for player `requestedOrientation` decisions.
  *
@@ -18,9 +126,8 @@ object PlayerOrientationPolicy {
 
     /**
      * Temporary orientation chosen via the player's rotation button.
-     * Overrides preference/aspect for the remainder of the session (including
-     * queue changes and MiniPlayer/notification re-entry) until the next fresh
-     * media launch, without modifying persisted [AppSettings].
+     * Overrides preference/aspect until fresh media launch or physical device rotation
+     * in Adaptive Rotation mode, without modifying persisted [AppSettings].
      */
     @Volatile
     var manualOrientation: Int? = null
@@ -51,6 +158,21 @@ object PlayerOrientationPolicy {
     }
 
     /**
+     * Maps sensor rotation [degrees] (0..359, or -1 for unknown/flat) into a
+     * [PhysicalDeviceOrientation] using a 30-degree deadzone around 45-degree
+     * diagonals to avoid flicker.
+     */
+    fun physicalOrientationFromDegrees(degrees: Int): PhysicalDeviceOrientation? {
+        if (degrees < 0) return null
+        val normalized = degrees % 360
+        return when {
+            normalized <= 30 || normalized >= 330 -> PhysicalDeviceOrientation.PORTRAIT
+            normalized in 60..120 || normalized in 240..300 -> PhysicalDeviceOrientation.LANDSCAPE
+            else -> null
+        }
+    }
+
+    /**
      * Computes display aspect ratio from raw coded [width]/[height] and container
      * [rotationDegrees] (0/90/180/270), or `null` when dimensions are unusable.
      */
@@ -72,17 +194,36 @@ object PlayerOrientationPolicy {
     /**
      * Maps display aspect ratio to `SENSOR_LANDSCAPE` (aspect > 1.0) or
      * `SENSOR_PORTRAIT` (aspect <= 1.0). Returns `null` when aspect is unknown.
+     *
+     * When [sensorOrientation] is [PhysicalDeviceOrientation.PORTRAIT] for a wide
+     * video, returns `SENSOR_PORTRAIT` so physically rotating the phone to portrait
+     * turns the player portrait; portrait videos stay `SENSOR_PORTRAIT`.
      */
-    fun orientationForAspect(aspect: Double?): Int? {
+    fun orientationForAspect(
+        aspect: Double?,
+        sensorOrientation: PhysicalDeviceOrientation? = null,
+    ): Int? {
         if (aspect == null || !aspect.isFinite() || aspect <= 0.0) return null
-        return if (aspect > 1.0) SENSOR_LANDSCAPE else SENSOR_PORTRAIT
+        return if (aspect > 1.0) {
+            if (sensorOrientation == PhysicalDeviceOrientation.PORTRAIT) {
+                SENSOR_PORTRAIT
+            } else {
+                SENSOR_LANDSCAPE
+            }
+        } else {
+            SENSOR_PORTRAIT
+        }
     }
 
     fun forSourceGeometry(
         width: Int,
         height: Int,
         rotationDegrees: Int = 0,
-    ): Int? = orientationForAspect(aspectFromSourceGeometry(width, height, rotationDegrees))
+        sensorOrientation: PhysicalDeviceOrientation? = null,
+    ): Int? = orientationForAspect(
+        aspect = aspectFromSourceGeometry(width, height, rotationDegrees),
+        sensorOrientation = sensorOrientation,
+    )
 
     /**
      * Resolves the target `ActivityInfo.SCREEN_ORIENTATION_*` constant, or `null`
@@ -94,11 +235,12 @@ object PlayerOrientationPolicy {
         isInMultiWindow: Boolean = false,
         isAudio: Boolean = false,
         manualOverride: Int? = manualOrientation,
+        sensorOrientation: PhysicalDeviceOrientation? = null,
         aspectProvider: () -> Double?,
     ): Int? = when {
         isTv || isInMultiWindow || isAudio -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         manualOverride != null -> manualOverride
-        settings.autoScreenRotation -> orientationForAspect(aspectProvider())
+        settings.autoScreenRotation -> orientationForAspect(aspectProvider(), sensorOrientation)
         else -> fixedPreferenceOrientation(settings.screenOrientation)
     }
 
@@ -118,12 +260,17 @@ object PlayerOrientationPolicy {
         isTv: Boolean,
         knownVideoAspect: Double?,
         currentWindowIsLandscape: Boolean = false,
+        sensorOrientation: PhysicalDeviceOrientation? = null,
     ): Boolean = when {
         isTv -> true
         manualOverride != null -> isLandscapeConstant(manualOverride)
         settings.autoScreenRotation -> {
             if (knownVideoAspect != null && knownVideoAspect.isFinite() && knownVideoAspect > 0.0) {
-                knownVideoAspect > 1.0
+                if (knownVideoAspect > 1.0) {
+                    sensorOrientation != PhysicalDeviceOrientation.PORTRAIT
+                } else {
+                    false
+                }
             } else {
                 currentWindowIsLandscape
             }

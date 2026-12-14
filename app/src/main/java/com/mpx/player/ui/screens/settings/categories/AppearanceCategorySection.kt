@@ -177,7 +177,6 @@ fun AppearanceCategorySection(
                 options = listOf(
                     DockSurfaceStyle.SOLID to stringResource(R.string.appearance_dock_surface_solid),
                     DockSurfaceStyle.FROSTED to stringResource(R.string.appearance_dock_surface_frosted),
-                    DockSurfaceStyle.LIQUID_GLASS to stringResource(R.string.appearance_dock_surface_liquid_glass),
                 ),
                 selected = activeDockSurfaceStyle,
                 onSelect = { surface -> onUpdate(settings.copy(dockSurfaceStyle = surface.key)) },
@@ -187,7 +186,6 @@ fun AppearanceCategorySection(
                 label = stringResource(R.string.appearance_player_pill_style_label),
                 options = listOf(
                     PlayerPillStyle.MINIMAL to stringResource(R.string.appearance_player_pill_minimal),
-                    PlayerPillStyle.LIQUID_GLASS to stringResource(R.string.appearance_player_pill_liquid_glass),
                     PlayerPillStyle.FROSTED to stringResource(R.string.appearance_player_pill_frosted),
                     PlayerPillStyle.SOLID to stringResource(R.string.appearance_player_pill_solid),
                 ),
@@ -216,13 +214,6 @@ fun AppearanceCategorySection(
                 onChange = { enabled -> onUpdate(settings.copy(markNewVideos = enabled)) },
             )
         }
-
-        LiquidGlassOpticsSection(
-            settings = settings,
-            isLiquidGlassActive = activeDockSurfaceStyle == DockSurfaceStyle.LIQUID_GLASS ||
-                activePlayerPillStyle == PlayerPillStyle.LIQUID_GLASS,
-            onUpdate = onUpdate,
-        )
 
         SettingsSubheader(text = stringResource(R.string.appearance_typography_header))
         SettingsGroupCard {
