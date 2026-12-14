@@ -36,6 +36,7 @@ import androidx.lifecycle.SavedStateHandle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -628,6 +629,111 @@ class LocalViewModelTest {
         }
         assertEquals("Large", settingsRepo.stored.thumbnailSize)
         assertEquals(1, settingsRepo.stored.videoGridColumns)
+    }
+
+    @Test
+    fun `lastPlayedFolderKey highlights single most recent folder and updates when another video is played`() = runTest {
+        setTestMainDispatcher()
+        val f1 = folder("b1", "/storage/emulated/0/Better Call Saul Season 1")
+        val f2 = folder("b2", "/storage/emulated/0/Movies")
+        val v1 = video("v1", "/storage/emulated/0/Better Call Saul Season 1/S01E01.mkv", "b1")
+        val v2 = video("v2", "/storage/emulated/0/Movies/film.mp4", "b2")
+        media.folders = listOf(f1, f2)
+        media.videos = listOf(v1, v2)
+        val viewModel = createViewModel()
+        viewModel.reloadFolders()
+
+        assertNull(viewModel.lastPlayedFolderKey.value)
+
+        // Playing v1 highlights only folder b1 (audio entries do not displace it).
+        persistence.historyFlow.value = listOf(
+            PlaybackHistoryItem(mediaUri = "/Music/song.mp3", mediaId = "a1", title = "Song", isVideo = false),
+            PlaybackHistoryItem(mediaUri = v1.path, mediaId = v1.id, title = v1.title, isVideo = true),
+        )
+        assertEquals("b1", viewModel.lastPlayedFolderKey.value)
+
+        // Playing v2 in folder b2 updates the highlight to b2 (only one folder highlighted).
+        persistence.historyFlow.value = listOf(
+            PlaybackHistoryItem(mediaUri = v2.path, mediaId = v2.id, title = v2.title, isVideo = true),
+            PlaybackHistoryItem(mediaUri = v1.path, mediaId = v1.id, title = v1.title, isVideo = true),
+        )
+        assertEquals("b2", viewModel.lastPlayedFolderKey.value)
+
+        // A newer external stream does not highlight an unrelated local folder.
+        persistence.historyFlow.value = listOf(
+            PlaybackHistoryItem(mediaUri = "https://example.com/live.mp4", mediaId = "net1", title = "Live", isVideo = true),
+            PlaybackHistoryItem(mediaUri = v2.path, mediaId = v2.id, title = v2.title, isVideo = true),
+        )
+        assertNull(viewModel.lastPlayedFolderKey.value)
+    }
+
+    @Test
+    fun `resolveLastPlayedFolderKey falls back to parent path when bucketId is blank`() {
+        val f1 = folder("b1", "/storage/emulated/0/Series")
+        val v1 = video("v1", "/storage/emulated/0/Series/ep1.mkv", bucketId = "")
+        val history = listOf(
+            PlaybackHistoryItem(mediaUri = v1.path, mediaId = v1.id, title = "ep1", isVideo = true),
+        )
+        assertEquals("b1", resolveLastPlayedFolderKey(history, listOf(v1), listOf(f1)))
+    }
+
+    @Test
+    fun `lastPlayedIn matches contentUri and ignores blank mediaId`() = runTest {
+        setTestMainDispatcher()
+        val v1 = VideoFile(
+            id = "10",
+            title = "S01E01.mkv",
+            path = "/Series/S01E01.mkv",
+            contentUri = "content://media/external/video/media/10",
+            bucketId = "b1",
+        )
+        val v2 = VideoFile(
+            id = "",
+            title = "NoId.mkv",
+            path = "/Series/NoId.mkv",
+            bucketId = "b1",
+        )
+        persistence.historyFlow.value = listOf(
+            PlaybackHistoryItem(
+                mediaUri = "content://media/external/video/media/10",
+                mediaId = "",
+                title = "S01E01.mkv",
+                isVideo = true,
+            ),
+        )
+        val viewModel = createViewModel()
+        // Blank mediaId must not false-match v2 (which also has blank id); contentUri matches v1.
+        assertEquals(v1, viewModel.lastPlayedIn(listOf(v2, v1)))
+    }
+
+    @Test
+    fun `resumeProgressForVideo computes progress fraction past minimum threshold`() {
+        val v1 = VideoFile(
+            id = "v1",
+            title = "S01E01.mkv",
+            path = "/Series/S01E01.mkv",
+            contentUri = "content://media/external/video/media/1",
+            durationMs = 100_000L,
+        )
+        val vShort = VideoFile(id = "v2", title = "S01E02.mkv", path = "/Series/S01E02.mkv", durationMs = 100_000L)
+        val positions = listOf(
+            PlaybackResumePosition(
+                mediaId = "content://media/external/video/media/1",
+                mediaUri = "content://media/external/video/media/1",
+                positionMs = 25_000L,
+                durationMs = 100_000L,
+            ),
+            PlaybackResumePosition(
+                mediaId = "/Series/S01E02.mkv",
+                mediaUri = "/Series/S01E02.mkv",
+                positionMs = 1_200L,
+                durationMs = 100_000L,
+            ),
+        )
+
+        assertEquals(0.25f, resumeProgressForVideo(v1, positions)!!, 1e-4f)
+        assertNull(resumeProgressForVideo(vShort, positions))
+        assertNull(resumeProgressForVideo(v1.copy(durationMs = 0L), listOf(positions.first().copy(durationMs = 0L))))
     }
 
     private fun folder(id: String, path: String, name: String = path.substringAfterLast('/')) =

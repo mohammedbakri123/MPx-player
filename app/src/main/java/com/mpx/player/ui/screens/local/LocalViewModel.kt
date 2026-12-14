@@ -7,6 +7,7 @@ import com.mpx.player.domain.model.CustomPlaylist
 import com.mpx.player.domain.model.FavouriteItem
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.PlaybackHistoryItem
+import com.mpx.player.domain.model.PlaybackResumePosition
 import com.mpx.player.domain.model.PlaylistItem
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.repository.MediaPersistenceRepository
@@ -751,6 +752,28 @@ class LocalViewModel(
         history.value.firstOrNull { it.isPlayableVideoEntry() },
     )
 
+    /**
+     * Key (folder id if non-blank, else path) of the folder containing the most
+     * recently played local video, or null when history has no matching local video.
+     * Only one folder is highlighted at a time.
+     */
+    val lastPlayedFolderKey: StateFlow<String?> = combine(
+        history,
+        allVideos,
+        folders,
+    ) { entries, videos, folderList ->
+        resolveLastPlayedFolderKey(entries, videos, folderList)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        resolveLastPlayedFolderKey(history.value, allVideos.value, folders.value),
+    )
+
+    /** Observed video/media resume positions for thumbnail progress bars. */
+    val resumePositions: StateFlow<List<PlaybackResumePosition>> =
+        persistence.observeResumePositions()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     /** Observed custom playlists, for the add-to-playlist dialog. */
     val customPlaylists: StateFlow<List<CustomPlaylist>> =
         persistence.observePlaylists()
@@ -1013,11 +1036,63 @@ sealed interface ContinueWatchingTarget {
     data class DirectMedia(val entry: PlaybackHistoryItem) : ContinueWatchingTarget
 }
 
+private const val MIN_RESUME_PROGRESS_MS = 1_500L
+
 private fun PlaybackHistoryItem.isPlayableVideoEntry(): Boolean =
     isVideo && (mediaUri.isNotBlank() || mediaId.isNotBlank())
 
 private fun PlaybackHistoryItem.matchesVideo(video: VideoFile): Boolean =
-    video.id == mediaId || video.path == mediaUri
+    (mediaId.isNotBlank() && video.id == mediaId) ||
+        (mediaUri.isNotBlank() && (video.path == mediaUri || video.contentUri == mediaUri))
+
+internal fun resolveLastPlayedFolderKey(
+    entries: List<PlaybackHistoryItem>,
+    videos: List<VideoFile>,
+    folders: List<MediaFolder>,
+): String? {
+    val latest = entries.firstOrNull { it.isPlayableVideoEntry() } ?: return null
+    val matchedVideo = videos.firstOrNull { latest.matchesVideo(it) }
+    if (matchedVideo != null) {
+        val byBucket = if (matchedVideo.bucketId.isNotBlank()) {
+            folders.firstOrNull { it.id.isNotBlank() && it.id == matchedVideo.bucketId }
+        } else {
+            null
+        }
+        if (byBucket != null) return byBucket.id.ifBlank { byBucket.path }
+        val videoParent = File(matchedVideo.path).parent?.let(::normalizedTreePath)
+        if (!videoParent.isNullOrBlank()) {
+            val byPath = folders.firstOrNull {
+                it.path.isNotBlank() && normalizedTreePath(it.path).equals(videoParent, ignoreCase = true)
+            }
+            if (byPath != null) return byPath.id.ifBlank { byPath.path }
+        }
+    }
+    if (latest.mediaUri.startsWith("/")) {
+        val entryParent = File(latest.mediaUri).parent?.let(::normalizedTreePath)
+        if (!entryParent.isNullOrBlank()) {
+            val byPath = folders.firstOrNull {
+                it.path.isNotBlank() && normalizedTreePath(it.path).equals(entryParent, ignoreCase = true)
+            }
+            if (byPath != null) return byPath.id.ifBlank { byPath.path }
+        }
+    }
+    return null
+}
+
+internal fun resumeProgressForVideo(
+    video: VideoFile,
+    positions: List<PlaybackResumePosition>,
+): Float? {
+    if (positions.isEmpty()) return null
+    val match = positions.firstOrNull { pos ->
+        (pos.mediaUri.isNotBlank() && (pos.mediaUri == video.path || pos.mediaUri == video.contentUri)) ||
+            (pos.mediaId.isNotBlank() && (pos.mediaId == video.path || pos.mediaId == video.contentUri || pos.mediaId == video.id))
+    } ?: return null
+    if (match.positionMs <= MIN_RESUME_PROGRESS_MS) return null
+    val totalMs = if (video.durationMs > 0L) video.durationMs else match.durationMs
+    if (totalMs <= 0L) return null
+    return (match.positionMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+}
 
 private fun parseSortField(name: String, default: SortField): SortField =
     try {

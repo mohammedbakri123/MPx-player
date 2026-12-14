@@ -70,6 +70,7 @@ fun FolderItemRow(
     showThumbnails: Boolean = true,
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
+    isLastPlayed: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -147,10 +148,10 @@ fun FolderItemRow(
                 Text(
                     text = folder.name,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = if (isLastPlayed) FontWeight.Bold else FontWeight.SemiBold,
                         fontSize = 15.sp,
                     ),
-                    color = MpxTheme.colors.textPrimary,
+                    color = if (isLastPlayed) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
                     maxLines = if (showFullName) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -249,6 +250,7 @@ fun FolderItemGridCard(
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     gridColumns: Int = 2,
     isSelected: Boolean = false,
+    isLastPlayed: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -330,8 +332,10 @@ fun FolderItemGridCard(
 
             Text(
                 text = folder.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = MpxTheme.colors.textPrimary,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = if (isLastPlayed) FontWeight.Bold else MaterialTheme.typography.titleSmall.fontWeight,
+                ),
+                color = if (isLastPlayed) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
                 maxLines = if (showFullName) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis,
             )

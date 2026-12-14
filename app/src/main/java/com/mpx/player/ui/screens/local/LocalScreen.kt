@@ -240,7 +240,10 @@ fun LocalScreen(
     val favourites by viewModel.favourites.collectAsState()
     val favouriteUris by viewModel.favouriteUris.collectAsState()
     val customPlaylists by viewModel.customPlaylists.collectAsState()
+    val history by viewModel.history.collectAsState()
     val lastPlayedVideo by viewModel.lastPlayedVideo.collectAsState()
+    val lastPlayedFolderKey by viewModel.lastPlayedFolderKey.collectAsState()
+    val resumePositions by viewModel.resumePositions.collectAsState()
     val sortedFolders by viewModel.sortedFolders.collectAsState()
     val sortedVideos by viewModel.sortedVideos.collectAsState()
     val sortedFolderVideos by viewModel.sortedFolderVideos.collectAsState()
@@ -756,6 +759,9 @@ fun LocalScreen(
                             }
                             chain
                         }
+                        val lastPlayedFolderVideoKey = remember(history, filteredFolderVideos) {
+                            actions.lastPlayedIn(filteredFolderVideos)?.let { it.id.ifBlank { it.path } }
+                        }
                         LocalFolderContent(
                             folder = activeFolder,
                             ancestorFolders = ancestorFolders,
@@ -777,9 +783,19 @@ fun LocalScreen(
                                 playbackCoordinator?.playVideoFiles(vids, startIndex = startIndex)
                                 onOpenPlayer()
                             },
+                            lastPlayedFolderKey = lastPlayedFolderKey,
+                            lastPlayedVideoKey = lastPlayedFolderVideoKey,
+                            resumePositions = resumePositions,
                         )
                     }
                     LocalPaneState.Root -> {
+                        val lastPlayedRootVideoKey = remember(history, filteredVideos, appSettings.fileView) {
+                            if (appSettings.fileView) {
+                                actions.lastPlayedIn(filteredVideos)?.let { it.id.ifBlank { it.path } }
+                            } else {
+                                null
+                            }
+                        }
                         LocalRootContent(
                             hasPermission = hasPermission,
                             isLoading = isLoading,
@@ -822,6 +838,9 @@ fun LocalScreen(
                             onOpenFolder = actions::openFolder,
                             onPlayVideoWithFolder = actions::playVideoWithFolder,
                             lastPlayedVideo = lastPlayedVideo,
+                            lastPlayedFolderKey = lastPlayedFolderKey,
+                            lastPlayedVideoKey = lastPlayedRootVideoKey,
+                            resumePositions = resumePositions,
                             onContinueWatching = { actions.playRecentlyPlayedGlobal() },
                         )
                     }

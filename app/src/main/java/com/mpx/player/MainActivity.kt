@@ -49,6 +49,7 @@ import com.mpx.player.ui.components.player.rememberMiniPlayerMorphState
 import com.mpx.player.ui.theme.MpxPlayerTransitionDuration
 import com.mpx.player.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -947,6 +948,12 @@ fun MpxApp(
         val activeDockLayout = parseBottomDockStyle(currentBottomDockStyle)
         val captureMainBackdrop = activeDockSurface == DockSurfaceStyle.LIQUID_GLASS &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        LaunchedEffect(currentDestination?.route, visibleEntries.size, captureMainBackdrop) {
+            if (captureMainBackdrop) {
+                delay(MpxMotionStandard.toLong() + 32L)
+                mainBackdropState.notifyContentUpdated()
+            }
+        }
         var bottomOverlayHeightDp by remember { mutableStateOf(0.dp) }
         var holdPortraitExitMask by remember { mutableStateOf(false) }
         val overlayDensity = LocalDensity.current
