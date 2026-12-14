@@ -1,5 +1,6 @@
 package com.mpx.player.playback
 
+import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.fakes.FakePlayerEngine
 import com.mpx.player.fakes.FakeSettingsRepository
 import com.mpx.player.playback.engine.MpvPlaybackException
