@@ -5,11 +5,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -521,7 +523,9 @@ fun LocalScreen(
                 targetState = fabState,
                 transitionSpec = { mpxFastFadeTransform() },
                 label = "localFab",
-                modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current),
+                modifier = Modifier.padding(
+                    bottom = (LocalBottomOverlayPadding.current - 8.dp).coerceAtLeast(0.dp),
+                ),
             ) { activeFab ->
                 when (activeFab) {
                     LocalFabState.FOLDER -> {
@@ -612,8 +616,8 @@ fun LocalScreen(
                                 ),
                             ) {
                                 Icon(
-                                    imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.PlayArrow,
-                                    contentDescription = stringResource(R.string.cd_quick_play),
+                                    imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.Add,
+                                    contentDescription = stringResource(R.string.cd_more_options),
                                     modifier = Modifier.size(28.dp),
                                 )
                             }
@@ -633,16 +637,19 @@ fun LocalScreen(
                 targetState = bottomBarState,
                 transitionSpec = { mpxFastFadeTransform() },
                 label = "localBottomBar",
-                modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current),
             ) { activeBottomBar ->
                 when (activeBottomBar) {
                     LocalBottomBarState.SELECTION -> {
-                        LocalSelectionBar(
-                            onPlaySelection = actions::playSelection,
-                            onPlaySelectionFolder = actions::playSelectionFolder,
-                            onAddSelectionToPlaylist = actions::addSelectionToPlaylist,
-                            onToggleSelectionFavourite = actions::toggleSelectionFavourite,
-                        )
+                        // Only lift bottom bar when selection bar is actually visible; applying
+                        // bottom padding on an empty bottomBar double-lifts the Scaffold FAB.
+                        Box(modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current)) {
+                            LocalSelectionBar(
+                                onPlaySelection = actions::playSelection,
+                                onPlaySelectionFolder = actions::playSelectionFolder,
+                                onAddSelectionToPlaylist = actions::addSelectionToPlaylist,
+                                onToggleSelectionFavourite = actions::toggleSelectionFavourite,
+                            )
+                        }
                     }
                     LocalBottomBarState.STATUS, LocalBottomBarState.NONE -> Unit
                 }

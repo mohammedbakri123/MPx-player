@@ -104,6 +104,12 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         bottomDockStyle = prefs.getString("bottom_dock_style", "Floating") ?: "Floating",
         dockSurfaceStyle = prefs.getString("dock_surface_style", "Solid") ?: "Solid",
         playerPillStyle = prefs.getString("player_pill_style", "Minimal") ?: "Minimal",
+        liquidGlassOpacity = prefs.getFloat("liquid_glass_opacity", 1.0f).coerceIn(0f, 1f),
+        liquidGlassBlur = prefs.getFloat("liquid_glass_blur", 1.0f).coerceIn(0f, 2f),
+        liquidGlassRefraction = prefs.getFloat("liquid_glass_refraction", 1.0f).coerceIn(0f, 2f),
+        liquidGlassChromaticAberration = prefs.getBoolean("liquid_glass_chromatic_aberration", true),
+        liquidGlassHighlightStrength = prefs.getFloat("liquid_glass_highlight_strength", 1.0f).coerceIn(0f, 2f),
+        progressiveDockBlur = prefs.getBoolean("progressive_dock_blur", true),
         showContinueWatching = prefs.getBoolean("show_continue_watching", true),
         fontFamily = prefs.getString("font_family", "System") ?: "System",
         uiDensity = prefs.getString("ui_density", "Default") ?: "Default",
@@ -278,6 +284,12 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("bottom_dock_style", settings.bottomDockStyle)
             .putString("dock_surface_style", settings.dockSurfaceStyle)
             .putString("player_pill_style", settings.playerPillStyle)
+            .putFloat("liquid_glass_opacity", settings.liquidGlassOpacity.coerceIn(0f, 1f))
+            .putFloat("liquid_glass_blur", settings.liquidGlassBlur.coerceIn(0f, 2f))
+            .putFloat("liquid_glass_refraction", settings.liquidGlassRefraction.coerceIn(0f, 2f))
+            .putBoolean("liquid_glass_chromatic_aberration", settings.liquidGlassChromaticAberration)
+            .putFloat("liquid_glass_highlight_strength", settings.liquidGlassHighlightStrength.coerceIn(0f, 2f))
+            .putBoolean("progressive_dock_blur", settings.progressiveDockBlur)
             .putBoolean("show_continue_watching", settings.showContinueWatching)
             .putString("font_family", settings.fontFamily)
             .putString("ui_density", settings.uiDensity)

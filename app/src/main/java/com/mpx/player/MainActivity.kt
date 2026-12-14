@@ -15,6 +15,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -49,6 +50,9 @@ import com.mpx.player.ui.theme.MpxPlayerTransitionDuration
 import com.mpx.player.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,12 +81,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import com.mpx.player.ui.theme.MpxTheme
 import androidx.compose.ui.unit.Density
@@ -95,6 +101,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -102,6 +109,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.height
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -142,10 +150,22 @@ import com.mpx.player.ui.components.MpxBottomBar
 import com.mpx.player.ui.components.MpxDockTab
 import com.mpx.player.ui.components.MpxNavigationRail
 import com.mpx.player.ui.components.MpxRailTab
+import com.mpx.player.domain.settings.BottomDockStyle
+import com.mpx.player.domain.settings.DockSurfaceStyle
+import com.mpx.player.domain.settings.LiquidGlassConfig
+import com.mpx.player.domain.settings.parseBottomDockStyle
+import com.mpx.player.domain.settings.parseDockSurfaceStyle
+import com.mpx.player.domain.settings.toLiquidGlassConfig
 import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.LocalIsTv
+import com.mpx.player.ui.theme.LocalMpxBackdrop
 import com.mpx.player.ui.theme.LocalMpxHazeState
+import com.mpx.player.ui.theme.mpxBackdropSource
+import com.mpx.player.ui.theme.rememberMpxBackdropState
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxMotionStandard
@@ -224,6 +244,7 @@ class MainActivity : ComponentActivity() {
     private var currentBottomDockStyle by mutableStateOf("Floating")
     private var currentDockSurfaceStyle by mutableStateOf("Solid")
     private var currentPlayerPillStyle by mutableStateOf("Minimal")
+    private var currentLiquidGlass by mutableStateOf(LiquidGlassConfig())
     private var currentFontFamily by mutableStateOf("System")
     private var currentUiDensity by mutableStateOf("Default")
     private var openPlayerOnStart by mutableStateOf(false)
@@ -322,6 +343,7 @@ class MainActivity : ComponentActivity() {
         currentBottomDockStyle = initialSettings.bottomDockStyle
         currentDockSurfaceStyle = initialSettings.dockSurfaceStyle
         currentPlayerPillStyle = initialSettings.playerPillStyle
+        currentLiquidGlass = initialSettings.toLiquidGlassConfig()
         currentFontFamily = initialSettings.fontFamily
         currentUiDensity = initialSettings.uiDensity
 
@@ -420,6 +442,7 @@ class MainActivity : ComponentActivity() {
                     bottomDockStyle = currentBottomDockStyle,
                     dockSurfaceStyle = currentDockSurfaceStyle,
                     playerPillStyle = currentPlayerPillStyle,
+                    liquidGlass = currentLiquidGlass,
                     fontFamily = currentFontFamily,
                     uiDensity = currentUiDensity,
                 ) {
@@ -448,6 +471,7 @@ class MainActivity : ComponentActivity() {
                         currentBottomDockStyle = currentBottomDockStyle,
                         currentDockSurfaceStyle = currentDockSurfaceStyle,
                         currentPlayerPillStyle = currentPlayerPillStyle,
+                        currentLiquidGlass = currentLiquidGlass,
                         currentFontFamily = currentFontFamily,
                         currentUiDensity = currentUiDensity,
                         openPlayerRequested = openPlayerOnStart,
@@ -470,6 +494,7 @@ class MainActivity : ComponentActivity() {
                             currentBottomDockStyle = updated.bottomDockStyle
                             currentDockSurfaceStyle = updated.dockSurfaceStyle
                             currentPlayerPillStyle = updated.playerPillStyle
+                            currentLiquidGlass = updated.toLiquidGlassConfig()
                             currentFontFamily = updated.fontFamily
                             currentUiDensity = updated.uiDensity
                         },
@@ -721,6 +746,7 @@ fun MpxApp(
     currentBottomDockStyle: String = "Floating",
     currentDockSurfaceStyle: String = "Solid",
     currentPlayerPillStyle: String = "Minimal",
+    currentLiquidGlass: LiquidGlassConfig = LiquidGlassConfig(),
     currentFontFamily: String = "System",
     currentUiDensity: String = "Default",
     openPlayerRequested: Boolean = false,
@@ -916,7 +942,13 @@ fun MpxApp(
         }
 
         val mainHazeState = remember { HazeState() }
+        val mainBackdropState = rememberMpxBackdropState()
+        val activeDockSurface = parseDockSurfaceStyle(currentDockSurfaceStyle)
+        val activeDockLayout = parseBottomDockStyle(currentBottomDockStyle)
+        val captureMainBackdrop = activeDockSurface == DockSurfaceStyle.LIQUID_GLASS &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         var bottomOverlayHeightDp by remember { mutableStateOf(0.dp) }
+        var holdPortraitExitMask by remember { mutableStateOf(false) }
         val overlayDensity = LocalDensity.current
         val scaffoldWindowInsets = if (showDock) {
             WindowInsets.statusBars.union(
@@ -972,6 +1004,7 @@ fun MpxApp(
 
         CompositionLocalProvider(
             LocalMpxHazeState provides mainHazeState,
+            LocalMpxBackdrop provides if (captureMainBackdrop) mainBackdropState else null,
             LocalBottomOverlayPadding provides if (showDock) bottomOverlayHeightDp else 0.dp,
         ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -982,6 +1015,13 @@ fun MpxApp(
                 // non-player destinations apply Scaffold padding individually.
                 .fillMaxSize()
                 .hazeSource(state = mainHazeState)
+                .then(
+                    if (captureMainBackdrop) {
+                        Modifier.mpxBackdropSource(mainBackdropState)
+                    } else {
+                        Modifier
+                    },
+                )
                 .then(
                     if (isTv || currentDestination?.route !in visibleTabOrder || isLocalSearchOpen) {
                         Modifier
@@ -1198,7 +1238,7 @@ fun MpxApp(
                     }
                 },
                 popExitTransition = {
-                    if (reducedMotion) {
+                    if (reducedMotion || holdPortraitExitMask) {
                         ExitTransition.None
                     } else {
                         slideOutVertically(
@@ -1229,6 +1269,7 @@ fun MpxApp(
                     bottomDockStyle = currentBottomDockStyle,
                     dockSurfaceStyle = currentDockSurfaceStyle,
                     playerPillStyle = currentPlayerPillStyle,
+                    liquidGlass = currentLiquidGlass,
                     fontFamily = currentFontFamily,
                     uiDensity = currentUiDensity,
                 ) {
@@ -1238,11 +1279,44 @@ fun MpxApp(
                         onClose = { navController.popBackStack() },
                         playbackCoordinator = playbackCoordinator,
                         isInPipMode = isInPipMode,
+                        onPortraitExitStarted = { holdPortraitExitMask = true },
                     )
                 }
             }
         }
         } // closes the #176 swipe Box around the NavHost
+
+        val showProgressiveDockBlur = showDock &&
+            !isTv &&
+            activeDockLayout != BottomDockStyle.DOCKED &&
+            activeDockSurface != DockSurfaceStyle.SOLID &&
+            currentLiquidGlass.progressiveDockBlur &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            bottomOverlayHeightDp > 0.dp
+        if (showProgressiveDockBlur) {
+            val progressiveBg = MpxTheme.colors.black
+            val progressiveRadius = (26.dp * currentLiquidGlass.blur.coerceIn(0.25f, 2f))
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(bottomOverlayHeightDp + 28.dp)
+                    .hazeEffect(state = mainHazeState) {
+                        blurRadius = progressiveRadius
+                        noiseFactor = 0f
+                        backgroundColor = progressiveBg
+                        tints = listOf(HazeTint(progressiveBg.copy(alpha = 0.14f)))
+                        progressive = HazeProgressive.verticalGradient(
+                            easing = EaseIn,
+                            startY = 0f,
+                            startIntensity = 0f,
+                            endY = Float.POSITIVE_INFINITY,
+                            endIntensity = 1f,
+                            preferPerformance = false,
+                        )
+                    },
+            )
+        }
 
         androidx.compose.animation.AnimatedVisibility(
             visible = showDock,
@@ -1292,6 +1366,55 @@ fun MpxApp(
                     }
                 }
             }
+        } // closes AnimatedVisibility(showDock)
+
+        val exitMaskView = LocalView.current
+        val exitMaskOrientation = LocalConfiguration.current.orientation
+        LaunchedEffect(holdPortraitExitMask, currentDestination?.route, exitMaskOrientation) {
+            if (!holdPortraitExitMask || currentDestination?.route == Screen.Player.route) {
+                return@LaunchedEffect
+            }
+            fun isExitMaskPortraitSettled(): Boolean =
+                exitMaskView.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT &&
+                    (exitMaskView.width <= 0 || exitMaskView.height >= exitMaskView.width)
+            withTimeoutOrNull(1500L) {
+                if (!isExitMaskPortraitSettled()) {
+                    suspendCancellableCoroutine<Unit> { continuation ->
+                        val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                            if (isExitMaskPortraitSettled() && continuation.isActive) {
+                                continuation.resume(Unit)
+                            }
+                        }
+                        exitMaskView.addOnLayoutChangeListener(layoutListener)
+                        continuation.invokeOnCancellation {
+                            exitMaskView.removeOnLayoutChangeListener(layoutListener)
+                        }
+                        if (isExitMaskPortraitSettled() && continuation.isActive) {
+                            exitMaskView.removeOnLayoutChangeListener(layoutListener)
+                            continuation.resume(Unit)
+                        }
+                    }
+                }
+            }
+            withFrameNanos { }
+            holdPortraitExitMask = false
+        }
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = holdPortraitExitMask,
+            enter = EnterTransition.None,
+            exit = if (reducedMotion) {
+                ExitTransition.None
+            } else {
+                fadeOut(animationSpec = tween(durationMillis = 120, easing = MpxEasingStandard))
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(ComposeColor.Black),
+            )
         }
         } // closes overlay Box
         } // closes CompositionLocalProvider
@@ -1364,6 +1487,7 @@ fun MpxApp(
                         bottomDockStyle = currentBottomDockStyle,
                         dockSurfaceStyle = currentDockSurfaceStyle,
                         playerPillStyle = currentPlayerPillStyle,
+                        liquidGlass = currentLiquidGlass,
                         fontFamily = currentFontFamily,
                         uiDensity = currentUiDensity,
                     ) {

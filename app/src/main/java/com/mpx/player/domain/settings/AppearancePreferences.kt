@@ -58,6 +58,28 @@ enum class PlayerPillStyle(val key: String) {
     SOLID("Solid"),
 }
 
+/**
+ * Optical tuning parameters for MPx's Liquid Glass material shared by the floating dock,
+ * mini-player, and player control pills.
+ */
+data class LiquidGlassConfig(
+    val opacity: Float = 1f,
+    val blur: Float = 1f,
+    val refraction: Float = 1f,
+    val chromaticAberration: Boolean = true,
+    val highlightStrength: Float = 1f,
+    val progressiveDockBlur: Boolean = true,
+) {
+    fun bounded(): LiquidGlassConfig = LiquidGlassConfig(
+        opacity = if (opacity.isFinite()) opacity.coerceIn(0f, 1f) else 1f,
+        blur = if (blur.isFinite()) blur.coerceIn(0f, 2f) else 1f,
+        refraction = if (refraction.isFinite()) refraction.coerceIn(0f, 2f) else 1f,
+        chromaticAberration = chromaticAberration,
+        highlightStrength = if (highlightStrength.isFinite()) highlightStrength.coerceIn(0f, 2f) else 1f,
+        progressiveDockBlur = progressiveDockBlur,
+    )
+}
+
 /** App-wide typeface family. */
 enum class AppFontFamily(val key: String) {
     SYSTEM("System"),

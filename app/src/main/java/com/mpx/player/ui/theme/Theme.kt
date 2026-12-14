@@ -25,6 +25,7 @@ import com.mpx.player.domain.settings.CardStyle
 import com.mpx.player.domain.settings.CornerStyle
 import com.mpx.player.domain.settings.DEFAULT_CUSTOM_ACCENT_HEX
 import com.mpx.player.domain.settings.DockSurfaceStyle
+import com.mpx.player.domain.settings.LiquidGlassConfig
 import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.domain.settings.SurfaceDepth
 import com.mpx.player.domain.settings.UiDensity
@@ -46,6 +47,7 @@ data class MpxAppearance(
     val bottomDockStyle: BottomDockStyle = BottomDockStyle.FLOATING,
     val dockSurfaceStyle: DockSurfaceStyle = DockSurfaceStyle.SOLID,
     val playerPillStyle: PlayerPillStyle = PlayerPillStyle.MINIMAL,
+    val liquidGlass: LiquidGlassConfig = LiquidGlassConfig(),
     val fontFamily: AppFontFamily = AppFontFamily.SYSTEM,
     val uiDensity: UiDensity = UiDensity.DEFAULT,
 ) {
@@ -337,6 +339,7 @@ fun MpxTheme(
     bottomDockStyle: String = BottomDockStyle.FLOATING.key,
     dockSurfaceStyle: String = DockSurfaceStyle.SOLID.key,
     playerPillStyle: String = PlayerPillStyle.MINIMAL.key,
+    liquidGlass: LiquidGlassConfig = LiquidGlassConfig(),
     fontFamily: String = AppFontFamily.SYSTEM.key,
     uiDensity: String = UiDensity.DEFAULT.key,
     content: @Composable () -> Unit,
@@ -363,6 +366,7 @@ fun MpxTheme(
         bottomDockStyle = resolvedDockStyle,
         dockSurfaceStyle = resolvedDockSurfaceStyle,
         playerPillStyle = resolvedPlayerPillStyle,
+        liquidGlass = liquidGlass.bounded(),
         fontFamily = resolvedFontFamily,
         uiDensity = resolvedUiDensity,
     )
