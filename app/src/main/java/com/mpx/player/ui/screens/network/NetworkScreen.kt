@@ -276,7 +276,7 @@ fun NetworkScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.network_browse_error, browserError ?: ""),
-                                color = MpxTheme.colors.error,
+                                color = MpxTheme.colors.destructive,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -487,7 +487,7 @@ fun NetworkScreen(
                                         uiState.isPageUrl -> Text(stringResource(R.string.network_stream_page_link))
                                         youtubeExtractError != null -> Text(
                                             stringResource(R.string.network_youtube_extract_error, youtubeExtractError ?: ""),
-                                            color = MpxTheme.colors.error,
+                                            color = MpxTheme.colors.destructive,
                                         )
                                         isExtractingYouTube -> Text(stringResource(R.string.network_youtube_extracting))
                                         uiState.isYouTubeUrl -> Text(
@@ -505,7 +505,7 @@ fun NetworkScreen(
                                 unfocusedTextColor = MpxTheme.colors.textPrimary,
                                 focusedBorderColor = MpxTheme.colors.primary,
                                 unfocusedBorderColor = MpxTheme.colors.borderSubtle,
-                                errorBorderColor = MpxTheme.colors.error,
+                                errorBorderColor = MpxTheme.colors.destructive,
                                 cursorColor = MpxTheme.colors.primary,
                             ),
                         )
