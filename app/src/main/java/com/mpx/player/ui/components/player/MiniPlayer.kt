@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -29,28 +28,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +75,6 @@ import com.mpx.player.ui.components.AsyncVideoThumbnail
 import com.mpx.player.ui.components.mpxDockSurface
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
-import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.ThumbnailLoader
@@ -120,23 +111,6 @@ fun MiniPlayer(
 ) {
     val state by playbackCoordinator.playbackState.collectAsState()
     val item = state.currentItem
-    var showQueue by remember { mutableStateOf(false) }
-
-    LaunchedEffect(item) {
-        if (item == null) showQueue = false
-    }
-
-    if (showQueue && item != null) {
-        QueueDialog(
-            queue = state.queue,
-            currentIndex = state.currentIndex,
-            onDismiss = { showQueue = false },
-            onSelect = { index ->
-                showQueue = false
-                playbackCoordinator.playLiveQueueItem(index)
-            },
-        )
-    }
 
     var lastItem by remember { mutableStateOf<PlayableMedia?>(item) }
     if (item != null) lastItem = item
@@ -433,100 +407,4 @@ internal fun MiniPlayerCardContent(
             }
         }
     }
-}
-
-@Composable
-private fun QueueDialog(
-    queue: List<PlayableMedia>,
-    currentIndex: Int,
-    onDismiss: () -> Unit,
-    onSelect: (Int) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MpxTheme.colors.black,
-        tonalElevation = 0.dp,
-        modifier = Modifier.border(MpxHairline, MpxTheme.colors.border, AlertDialogDefaults.shape),
-        title = {
-            Text(
-                text = stringResource(R.string.mini_player_queue),
-                color = MpxTheme.colors.textPrimary,
-            )
-        },
-        text = {
-            if (queue.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.mini_player_queue_empty),
-                    color = MpxTheme.colors.textMuted,
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 400.dp),
-                ) {
-                    itemsIndexed(queue) { index, entry ->
-                        val isCurrent = index == currentIndex
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .mpxFocusHighlight(MpxShapes.small)
-                                .clickable { onSelect(index) }
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = if (isCurrent) Icons.Filled.PlayArrow
-                                else if (entry.isVideo) Icons.Filled.Movie
-                                else Icons.Filled.MusicNote,
-                                contentDescription = null,
-                                tint = if (isCurrent) MpxTheme.colors.primary
-                                else MpxTheme.colors.textSecondary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = entry.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (isCurrent) MpxTheme.colors.primary
-                                    else MpxTheme.colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (entry.subtitle.isNotBlank()) {
-                                    Text(
-                                        text = entry.subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MpxTheme.colors.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (isCurrent) {
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.mini_player_queue_now_playing),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MpxTheme.colors.primary,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.mpxFocusHighlight(MpxShapes.medium),
-            ) {
-                Text(
-                    text = stringResource(R.string.action_close),
-                    color = MpxTheme.colors.primary,
-                )
-            }
-        },
-    )
 }

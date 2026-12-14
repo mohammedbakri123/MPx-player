@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -40,13 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -54,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mpx.player.R
 import com.mpx.player.domain.settings.BottomDockStyle
 import com.mpx.player.domain.settings.DockSurfaceStyle
 import com.mpx.player.ui.theme.LocalMpxBackdrop
@@ -64,13 +60,11 @@ import com.mpx.player.ui.theme.MpxIconSize
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxSpaceXs
-import com.mpx.player.ui.theme.MpxSpaceXxs
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.ui.theme.mpxLiquidGlassSurface
 import com.mpx.player.ui.theme.selectedDockTabPillAlpha
 import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 
 /**
@@ -323,100 +317,6 @@ fun MpxRailTab(
             indicatorColor = MpxTheme.colors.primary.copy(alpha = 0.15f),
         ),
     )
-}
-
-/**
- * Mini-player strip above the dock: thumbnail slot, title, play/pause.
- * Progress is the accent bar at the strip's bottom edge.
- */
-@Composable
-fun MpxMiniPlayerStrip(
-    title: String,
-    isPlaying: Boolean,
-    playIcon: ImageVector,
-    pauseIcon: ImageVector,
-    progress: Float,
-    onPlayPause: () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    thumbnail: (@Composable () -> Unit)? = null,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MpxTheme.colors.black)
-            .mpxFocusHighlight(MpxShapes.small)
-            .clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (thumbnail != null) {
-                Box(modifier = Modifier.size(56.dp)) { thumbnail() }
-            }
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MpxTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            IconButton(
-                onClick = onPlayPause,
-                modifier = Modifier.mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    if (isPlaying) pauseIcon else playIcon,
-                    contentDescription = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
-                    tint = MpxTheme.colors.textSecondary,
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(MpxSpaceXxs)
-                .background(MpxTheme.colors.primary.copy(alpha = 0.25f)),
-        ) {
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth(progress.coerceIn(0f, 1f))
-                    .height(MpxSpaceXxs)
-                    .background(MpxTheme.colors.primary),
-            )
-        }
-    }
-}
-
-/**
- * Haze blur surface: blurred backdrop + content on top. Blur radius
- * 20dp, black tint — subtle, standard, never decorative colour.
- * The caller passes the shared [HazeState] and marks the scrolling
- * content behind this surface with `Modifier.haze(state)`.
- */
-@Composable
-fun MpxBlurSurface(
-    state: HazeState,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = modifier.hazeEffect(
-            state = state,
-            style = HazeDefaults.style(
-                blurRadius = 20.dp,
-                backgroundColor = MpxTheme.colors.black,
-                tint = HazeDefaults.tint(Color.Black.copy(alpha = 0.6f)),
-            ),
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
 }
 
 /**
