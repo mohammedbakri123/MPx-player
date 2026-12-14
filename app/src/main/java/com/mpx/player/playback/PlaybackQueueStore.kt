@@ -74,6 +74,9 @@ class PlaybackQueueStore(context: Context) : QueueStore {
                 obj.put(FIELD_DURATION_MS, item.durationMs)
                 item.subtitleUri?.let { obj.put(FIELD_SUBTITLE_URI, it) }
                 item.filePath?.takeIf { it.isNotBlank() }?.let { obj.put(FIELD_FILE_PATH, it) }
+                if (item.widthPx > 0) obj.put(FIELD_WIDTH_PX, item.widthPx)
+                if (item.heightPx > 0) obj.put(FIELD_HEIGHT_PX, item.heightPx)
+                if (item.rotationDegrees != 0) obj.put(FIELD_ROTATION_DEGREES, item.rotationDegrees)
                 val subs = JSONArray()
                 for (ext in item.externalSubtitles) {
                     val sub = JSONObject()
@@ -137,6 +140,9 @@ class PlaybackQueueStore(context: Context) : QueueStore {
                         subtitleUri = obj.optString(FIELD_SUBTITLE_URI, "").ifBlank { null },
                         externalSubtitles = subs,
                         filePath = obj.optString(FIELD_FILE_PATH, "").ifBlank { null },
+                        widthPx = obj.optInt(FIELD_WIDTH_PX, 0),
+                        heightPx = obj.optInt(FIELD_HEIGHT_PX, 0),
+                        rotationDegrees = obj.optInt(FIELD_ROTATION_DEGREES, 0),
                     )
                 )
             }
@@ -169,5 +175,8 @@ class PlaybackQueueStore(context: Context) : QueueStore {
         private const val FIELD_NAME = "name"
         private const val FIELD_MIME_TYPE = "mimeType"
         private const val FIELD_CODEPAGE = "codepage"
+        private const val FIELD_WIDTH_PX = "widthPx"
+        private const val FIELD_HEIGHT_PX = "heightPx"
+        private const val FIELD_ROTATION_DEGREES = "rotationDegrees"
     }
 }

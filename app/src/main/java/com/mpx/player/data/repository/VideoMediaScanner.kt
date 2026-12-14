@@ -2,6 +2,7 @@ package com.mpx.player.data.repository
 
 import android.content.ContentUris
 import android.content.Context
+import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import com.mpx.player.R
@@ -264,18 +265,21 @@ internal class VideoMediaScanner(
     fun getVideosInFolder(bucketId: String): List<VideoFile> {
         val showHidden = helper.showHiddenFiles()
         val scanNowMillis = System.currentTimeMillis()
-        val projection = arrayOf(
-            MediaStore.Video.Media._ID,
-            MediaStore.Video.Media.TITLE,
-            MediaStore.Video.Media.DATA,
-            MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.SIZE,
-            MediaStore.Video.Media.WIDTH,
-            MediaStore.Video.Media.HEIGHT,
-            MediaStore.Video.Media.DATE_MODIFIED,
-            MediaStore.Video.Media.DATE_ADDED,
-            MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
-        )
+        val projection = buildList {
+            add(MediaStore.Video.Media._ID)
+            add(MediaStore.Video.Media.TITLE)
+            add(MediaStore.Video.Media.DATA)
+            add(MediaStore.Video.Media.DURATION)
+            add(MediaStore.Video.Media.SIZE)
+            add(MediaStore.Video.Media.WIDTH)
+            add(MediaStore.Video.Media.HEIGHT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                add(MediaStore.MediaColumns.ORIENTATION)
+            }
+            add(MediaStore.Video.Media.DATE_MODIFIED)
+            add(MediaStore.Video.Media.DATE_ADDED)
+            add(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+        }.toTypedArray()
         val uris = helper.getVideoContentUris()
 
         // Issue #253: a folder id that is a fallback (its rows' stored
@@ -308,6 +312,11 @@ internal class VideoMediaScanner(
                         val sizeCol = cursor.getColumnIndex(MediaStore.Video.Media.SIZE)
                         val widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH)
                         val heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT)
+                        val orientationCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            cursor.getColumnIndex(MediaStore.MediaColumns.ORIENTATION)
+                        } else {
+                            -1
+                        }
                         val dateModifiedCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_MODIFIED)
                         val dateAddedCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_ADDED)
                         val bucketNameCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
@@ -351,6 +360,11 @@ internal class VideoMediaScanner(
                             val sizeBytes = if (sizeCol >= 0) cursor.getLong(sizeCol).coerceAtLeast(0L) else 0L
                             val widthPx = if (widthCol >= 0) cursor.getInt(widthCol).coerceAtLeast(0) else 0
                             val heightPx = if (heightCol >= 0) cursor.getInt(heightCol).coerceAtLeast(0) else 0
+                            val rotationDegrees = if (orientationCol >= 0 && !cursor.isNull(orientationCol)) {
+                                cursor.getInt(orientationCol)
+                            } else {
+                                0
+                            }
                             val dateModified = if (dateModifiedCol >= 0) cursor.getLong(dateModifiedCol) else 0L
                             val dateAdded = if (dateAddedCol >= 0) cursor.getLong(dateAddedCol) else 0L
                             val rawBucketName = if (bucketNameCol >= 0) cursor.getString(bucketNameCol) else null
@@ -372,6 +386,7 @@ internal class VideoMediaScanner(
                                     isNew = isVideoWithinNewWindow(dateAdded, dateModified, scanNowMillis),
                                     heightPx = heightPx,
                                     widthPx = widthPx,
+                                    rotationDegrees = rotationDegrees,
                                 )
                             )
                         }
@@ -415,19 +430,22 @@ internal class VideoMediaScanner(
         val videos = mutableListOf<VideoFile>()
         val showHidden = helper.showHiddenFiles()
         val seenPaths = mutableSetOf<String>()
-        val projection = arrayOf(
-            MediaStore.Video.Media._ID,
-            MediaStore.Video.Media.TITLE,
-            MediaStore.Video.Media.DATA,
-            MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.SIZE,
-            MediaStore.Video.Media.WIDTH,
-            MediaStore.Video.Media.HEIGHT,
-            MediaStore.Video.Media.DATE_MODIFIED,
-            MediaStore.Video.Media.DATE_ADDED,
-            MediaStore.Video.Media.BUCKET_ID,
-            MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
-        )
+        val projection = buildList {
+            add(MediaStore.Video.Media._ID)
+            add(MediaStore.Video.Media.TITLE)
+            add(MediaStore.Video.Media.DATA)
+            add(MediaStore.Video.Media.DURATION)
+            add(MediaStore.Video.Media.SIZE)
+            add(MediaStore.Video.Media.WIDTH)
+            add(MediaStore.Video.Media.HEIGHT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                add(MediaStore.MediaColumns.ORIENTATION)
+            }
+            add(MediaStore.Video.Media.DATE_MODIFIED)
+            add(MediaStore.Video.Media.DATE_ADDED)
+            add(MediaStore.Video.Media.BUCKET_ID)
+            add(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+        }.toTypedArray()
         val scanNowMillis = System.currentTimeMillis()
         val uris = helper.getVideoContentUris()
         for (uri in uris) {
@@ -446,6 +464,11 @@ internal class VideoMediaScanner(
                     val sizeCol = cursor.getColumnIndex(MediaStore.Video.Media.SIZE)
                     val widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH)
                     val heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT)
+                    val orientationCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        cursor.getColumnIndex(MediaStore.MediaColumns.ORIENTATION)
+                    } else {
+                        -1
+                    }
                     val dateModifiedCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_MODIFIED)
                     val dateAddedCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_ADDED)
                     val bucketIdCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
@@ -491,6 +514,11 @@ internal class VideoMediaScanner(
                         val size = if (sizeCol >= 0) cursor.getLong(sizeCol).coerceAtLeast(0L) else 0L
                         val widthPx = if (widthCol >= 0) cursor.getInt(widthCol).coerceAtLeast(0) else 0
                         val heightPx = if (heightCol >= 0) cursor.getInt(heightCol).coerceAtLeast(0) else 0
+                        val rotationDegrees = if (orientationCol >= 0 && !cursor.isNull(orientationCol)) {
+                            cursor.getInt(orientationCol)
+                        } else {
+                            0
+                        }
                         val dateModified = if (dateModifiedCol >= 0) cursor.getLong(dateModifiedCol) else 0L
                         val dateAdded = if (dateAddedCol >= 0) cursor.getLong(dateAddedCol) else 0L
 
@@ -526,6 +554,7 @@ internal class VideoMediaScanner(
                                 isNew = isRecent,
                                 heightPx = heightPx,
                                 widthPx = widthPx,
+                                rotationDegrees = rotationDegrees,
                             )
                         )
                     }

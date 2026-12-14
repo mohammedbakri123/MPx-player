@@ -46,6 +46,13 @@ internal class MpvSurfaceManager(
     @Volatile
     internal var voIsNull: Boolean = false
 
+    /**
+     * Set in `PlayerActivity.finish()` so late surface callbacks and VO
+     * restoration become no-ops during teardown. Reset on the next launch.
+     */
+    @Volatile
+    internal var isExiting: Boolean = false
+
     /** User-configured video output from mpv.conf (e.g. "gpu" or "gpu-next"). */
     @Volatile
     internal var preferredVo: String = "gpu"
@@ -65,7 +72,9 @@ internal class MpvSurfaceManager(
      * - When [voIsNull] is true, restores "vo=gpu" even if [willLoad] is true.
      */
     fun attachSurface(surface: Surface, willLoad: Boolean) {
+        if (isExiting) return
         synchronized(surfaceLock) {
+            if (isExiting) return
             currentSurface = surface
             try {
                 port.attachSurface(surface)
@@ -167,9 +176,9 @@ internal class MpvSurfaceManager(
      * if VO was nulled while surface was alive.
      */
     fun onSurfaceChanged(width: Int, height: Int) {
-        if (width <= 0 || height <= 0) return
+        if (isExiting || width <= 0 || height <= 0) return
         synchronized(surfaceLock) {
-            if (currentSurface == null) return
+            if (isExiting || currentSurface == null) return
             try {
                 port.setPropertyString("android-surface-size", "${width}x${height}")
             } catch (e: Exception) {
@@ -184,8 +193,9 @@ internal class MpvSurfaceManager(
      * Safe to call on time-pos, before loadfile, or during surface change.
      */
     fun restoreVoIfNull(reason: String = ""): Boolean {
+        if (isExiting) return false
         synchronized(surfaceLock) {
-            if (currentSurface != null && voIsNull) {
+            if (!isExiting && currentSurface != null && voIsNull) {
                 return try {
                     port.setPropertyString("vo", preferredVo)
                     voIsNull = false
@@ -205,7 +215,9 @@ internal class MpvSurfaceManager(
      * When mpv reports a live VO, clears [voIsNull].
      */
     fun onVoPropertyChanged() {
+        if (isExiting) return
         synchronized(surfaceLock) {
+            if (isExiting) return
             val vo = try {
                 port.getPropertyString("vo")
             } catch (_: Exception) {

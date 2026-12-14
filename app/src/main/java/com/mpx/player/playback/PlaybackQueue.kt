@@ -370,6 +370,9 @@ class PlaybackQueue(
                 // SubtitleSiblingFinder). The content:// uri above stays
                 // the playback source.
                 filePath = video.path,
+                widthPx = video.widthPx,
+                heightPx = video.heightPx,
+                rotationDegrees = video.rotationDegrees,
             )
         }
         playQueue(items, startIndex, autoPlay = true)
