@@ -644,7 +644,7 @@ class PlaybackCoordinatorTest {
             isVideo = false,
             durationMs = 180_000L,
         )
-        f.coordinator.startSession(listOf(audio), 0)
+        f.coordinator.playQueue(listOf(audio), startIndex = 0)
 
         f.coordinator.engineEventTranslator.onIsPlayingChanged(true)
         assertEquals(1, f.backgroundService.startCalls)
