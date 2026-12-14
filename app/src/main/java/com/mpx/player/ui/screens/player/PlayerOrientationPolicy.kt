@@ -105,12 +105,11 @@ object PlayerOrientationPolicy {
     private fun fixedPreferenceOrientation(rawPreference: String): Int =
         when (rawPreference.lowercase()) {
             "free", "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            "sensor_landscape" -> SENSOR_LANDSCAPE
-            "sensor_portrait" -> SENSOR_PORTRAIT
+            "sensor_landscape", "landscape" -> SENSOR_LANDSCAPE
+            "sensor_portrait", "portrait" -> SENSOR_PORTRAIT
             "reverse_landscape" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
             "reverse_portrait" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
-            "landscape" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            else -> SENSOR_PORTRAIT
         }
 
     fun resolveIsLandscape(

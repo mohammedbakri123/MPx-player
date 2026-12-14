@@ -51,7 +51,6 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:enableOnBackInvokedCallback="true"
-            android:supportsPictureInPicture="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|locale|layoutDirection|uiMode|fontScale|density|keyboard|keyboardHidden|navigation"
             android:theme="@style/Theme.MPx.Splash">
             <intent-filter>
@@ -79,6 +78,16 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.screens.player.PlayerActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:enableOnBackInvokedCallback="true"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize"
+            android:theme="@style/Theme.MPx" />
 
         <!-- Diagnostics file sharing (Settings → Development): serves cache
              files to the system share sheet. Minimal config, no other use. -->

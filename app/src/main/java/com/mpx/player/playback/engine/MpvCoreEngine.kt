@@ -1422,6 +1422,10 @@ internal class MpvCoreEngine(
         fallbackHwdecStage = null
         try {
             port.command("stop")
+            if (volumeMutedForExit) {
+                volumeMutedForExit = false
+                port.setPropertyDouble("volume", 100.0)
+            }
             cachedIsPlaying = false
             // Issue #246: a deliberate stop ends the play intent too, so
             // a stale intent cannot auto-play a later paused restore if

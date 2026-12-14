@@ -15,7 +15,6 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -46,14 +45,11 @@ import com.mpx.player.ui.components.player.fullContentAlpha
 import com.mpx.player.ui.components.player.fullContentTranslationY
 import com.mpx.player.ui.components.player.miniContentAlpha
 import com.mpx.player.ui.components.player.rememberMiniPlayerMorphState
-import com.mpx.player.ui.theme.MpxPlayerTransitionDuration
+import com.mpx.player.ui.theme.isSystemAnimatorDisabled
 import com.mpx.player.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,19 +73,16 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import com.mpx.player.ui.theme.MpxTheme
 import androidx.compose.ui.unit.Density
@@ -136,6 +129,7 @@ import com.mpx.player.ui.screens.me.MeScreen
 import com.mpx.player.ui.screens.me.PlaylistsScreen
 import com.mpx.player.network.SharedLink
 import com.mpx.player.ui.screens.music.MusicScreen
+import com.mpx.player.ui.screens.player.PlayerActivity
 import com.mpx.player.ui.screens.player.PlayerScreen
 import com.mpx.player.ui.screens.network.NetworkScreen
 import com.mpx.player.ui.screens.settings.SettingsScreen
@@ -144,7 +138,6 @@ import com.mpx.player.ui.screens.settings.AdvancedSettingsScreen
 import com.mpx.player.ui.screens.settings.AppUpdateDialog
 import com.mpx.player.update.AppUpdateChecker
 import com.mpx.player.util.LocaleHelper
-import com.mpx.player.util.PipUtils
 import com.mpx.player.util.TvUtils
 import java.util.Locale
 import com.mpx.player.ui.components.MpxBottomBar
@@ -184,7 +177,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabEnter(
     isRtl: Boolean = false,
     reducedMotion: Boolean = false,
 ): EnterTransition {
-    if (reducedMotion || initialState.destination.route == Screen.Player.route) {
+    if (reducedMotion) {
         return EnterTransition.None
     }
     val from = tabOrder.indexOf(initialState.destination.route)
@@ -210,10 +203,6 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabExit(
     if (reducedMotion) {
         return ExitTransition.None
     }
-    if (targetState.destination.route == Screen.Player.route) {
-        // Keep the underlying screen static while the player slides up over it.
-        return fadeOut(animationSpec = tween(MpxPlayerTransitionDuration), targetAlpha = 0.999f)
-    }
     val from = tabOrder.indexOf(initialState.destination.route)
     val to = tabOrder.indexOf(targetState.destination.route)
     return if (from >= 0 && to >= 0 && from != to) {
@@ -229,7 +218,6 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.mpxTabExit(
 }
 
 class MainActivity : ComponentActivity() {
-    private var isInPipMode by mutableStateOf(false)
     // Migration Phase 1c: dependencies come from Koin, not from
     // construction here. Both are `single` instances declared in
     // di/AppModule and di/PlaybackModule.
@@ -267,13 +255,8 @@ class MainActivity : ComponentActivity() {
     // "System" theme and system bars flip immediately when the device's
     // Dark/Light mode changes without restarting the app.
     private var liveSystemUiMode by mutableStateOf(Configuration.UI_MODE_NIGHT_UNDEFINED)
-    // Issue #206: the NavHost's current route, mirrored from MpxApp via
-    // onDestinationChanged. onUserLeaveHint gates Home-press PiP on it —
-    // without this the activity cannot tell whether the Player is visible.
-    // Null until the first composition reports; null means "not Player".
-    private var currentRoute by mutableStateOf<String?>(null)
-    private var isPlayerVisible by mutableStateOf(false)
     private var isAudioSheetExpanded by mutableStateOf(false)
+    private var isLaunchingPlayerActivity = false
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -386,8 +369,7 @@ class MainActivity : ComponentActivity() {
                 "Dark", "Midnight", "Classic" -> true
                 else -> systemIsDark
             }
-            val isPlayerRoute = currentRoute == Screen.Player.route
-            val useDarkBars = isPlayerRoute || isPlayerVisible || isAudioSheetExpanded || isDarkTheme
+            val useDarkBars = isAudioSheetExpanded || isDarkTheme
             LaunchedEffect(useDarkBars) {
                 enableEdgeToEdge(
                     statusBarStyle = if (useDarkBars) SystemBarStyle.dark(Color.TRANSPARENT)
@@ -460,7 +442,6 @@ class MainActivity : ComponentActivity() {
                         settingsExportHandler = settingsExportHandler,
                         settingsImportLauncher = settingsImportLauncher,
                         settingsImportHandler = settingsImportHandler,
-                        isInPipMode = isInPipMode,
                         playbackCoordinator = playbackCoordinator,
                         settingsRepository = settingsRepository,
                         currentLanguage = currentLanguage,
@@ -477,6 +458,9 @@ class MainActivity : ComponentActivity() {
                         currentUiDensity = currentUiDensity,
                         openPlayerRequested = openPlayerOnStart,
                         onResetOpenPlayer = { openPlayerOnStart = false },
+                        onLaunchPlayerActivity = { fromMiniPlayer ->
+                            launchPlayerActivity(fromMiniPlayer)
+                        },
                         sharedNetworkUrl = sharedNetworkUrlOnStart,
                         onSharedNetworkUrlConsumed = { sharedNetworkUrlOnStart = null },
                         onLanguageChanged = { newLang ->
@@ -498,25 +482,6 @@ class MainActivity : ComponentActivity() {
                             currentLiquidGlass = updated.toLiquidGlassConfig()
                             currentFontFamily = updated.fontFamily
                             currentUiDensity = updated.uiDensity
-                        },
-                        onDestinationChanged = { route ->
-                            currentRoute = route
-                            // Issue #225: leaving the Player route disarms
-                            // system auto-enter. The Player route's params
-                            // refresh arms it only while a video is playing
-                            // there; the armed flag must not outlive that
-                            // session — Home from Local/Music/Me must never
-                            // pop a PiP window (#206), playback just keeps
-                            // going in the background (#205). Returning to
-                            // the Player re-arms it via the PlayerScreen
-                            // refresh. (While in PiP the route stays
-                            // Player, so this never disarms mid-PiP.)
-                            if (route != Screen.Player.route) {
-                                PipUtils.updatePipParams(this@MainActivity, settingsRepository.load(), false)
-                            }
-                        },
-                        onPlayerVisibleChanged = { visible ->
-                            isPlayerVisible = visible
                         },
                         onAudioSheetExpandedChanged = { expanded ->
                             isAudioSheetExpanded = expanded
@@ -553,37 +518,46 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun isCurrentlyInPipMode(): Boolean =
-        isInPipMode || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode)
-
-    private fun clearForegroundVideoNotification() {
-        val state = playbackCoordinator.playbackState.value
-        if (state.isVideoBackgroundActive || state.isBackgroundPlaying) {
-            playbackCoordinator.setVideoBackgroundActive(false)
-            playbackCoordinator.setBackgroundPlaying(false)
-        }
-        if (state.currentItem?.isVideo == true && !isCurrentlyInPipMode()) {
-            PlaybackService.stop(this)
+    private fun launchPlayerActivity(fromMiniPlayer: Boolean) {
+        val liveItem = playbackCoordinator.playbackState.value.currentItem
+        val intent = PlayerActivity.createIntent(
+            context = this,
+            item = liveItem,
+            fromMiniPlayer = fromMiniPlayer,
+        )
+        isLaunchingPlayerActivity = true
+        startActivity(intent)
+        if (!isSystemAnimatorDisabled(this) && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val enterAnim = if (fromMiniPlayer) {
+                R.anim.mpx_player_slide_in_up
+            } else {
+                R.anim.mpx_player_fade_in
+            }
+            @Suppress("DEPRECATION")
+            overridePendingTransition(enterAnim, 0)
         }
     }
 
     override fun onStart() {
         super.onStart()
+        isLaunchingPlayerActivity = false
         playbackCoordinator.setAppInForeground(true)
-        clearForegroundVideoNotification()
     }
 
     override fun onResume() {
         super.onResume()
+        isLaunchingPlayerActivity = false
         playbackCoordinator.setAppInForeground(true)
-        clearForegroundVideoNotification()
     }
 
     override fun onPause() {
         super.onPause()
         if (isFinishing) {
             playbackCoordinator.setAppInForeground(false)
-            if (!playbackCoordinator.isBackgroundPlayEnabled()) {
+            if (!playbackCoordinator.isPlayerActivityVisible &&
+                !playbackCoordinator.isPipActive.value &&
+                !playbackCoordinator.isBackgroundPlayEnabled()
+            ) {
                 if (playbackCoordinator.playbackState.value.isPlaying) {
                     playbackCoordinator.pause()
                 }
@@ -593,7 +567,10 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
-        if (!isCurrentlyInPipMode()) {
+        if (!isLaunchingPlayerActivity &&
+            !playbackCoordinator.isPlayerActivityVisible &&
+            !playbackCoordinator.isPipActive.value
+        ) {
             val state = playbackCoordinator.playbackState.value
             val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
             if (allowBackground && state.isPlaying) {
@@ -607,10 +584,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         playbackCoordinator.setAppInForeground(false)
-        // Never pause/stop for PiP: entering PiP pauses the activity but
-        // keeps it visible, and some OEMs also deliver onStop on PiP entry
-        // (issue #98). The original logic below is untouched for non-PiP.
-        if (isCurrentlyInPipMode()) return
+        if (playbackCoordinator.isPlayerActivityVisible || playbackCoordinator.isPipActive.value) {
+            return
+        }
         val state = playbackCoordinator.playbackState.value
         val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
 
@@ -638,7 +614,10 @@ class MainActivity : ComponentActivity() {
         // Note (D-11): playbackCoordinator.release() is intentionally NOT called here.
         // The coordinator and engine are process-lifetime singles; background playback
         // can continue via PlaybackService after the Activity is destroyed.
-        if (!playbackCoordinator.isBackgroundPlayEnabled()) {
+        if (!playbackCoordinator.isPlayerActivityVisible &&
+            !playbackCoordinator.isPipActive.value &&
+            !playbackCoordinator.isBackgroundPlayEnabled()
+        ) {
             if (playbackCoordinator.playbackState.value.isPlaying) {
                 playbackCoordinator.pause()
             }
@@ -650,70 +629,13 @@ class MainActivity : ComponentActivity() {
 
     // Issue #248: uiMode/fontScale/density are in configChanges, so a
     // system dark-mode toggle (or font-size / display-size change) no
-    // longer recreates the activity and the PlayerScreen stop-on-leave
-    // effect never fires for it. But the setContent remembers below
-    // snapshot resources.configuration, so without a nudge they would
-    // keep the OLD uiMode and isSystemInDarkTheme() (which reads
-    // LocalConfiguration.uiMode) would never flip — the "System" theme
-    // would stop following the system. Bumping configEpoch re-runs
+    // longer recreates the activity. Bumping configEpoch re-runs
     // setContent and rebuilds the snapshots from the live configuration.
-    // resources.configuration already reflects the new config when this
-    // is called. No playback state is touched here.
+    // No playback state is touched here.
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         liveSystemUiMode = newConfig.uiMode
         configEpoch++
-    }
-
-    override fun onPictureInPictureModeChanged(
-        isInPictureInPictureMode: Boolean,
-        newConfig: Configuration,
-    ) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        isInPipMode = isInPictureInPictureMode
-        if (!isInPictureInPictureMode) {
-            if (!playbackCoordinator.isBackgroundPlayEnabled() && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-                if (playbackCoordinator.playbackState.value.isPlaying) {
-                    playbackCoordinator.pause()
-                }
-                playbackCoordinator.setVideoBackgroundActive(false)
-                playbackCoordinator.setBackgroundPlaying(false)
-                PlaybackService.stop(this)
-            }
-        }
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        val settings = settingsRepository.load()
-        // Home-button PiP follows the PiP setting alone (issue #98): with
-        // the old backgroundPlay requirement, the default backgroundPlay=false
-        // meant pressing Home just stopped playback and never entered PiP.
-        // PiP keeps the video visible, so it is not "background play".
-        // Issue #206: only when the Player route is the visible
-        // destination. With background play on, a video keeps playing
-        // while the user browses Local/Music/Me — pressing Home then
-        // must NOT pop a PiP window over the launcher; playback just
-        // keeps going in the background (issue #205). The Playback
-        // sheet is a bottom sheet inside the Player route, not a
-        // separate destination, so Home over an open sheet still PiPs.
-        // Already-in-PiP is a no-op re-entry, guarded for clarity.
-        if (settings.popupPlayEnabled && !isInPipMode && currentRoute == Screen.Player.route) {
-            val state = playbackCoordinator.playbackState.value
-            if (state.isPlaying && state.currentItem?.isVideo == true) {
-                // Issue #225: pass the real playback state and video size —
-                // the old bare enterPip(this) defaulted to playing with 0x0
-                // dims, so a portrait video got a 16:9 window.
-                PipUtils.enterPip(
-                    this,
-                    settings,
-                    state.isPlaying,
-                    playbackCoordinator.videoWidth,
-                    playbackCoordinator.videoHeight,
-                    true,
-                )
-            }
-        }
     }
 }
 
@@ -733,7 +655,6 @@ fun MpxApp(
     settingsExportHandler: ActivityResultHandler<android.net.Uri?>,
     settingsImportLauncher: ActivityResultLauncher<Array<String>>,
     settingsImportHandler: ActivityResultHandler<android.net.Uri?>,
-    isInPipMode: Boolean = false,
     // Migration Phase 1c: supplied by MainActivity from Koin; no
     // longer nullable with a hand-built fallback.
     playbackCoordinator: PlaybackCoordinator,
@@ -752,6 +673,7 @@ fun MpxApp(
     currentUiDensity: String = "Default",
     openPlayerRequested: Boolean = false,
     onResetOpenPlayer: (() -> Unit)? = null,
+    onLaunchPlayerActivity: (fromMiniPlayer: Boolean) -> Unit = {},
     // Issue #416: a link shared to the app — the Network tab opens
     // with the URL pre-filled. The consume callback runs in the
     // Network screen, not here: clearing the URL in the navigation
@@ -764,24 +686,12 @@ fun MpxApp(
     onPaletteChanged: ((String) -> Unit)? = null,
     onThemeColorChanged: ((String) -> Unit)? = null,
     onAppearanceChanged: ((com.mpx.player.domain.settings.AppSettings) -> Unit)? = null,
-    // Issue #206: reports the NavHost's current route to the activity,
-    // which gates Home-press PiP on the Player being visible.
-    onDestinationChanged: ((String?) -> Unit)? = null,
-    onPlayerVisibleChanged: ((Boolean) -> Unit)? = null,
     onAudioSheetExpandedChanged: ((Boolean) -> Unit)? = null,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val visibleEntries by navController.visibleEntries.collectAsState()
-    val isPlayerVisible = visibleEntries.any { it.destination.route == Screen.Player.route }
-    // Issue #206: mirror the route to the activity on every change.
-    LaunchedEffect(currentDestination?.route) {
-        onDestinationChanged?.invoke(currentDestination?.route)
-    }
-    LaunchedEffect(isPlayerVisible) {
-        onPlayerVisibleChanged?.invoke(isPlayerVisible)
-    }
 
     // Issue #176: swipe on the page switches dock tabs. The dock tap
     // and the swipe share this one navigate block (persist lastTabRoute,
@@ -813,12 +723,19 @@ fun MpxApp(
 
     val openPlayer: () -> Unit = {
         val liveItem = playbackCoordinator.playbackState.value.currentItem
-        if (liveItem != null && !liveItem.isVideo && !isInPipMode) {
+        if (liveItem != null && !liveItem.isVideo) {
             morphScope.launch { audioMorphState.expand(reducedMotion = reducedMotion) }
         } else {
-            navController.navigate(Screen.Player.route) {
-                launchSingleTop = true
-            }
+            onLaunchPlayerActivity(false)
+        }
+    }
+
+    val openPlayerFromMiniPlayer: () -> Unit = {
+        val liveItem = playbackCoordinator.playbackState.value.currentItem
+        if (liveItem != null && !liveItem.isVideo) {
+            morphScope.launch { audioMorphState.expand(reducedMotion = reducedMotion) }
+        } else {
+            onLaunchPlayerActivity(true)
         }
     }
 
@@ -826,22 +743,20 @@ fun MpxApp(
         onAudioSheetExpandedChanged?.invoke(audioMorphState.isExpandedOrExpanding)
     }
 
-    LaunchedEffect(activePlaybackItem?.id, activePlaybackItem?.isVideo, isInPipMode) {
-        if (activePlaybackItem == null || isInPipMode) {
+    LaunchedEffect(activePlaybackItem?.id, activePlaybackItem?.isVideo) {
+        if (activePlaybackItem == null) {
             if (audioMorphState.isVisible) {
                 audioMorphState.collapse(reducedMotion = true)
             }
         } else if (activePlaybackItem.isVideo && audioMorphState.isVisible) {
             audioMorphState.collapse(reducedMotion = true)
-            navController.navigate(Screen.Player.route) {
-                launchSingleTop = true
-            }
+            onLaunchPlayerActivity(true)
         }
     }
 
     LaunchedEffect(openPlayerRequested) {
         if (openPlayerRequested) {
-            openPlayer()
+            openPlayerFromMiniPlayer()
             onResetOpenPlayer?.invoke()
         }
     }
@@ -883,7 +798,7 @@ fun MpxApp(
     val allTabRoutes = remember { navigationTabs.map { it.route } }
     val visibleTabs = remember(currentSettings) { visibleNavigationTabs(currentSettings) }
     val visibleTabOrder = remember(visibleTabs) { visibleTabs.map { it.route } }
-    val showDock = !isInPipMode && !isPlayerVisible && currentDestination?.route in allTabRoutes
+    val showDock = currentDestination?.route in allTabRoutes
 
     LaunchedEffect(currentDestination?.route, sharedNetworkUrl) {
         val reloaded = settingsRepository.load()
@@ -955,7 +870,6 @@ fun MpxApp(
             }
         }
         var bottomOverlayHeightDp by remember { mutableStateOf(0.dp) }
-        var holdPortraitExitMask by remember { mutableStateOf(false) }
         val overlayDensity = LocalDensity.current
         val scaffoldWindowInsets = if (showDock) {
             WindowInsets.statusBars.union(
@@ -1017,9 +931,7 @@ fun MpxApp(
         Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
-                // #377: keep the NavHost container full-bleed so Screen.Player
-                // never shrinks on frame 0 when popBackStack() starts exiting;
-                // non-player destinations apply Scaffold padding individually.
+                // Keep the NavHost container full-bleed; destinations apply Scaffold padding individually.
                 .fillMaxSize()
                 .hazeSource(state = mainHazeState)
                 .then(
@@ -1206,90 +1118,6 @@ fun MpxApp(
                 )
                 }
             }
-            composable(
-                route = Screen.Player.route,
-                enterTransition = {
-                    if (reducedMotion) {
-                        EnterTransition.None
-                    } else {
-                        slideInVertically(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                            initialOffsetY = { it },
-                        ) + fadeIn(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                        )
-                    }
-                },
-                exitTransition = {
-                    if (reducedMotion) {
-                        ExitTransition.None
-                    } else {
-                        slideOutVertically(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                            targetOffsetY = { it },
-                        ) + fadeOut(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                        )
-                    }
-                },
-                popEnterTransition = {
-                    if (reducedMotion) {
-                        EnterTransition.None
-                    } else {
-                        slideInVertically(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                            initialOffsetY = { it },
-                        ) + fadeIn(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                        )
-                    }
-                },
-                popExitTransition = {
-                    if (reducedMotion || holdPortraitExitMask) {
-                        ExitTransition.None
-                    } else {
-                        slideOutVertically(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                            targetOffsetY = { it },
-                        ) + fadeOut(
-                            animationSpec = tween(MpxPlayerTransitionDuration, easing = MpxEasingStandard),
-                        )
-                    }
-                },
-            ) {
-                // #152: the player ignores the Light theme and always renders
-                // dark. MpxTheme provides the palette via CompositionLocal, so
-                // wrapping the route re-themes the whole PlayerScreen subtree
-                // (including its dialogs, which inherit CompositionLocals)
-                // without touching the theme-following mini-player on the
-                // tab pages. PiP renders this same route, so it stays dark.
-                // #168: pass the current palette too — without it the
-                // player (slider, accents) always stayed default Blue
-                // whatever palette the user picked on Appearance.
-                MpxTheme(
-                    theme = "Dark",
-                    palette = currentPalette,
-                    themeColor = currentThemeColor,
-                    customAccentHex = currentCustomAccentHex,
-                    cornerStyle = currentCornerStyle,
-                    cardStyle = currentCardStyle,
-                    bottomDockStyle = currentBottomDockStyle,
-                    dockSurfaceStyle = currentDockSurfaceStyle,
-                    playerPillStyle = currentPlayerPillStyle,
-                    liquidGlass = currentLiquidGlass,
-                    fontFamily = currentFontFamily,
-                    uiDensity = currentUiDensity,
-                ) {
-                    PlayerScreen(
-                        subtitleLauncher = subtitleLauncher,
-                        subtitleResultHandler = subtitleHandler,
-                        onClose = { navController.popBackStack() },
-                        playbackCoordinator = playbackCoordinator,
-                        isInPipMode = isInPipMode,
-                        onPortraitExitStarted = { holdPortraitExitMask = true },
-                    )
-                }
-            }
         }
         } // closes the #176 swipe Box around the NavHost
 
@@ -1343,7 +1171,7 @@ fun MpxApp(
             Column(modifier = Modifier.fillMaxWidth()) {
                 MiniPlayer(
                     playbackCoordinator = playbackCoordinator,
-                    onOpenPlayer = openPlayer,
+                    onOpenPlayer = openPlayerFromMiniPlayer,
                     onBoundsChanged = { bounds -> audioMorphState.miniBounds = bounds },
                     hideForMorph = isActiveAudio && audioMorphState.fraction > 0.001f,
                     onVerticalDragDelta = { deltaY ->
@@ -1374,62 +1202,13 @@ fun MpxApp(
                 }
             }
         } // closes AnimatedVisibility(showDock)
-
-        val exitMaskView = LocalView.current
-        val exitMaskOrientation = LocalConfiguration.current.orientation
-        LaunchedEffect(holdPortraitExitMask, currentDestination?.route, exitMaskOrientation) {
-            if (!holdPortraitExitMask || currentDestination?.route == Screen.Player.route) {
-                return@LaunchedEffect
-            }
-            fun isExitMaskPortraitSettled(): Boolean =
-                exitMaskView.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT &&
-                    (exitMaskView.width <= 0 || exitMaskView.height >= exitMaskView.width)
-            withTimeoutOrNull(1500L) {
-                if (!isExitMaskPortraitSettled()) {
-                    suspendCancellableCoroutine<Unit> { continuation ->
-                        val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                            if (isExitMaskPortraitSettled() && continuation.isActive) {
-                                continuation.resume(Unit)
-                            }
-                        }
-                        exitMaskView.addOnLayoutChangeListener(layoutListener)
-                        continuation.invokeOnCancellation {
-                            exitMaskView.removeOnLayoutChangeListener(layoutListener)
-                        }
-                        if (isExitMaskPortraitSettled() && continuation.isActive) {
-                            exitMaskView.removeOnLayoutChangeListener(layoutListener)
-                            continuation.resume(Unit)
-                        }
-                    }
-                }
-            }
-            withFrameNanos { }
-            holdPortraitExitMask = false
-        }
-
-        androidx.compose.animation.AnimatedVisibility(
-            visible = holdPortraitExitMask,
-            enter = EnterTransition.None,
-            exit = if (reducedMotion) {
-                ExitTransition.None
-            } else {
-                fadeOut(animationSpec = tween(durationMillis = 120, easing = MpxEasingStandard))
-            },
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(ComposeColor.Black),
-            )
-        }
         } // closes overlay Box
         } // closes CompositionLocalProvider
     }
     } // closes the TV navigation Row
 
     // Single-window audio mini-player <-> full-player sheet morph overlay.
-    if (audioMorphState.isVisible && activePlaybackItem != null && !activePlaybackItem.isVideo && !isInPipMode) {
+    if (audioMorphState.isVisible && activePlaybackItem != null && !activePlaybackItem.isVideo) {
         PredictiveBackHandler(enabled = audioMorphState.isVisible) { progressFlow ->
             try {
                 progressFlow.collect { backEvent ->

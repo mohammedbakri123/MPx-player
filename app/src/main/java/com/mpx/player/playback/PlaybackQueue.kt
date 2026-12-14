@@ -4,6 +4,7 @@ import com.mpx.player.domain.model.AudioTrack
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.settings.AppSettingsRepository
 import com.mpx.player.playback.engine.PlayerEngine
+import com.mpx.player.ui.screens.player.VideoGeometryProbe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -208,6 +209,15 @@ class PlaybackQueue(
         currentQueue = items
         val targetIndex = startIndex.coerceIn(0, items.lastIndex)
         val targetItem = items[targetIndex]
+        if (targetItem.isVideo) {
+            VideoGeometryProbe.prefetch(
+                filePath = targetItem.filePath,
+                width = targetItem.widthPx,
+                height = targetItem.heightPx,
+                rotationDegrees = targetItem.rotationDegrees,
+                isAudio = false,
+            )
+        }
         // Issue #149: persist the new session immediately, before the engine
         // load, so even a crash mid-load leaves a restorable queue behind.
         persistQueue(targetIndex)

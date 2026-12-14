@@ -21,6 +21,7 @@ import androidx.media.session.MediaButtonReceiver
 import com.mpx.player.MainActivity
 import com.mpx.player.R
 import com.mpx.player.data.settings.SharedPrefsAppSettingsRepository
+import com.mpx.player.ui.screens.player.PlayerActivity
 import com.mpx.player.util.ThumbnailLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -322,10 +323,17 @@ class PlaybackService : Service(), KoinComponent {
         mediaSession.setMetadata(metadataBuilder.build())
 
         // 3. Build Notification
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
-            action = ACTION_OPEN_PLAYER
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(EXTRA_OPEN_PLAYER, true)
+        val openAppIntent = if (currentItem.isVideo) {
+            Intent(this, PlayerActivity::class.java).apply {
+                action = ACTION_OPEN_PLAYER
+                putExtra(EXTRA_OPEN_PLAYER, true)
+            }
+        } else {
+            Intent(this, MainActivity::class.java).apply {
+                action = ACTION_OPEN_PLAYER
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_OPEN_PLAYER, true)
+            }
         }
         val openAppPendingIntent = PendingIntent.getActivity(
             this,

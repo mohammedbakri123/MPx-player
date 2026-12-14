@@ -173,4 +173,33 @@ class MpvSurfaceManagerTest {
 
         assertFalse(surfaceManager.voIsNull)
     }
+
+    @Test
+    fun `isExiting ignores late attach, surfaceChanged, restoreVo, and voChanged while allowing detach`() {
+        surfaceManager.attachSurface(surface, willLoad = false)
+        fakePort.recordedProperties.clear()
+
+        surfaceManager.isExiting = true
+        surfaceManager.voIsNull = true
+
+        val secondSurface = Surface(SurfaceTexture(1))
+        surfaceManager.attachSurface(secondSurface, willLoad = false)
+        assertEquals(surface, surfaceManager.currentSurface)
+
+        surfaceManager.onSurfaceChanged(1280, 720)
+        assertNull(fakePort.recordedProperties["android-surface-size"])
+
+        assertFalse(surfaceManager.restoreVoIfNull("late-callback"))
+        assertNull(fakePort.recordedProperties["vo"])
+
+        fakePort.recordedProperties["vo"] = "null"
+        surfaceManager.onVoPropertyChanged()
+        assertEquals("null", fakePort.recordedProperties["vo"])
+
+        // Detach barrier still runs during teardown.
+        surfaceManager.detachSurface(surface)
+        assertFalse(surfaceManager.hasSurface)
+        assertNull(fakePort.attachedSurface)
+        assertEquals("null", fakePort.recordedProperties["vo"])
+    }
 }
