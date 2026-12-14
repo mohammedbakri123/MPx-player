@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.PlaybackHistoryItem
+import com.mpx.player.domain.model.PlaybackResumePosition
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.ThumbnailSize
@@ -66,6 +67,7 @@ import com.mpx.player.ui.screens.local.VideoItemGridCard
 import com.mpx.player.ui.screens.local.VideoItemRow
 import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.screens.local.folderDividerStart
+import com.mpx.player.ui.screens.local.resumeProgressForVideo
 import com.mpx.player.ui.screens.local.videoDividerStart
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
@@ -110,6 +112,9 @@ fun LocalRootContent(
     onOpenFolder: (MediaFolder) -> Unit,
     onPlayVideoWithFolder: (VideoFile) -> Unit,
     lastPlayedVideo: PlaybackHistoryItem? = null,
+    lastPlayedFolderKey: String? = null,
+    lastPlayedVideoKey: String? = null,
+    resumePositions: List<PlaybackResumePosition> = emptyList(),
     onContinueWatching: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -188,6 +193,7 @@ fun LocalRootContent(
                             key = { it.id.ifBlank { it.path } },
                             contentType = { "video_item_row" },
                         ) { video ->
+                            val videoKey = video.id.ifBlank { video.path }
                             VideoItemRow(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,
@@ -198,9 +204,13 @@ fun LocalRootContent(
                                 showDate = appSettings.showFieldDate,
                                 showDuration = appSettings.showFieldDuration,
                                 showLocation = appSettings.showFieldLocation,
-                                isSelected = selectedVideoIds.contains(
-                                    video.id.ifBlank { video.path }
-                                ),
+                                isSelected = selectedVideoIds.contains(videoKey),
+                                isLastPlayed = lastPlayedVideoKey != null && videoKey == lastPlayedVideoKey,
+                                resumeProgress = if (appSettings.resumePlayback) {
+                                    resumeProgressForVideo(video, resumePositions)
+                                } else {
+                                    null
+                                },
                                 onLongClick = { onToggleVideoSelection(video) },
                                 showFullName = appSettings.showFullName,
                                 onClick = {
@@ -235,6 +245,7 @@ fun LocalRootContent(
                             contentType = { "video_item_grid" },
                         ) { video ->
                             val isFav = video.path in favouriteUris
+                            val videoKey = video.id.ifBlank { video.path }
                             VideoItemGridCard(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,
@@ -246,9 +257,13 @@ fun LocalRootContent(
                                 showDate = appSettings.showFieldDate,
                                 showDuration = appSettings.showFieldDuration,
                                 showLocation = appSettings.showFieldLocation,
-                                isSelected = selectedVideoIds.contains(
-                                    video.id.ifBlank { video.path }
-                                ),
+                                isSelected = selectedVideoIds.contains(videoKey),
+                                isLastPlayed = lastPlayedVideoKey != null && videoKey == lastPlayedVideoKey,
+                                resumeProgress = if (appSettings.resumePlayback) {
+                                    resumeProgressForVideo(video, resumePositions)
+                                } else {
+                                    null
+                                },
                                 onLongClick = { onToggleVideoSelection(video) },
                                 showFullName = appSettings.showFullName,
                                 onClick = {
@@ -318,6 +333,7 @@ fun LocalRootContent(
                         onToggleExpand = onToggleTreeFolder,
                         showThumbnails = appSettings.showThumbnails,
                         thumbnailSize = ThumbnailSize.MEDIUM,
+                        lastPlayedFolderKey = lastPlayedFolderKey,
                         showSize = appSettings.showFieldSize,
                         showDate = appSettings.showFieldDate,
                         showCount = appSettings.showFieldCount,
@@ -344,15 +360,15 @@ fun LocalRootContent(
                                 key = { it.id.ifBlank { it.path } },
                                 contentType = { "folder_item_row" },
                             ) { folder ->
+                                val folderKey = folder.id.ifBlank { folder.path }
                                 FolderItemRow(
                                     folder = folder,
                                     showThumbnails = appSettings.showThumbnails,
                                     thumbnailSize = ThumbnailSize.MEDIUM,
                                     showSize = appSettings.showFieldSize,
                                     showDate = appSettings.showFieldDate,
-                                    isSelected = selectedFolderIds.contains(
-                                        folder.id.ifBlank { folder.path }
-                                    ),
+                                    isSelected = selectedFolderIds.contains(folderKey),
+                                    isLastPlayed = lastPlayedFolderKey != null && folderKey == lastPlayedFolderKey,
                                     onLongClick = { onToggleFolderSelection(folder) },
                                     showCount = appSettings.showFieldCount,
                                     showFullName = appSettings.showFullName,
@@ -388,6 +404,7 @@ fun LocalRootContent(
                                 key = { it.id.ifBlank { it.path } },
                                 contentType = { "folder_item_grid" },
                             ) { folder ->
+                                val folderKey = folder.id.ifBlank { folder.path }
                                 FolderItemGridCard(
                                     folder = folder,
                                     showThumbnails = appSettings.showThumbnails,
@@ -395,9 +412,8 @@ fun LocalRootContent(
                                     gridColumns = resolvedFolderGridColumns,
                                     showSize = appSettings.showFieldSize,
                                     showDate = appSettings.showFieldDate,
-                                    isSelected = selectedFolderIds.contains(
-                                        folder.id.ifBlank { folder.path }
-                                    ),
+                                    isSelected = selectedFolderIds.contains(folderKey),
+                                    isLastPlayed = lastPlayedFolderKey != null && folderKey == lastPlayedFolderKey,
                                     onLongClick = { onToggleFolderSelection(folder) },
                                     showCount = appSettings.showFieldCount,
                                     showFullName = appSettings.showFullName,

@@ -5,10 +5,13 @@ import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader as AndroidShader
 import android.os.Build
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +35,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
@@ -40,8 +44,17 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -60,6 +73,18 @@ class MpxBackdropState internal constructor(
 ) {
     internal var positionInWindow by mutableStateOf(Offset.Zero)
     internal var contentTick by mutableIntStateOf(0)
+    private var activeConsumers = 0
+
+    internal val hasActiveConsumers: Boolean
+        get() = activeConsumers > 0
+
+    internal fun registerConsumer() {
+        activeConsumers++
+    }
+
+    internal fun unregisterConsumer() {
+        activeConsumers = (activeConsumers - 1).coerceAtLeast(0)
+    }
 
     /** Signals active glass consumers that an underlying native surface (e.g. TextureView) updated. */
     fun notifyContentUpdated() {
@@ -82,31 +107,107 @@ val LocalMpxPlayerBackdrop = staticCompositionLocalOf<MpxBackdropState?> { null 
 /**
  * Records this composable subtree into [state] while drawing normally so sibling
  * Liquid Glass surfaces can blur and refract live content underneath them.
+ *
+ * Hooks [ViewTreeObserver.OnPreDrawListener] while glass consumers are active so
+ * descendant layer updates (async list loads, LazyColumn scroll, NavHost transitions)
+ * keep both [MpxBackdropState.graphicsLayer] and sibling glass surfaces fresh without
+ * triggering an idle redraw loop.
  */
 fun Modifier.mpxBackdropSource(state: MpxBackdropState?): Modifier {
     if (state == null) return this
-    return this
-        .onGloballyPositioned { coords ->
-            if (coords.isAttached) {
-                state.positionInWindow = coords.positionInWindow()
-            }
+    return this.then(MpxBackdropSourceElement(state))
+}
+
+private data class MpxBackdropSourceElement(
+    val state: MpxBackdropState,
+) : ModifierNodeElement<MpxBackdropSourceNode>() {
+    override fun create(): MpxBackdropSourceNode = MpxBackdropSourceNode(state)
+
+    override fun update(node: MpxBackdropSourceNode) {
+        node.state = state
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mpxBackdropSource"
+        properties["state"] = state
+    }
+}
+
+private class MpxBackdropSourceNode(
+    var state: MpxBackdropState,
+) : Modifier.Node(),
+    DrawModifierNode,
+    GlobalPositionAwareModifierNode,
+    CompositionLocalConsumerModifierNode {
+
+    private var attachedView: View? = null
+    private var skipNextPreDraw = false
+
+    private val preDrawListener = ViewTreeObserver.OnPreDrawListener {
+        if (skipNextPreDraw) {
+            skipNextPreDraw = false
+            true
+        } else if (state.hasActiveConsumers) {
+            skipNextPreDraw = true
+            invalidateDraw()
+            state.notifyContentUpdated()
+            true
+        } else {
+            true
         }
-        .drawWithContent {
-            val w = size.width.roundToInt()
-            val h = size.height.roundToInt()
-            if (w > 0 && h > 0) {
-                state.graphicsLayer.record(
-                    density = this,
-                    layoutDirection = layoutDirection,
-                    size = IntSize(w, h),
-                ) {
-                    this@drawWithContent.drawContent()
-                }
-                drawLayer(state.graphicsLayer)
-            } else {
-                drawContent()
-            }
+    }
+
+    override fun onAttach() {
+        attachPreDrawListener()
+    }
+
+    override fun onDetach() {
+        detachPreDrawListener()
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        if (coordinates.isAttached) {
+            state.positionInWindow = coordinates.positionInWindow()
         }
+        if (attachedView == null) {
+            attachPreDrawListener()
+        }
+    }
+
+    private fun attachPreDrawListener() {
+        val view = runCatching { currentValueOf(LocalView) }.getOrNull() ?: return
+        if (attachedView === view) return
+        detachPreDrawListener()
+        if (view.viewTreeObserver.isAlive) {
+            view.viewTreeObserver.addOnPreDrawListener(preDrawListener)
+            attachedView = view
+        }
+    }
+
+    private fun detachPreDrawListener() {
+        val view = attachedView ?: return
+        if (view.viewTreeObserver.isAlive) {
+            view.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+        }
+        attachedView = null
+    }
+
+    override fun ContentDrawScope.draw() {
+        val w = size.width.roundToInt()
+        val h = size.height.roundToInt()
+        if (w > 0 && h > 0) {
+            state.graphicsLayer.record(
+                density = this,
+                layoutDirection = layoutDirection,
+                size = IntSize(w, h),
+            ) {
+                this@draw.drawContent()
+            }
+            drawLayer(state.graphicsLayer)
+        } else {
+            drawContent()
+        }
+    }
 }
 
 private const val LIQUID_GLASS_REFRACT_AGSL = """
@@ -300,6 +401,10 @@ fun Modifier.mpxLiquidGlassSurface(
     val effectiveShowRim = showRim && shape != RectangleShape
 
     if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        DisposableEffect(backdrop) {
+            backdrop.registerConsumer()
+            onDispose { backdrop.unregisterConsumer() }
+        }
         val sampleLayer = rememberGraphicsLayer()
         var targetPositionInWindow by remember { mutableStateOf(Offset.Zero) }
         val shadowPaint = remember {

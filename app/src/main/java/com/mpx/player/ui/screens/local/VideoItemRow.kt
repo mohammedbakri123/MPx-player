@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,6 +92,8 @@ fun VideoItemRow(
     showThumbnails: Boolean = true,
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
+    isLastPlayed: Boolean = false,
+    resumeProgress: Float? = null,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
     onClick: () -> Unit,
@@ -159,14 +163,35 @@ fun VideoItemRow(
                 }
             }
 
+            val hasResumeProgress = resumeProgress != null && resumeProgress > 0f
+
             // #315: durationMs 0 means unknown (MediaStore reports 0 for it,
             // and a genuinely 0-length file has nothing worth showing) —
             // no badge, not "0:00". durationMs is 0 for unknown duration.
             if (showDuration && video.durationMs > 0) {
                 VideoDurationBadge(
                     duration = formatDuration(video.durationMs),
-                    modifier = Modifier.align(Alignment.BottomEnd),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bottom = if (hasResumeProgress) 3.dp else 0.dp),
                 )
+            }
+
+            if (hasResumeProgress) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(resumeProgress!!.coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .background(MpxTheme.colors.primary),
+                    )
+                }
             }
         }
 
@@ -181,10 +206,11 @@ fun VideoItemRow(
                 Text(
                     text = video.title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = if (isLastPlayed) FontWeight.Bold else FontWeight.SemiBold,
+                        fontStyle = if (isLastPlayed) FontStyle.Italic else FontStyle.Normal,
                         fontSize = 15.sp,
                     ),
-                    color = MpxTheme.colors.textPrimary,
+                    color = if (isLastPlayed) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
                     maxLines = if (showFullName) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -267,6 +293,8 @@ fun VideoItemGridCard(
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     gridColumns: Int = 2,
     isSelected: Boolean = false,
+    isLastPlayed: Boolean = false,
+    resumeProgress: Float? = null,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
     onClick: () -> Unit,
@@ -306,12 +334,33 @@ fun VideoItemGridCard(
                     decodeHeight = decodeH,
                 )
 
+                val hasResumeProgress = resumeProgress != null && resumeProgress > 0f
+
                 // #315: durationMs 0 means unknown — no badge, not "0:00".
                 if (showDuration && video.durationMs > 0) {
                     VideoDurationBadge(
                         duration = formatDuration(video.durationMs),
-                        modifier = Modifier.align(Alignment.BottomEnd),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(bottom = if (hasResumeProgress) 3.dp else 0.dp),
                     )
+                }
+
+                if (hasResumeProgress) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(2.5.dp)
+                            .background(Color.Black.copy(alpha = 0.45f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(resumeProgress!!.coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .background(MpxTheme.colors.primary),
+                        )
+                    }
                 }
 
                 if (isSelected) {
@@ -357,8 +406,11 @@ fun VideoItemGridCard(
 
             Text(
                 text = video.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MpxTheme.colors.textPrimary,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = if (isLastPlayed) FontWeight.Bold else MaterialTheme.typography.titleSmall.fontWeight,
+                    fontStyle = if (isLastPlayed) FontStyle.Italic else FontStyle.Normal,
+                ),
+                color = if (isLastPlayed) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
                 maxLines = if (showFullName) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis,
             )

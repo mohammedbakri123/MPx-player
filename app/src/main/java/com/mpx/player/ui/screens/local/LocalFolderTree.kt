@@ -414,6 +414,7 @@ fun LocalFolderTree(
     folderComparator: Comparator<MediaFolder>? = null,
     listState: LazyListState = rememberLazyListState(),
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
+    lastPlayedFolderKey: String? = null,
     modifier: Modifier = Modifier,
 ) {
     // Issue #173: the primary storage root is labelled Home (localized);
@@ -488,6 +489,7 @@ fun LocalFolderTree(
                             showSize = showSize,
                             showDate = showDate,
                             isSelected = isSelected(row.folder),
+                            isLastPlayed = lastPlayedFolderKey != null && treeKey(row.folder) == lastPlayedFolderKey,
                             onLongClick = { onLongClick(row.folder) },
                             showCount = showCount,
                             showFullName = showFullName,
