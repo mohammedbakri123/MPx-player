@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 
@@ -91,8 +92,9 @@ internal const val PLAYER_PILL_SURFACE_ALPHA = 0.84f
 internal const val PLAYER_PILL_BORDER_ALPHA = 0.55f
 
 /**
- * Unified dark minimal pill material shared across top header pills (clock/battery,
+ * Unified player pill material shared across top header pills (clock/battery,
  * decoder, PILLS-mode icon buttons), the quick-action strip, and the bottom transport pill.
+ * Adapts to [PlayerPillStyle] (`Minimal`, `LiquidGlass`, `Frosted`, `Solid`).
  */
 @Composable
 internal fun Modifier.playerPillSurface(
@@ -100,47 +102,110 @@ internal fun Modifier.playerPillSurface(
     shape: Shape = CircleShape,
 ): Modifier {
     if (hideBackground) return this.clip(shape)
-    return this
-        .clip(shape)
-        .background(MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA))
-        .border(MpxHairline, MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA), shape)
+    return when (MpxTheme.appearance.playerPillStyle) {
+        PlayerPillStyle.MINIMAL -> this
+            .clip(shape)
+            .background(MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA), shape)
+            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA), shape)
+
+        PlayerPillStyle.LIQUID_GLASS -> {
+            val glassSheen = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.24f),
+                    Color.White.copy(alpha = 0.04f),
+                    Color.White.copy(alpha = 0.10f),
+                ),
+            )
+            val specularRim = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.56f),
+                    Color.White.copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.24f),
+                ),
+            )
+            this
+                .clip(shape)
+                .background(Color(0xFF0E1016).copy(alpha = 0.42f), shape)
+                .background(glassSheen, shape)
+                .border(width = 1.dp, brush = specularRim, shape = shape)
+        }
+
+        PlayerPillStyle.FROSTED -> {
+            val frostWash = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.10f),
+                    Color.White.copy(alpha = 0.04f),
+                ),
+            )
+            this
+                .clip(shape)
+                .background(Color(0xFF181A22).copy(alpha = 0.64f), shape)
+                .background(frostWash, shape)
+                .border(MpxHairline, Color.White.copy(alpha = 0.24f), shape)
+        }
+
+        PlayerPillStyle.SOLID -> this
+            .clip(shape)
+            .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.98f), shape)
+            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.85f), shape)
+    }
 }
 
 /**
  * Shared island material for floating pills/islands in PlayerScreen.
+ * Uses [MpxTheme.appearance.playerPillStyle] when [backgroundColor] is [Color.Unspecified].
  */
 @Composable
 fun FloatingIsland(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
-    backgroundColor: Color = MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA),
-    borderColor: Color = MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA),
+    backgroundColor: Color = Color.Unspecified,
+    borderColor: Color = Color.Unspecified,
     borderWidth: Dp = MpxHairline,
     elevation: Dp = 8.dp,
     contentAlignment: Alignment = Alignment.Center,
     consumeTouches: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val useThemePillStyle = backgroundColor == Color.Unspecified && borderColor == Color.Unspecified
+    val resolvedBg = if (backgroundColor == Color.Unspecified) {
+        MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA)
+    } else {
+        backgroundColor
+    }
+    val resolvedBorder = if (borderColor == Color.Unspecified) {
+        MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA)
+    } else {
+        borderColor
+    }
+
     Box(
         modifier = (if (consumeTouches) Modifier.consumeUnconsumedPointerEvents() else Modifier)
             .then(modifier)
             .shadow(elevation = elevation, shape = shape, clip = false)
             .then(
-                if (borderWidth > 0.dp && borderColor.alpha > 0f) {
-                    Modifier.border(width = borderWidth, color = borderColor, shape = shape)
+                if (useThemePillStyle) {
+                    Modifier.playerPillSurface(hideBackground = false, shape = shape)
                 } else {
                     Modifier
+                        .then(
+                            if (borderWidth > 0.dp && resolvedBorder.alpha > 0f) {
+                                Modifier.border(width = borderWidth, color = resolvedBorder, shape = shape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clip(shape)
                 },
-            )
-            .clip(shape),
+            ),
         contentAlignment = contentAlignment,
     ) {
-        if (backgroundColor.alpha > 0f) {
-            // Translucent surface backdrop layer
+        if (!useThemePillStyle && resolvedBg.alpha > 0f) {
+            // Explicit caller backdrop layer
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(backgroundColor),
+                    .background(resolvedBg),
             )
         }
 

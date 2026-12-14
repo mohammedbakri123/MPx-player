@@ -87,6 +87,7 @@ import com.mpx.player.ui.screens.music.components.tabs.PlaylistsTabContent
 import com.mpx.player.ui.screens.music.components.tabs.TracksTabContent
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.MediaPermissions
@@ -297,7 +298,7 @@ fun MusicScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MpxTheme.colors.black,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = LocalBottomOverlayPadding.current)) },
         topBar = {
             if (activeCollectionDetail != null) {
                 // Collection detail view renders its own hero header with back navigation

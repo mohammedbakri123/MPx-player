@@ -141,6 +141,28 @@ internal class MpvSurfaceManager(
     }
 
     /**
+     * Prepares audio-only background playback before issuing a surfaceless video `loadfile`
+     * (e.g. Next/Previous/EOF auto-advance from MiniPlayer or system notification while
+     * no video surface is attached). Ensures libmpv will not attempt VO init against a
+     * missing ANativeWindow and arms [savedVidOnDetach] to `"auto"` so [attachSurface]
+     * restores the new item's video track when PlayerScreen returns.
+     */
+    fun prepareBackgroundAudioOnlyForLoad() {
+        synchronized(surfaceLock) {
+            if (currentSurface != null) return
+            voIsNull = true
+            savedVidOnDetach = "auto"
+            try {
+                port.setPropertyString("vid", "no")
+                port.setPropertyString("vo", "null")
+                port.setPropertyString("force-window", "no")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed preparing audio-only background load", e)
+            }
+        }
+    }
+
+    /**
      * Reports surface dimensions to mpv via "android-surface-size" and restores "vo=gpu"
      * if VO was nulled while surface was alive.
      */

@@ -36,6 +36,7 @@ import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.ui.screens.local.components.formatSize
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFastTween
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -430,7 +431,7 @@ fun LocalFolderTree(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 80.dp),
+            contentPadding = PaddingValues(bottom = 80.dp + LocalBottomOverlayPadding.current),
         ) {
             items(
                 items = visibleRows,

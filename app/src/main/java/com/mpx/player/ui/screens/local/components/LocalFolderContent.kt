@@ -47,6 +47,7 @@ import com.mpx.player.ui.screens.local.folderDividerStart
 import com.mpx.player.ui.screens.local.videoDividerStart
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFastFadeTransform
 
@@ -132,7 +133,7 @@ fun LocalFolderContent(
                     LazyColumn(
                         state = videoListState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 80.dp),
+                        contentPadding = PaddingValues(bottom = 80.dp + LocalBottomOverlayPadding.current),
                     ) {
                         items(
                             items = currentSubfolders,
@@ -202,7 +203,7 @@ fun LocalFolderContent(
                         state = videoGridState,
                         columns = GridCells.Fixed(resolvedVideoGridColumns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp),
+                        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp + LocalBottomOverlayPadding.current),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

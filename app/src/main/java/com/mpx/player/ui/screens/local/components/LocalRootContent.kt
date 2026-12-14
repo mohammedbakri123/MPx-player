@@ -70,6 +70,7 @@ import com.mpx.player.ui.screens.local.videoDividerStart
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFastFadeTransform
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -161,7 +162,7 @@ fun LocalRootContent(
                 sortLabel = stringResource(R.string.local_sort_label, sortLabelText),
                 onSortClick = onOpenSortDialog,
             )
-            if (lastPlayedVideo != null && !isSelectionMode) {
+            if (appSettings.showContinueWatching && lastPlayedVideo != null && !isSelectionMode) {
                 ContinueWatchingCard(
                     item = lastPlayedVideo,
                     showThumbnails = appSettings.showThumbnails,
@@ -180,7 +181,7 @@ fun LocalRootContent(
                     LazyColumn(
                         state = videoListState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 80.dp),
+                        contentPadding = PaddingValues(bottom = 80.dp + LocalBottomOverlayPadding.current),
                     ) {
                         items(
                             items = filteredVideos,
@@ -224,7 +225,7 @@ fun LocalRootContent(
                         state = videoGridState,
                         columns = GridCells.Fixed(resolvedVideoGridColumns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp),
+                        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp + LocalBottomOverlayPadding.current),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -261,13 +262,15 @@ fun LocalRootContent(
             }
             }
         } else {
+            val totalVideos = remember(filteredFolders) { filteredFolders.sumOf { it.videoCount } }
             LocalPathBreadcrumb(
                 segments = listOf(
                     PathSegment(label = stringResource(R.string.nav_local)),
                 ),
+                trailingText = stringResource(R.string.local_status_strip, filteredFolders.size, totalVideos),
                 badgeText = if (appSettings.showAllFolders) stringResource(R.string.local_badge_show_all) else null,
             )
-            if (lastPlayedVideo != null && !isSelectionMode) {
+            if (appSettings.showContinueWatching && lastPlayedVideo != null && !isSelectionMode) {
                 ContinueWatchingCard(
                     item = lastPlayedVideo,
                     showThumbnails = appSettings.showThumbnails,
@@ -334,7 +337,7 @@ fun LocalRootContent(
                         LazyColumn(
                             state = folderListState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 80.dp),
+                            contentPadding = PaddingValues(bottom = 80.dp + LocalBottomOverlayPadding.current),
                         ) {
                             items(
                                 items = filteredFolders,
@@ -376,7 +379,7 @@ fun LocalRootContent(
                             state = folderGridState,
                             columns = GridCells.Fixed(resolvedFolderGridColumns),
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp),
+                            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp + LocalBottomOverlayPadding.current),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {

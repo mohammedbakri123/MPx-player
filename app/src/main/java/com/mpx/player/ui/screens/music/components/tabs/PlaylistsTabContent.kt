@@ -53,6 +53,7 @@ import com.mpx.player.ui.screens.local.AudioPlaylistRow
 import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFastFadeTransform
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -84,7 +85,7 @@ fun PlaylistsTabContent(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 84.dp),
+                contentPadding = PaddingValues(bottom = 24.dp + LocalBottomOverlayPadding.current),
             ) {
                 item(key = "playlists_hub_header", contentType = "playlists_hub") {
                     PlaylistsHubHeader(
@@ -127,7 +128,7 @@ fun PlaylistsTabContent(
                 state = gridState,
                 columns = GridCells.Fixed(if (isTv) 4 else 2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 84.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

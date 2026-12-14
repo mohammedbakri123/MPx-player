@@ -58,6 +58,8 @@ import com.mpx.player.R
 import com.mpx.player.domain.settings.AppFontFamily
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.BottomDockStyle
+import com.mpx.player.domain.settings.DockSurfaceStyle
+import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.domain.settings.CardStyle
 import com.mpx.player.domain.settings.CornerStyle
 import com.mpx.player.domain.settings.PRESET_CUSTOM_ACCENT_HEXES
@@ -68,6 +70,8 @@ import com.mpx.player.domain.settings.hsvToHex
 import com.mpx.player.domain.settings.normalizeHexColor
 import com.mpx.player.domain.settings.parseAppFontFamily
 import com.mpx.player.domain.settings.parseBottomDockStyle
+import com.mpx.player.domain.settings.parseDockSurfaceStyle
+import com.mpx.player.domain.settings.parsePlayerPillStyle
 import com.mpx.player.domain.settings.parseCardStyle
 import com.mpx.player.domain.settings.parseCornerStyle
 import com.mpx.player.domain.settings.parseHexColorArgb
@@ -82,6 +86,7 @@ import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.SettingsSubheader
+import com.mpx.player.ui.screens.settings.components.ToggleRow
 import com.mpx.player.ui.theme.CUSTOM_COLOR_PALETTE
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
@@ -105,6 +110,8 @@ fun AppearanceCategorySection(
     val activeCornerStyle = parseCornerStyle(settings.cornerStyle)
     val activeCardStyle = parseCardStyle(settings.cardStyle)
     val activeDockStyle = parseBottomDockStyle(settings.bottomDockStyle)
+    val activeDockSurfaceStyle = parseDockSurfaceStyle(settings.dockSurfaceStyle)
+    val activePlayerPillStyle = parsePlayerPillStyle(settings.playerPillStyle)
     val activeFontFamily = parseAppFontFamily(settings.fontFamily)
     val activeUiDensity = parseUiDensity(settings.uiDensity)
 
@@ -463,6 +470,46 @@ fun AppearanceCategorySection(
                 ),
                 selected = activeDockStyle,
                 onSelect = { dock -> onUpdate(settings.copy(bottomDockStyle = dock.key)) },
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.appearance_dock_surface_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    DockSurfaceStyle.SOLID to stringResource(R.string.appearance_dock_surface_solid),
+                    DockSurfaceStyle.FROSTED to stringResource(R.string.appearance_dock_surface_frosted),
+                    DockSurfaceStyle.LIQUID_GLASS to stringResource(R.string.appearance_dock_surface_liquid_glass),
+                ),
+                selected = activeDockSurfaceStyle,
+                onSelect = { surface -> onUpdate(settings.copy(dockSurfaceStyle = surface.key)) },
+            )
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.appearance_player_pill_style_label),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
+            SettingsChoicePillRow(
+                options = listOf(
+                    PlayerPillStyle.MINIMAL to stringResource(R.string.appearance_player_pill_minimal),
+                    PlayerPillStyle.LIQUID_GLASS to stringResource(R.string.appearance_player_pill_liquid_glass),
+                    PlayerPillStyle.FROSTED to stringResource(R.string.appearance_player_pill_frosted),
+                    PlayerPillStyle.SOLID to stringResource(R.string.appearance_player_pill_solid),
+                ),
+                selected = activePlayerPillStyle,
+                onSelect = { pill -> onUpdate(settings.copy(playerPillStyle = pill.key)) },
+            )
+            SettingsGroupDivider()
+            ToggleRow(
+                label = stringResource(R.string.appearance_continue_watching_label),
+                subtitle = stringResource(R.string.appearance_continue_watching_desc),
+                checked = settings.showContinueWatching,
+                onChange = { enabled -> onUpdate(settings.copy(showContinueWatching = enabled)) },
             )
         }
 

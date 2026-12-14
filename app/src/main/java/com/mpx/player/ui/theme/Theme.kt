@@ -11,7 +11,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -22,12 +24,16 @@ import com.mpx.player.domain.settings.BottomDockStyle
 import com.mpx.player.domain.settings.CardStyle
 import com.mpx.player.domain.settings.CornerStyle
 import com.mpx.player.domain.settings.DEFAULT_CUSTOM_ACCENT_HEX
+import com.mpx.player.domain.settings.DockSurfaceStyle
+import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.domain.settings.SurfaceDepth
 import com.mpx.player.domain.settings.UiDensity
 import com.mpx.player.domain.settings.parseAppFontFamily
 import com.mpx.player.domain.settings.parseBottomDockStyle
 import com.mpx.player.domain.settings.parseCardStyle
 import com.mpx.player.domain.settings.parseCornerStyle
+import com.mpx.player.domain.settings.parseDockSurfaceStyle
+import com.mpx.player.domain.settings.parsePlayerPillStyle
 import com.mpx.player.domain.settings.parseSurfaceDepth
 import com.mpx.player.domain.settings.parseUiDensity
 
@@ -38,6 +44,8 @@ data class MpxAppearance(
     val cornerStyle: CornerStyle = CornerStyle.BALANCED,
     val cardStyle: CardStyle = CardStyle.OUTLINED,
     val bottomDockStyle: BottomDockStyle = BottomDockStyle.FLOATING,
+    val dockSurfaceStyle: DockSurfaceStyle = DockSurfaceStyle.SOLID,
+    val playerPillStyle: PlayerPillStyle = PlayerPillStyle.MINIMAL,
     val fontFamily: AppFontFamily = AppFontFamily.SYSTEM,
     val uiDensity: UiDensity = UiDensity.DEFAULT,
 ) {
@@ -327,6 +335,8 @@ fun MpxTheme(
     cornerStyle: String = CornerStyle.BALANCED.key,
     cardStyle: String = CardStyle.OUTLINED.key,
     bottomDockStyle: String = BottomDockStyle.FLOATING.key,
+    dockSurfaceStyle: String = DockSurfaceStyle.SOLID.key,
+    playerPillStyle: String = PlayerPillStyle.MINIMAL.key,
     fontFamily: String = AppFontFamily.SYSTEM.key,
     uiDensity: String = UiDensity.DEFAULT.key,
     content: @Composable () -> Unit,
@@ -341,6 +351,8 @@ fun MpxTheme(
     val resolvedCornerStyle = parseCornerStyle(cornerStyle)
     val resolvedCardStyle = parseCardStyle(cardStyle)
     val resolvedDockStyle = parseBottomDockStyle(bottomDockStyle)
+    val resolvedDockSurfaceStyle = parseDockSurfaceStyle(dockSurfaceStyle)
+    val resolvedPlayerPillStyle = parsePlayerPillStyle(playerPillStyle)
     val resolvedFontFamily = parseAppFontFamily(fontFamily)
     val resolvedUiDensity = parseUiDensity(uiDensity)
 
@@ -349,6 +361,8 @@ fun MpxTheme(
         cornerStyle = resolvedCornerStyle,
         cardStyle = resolvedCardStyle,
         bottomDockStyle = resolvedDockStyle,
+        dockSurfaceStyle = resolvedDockSurfaceStyle,
+        playerPillStyle = resolvedPlayerPillStyle,
         fontFamily = resolvedFontFamily,
         uiDensity = resolvedUiDensity,
     )
@@ -404,3 +418,13 @@ fun MpxTheme(
         )
     }
 }
+
+/** Shared HazeState for blurring live scrolling content behind the floating dock and mini-player. */
+val LocalMpxHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+/**
+ * Total bottom clearance (in Dp) occupied by the floating dock + active mini-player overlay
+ * (excluding system navigation bar insets, which are added separately or included in overlay clearance).
+ * Scrollable lists add this to their bottom contentPadding so items scroll cleanly behind and past the dock.
+ */
+val LocalBottomOverlayPadding = compositionLocalOf { 0.dp }

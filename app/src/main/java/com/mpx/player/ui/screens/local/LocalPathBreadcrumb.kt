@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +52,7 @@ data class PathSegment(
 fun LocalPathBreadcrumb(
     segments: List<PathSegment>,
     modifier: Modifier = Modifier,
+    trailingText: String? = null,
     badgeText: String? = null,
 ) {
     Row(
@@ -108,9 +110,23 @@ fun LocalPathBreadcrumb(
                 }
             }
         }
-        if (badgeText != null) {
+        if (trailingText != null || badgeText != null) {
             Spacer(modifier = Modifier.weight(1f))
-            MpxBadge(text = badgeText, highlighted = true)
+            if (trailingText != null) {
+                Text(
+                    text = trailingText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpxTheme.colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (trailingText != null && badgeText != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            if (badgeText != null) {
+                MpxBadge(text = badgeText, highlighted = true)
+            }
         }
     }
 }

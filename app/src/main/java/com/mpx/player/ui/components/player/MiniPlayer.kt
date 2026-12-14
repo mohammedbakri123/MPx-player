@@ -80,6 +80,7 @@ import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.AsyncThumbnail
 import com.mpx.player.ui.components.AsyncVideoThumbnail
+import com.mpx.player.ui.components.mpxDockSurface
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
@@ -240,7 +241,7 @@ internal fun MiniPlayerCardContent(
     isFloatingCard: Boolean = true,
     showBorder: Boolean = true,
     onOpenPlayer: () -> Unit = {},
-    backgroundColor: Color = if (isFloatingCard) MpxTheme.colors.surfaceElevated else MpxTheme.colors.surfaceRaised,
+    backgroundColor: Color = Color.Unspecified,
     modifier: Modifier = Modifier,
 ) {
     val progress = if (state.durationMs > 0) {
@@ -250,7 +251,8 @@ internal fun MiniPlayerCardContent(
     }
 
     val shape: Shape = if (isFloatingCard) RoundedCornerShape(MiniPlayerMorphCornerRadiusDp) else RoundedCornerShape(0.dp)
-    val borderStroke = if (isFloatingCard && showBorder) {
+    val useCustomSurface = backgroundColor == Color.Unspecified
+    val borderStroke = if (!useCustomSurface && isFloatingCard && showBorder) {
         BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle)
     } else {
         null
@@ -259,11 +261,21 @@ internal fun MiniPlayerCardContent(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
+            .then(
+                if (useCustomSurface) {
+                    Modifier.mpxDockSurface(
+                        shape = shape,
+                        isDocked = !isFloatingCard,
+                        showBorder = showBorder,
+                    )
+                } else {
+                    Modifier.clip(shape)
+                },
+            )
             .mpxFocusHighlight(shape)
             .clickable { onOpenPlayer() },
         shape = shape,
-        color = backgroundColor,
+        color = if (useCustomSurface) Color.Transparent else backgroundColor,
         border = borderStroke,
         tonalElevation = 0.dp,
     ) {

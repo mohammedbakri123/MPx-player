@@ -102,6 +102,9 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         cornerStyle = prefs.getString("corner_style", "Balanced") ?: "Balanced",
         cardStyle = prefs.getString("card_style", "Outlined") ?: "Outlined",
         bottomDockStyle = prefs.getString("bottom_dock_style", "Floating") ?: "Floating",
+        dockSurfaceStyle = prefs.getString("dock_surface_style", "Solid") ?: "Solid",
+        playerPillStyle = prefs.getString("player_pill_style", "Minimal") ?: "Minimal",
+        showContinueWatching = prefs.getBoolean("show_continue_watching", true),
         fontFamily = prefs.getString("font_family", "System") ?: "System",
         uiDensity = prefs.getString("ui_density", "Default") ?: "Default",
         popupPlayEnabled = prefs.getBoolean("popup_play_enabled", true),
@@ -273,6 +276,9 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("corner_style", settings.cornerStyle)
             .putString("card_style", settings.cardStyle)
             .putString("bottom_dock_style", settings.bottomDockStyle)
+            .putString("dock_surface_style", settings.dockSurfaceStyle)
+            .putString("player_pill_style", settings.playerPillStyle)
+            .putBoolean("show_continue_watching", settings.showContinueWatching)
             .putString("font_family", settings.fontFamily)
             .putString("ui_density", settings.uiDensity)
             .putBoolean("popup_play_enabled", settings.popupPlayEnabled)

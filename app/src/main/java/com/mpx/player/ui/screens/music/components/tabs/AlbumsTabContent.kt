@@ -25,6 +25,7 @@ import com.mpx.player.ui.screens.local.AudioAlbumRow
 import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFastFadeTransform
 
@@ -51,7 +52,7 @@ fun AlbumsTabContent(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 80.dp),
+                contentPadding = PaddingValues(bottom = 24.dp + LocalBottomOverlayPadding.current),
             ) {
                 items(
                     items = albums,
@@ -84,7 +85,7 @@ fun AlbumsTabContent(
                 state = gridState,
                 columns = GridCells.Fixed(if (isTv) 4 else 2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 80.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

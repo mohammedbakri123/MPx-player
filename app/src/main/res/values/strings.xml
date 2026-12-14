@@ -154,6 +154,17 @@
     <string name="appearance_dock_floating">Floating</string>
     <string name="appearance_dock_docked">Docked</string>
     <string name="appearance_dock_compact">Compact</string>
+    <string name="appearance_dock_surface_label">Dock &amp; mini-player surface</string>
+    <string name="appearance_dock_surface_solid">Solid</string>
+    <string name="appearance_dock_surface_frosted">Frosted Blur</string>
+    <string name="appearance_dock_surface_liquid_glass">Liquid Glass</string>
+    <string name="appearance_player_pill_style_label">Player control pills</string>
+    <string name="appearance_player_pill_minimal">Minimal</string>
+    <string name="appearance_player_pill_liquid_glass">Liquid Glass</string>
+    <string name="appearance_player_pill_frosted">Frosted</string>
+    <string name="appearance_player_pill_solid">Solid</string>
+    <string name="appearance_continue_watching_label">Continue Watching panel</string>
+    <string name="appearance_continue_watching_desc">Show the last-played video card at the top of Local</string>
     <string name="appearance_typography_header">Typography &amp; density</string>
     <string name="appearance_font_family_label">Font family</string>
     <string name="appearance_font_system">System</string>

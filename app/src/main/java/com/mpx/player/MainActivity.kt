@@ -1,6 +1,12 @@
 package com.mpx.player
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -62,6 +68,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -134,7 +142,11 @@ import com.mpx.player.ui.components.MpxBottomBar
 import com.mpx.player.ui.components.MpxDockTab
 import com.mpx.player.ui.components.MpxNavigationRail
 import com.mpx.player.ui.components.MpxRailTab
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.LocalIsTv
+import com.mpx.player.ui.theme.LocalMpxHazeState
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxMotionStandard
 
@@ -210,6 +222,8 @@ class MainActivity : ComponentActivity() {
     private var currentCornerStyle by mutableStateOf("Balanced")
     private var currentCardStyle by mutableStateOf("Outlined")
     private var currentBottomDockStyle by mutableStateOf("Floating")
+    private var currentDockSurfaceStyle by mutableStateOf("Solid")
+    private var currentPlayerPillStyle by mutableStateOf("Minimal")
     private var currentFontFamily by mutableStateOf("System")
     private var currentUiDensity by mutableStateOf("Default")
     private var openPlayerOnStart by mutableStateOf(false)
@@ -306,6 +320,8 @@ class MainActivity : ComponentActivity() {
         currentCornerStyle = initialSettings.cornerStyle
         currentCardStyle = initialSettings.cardStyle
         currentBottomDockStyle = initialSettings.bottomDockStyle
+        currentDockSurfaceStyle = initialSettings.dockSurfaceStyle
+        currentPlayerPillStyle = initialSettings.playerPillStyle
         currentFontFamily = initialSettings.fontFamily
         currentUiDensity = initialSettings.uiDensity
 
@@ -402,6 +418,8 @@ class MainActivity : ComponentActivity() {
                     cornerStyle = currentCornerStyle,
                     cardStyle = currentCardStyle,
                     bottomDockStyle = currentBottomDockStyle,
+                    dockSurfaceStyle = currentDockSurfaceStyle,
+                    playerPillStyle = currentPlayerPillStyle,
                     fontFamily = currentFontFamily,
                     uiDensity = currentUiDensity,
                 ) {
@@ -428,6 +446,8 @@ class MainActivity : ComponentActivity() {
                         currentCornerStyle = currentCornerStyle,
                         currentCardStyle = currentCardStyle,
                         currentBottomDockStyle = currentBottomDockStyle,
+                        currentDockSurfaceStyle = currentDockSurfaceStyle,
+                        currentPlayerPillStyle = currentPlayerPillStyle,
                         currentFontFamily = currentFontFamily,
                         currentUiDensity = currentUiDensity,
                         openPlayerRequested = openPlayerOnStart,
@@ -448,6 +468,8 @@ class MainActivity : ComponentActivity() {
                             currentCornerStyle = updated.cornerStyle
                             currentCardStyle = updated.cardStyle
                             currentBottomDockStyle = updated.bottomDockStyle
+                            currentDockSurfaceStyle = updated.dockSurfaceStyle
+                            currentPlayerPillStyle = updated.playerPillStyle
                             currentFontFamily = updated.fontFamily
                             currentUiDensity = updated.uiDensity
                         },
@@ -697,6 +719,8 @@ fun MpxApp(
     currentCornerStyle: String = "Balanced",
     currentCardStyle: String = "Outlined",
     currentBottomDockStyle: String = "Floating",
+    currentDockSurfaceStyle: String = "Solid",
+    currentPlayerPillStyle: String = "Minimal",
     currentFontFamily: String = "System",
     currentUiDensity: String = "Default",
     openPlayerRequested: Boolean = false,
@@ -891,60 +915,22 @@ fun MpxApp(
             }
         }
 
+        val mainHazeState = remember { HazeState() }
+        var bottomOverlayHeightDp by remember { mutableStateOf(0.dp) }
+        val overlayDensity = LocalDensity.current
+        val scaffoldWindowInsets = if (showDock) {
+            WindowInsets.statusBars.union(
+                WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            )
+        } else {
+            ScaffoldDefaults.contentWindowInsets
+        }
+
         Scaffold(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
-            bottomBar = {
-                AnimatedVisibility(
-                    visible = showDock,
-                    enter = slideInVertically(
-                        animationSpec = tween(300, easing = MpxEasingStandard),
-                    ) { it },
-                    exit = slideOutVertically(
-                        animationSpec = tween(300, easing = MpxEasingStandard),
-                    ) { it },
-                ) {
-                    Column {
-                        // Real Media3 persistent MiniPlayer bar
-                        MiniPlayer(
-                            playbackCoordinator = playbackCoordinator,
-                            onOpenPlayer = openPlayer,
-                            onBoundsChanged = { bounds -> audioMorphState.miniBounds = bounds },
-                            hideForMorph = isActiveAudio && audioMorphState.fraction > 0.001f,
-                            onVerticalDragDelta = { deltaY ->
-                                morphScope.launch {
-                                    audioMorphState.dragByDeltaY(deltaY, morphDragRangePx)
-                                }
-                            },
-                            onVerticalDragEnd = { velocityY ->
-                                morphScope.launch {
-                                    audioMorphState.settleFromDrag(velocityY, morphDragRangePx, reducedMotion)
-                                }
-                            },
-                        )
-                        if (!isTv) {
-                            // #157 dock: mpvEx-style NavigationBar (28dp rounded top
-                            // corners, accent pill on the selected tab), same four
-                            // tabs, tap-only. The selected tab is persisted
-                            // (AppSettings.lastTabRoute) so the app reopens on it.
-                            MpxBottomBar {
-                                visibleTabs.forEach { tab ->
-                                    val selected = currentDestination?.hierarchy?.any {
-                                        it.route == tab.route
-                                    } == true
-                                    MpxDockTab(
-                                        label = stringResource(tab.labelRes),
-                                        icon = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        selected = selected,
-                                        onClick = { navigateToTab(tab.route) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            },
+            contentWindowInsets = scaffoldWindowInsets,
         ) { padding ->
         // #157 / #539: reopen on the last dock tab if still visible, else first visible tab.
         val startTabRoute = remember {
@@ -984,12 +970,18 @@ fun MpxApp(
             .padding(padding)
             .consumeWindowInsets(padding)
 
+        CompositionLocalProvider(
+            LocalMpxHazeState provides mainHazeState,
+            LocalBottomOverlayPadding provides if (showDock) bottomOverlayHeightDp else 0.dp,
+        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 // #377: keep the NavHost container full-bleed so Screen.Player
                 // never shrinks on frame 0 when popBackStack() starts exiting;
                 // non-player destinations apply Scaffold padding individually.
                 .fillMaxSize()
+                .hazeSource(state = mainHazeState)
                 .then(
                     if (isTv || currentDestination?.route !in visibleTabOrder || isLocalSearchOpen) {
                         Modifier
@@ -1235,6 +1227,8 @@ fun MpxApp(
                     cornerStyle = currentCornerStyle,
                     cardStyle = currentCardStyle,
                     bottomDockStyle = currentBottomDockStyle,
+                    dockSurfaceStyle = currentDockSurfaceStyle,
+                    playerPillStyle = currentPlayerPillStyle,
                     fontFamily = currentFontFamily,
                     uiDensity = currentUiDensity,
                 ) {
@@ -1249,6 +1243,58 @@ fun MpxApp(
             }
         }
         } // closes the #176 swipe Box around the NavHost
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showDock,
+            enter = slideInVertically(
+                animationSpec = tween(300, easing = MpxEasingStandard),
+            ) { it },
+            exit = slideOutVertically(
+                animationSpec = tween(300, easing = MpxEasingStandard),
+            ) { it },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .onSizeChanged { size ->
+                    bottomOverlayHeightDp = with(overlayDensity) { size.height.toDp() }
+                },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                MiniPlayer(
+                    playbackCoordinator = playbackCoordinator,
+                    onOpenPlayer = openPlayer,
+                    onBoundsChanged = { bounds -> audioMorphState.miniBounds = bounds },
+                    hideForMorph = isActiveAudio && audioMorphState.fraction > 0.001f,
+                    onVerticalDragDelta = { deltaY ->
+                        morphScope.launch {
+                            audioMorphState.dragByDeltaY(deltaY, morphDragRangePx)
+                        }
+                    },
+                    onVerticalDragEnd = { velocityY ->
+                        morphScope.launch {
+                            audioMorphState.settleFromDrag(velocityY, morphDragRangePx, reducedMotion)
+                        }
+                    },
+                )
+                if (!isTv) {
+                    MpxBottomBar {
+                        visibleTabs.forEach { tab ->
+                            val selected = currentDestination?.hierarchy?.any {
+                                it.route == tab.route
+                            } == true
+                            MpxDockTab(
+                                label = stringResource(tab.labelRes),
+                                icon = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                selected = selected,
+                                onClick = { navigateToTab(tab.route) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        } // closes overlay Box
+        } // closes CompositionLocalProvider
     }
     } // closes the TV navigation Row
 
@@ -1316,6 +1362,8 @@ fun MpxApp(
                         cornerStyle = currentCornerStyle,
                         cardStyle = currentCardStyle,
                         bottomDockStyle = currentBottomDockStyle,
+                        dockSurfaceStyle = currentDockSurfaceStyle,
+                        playerPillStyle = currentPlayerPillStyle,
                         fontFamily = currentFontFamily,
                         uiDensity = currentUiDensity,
                     ) {

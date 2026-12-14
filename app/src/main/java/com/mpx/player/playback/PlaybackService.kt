@@ -123,9 +123,7 @@ class PlaybackService : Service(), KoinComponent {
                 }
 
                 override fun onStop() {
-                    playbackCoordinator.pause()
-                    playbackCoordinator.setVideoBackgroundActive(false)
-                    playbackCoordinator.setBackgroundPlaying(false)
+                    playbackCoordinator.stop()
                     stopForegroundInternal(removeNotification = true)
                     stopSelf()
                 }
@@ -154,11 +152,43 @@ class PlaybackService : Service(), KoinComponent {
         MediaButtonReceiver.handleIntent(mediaSession, intent)
 
         when (intent?.action) {
-            ACTION_PLAY -> playbackCoordinator.play()
+            ACTION_PLAY -> {
+                playbackCoordinator.play()
+                if (!isForegroundActive) {
+                    updateSessionAndNotification(
+                        playbackCoordinator.playbackState.value,
+                        forceForegroundIfStarting = true,
+                    )
+                }
+            }
             ACTION_PAUSE -> playbackCoordinator.pause()
-            ACTION_TOGGLE -> playbackCoordinator.togglePlayPause()
-            ACTION_NEXT -> playbackCoordinator.skipNext()
-            ACTION_PREVIOUS -> playbackCoordinator.skipPrevious()
+            ACTION_TOGGLE -> {
+                playbackCoordinator.togglePlayPause()
+                if (!isForegroundActive) {
+                    updateSessionAndNotification(
+                        playbackCoordinator.playbackState.value,
+                        forceForegroundIfStarting = true,
+                    )
+                }
+            }
+            ACTION_NEXT -> {
+                playbackCoordinator.skipNext()
+                if (!isForegroundActive) {
+                    updateSessionAndNotification(
+                        playbackCoordinator.playbackState.value,
+                        forceForegroundIfStarting = true,
+                    )
+                }
+            }
+            ACTION_PREVIOUS -> {
+                playbackCoordinator.skipPrevious()
+                if (!isForegroundActive) {
+                    updateSessionAndNotification(
+                        playbackCoordinator.playbackState.value,
+                        forceForegroundIfStarting = true,
+                    )
+                }
+            }
             // Issue #351: PiP seek follows the double-tap skip setting
             // (5/10/15/30 s, default 10), read live here so a changed
             // setting applies even to PiP params built earlier. The
@@ -167,9 +197,7 @@ class PlaybackService : Service(), KoinComponent {
             ACTION_SEEK_FORWARD_10 -> playbackCoordinator.skipForward(skipDurationMs())
             ACTION_SEEK_BACKWARD_10 -> playbackCoordinator.skipBackward(skipDurationMs())
             ACTION_STOP -> {
-                playbackCoordinator.pause()
-                playbackCoordinator.setVideoBackgroundActive(false)
-                playbackCoordinator.setBackgroundPlaying(false)
+                playbackCoordinator.stop()
                 stopForegroundInternal(removeNotification = true)
                 stopSelf()
             }
@@ -306,34 +334,28 @@ class PlaybackService : Service(), KoinComponent {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val prevPendingIntent = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, PlaybackService::class.java).apply { action = ACTION_PREVIOUS },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        val prevPendingIntent = serviceActionPendingIntent(
+            requestCode = 1,
+            action = ACTION_PREVIOUS,
+            foreground = true,
         )
 
-        val togglePendingIntent = PendingIntent.getService(
-            this,
-            2,
-            Intent(this, PlaybackService::class.java).apply {
-                action = if (state.isPlaying) ACTION_PAUSE else ACTION_PLAY
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        val togglePendingIntent = serviceActionPendingIntent(
+            requestCode = 2,
+            action = if (state.isPlaying) ACTION_PAUSE else ACTION_PLAY,
+            foreground = !state.isPlaying,
         )
 
-        val nextPendingIntent = PendingIntent.getService(
-            this,
-            3,
-            Intent(this, PlaybackService::class.java).apply { action = ACTION_NEXT },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        val nextPendingIntent = serviceActionPendingIntent(
+            requestCode = 3,
+            action = ACTION_NEXT,
+            foreground = true,
         )
 
-        val stopPendingIntent = PendingIntent.getService(
-            this,
-            4,
-            Intent(this, PlaybackService::class.java).apply { action = ACTION_STOP },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        val stopPendingIntent = serviceActionPendingIntent(
+            requestCode = 4,
+            action = ACTION_STOP,
+            foreground = false,
         )
 
         // Localised notification text (issue #99): action titles and
@@ -413,6 +435,20 @@ class PlaybackService : Service(), KoinComponent {
             if (isForegroundActive) {
                 stopForegroundInternal(removeNotification = false)
             }
+        }
+    }
+
+    private fun serviceActionPendingIntent(
+        requestCode: Int,
+        action: String,
+        foreground: Boolean,
+    ): PendingIntent {
+        val intent = Intent(this, PlaybackService::class.java).apply { this.action = action }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return if (foreground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, requestCode, intent, flags)
+        } else {
+            PendingIntent.getService(this, requestCode, intent, flags)
         }
     }
 

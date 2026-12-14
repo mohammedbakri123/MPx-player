@@ -53,6 +53,7 @@ import com.mpx.player.ui.screens.local.artistMonogramColor
 import com.mpx.player.ui.screens.local.artistMonogramInitials
 import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
@@ -103,7 +104,7 @@ fun MusicCollectionDetailView(
         modifier = modifier
             .fillMaxSize()
             .background(MpxTheme.colors.black),
-        contentPadding = PaddingValues(bottom = 88.dp),
+        contentPadding = PaddingValues(bottom = 24.dp + LocalBottomOverlayPadding.current),
     ) {
         item(key = "detail_hero") {
             Box(

@@ -148,6 +148,8 @@ fun SettingsScreen(
             next.cornerStyle != settings.cornerStyle ||
             next.cardStyle != settings.cardStyle ||
             next.bottomDockStyle != settings.bottomDockStyle ||
+            next.dockSurfaceStyle != settings.dockSurfaceStyle ||
+            next.playerPillStyle != settings.playerPillStyle ||
             next.fontFamily != settings.fontFamily ||
             next.uiDensity != settings.uiDensity
         ) {

@@ -40,7 +40,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.BottomDockStyle
+import com.mpx.player.domain.settings.DockSurfaceStyle
+import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxIconSize
 import com.mpx.player.ui.theme.MpxShapes
@@ -174,9 +180,7 @@ fun MpxBottomBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(60.dp)
-                        .clip(CircleShape)
-                        .background(MpxTheme.colors.surfaceElevated)
-                        .border(MpxHairline, MpxTheme.colors.borderSubtle, CircleShape)
+                        .mpxDockSurface(shape = CircleShape, isDocked = false)
                         .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -197,9 +201,7 @@ fun MpxBottomBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .clip(CircleShape)
-                        .background(MpxTheme.colors.surfaceElevated)
-                        .border(MpxHairline, MpxTheme.colors.borderSubtle, CircleShape)
+                        .mpxDockSurface(shape = CircleShape, isDocked = false)
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -217,7 +219,7 @@ fun MpxBottomBar(
             Column(
                 modifier = modifier
                     .fillMaxWidth()
-                    .background(MpxTheme.colors.surfaceRaised),
+                    .mpxDockSurface(shape = RectangleShape, isDocked = true, showBorder = false),
             ) {
                 HorizontalDivider(
                     color = MpxTheme.colors.borderSubtle,
@@ -432,6 +434,124 @@ fun MpxCompactTopBar(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             actions()
+        }
+    }
+}
+
+/**
+ * Shared dock & mini-player surface modifier supporting [DockSurfaceStyle.SOLID],
+ * [DockSurfaceStyle.FROSTED] (live Haze blur over scrolling content), and
+ * [DockSurfaceStyle.LIQUID_GLASS] (live Haze blur + refractive sheen + crisp specular rim).
+ */
+@Composable
+fun Modifier.mpxDockSurface(
+    shape: Shape,
+    isDocked: Boolean = false,
+    showBorder: Boolean = true,
+): Modifier {
+    val surfaceStyle = MpxTheme.appearance.dockSurfaceStyle
+    val hazeState = LocalMpxHazeState.current
+    val baseColor = if (isDocked) MpxTheme.colors.surfaceRaised else MpxTheme.colors.surfaceElevated
+    val isLight = MpxTheme.colors.black.luminance() > 0.5f
+
+    return when (surfaceStyle) {
+        DockSurfaceStyle.SOLID -> {
+            this
+                .clip(shape)
+                .background(baseColor, shape)
+                .then(
+                    if (showBorder && !isDocked) {
+                        Modifier.border(MpxHairline, MpxTheme.colors.borderSubtle, shape)
+                    } else {
+                        Modifier
+                    },
+                )
+        }
+
+        DockSurfaceStyle.FROSTED -> {
+            val blurModifier = if (hazeState != null) {
+                Modifier.hazeEffect(
+                    state = hazeState,
+                    style = HazeDefaults.style(
+                        blurRadius = 22.dp,
+                        backgroundColor = baseColor,
+                        tint = HazeDefaults.tint(baseColor.copy(alpha = if (isLight) 0.72f else 0.58f)),
+                    ),
+                )
+            } else {
+                Modifier.background(baseColor.copy(alpha = if (isLight) 0.88f else 0.80f), shape)
+            }
+            val borderColor = if (isLight) {
+                Color.White.copy(alpha = 0.55f)
+            } else {
+                Color.White.copy(alpha = 0.14f)
+            }
+            this
+                .clip(shape)
+                .then(blurModifier)
+                .then(
+                    if (showBorder && !isDocked) {
+                        Modifier.border(MpxHairline, borderColor, shape)
+                    } else {
+                        Modifier
+                    },
+                )
+        }
+
+        DockSurfaceStyle.LIQUID_GLASS -> {
+            val blurModifier = if (hazeState != null) {
+                Modifier.hazeEffect(
+                    state = hazeState,
+                    style = HazeDefaults.style(
+                        blurRadius = 28.dp,
+                        backgroundColor = baseColor,
+                        tint = HazeDefaults.tint(baseColor.copy(alpha = if (isLight) 0.46f else 0.34f)),
+                    ),
+                )
+            } else {
+                Modifier.background(baseColor.copy(alpha = if (isLight) 0.72f else 0.58f), shape)
+            }
+            val sheenBrush = Brush.verticalGradient(
+                colors = if (isLight) {
+                    listOf(
+                        Color.White.copy(alpha = 0.46f),
+                        Color.White.copy(alpha = 0.08f),
+                        Color.White.copy(alpha = 0.20f),
+                    )
+                } else {
+                    listOf(
+                        Color.White.copy(alpha = 0.18f),
+                        Color.White.copy(alpha = 0.02f),
+                        Color.White.copy(alpha = 0.07f),
+                    )
+                },
+            )
+            val rimBrush = Brush.verticalGradient(
+                colors = if (isLight) {
+                    listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.White.copy(alpha = 0.25f),
+                        Color.Black.copy(alpha = 0.08f),
+                    )
+                } else {
+                    listOf(
+                        Color.White.copy(alpha = 0.42f),
+                        Color.White.copy(alpha = 0.12f),
+                        Color.White.copy(alpha = 0.18f),
+                    )
+                },
+            )
+            this
+                .clip(shape)
+                .then(blurModifier)
+                .background(sheenBrush, shape)
+                .then(
+                    if (showBorder && !isDocked) {
+                        Modifier.border(width = 1.dp, brush = rimBrush, shape = shape)
+                    } else {
+                        Modifier
+                    },
+                )
         }
     }
 }
