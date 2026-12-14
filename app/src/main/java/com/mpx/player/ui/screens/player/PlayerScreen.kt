@@ -46,12 +46,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -95,7 +98,9 @@ import com.mpx.player.util.PipUtils
 import com.mpx.player.util.SubtitleUtils
 import com.mpx.player.util.SubtitleValidationResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -155,8 +160,12 @@ fun PlayerScreen(
     val targetOrientation by viewModel.targetOrientation.collectAsState()
 
     val isAudioMode = state.currentItem?.isVideo == false && !isInPipMode
-    LaunchedEffect(targetOrientation, isInPipMode, isAudioMode, activity, isTv) {
-        if (!isTv && !isInPipMode) {
+    var isClosing by remember { mutableStateOf(false) }
+    val exitScrimAlpha = remember { Animatable(0f) }
+    val currentOrientationState = rememberUpdatedState(LocalConfiguration.current.orientation)
+
+    LaunchedEffect(targetOrientation, isInPipMode, isAudioMode, isClosing, activity, isTv) {
+        if (!isTv && !isInPipMode && !isClosing) {
             activity?.requestedOrientation = if (isAudioMode) {
                 ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             } else {
@@ -445,8 +454,54 @@ fun PlayerScreen(
     val reducedMotion = rememberReducedMotion()
     val predictiveBackProgress = remember { Animatable(0f) }
     var predictiveBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+    val requestVideoClose: (Boolean) -> Unit = { fromPredictiveBack ->
+        if (isAudioMode || isInPipMode) {
+            onClose()
+        } else if (!isClosing) {
+            isClosing = true
+            controlsVisible = false
+            playbackSheetPage = null
+            scope.launch {
+                if (reducedMotion) {
+                    exitScrimAlpha.snapTo(1f)
+                    predictiveBackProgress.snapTo(0f)
+                } else {
+                    if (fromPredictiveBack || predictiveBackProgress.value > 0f) {
+                        launch {
+                            predictiveBackProgress.animateTo(
+                                targetValue = 0f,
+                                animationSpec = tween(durationMillis = 90, easing = MpxEasingStandard),
+                            )
+                        }
+                    }
+                    exitScrimAlpha.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 90, easing = MpxEasingStandard),
+                    )
+                }
+                if (shouldPreRotateToPortrait(
+                        isTv = isTv,
+                        isInPipMode = isInPipMode,
+                        isAudioMode = isAudioMode,
+                        enteredFromPortrait = enteredFromPortrait,
+                        prePlayerRequestedOrientation = prePlayerRequestedOrientation,
+                        currentOrientation = currentOrientationState.value,
+                    ) && activity != null
+                ) {
+                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    withTimeoutOrNull(300L) {
+                        snapshotFlow { currentOrientationState.value }
+                            .first { it == Configuration.ORIENTATION_PORTRAIT }
+                    }
+                }
+                onClose()
+            }
+        }
+    }
+
     val videoPredictiveBackEnabled = !isAudioMode &&
         !isInPipMode &&
+        !isClosing &&
         !state.isLocked &&
         !showVideoEnhancements &&
         playbackSheetPage == null &&
@@ -461,7 +516,7 @@ fun PlayerScreen(
                     predictiveBackProgress.snapTo(backEvent.progress.coerceIn(0f, 1f))
                 }
             }
-            onClose()
+            requestVideoClose(true)
         } catch (_: CancellationException) {
             if (reducedMotion) {
                 predictiveBackProgress.snapTo(0f)
@@ -728,7 +783,7 @@ fun PlayerScreen(
                     }
                     PlayerKeyCommand.STOP_AND_CLOSE -> {
                         viewModel.stop()
-                        onClose()
+                        requestVideoClose(false)
                         true
                     }
                     PlayerKeyCommand.SKIP_NEXT -> {
@@ -873,7 +928,7 @@ fun PlayerScreen(
                 .graphicsLayer { alpha = predictiveControlsAlpha },
         ) {
             PlayerTopChrome(
-                onClose = onClose,
+                onClose = { requestVideoClose(false) },
                 state = state,
                 currentSettings = currentSettings,
                 isFavourite = isFavourite,
@@ -970,6 +1025,16 @@ fun PlayerScreen(
             )
         }
 
+        // Opaque exit scrim masks SurfaceView HWC layer before portrait pre-rotation and popBackStack
+        if (!isAudioMode && exitScrimAlpha.value > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = exitScrimAlpha.value }
+                    .background(MpxTheme.colors.black),
+            )
+        }
+
         // Tutorial overlay (inside root Box so onPreviewKeyEvent intercepts tutorial keys)
         if (showTutorial && !isInPipMode && !isAudioMode) {
             PlayerTutorialOverlay(
@@ -1030,3 +1095,22 @@ fun PlayerScreen(
 
 
 }
+
+/**
+ * Returns true when leaving a landscape video that was launched from portrait,
+ * meaning the activity should rotate back to portrait under the player's exit
+ * scrim before popping the back stack so the library never flashes in landscape.
+ */
+internal fun shouldPreRotateToPortrait(
+    isTv: Boolean,
+    isInPipMode: Boolean,
+    isAudioMode: Boolean,
+    enteredFromPortrait: Boolean,
+    prePlayerRequestedOrientation: Int,
+    currentOrientation: Int,
+): Boolean = !isTv &&
+    !isInPipMode &&
+    !isAudioMode &&
+    enteredFromPortrait &&
+    prePlayerRequestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED &&
+    currentOrientation == Configuration.ORIENTATION_LANDSCAPE

@@ -50,7 +50,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -237,6 +236,7 @@ class MainActivity : ComponentActivity() {
     // without this the activity cannot tell whether the Player is visible.
     // Null until the first composition reports; null means "not Player".
     private var currentRoute by mutableStateOf<String?>(null)
+    private var isPlayerVisible by mutableStateOf(false)
     private var isAudioSheetExpanded by mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -348,7 +348,7 @@ class MainActivity : ComponentActivity() {
                 else -> systemIsDark
             }
             val isPlayerRoute = currentRoute == Screen.Player.route
-            val useDarkBars = isPlayerRoute || isAudioSheetExpanded || isDarkTheme
+            val useDarkBars = isPlayerRoute || isPlayerVisible || isAudioSheetExpanded || isDarkTheme
             LaunchedEffect(useDarkBars) {
                 enableEdgeToEdge(
                     statusBarStyle = if (useDarkBars) SystemBarStyle.dark(Color.TRANSPARENT)
@@ -466,6 +466,9 @@ class MainActivity : ComponentActivity() {
                             if (route != Screen.Player.route) {
                                 PipUtils.updatePipParams(this@MainActivity, settingsRepository.load(), false)
                             }
+                        },
+                        onPlayerVisibleChanged = { visible ->
+                            isPlayerVisible = visible
                         },
                         onAudioSheetExpandedChanged = { expanded ->
                             isAudioSheetExpanded = expanded
@@ -684,14 +687,20 @@ fun MpxApp(
     // Issue #206: reports the NavHost's current route to the activity,
     // which gates Home-press PiP on the Player being visible.
     onDestinationChanged: ((String?) -> Unit)? = null,
+    onPlayerVisibleChanged: ((Boolean) -> Unit)? = null,
     onAudioSheetExpandedChanged: ((Boolean) -> Unit)? = null,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    val isPlayerVisible = visibleEntries.any { it.destination.route == Screen.Player.route }
     // Issue #206: mirror the route to the activity on every change.
     LaunchedEffect(currentDestination?.route) {
         onDestinationChanged?.invoke(currentDestination?.route)
+    }
+    LaunchedEffect(isPlayerVisible) {
+        onPlayerVisibleChanged?.invoke(isPlayerVisible)
     }
 
     // Issue #176: swipe on the page switches dock tabs. The dock tap
@@ -794,7 +803,7 @@ fun MpxApp(
     val allTabRoutes = remember { navigationTabs.map { it.route } }
     val visibleTabs = remember(currentSettings) { visibleNavigationTabs(currentSettings) }
     val visibleTabOrder = remember(visibleTabs) { visibleTabs.map { it.route } }
-    val showDock = !isInPipMode && currentDestination?.route in allTabRoutes
+    val showDock = !isInPipMode && !isPlayerVisible && currentDestination?.route in allTabRoutes
 
     LaunchedEffect(currentDestination?.route, sharedNetworkUrl) {
         val reloaded = settingsRepository.load()
@@ -941,17 +950,16 @@ fun MpxApp(
         // is harmless.
         var isLocalSearchOpen by remember { mutableStateOf(false) }
         val swipeThresholdPx = with(density) { 100.dp.toPx() }
+        val scaffoldRouteModifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+
         Box(
             modifier = Modifier
-                // #377: the Player route skips the Scaffold's padding.
-                // That padding follows the system bars, so on the player
-                // it made the video shrink whenever the status bar
-                // appeared (1080x2356 <-> 1080x1934). MX draws the video
-                // full screen behind the bars and only pads the chrome,
-                // so the player does the same: zero padding here, and
-                // PlayerScreen pads its own top/bottom overlays.
-                .padding(if (currentDestination?.route == Screen.Player.route) PaddingValues(0.dp) else padding)
-                .consumeWindowInsets(if (currentDestination?.route == Screen.Player.route) PaddingValues(0.dp) else padding)
+                // #377: keep the NavHost container full-bleed so Screen.Player
+                // never shrinks on frame 0 when popBackStack() starts exiting;
+                // non-player destinations apply Scaffold padding individually.
                 .fillMaxSize()
                 .then(
                     if (isTv || currentDestination?.route !in visibleTabOrder || isLocalSearchOpen) {
@@ -992,6 +1000,7 @@ fun MpxApp(
             popExitTransition = { mpxTabExit(allTabRoutes, density, isRtl, reducedMotion) },
         ) {
             composable(Screen.Local.route) {
+                Box(scaffoldRouteModifier) {
                 LocalScreen(
                     permissionLauncher = localPermissionLauncher,
                     permissionResultHandler = localPermissionHandler,
@@ -1008,23 +1017,29 @@ fun MpxApp(
                     // mid-search cannot switch tabs and destroy the query.
                     onSearchPageChanged = { isLocalSearchOpen = it },
                 )
+                }
             }
             composable(Screen.Music.route) {
+                Box(scaffoldRouteModifier) {
                 MusicScreen(
                     permissionLauncher = musicPermissionLauncher,
                     permissionResultHandler = musicPermissionHandler,
                     onOpenPlayer = openPlayer,
                     playbackCoordinator = playbackCoordinator,
                 )
+                }
             }
             composable(Screen.Network.route) {
+                Box(scaffoldRouteModifier) {
                 NetworkScreen(
                     sharedUrl = sharedNetworkUrl,
                     onSharedUrlConsumed = onSharedNetworkUrlConsumed,
                     onOpenPlayer = openPlayer,
                 )
+                }
             }
             composable(Screen.Me.route) {
+                Box(scaffoldRouteModifier) {
                 MeScreen(
                     // Issue #251: route tab shortcuts through
                     // navigateToTab, which persists lastTabRoute — the
@@ -1042,22 +1057,28 @@ fun MpxApp(
                     currentLanguage = currentLanguage,
                     onLanguageChanged = onLanguageChanged,
                 )
+                }
             }
             composable(Screen.History.route) {
+                Box(scaffoldRouteModifier) {
                 HistoryScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onOpenPlayer = openPlayer,
                     playbackCoordinator = playbackCoordinator,
                 )
+                }
             }
             composable(Screen.Playlists.route) {
+                Box(scaffoldRouteModifier) {
                 PlaylistsScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onOpenPlayer = openPlayer,
                     playbackCoordinator = playbackCoordinator,
                 )
+                }
             }
             composable(Screen.Settings.route) {
+                Box(scaffoldRouteModifier) {
                 SettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onOpenOverlaySettings = { navController.navigate(Screen.OverlaySettings.route) },
@@ -1071,14 +1092,18 @@ fun MpxApp(
                     onAppearanceChanged = onAppearanceChanged,
                     playbackCoordinator = playbackCoordinator,
                 )
+                }
             }
             composable(Screen.OverlaySettings.route) {
+                Box(scaffoldRouteModifier) {
                 OverlaySettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
                     playbackCoordinator = playbackCoordinator,
                 )
+                }
             }
             composable(Screen.AdvancedSettings.route) {
+                Box(scaffoldRouteModifier) {
                 AdvancedSettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
                     mpvConfigFolderLauncher = mpvConfigFolderLauncher,
@@ -1088,11 +1113,14 @@ fun MpxApp(
                     settingsImportLauncher = settingsImportLauncher,
                     settingsImportHandler = settingsImportHandler,
                 )
+                }
             }
             composable(Screen.AboutBeta.route) {
+                Box(scaffoldRouteModifier) {
                 AboutBetaScreen(
                     onNavigateBack = { navController.popBackStack() },
                 )
+                }
             }
             // File-list Media Information (mpvEx-style): the path
             // argument arrives URL-decoded by the navigation library.
@@ -1103,10 +1131,12 @@ fun MpxApp(
                 ),
             ) { backStackEntry ->
                 val filePath = backStackEntry.arguments?.getString("filePath") ?: ""
+                Box(scaffoldRouteModifier) {
                 FileMediaInfoScreen(
                     filePath = filePath,
                     onNavigateBack = { navController.popBackStack() },
                 )
+                }
             }
             composable(
                 route = Screen.Player.route,
