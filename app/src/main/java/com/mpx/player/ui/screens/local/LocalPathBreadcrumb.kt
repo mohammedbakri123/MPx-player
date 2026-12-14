@@ -2,11 +2,11 @@ package com.mpx.player.ui.screens.local
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,18 +35,9 @@ data class PathSegment(
 
 /**
  * Local's path visualizer / breadcrumb (#146, root label renamed to
- * "Home" by #170). Replaces the old "FOLDERS n + Sort:" section-header
- * row: at the root it shows just "Home"; inside a folder it shows
- * "Home / FolderName". Every ancestor segment is tappable and navigates
- * is plain text and ellipsizes instead of pushing the row off-screen.
- *
- * Segments must be ordered root-first with the current level last. The
- * list form is deliberate: today Local navigation is one level deep
- * (root -> folder), but the row already renders deeper stacks, so a
- * future folder stack only has to pass more segments.
- *
- * Built from #105 tokens — no hardcoded colours. Segments get 14dp of
- * vertical padding so each tappable segment is a 48dp touch target.
+ * "Home" by #170). When [trailingText] (e.g. "25 folders • 339 videos") is
+ * provided, it sits attached directly under the header title so it reads as
+ * part of the header rather than floating detached in the opposite corner.
  */
 @Composable
 fun LocalPathBreadcrumb(
@@ -55,78 +46,80 @@ fun LocalPathBreadcrumb(
     trailingText: String? = null,
     badgeText: String? = null,
 ) {
-    Row(
+    val verticalSegPadding = if (trailingText != null) 6.dp else 14.dp
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MpxSpaceL),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = MpxSpaceL)
+            .padding(top = if (trailingText != null) 8.dp else 0.dp, bottom = if (trailingText != null) 8.dp else 0.dp),
     ) {
-        segments.forEachIndexed { index, segment ->
-            if (index > 0) {
-                Text(
-                    text = "/",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MpxTheme.colors.textMuted,
-                    modifier = Modifier.padding(horizontal = MpxSpaceS),
-                )
-            }
-            val onClick = segment.onClick
-            if (onClick != null) {
-                Box(
-                    modifier = Modifier
-                        .clip(MpxShapes.small)
-                        .mpxFocusHighlight(MpxShapes.small)
-                        .clickable(onClick = onClick)
-                        .padding(horizontal = 6.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            segments.forEachIndexed { index, segment ->
+                if (index > 0) {
                     Text(
-                        text = segment.label,
+                        text = "/",
                         style = MaterialTheme.typography.titleSmall,
-                        color = MpxTheme.colors.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = MpxTheme.colors.textMuted,
+                        modifier = Modifier.padding(horizontal = MpxSpaceS),
                     )
                 }
-            } else {
-                // Current level: plain text, flexes (without filling) so a
-                // long folder name ellipsizes instead of pushing the badge
-                // — or the row — off-screen.
-                Box(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .padding(horizontal = 6.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        text = segment.label,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = MpxTheme.colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                val onClick = segment.onClick
+                if (onClick != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(MpxShapes.small)
+                            .mpxFocusHighlight(MpxShapes.small)
+                            .clickable(onClick = onClick)
+                            .padding(horizontal = 6.dp, vertical = verticalSegPadding),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = segment.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MpxTheme.colors.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    // Current level: plain text, flexes (without filling) so a
+                    // long folder name ellipsizes instead of pushing the badge
+                    // — or the row — off-screen.
+                    Box(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(horizontal = 6.dp, vertical = verticalSegPadding),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            text = segment.label,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = MpxTheme.colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            }
-        }
-        if (trailingText != null || badgeText != null) {
-            Spacer(modifier = Modifier.weight(1f))
-            if (trailingText != null) {
-                Text(
-                    text = trailingText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MpxTheme.colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (trailingText != null && badgeText != null) {
-                Spacer(modifier = Modifier.width(8.dp))
             }
             if (badgeText != null) {
+                Spacer(modifier = Modifier.weight(1f))
                 MpxBadge(text = badgeText, highlighted = true)
             }
+        }
+        if (trailingText != null) {
+            Text(
+                text = trailingText,
+                style = MaterialTheme.typography.labelMedium,
+                color = MpxTheme.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
+            )
         }
     }
 }

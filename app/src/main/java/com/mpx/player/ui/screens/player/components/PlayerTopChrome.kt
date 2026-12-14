@@ -280,17 +280,7 @@ fun PlayerTopChrome(
             ) {
                 FloatingIsland(
                     shape = CircleShape,
-                    backgroundColor = if (hideControlsBackground) {
-                        Color.Transparent
-                    } else {
-                        MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA)
-                    },
-                    borderColor = if (hideControlsBackground) {
-                        Color.Transparent
-                    } else {
-                        MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA)
-                    },
-                    borderWidth = if (hideControlsBackground) 0.dp else MpxHairline,
+                    hideBackground = hideControlsBackground,
                     elevation = 0.dp,
                 ) {
                     Row(

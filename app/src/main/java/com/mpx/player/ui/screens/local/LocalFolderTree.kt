@@ -431,7 +431,7 @@ fun LocalFolderTree(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 80.dp + LocalBottomOverlayPadding.current),
+            contentPadding = PaddingValues(bottom = 24.dp + LocalBottomOverlayPadding.current),
         ) {
             items(
                 items = visibleRows,

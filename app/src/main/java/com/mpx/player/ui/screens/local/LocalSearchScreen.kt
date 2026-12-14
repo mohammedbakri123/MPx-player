@@ -240,7 +240,7 @@ fun LocalSearchScreen(
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 80.dp + LocalBottomOverlayPadding.current),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
                     ) {
                         // Folders first, then files — the same order Local
                         // uses, each group under its own header. The rows

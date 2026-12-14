@@ -2,6 +2,7 @@ package com.mpx.player.ui.screens.player
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -112,5 +113,19 @@ class VideoExitTransitionTest {
                 currentOrientation = Configuration.ORIENTATION_LANDSCAPE,
             ),
         )
+    }
+
+    @Test
+    fun `detaches SurfaceView once closing and opaque exit scrim is reached`() {
+        assertFalse(shouldDetachVideoSurfaceForExit(isClosing = false, exitScrimAlpha = 0f))
+        assertFalse(shouldDetachVideoSurfaceForExit(isClosing = false, exitScrimAlpha = 1f))
+        assertFalse(shouldDetachVideoSurfaceForExit(isClosing = true, exitScrimAlpha = 0.5f))
+        assertTrue(shouldDetachVideoSurfaceForExit(isClosing = true, exitScrimAlpha = 0.99f))
+        assertTrue(shouldDetachVideoSurfaceForExit(isClosing = true, exitScrimAlpha = 1f))
+    }
+
+    @Test
+    fun `pre-rotation timeout gives slow window transitions at least two seconds`() {
+        assertEquals(2000L, PRE_ROTATE_PORTRAIT_TIMEOUT_MS)
     }
 }

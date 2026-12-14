@@ -133,7 +133,7 @@ fun LocalFolderContent(
                     LazyColumn(
                         state = videoListState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 80.dp + LocalBottomOverlayPadding.current),
+                        contentPadding = PaddingValues(bottom = 24.dp + LocalBottomOverlayPadding.current),
                     ) {
                         items(
                             items = currentSubfolders,
@@ -203,7 +203,7 @@ fun LocalFolderContent(
                         state = videoGridState,
                         columns = GridCells.Fixed(resolvedVideoGridColumns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 80.dp + LocalBottomOverlayPadding.current),
+                        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

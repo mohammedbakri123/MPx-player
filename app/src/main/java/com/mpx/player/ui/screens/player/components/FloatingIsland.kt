@@ -21,8 +21,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.settings.PlayerPillStyle
+import com.mpx.player.ui.theme.LocalMpxPlayerBackdrop
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxLiquidGlassSurface
 
 /**
  * Consumes remaining pointer downs on the [PointerEventPass.Main] pass after
@@ -108,27 +110,15 @@ internal fun Modifier.playerPillSurface(
             .background(MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA), shape)
             .border(MpxHairline, MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA), shape)
 
-        PlayerPillStyle.LIQUID_GLASS -> {
-            val glassSheen = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.24f),
-                    Color.White.copy(alpha = 0.04f),
-                    Color.White.copy(alpha = 0.10f),
-                ),
-            )
-            val specularRim = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.56f),
-                    Color.White.copy(alpha = 0.14f),
-                    Color.White.copy(alpha = 0.24f),
-                ),
-            )
-            this
-                .clip(shape)
-                .background(Color(0xFF0E1016).copy(alpha = 0.42f), shape)
-                .background(glassSheen, shape)
-                .border(width = 1.dp, brush = specularRim, shape = shape)
-        }
+        PlayerPillStyle.LIQUID_GLASS -> this.mpxLiquidGlassSurface(
+            shape = shape,
+            isLight = false,
+            isOverVideo = true,
+            backdrop = LocalMpxPlayerBackdrop.current,
+            backdropBaseColor = Color.Black,
+            showRim = true,
+            shadowElevation = 6.dp,
+        )
 
         PlayerPillStyle.FROSTED -> {
             val frostWash = Brush.verticalGradient(
@@ -163,11 +153,13 @@ fun FloatingIsland(
     borderColor: Color = Color.Unspecified,
     borderWidth: Dp = MpxHairline,
     elevation: Dp = 8.dp,
+    hideBackground: Boolean = false,
     contentAlignment: Alignment = Alignment.Center,
     consumeTouches: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val useThemePillStyle = backgroundColor == Color.Unspecified && borderColor == Color.Unspecified
+    val isLiquidGlassPill = useThemePillStyle && MpxTheme.appearance.playerPillStyle == PlayerPillStyle.LIQUID_GLASS
     val resolvedBg = if (backgroundColor == Color.Unspecified) {
         MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA)
     } else {
@@ -182,10 +174,10 @@ fun FloatingIsland(
     Box(
         modifier = (if (consumeTouches) Modifier.consumeUnconsumedPointerEvents() else Modifier)
             .then(modifier)
-            .shadow(elevation = elevation, shape = shape, clip = false)
+            .shadow(elevation = if (hideBackground || isLiquidGlassPill) 0.dp else elevation, shape = shape, clip = false)
             .then(
                 if (useThemePillStyle) {
-                    Modifier.playerPillSurface(hideBackground = false, shape = shape)
+                    Modifier.playerPillSurface(hideBackground = hideBackground, shape = shape)
                 } else {
                     Modifier
                         .then(
