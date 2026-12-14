@@ -3,24 +3,13 @@ package com.mpx.player.ui.screens.player.components
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -39,48 +28,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.rememberCoroutineScope
-import com.mpx.player.util.LyricsProvider
-import com.mpx.player.util.LyricsResult
-import com.mpx.player.util.LyricsSource
-import kotlinx.coroutines.launch
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,22 +48,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -117,15 +69,8 @@ import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
-import com.mpx.player.playback.RepeatMode
-import com.mpx.player.ui.components.AsyncThumbnail
-import com.mpx.player.ui.components.MpxBottomSheet
-import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
-import com.mpx.player.ui.screens.player.components.playbacksheet.formatMultiplier
-import com.mpx.player.ui.theme.MpxHairline
-import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.PipUtils
@@ -138,15 +83,10 @@ import kotlin.math.roundToInt
 /**
  * Dedicated Material 3 Expressive Music Player shown for audio playback.
  *
- * Features:
- * - Dynamic album-art ambient gradient backdrop extracted from the loaded cover bitmap
- * - Swipe-left/right on album art to skip tracks + swipe-down to collapse
- * - Responsive portrait and two-pane landscape/tablet layouts
- * - Basic marquee for long titles, quick Add to Playlist + Favourite heart, remaining-time toggle,
- *   audio format pill, WavySeekBar, morphing Play/Pause hero button, Shuffle/Repeat active dots,
- *   and an upgraded Up Next Queue sheet that auto-scrolls to the active track with thumbnails.
+ * Coordinates cover-art ambient color extraction, vertical dismiss/morph drag,
+ * responsive portrait/landscape layout, and lyrics/queue bottom sheets
+ * ([MusicLyricsBottomSheet], [MusicQueueBottomSheet]).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicPlayerView(
     state: PlaybackState,
@@ -177,7 +117,6 @@ fun MusicPlayerView(
     var showLyricsSheet by remember { mutableStateOf(false) }
     var showRemainingTime by remember { mutableStateOf(false) }
 
-    // Load cover bitmap once per track so both the hero card and ambient color extractor share it.
     var coverBitmap by remember(item.id, item.uri) { mutableStateOf<Bitmap?>(null) }
     var extractedAccent by remember(item.id, item.uri) { mutableStateOf<Color?>(null) }
 
@@ -244,6 +183,57 @@ fun MusicPlayerView(
         ),
         label = "musicDismissOffsetY",
     )
+
+    val controlsPanel: @Composable (Boolean) -> Unit = { compactSpacing ->
+        MusicControlsColumn(
+            state = state,
+            item = item,
+            isFavourite = isFavourite,
+            onToggleFavourite = onToggleFavourite,
+            onAddToPlaylist = { viewModel.showAddToPlaylist(item) },
+            sliderProgress = sliderProgress,
+            displayedPositionMs = displayedPositionMs,
+            durationMs = durationMs,
+            isScrubbing = isScrubbing,
+            showRemainingTime = showRemainingTime,
+            onToggleRemainingTime = { showRemainingTime = !showRemainingTime },
+            onScrubChange = { fraction ->
+                isScrubbing = true
+                scrubFraction = fraction
+            },
+            onScrubFinished = {
+                if (durationMs > 0L) {
+                    viewModel.seekTo((scrubFraction * durationMs).toLong())
+                }
+                isScrubbing = false
+            },
+            seekBarStyle = seekBarStyle,
+            seekBarThumbStyle = seekBarThumbStyle,
+            seekBarThickness = seekBarThickness,
+            playPauseCorner = playPauseCorner,
+            showQueueSheet = showQueueSheet,
+            showLyricsSheet = showLyricsSheet,
+            onToggleShuffle = { viewModel.setShuffleEnabled(!state.shuffleEnabled) },
+            onPrevious = { viewModel.skipPrevious() },
+            onTogglePlayPause = { viewModel.togglePlayPause() },
+            onNext = { viewModel.skipNext() },
+            onCycleRepeat = { viewModel.cycleRepeatMode() },
+            onOpenQueue = { showQueueSheet = true },
+            onOpenLyrics = { showLyricsSheet = true },
+            onOpenEqualizer = {
+                if (!PipUtils.launchSystemEqualizer(context, 0)) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.equalizer_dialog_msg),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+            onOpenSleepTimer = { onOpenSheet(PlaybackSheetPage.SleepTimer) },
+            onOpenSpeed = { onOpenSheet(PlaybackSheetPage.Speed) },
+            compactSpacing = compactSpacing,
+        )
+    }
 
     Box(
         modifier = modifier
@@ -316,86 +306,16 @@ fun MusicPlayerView(
                 .padding(horizontal = if (isLandscape) 20.dp else 24.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // 1. Top Bar: Collapse, Queue Context + Format Pill, More Sheet
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.player_cd_back),
-                        tint = MpxTheme.colors.textPrimary,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.nav_music).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MpxTheme.colors.textSecondary,
-                        letterSpacing = 1.sp,
-                    )
-                    if (state.queue.size > 1 || formatBadge != null) {
-                        Spacer(Modifier.height(2.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (state.queue.size > 1) {
-                                Text(
-                                    text = "${state.currentIndex + 1} / ${state.queue.size}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MpxTheme.colors.textMuted,
-                                    fontFamily = FontFamily.Monospace,
-                                )
-                            }
-                            if (formatBadge != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(animatedAmbientColor.copy(alpha = 0.22f))
-                                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                                ) {
-                                    Text(
-                                        text = formatBadge,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                        fontWeight = FontWeight.Bold,
-                                        color = MpxTheme.colors.textPrimary,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                IconButton(
-                    onClick = { onOpenSheet(PlaybackSheetPage.Main) },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.player_cd_more),
-                        tint = MpxTheme.colors.textPrimary,
-                    )
-                }
-            }
+            MusicPlayerTopBar(
+                queueSize = state.queue.size,
+                currentIndex = state.currentIndex,
+                formatBadge = formatBadge,
+                animatedAmbientColor = animatedAmbientColor,
+                onClose = onClose,
+                onOpenMore = { onOpenSheet(PlaybackSheetPage.Main) },
+            )
 
             if (isLandscape) {
-                // Two-pane landscape / tablet layout
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -432,69 +352,10 @@ fun MusicPlayerView(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        MusicTrackHeaderRow(
-                            item = item,
-                            isFavourite = isFavourite,
-                            onToggleFavourite = onToggleFavourite,
-                            onAddToPlaylist = { viewModel.showAddToPlaylist(item) },
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        MusicSeekSection(
-                            sliderProgress = sliderProgress,
-                            displayedPositionMs = displayedPositionMs,
-                            durationMs = durationMs,
-                            bufferedPositionMs = state.bufferedPositionMs,
-                            isPlaying = state.isPlaying,
-                            isScrubbing = isScrubbing,
-                            seekBarStyle = seekBarStyle,
-                            seekBarThumbStyle = seekBarThumbStyle,
-                            seekBarThickness = seekBarThickness,
-                            showRemainingTime = showRemainingTime,
-                            onToggleRemainingTime = { showRemainingTime = !showRemainingTime },
-                            onValueChange = { fraction ->
-                                isScrubbing = true
-                                scrubFraction = fraction
-                            },
-                            onValueChangeFinished = {
-                                if (durationMs > 0L) {
-                                    viewModel.seekTo((scrubFraction * durationMs).toLong())
-                                }
-                                isScrubbing = false
-                            },
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        MusicTransportRow(
-                            state = state,
-                            playPauseCorner = playPauseCorner,
-                            onToggleShuffle = { viewModel.setShuffleEnabled(!state.shuffleEnabled) },
-                            onPrevious = { viewModel.skipPrevious() },
-                            onTogglePlayPause = { viewModel.togglePlayPause() },
-                            onNext = { viewModel.skipNext() },
-                            onCycleRepeat = { viewModel.cycleRepeatMode() },
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        MusicBottomPillBar(
-                            state = state,
-                            showQueueSheet = showQueueSheet,
-                            showLyricsSheet = showLyricsSheet,
-                            onOpenQueue = { showQueueSheet = true },
-                            onOpenLyrics = { showLyricsSheet = true },
-                            onOpenEqualizer = {
-                                if (!PipUtils.launchSystemEqualizer(context, 0)) {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.equalizer_dialog_msg),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            },
-                            onOpenSleepTimer = { onOpenSheet(PlaybackSheetPage.SleepTimer) },
-                            onOpenSpeed = { onOpenSheet(PlaybackSheetPage.Speed) },
-                        )
+                        controlsPanel(true)
                     }
                 }
             } else {
-                // Spacious portrait layout
                 Spacer(Modifier.weight(0.55f))
 
                 MusicArtworkHeroCard(
@@ -514,811 +375,193 @@ fun MusicPlayerView(
 
                 Spacer(Modifier.weight(0.65f))
 
-                MusicTrackHeaderRow(
-                    item = item,
-                    isFavourite = isFavourite,
-                    onToggleFavourite = onToggleFavourite,
-                    onAddToPlaylist = { viewModel.showAddToPlaylist(item) },
-                )
-
-                Spacer(Modifier.height(14.dp))
-
-                MusicSeekSection(
-                    sliderProgress = sliderProgress,
-                    displayedPositionMs = displayedPositionMs,
-                    durationMs = durationMs,
-                    bufferedPositionMs = state.bufferedPositionMs,
-                    isPlaying = state.isPlaying,
-                    isScrubbing = isScrubbing,
-                    seekBarStyle = seekBarStyle,
-                    seekBarThumbStyle = seekBarThumbStyle,
-                    seekBarThickness = seekBarThickness,
-                    showRemainingTime = showRemainingTime,
-                    onToggleRemainingTime = { showRemainingTime = !showRemainingTime },
-                    onValueChange = { fraction ->
-                        isScrubbing = true
-                        scrubFraction = fraction
-                    },
-                    onValueChangeFinished = {
-                        if (durationMs > 0L) {
-                            viewModel.seekTo((scrubFraction * durationMs).toLong())
-                        }
-                        isScrubbing = false
-                    },
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                MusicTransportRow(
-                    state = state,
-                    playPauseCorner = playPauseCorner,
-                    onToggleShuffle = { viewModel.setShuffleEnabled(!state.shuffleEnabled) },
-                    onPrevious = { viewModel.skipPrevious() },
-                    onTogglePlayPause = { viewModel.togglePlayPause() },
-                    onNext = { viewModel.skipNext() },
-                    onCycleRepeat = { viewModel.cycleRepeatMode() },
-                )
-
-                Spacer(Modifier.height(22.dp))
-
-                MusicBottomPillBar(
-                    state = state,
-                    showQueueSheet = showQueueSheet,
-                    showLyricsSheet = showLyricsSheet,
-                    onOpenQueue = { showQueueSheet = true },
-                    onOpenLyrics = { showLyricsSheet = true },
-                    onOpenEqualizer = {
-                        if (!PipUtils.launchSystemEqualizer(context, 0)) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.equalizer_dialog_msg),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    },
-                    onOpenSleepTimer = { onOpenSheet(PlaybackSheetPage.SleepTimer) },
-                    onOpenSpeed = { onOpenSheet(PlaybackSheetPage.Speed) },
-                )
+                controlsPanel(false)
             }
         }
     }
 
     if (showLyricsSheet) {
-        val lyricsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val lyricsListState = rememberLazyListState()
-        val lyricsScope = rememberCoroutineScope()
-        val cacheKey = "${item.id}_${item.uri}"
-        var lyricsResult by remember(cacheKey) { mutableStateOf(LyricsProvider.getCached(cacheKey)) }
-        var isLoadingLyrics by remember(cacheKey) { mutableStateOf(lyricsResult == null) }
-        var onlineTried by remember(cacheKey) { mutableStateOf(false) }
-
-        LaunchedEffect(cacheKey) {
-            if (lyricsResult == null) {
-                isLoadingLyrics = true
-                lyricsResult = withContext(Dispatchers.IO) {
-                    LyricsProvider.loadLocalLyrics(item.filePath, cacheKey)
-                }
-                isLoadingLyrics = false
-            }
-        }
-
-        val activeIdx = remember(lyricsResult, state.currentPositionMs) {
-            val res = lyricsResult
-            if (res != null && res.isSynced) {
-                LyricsProvider.activeLineIndex(res.lines, state.currentPositionMs)
-            } else -1
-        }
-        LaunchedEffect(activeIdx) {
-            if (activeIdx >= 0) {
-                lyricsListState.animateScrollToItem((activeIdx - 2).coerceAtLeast(0))
-            }
-        }
-
-        MpxBottomSheet(
+        MusicLyricsBottomSheet(
+            item = item,
+            currentPositionMs = state.currentPositionMs,
+            durationMs = durationMs,
+            onSeekTo = { viewModel.seekTo(it) },
             onDismiss = { showLyricsSheet = false },
-            sheetState = lyricsSheetState,
+        )
+    }
+
+    if (showQueueSheet) {
+        MusicQueueBottomSheet(
+            state = state,
+            onSelectQueueItem = { viewModel.playLiveQueueItem(it) },
+            onDismiss = { showQueueSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun MusicPlayerTopBar(
+    queueSize: Int,
+    currentIndex: Int,
+    formatBadge: String?,
+    animatedAmbientColor: Color,
+    onClose: () -> Unit,
+    onOpenMore: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier
+                .size(48.dp)
+                .mpxFocusHighlight(CircleShape),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
-            ) {
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.player_cd_back),
+                tint = MpxTheme.colors.textPrimary,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = stringResource(R.string.nav_music).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MpxTheme.colors.textSecondary,
+                letterSpacing = 1.sp,
+            )
+            if (queueSize > 1 || formatBadge != null) {
+                Spacer(Modifier.height(2.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
-                        text = stringResource(R.string.music_lyrics_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MpxTheme.colors.textPrimary,
-                    )
-                    lyricsResult?.let { res ->
+                    if (queueSize > 1) {
+                        Text(
+                            text = "${currentIndex + 1} / $queueSize",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MpxTheme.colors.textMuted,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
+                    if (formatBadge != null) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MpxTheme.colors.primary.copy(alpha = 0.16f))
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(animatedAmbientColor.copy(alpha = 0.22f))
+                                .padding(horizontal = 6.dp, vertical = 1.dp),
                         ) {
                             Text(
-                                text = stringResource(
-                                    if (res.source == LyricsSource.LOCAL_LRC) R.string.music_lyrics_source_local
-                                    else R.string.music_lyrics_source_online,
-                                ),
-                                color = MpxTheme.colors.primary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                text = formatBadge,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = MpxTheme.colors.textPrimary,
                             )
                         }
                     }
                 }
-                when {
-                    isLoadingLyrics -> {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(260.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                CircularProgressIndicator(color = MpxTheme.colors.primary, modifier = Modifier.size(32.dp))
-                                Spacer(Modifier.height(12.dp))
-                                Text(
-                                    text = stringResource(R.string.music_lyrics_loading),
-                                    color = MpxTheme.colors.textSecondary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
-                    lyricsResult == null -> {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(260.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = stringResource(R.string.music_lyrics_empty),
-                                    color = MpxTheme.colors.textSecondary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                                if (!onlineTried) {
-                                    Spacer(Modifier.height(14.dp))
-                                    Button(
-                                        onClick = {
-                                            onlineTried = true
-                                            isLoadingLyrics = true
-                                            lyricsScope.launch {
-                                                lyricsResult = withContext(Dispatchers.IO) {
-                                                    LyricsProvider.fetchOnlineLyrics(
-                                                        trackTitle = item.title,
-                                                        artistName = item.subtitle,
-                                                        durationMs = durationMs,
-                                                        cacheKey = cacheKey,
-                                                    )
-                                                }
-                                                isLoadingLyrics = false
-                                            }
-                                        },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MpxTheme.colors.primary,
-                                            contentColor = MpxTheme.colors.onPrimary,
-                                        ),
-                                        shape = RoundedCornerShape(18.dp),
-                                    ) {
-                                        Text(text = stringResource(R.string.music_lyrics_online_button))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    else -> {
-                        val lines = lyricsResult!!.lines
-                        LazyColumn(
-                            state = lyricsListState,
-                            modifier = Modifier.fillMaxWidth().height(380.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            itemsIndexed(lines) { idx, line ->
-                                val isActive = idx == activeIdx
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(
-                                            if (isActive) MpxTheme.colors.primary.copy(alpha = 0.16f)
-                                            else Color.Transparent,
-                                        )
-                                        .clickable(enabled = line.timeMs != null) {
-                                            line.timeMs?.let { viewModel.seekTo(it) }
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = line.text,
-                                        color = if (isActive) MpxTheme.colors.textPrimary else MpxTheme.colors.textSecondary.copy(alpha = 0.72f),
-                                        fontSize = if (isActive) 18.sp else 15.sp,
-                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                                        lineHeight = if (isActive) 24.sp else 21.sp,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
-    }
 
-    if (showQueueSheet) {
-        val queueSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val queueListState = rememberLazyListState(
-            initialFirstVisibleItemIndex = (state.currentIndex - 1).coerceAtLeast(0),
-        )
-        MpxBottomSheet(
-            onDismiss = { showQueueSheet = false },
-            sheetState = queueSheetState,
+        IconButton(
+            onClick = onOpenMore,
+            modifier = Modifier
+                .size(48.dp)
+                .mpxFocusHighlight(CircleShape),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
-            ) {
-                Text(
-                    text = "${stringResource(R.string.music_up_next_title)} (${state.queue.size})",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MpxTheme.colors.textPrimary,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                LazyColumn(
-                    state = queueListState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(360.dp),
-                ) {
-                    itemsIndexed(
-                        items = state.queue,
-                        key = { idx, qItem -> "${qItem.id}_$idx" },
-                    ) { idx, qItem ->
-                        val isCurrent = idx == state.currentIndex
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MpxShapes.medium)
-                                .background(
-                                    if (isCurrent) MpxTheme.colors.primary.copy(alpha = 0.16f)
-                                    else Color.Transparent,
-                                )
-                                .clickable {
-                                    viewModel.playLiveQueueItem(idx)
-                                    showQueueSheet = false
-                                }
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MpxTheme.colors.surfaceVariant),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AsyncThumbnail(
-                                    cacheKey = ThumbnailLoader.audioTrackCacheKey(context, qItem.id, qItem.uri),
-                                    loadBitmap = {
-                                        ThumbnailLoader.loadAudioTrackThumbnail(
-                                            context = context,
-                                            trackId = qItem.id,
-                                            trackPath = qItem.uri,
-                                            width = 160,
-                                            height = 160,
-                                        )
-                                    },
-                                    placeholderIcon = Icons.Filled.MusicNote,
-                                    placeholderTint = if (isCurrent) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                                    iconSize = 20.dp,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                if (isCurrent) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(Color.Black.copy(alpha = 0.48f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.GraphicEq,
-                                            contentDescription = null,
-                                            tint = MpxTheme.colors.primary,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = qItem.title,
-                                    color = if (isCurrent) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (qItem.subtitle.isNotBlank()) {
-                                    Text(
-                                        text = qItem.subtitle,
-                                        color = MpxTheme.colors.textSecondary,
-                                        fontSize = 12.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                        HorizontalDivider(
-                            color = MpxTheme.colors.border.copy(alpha = 0.4f),
-                            thickness = MpxHairline,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MusicArtworkHeroCard(
-    item: PlayableMedia,
-    coverBitmap: Bitmap?,
-    artScale: Float,
-    isRtl: Boolean,
-    hasNext: Boolean,
-    hasPrevious: Boolean,
-    onSkipNext: () -> Unit,
-    onSkipPrevious: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var dragOffsetX by remember { mutableFloatStateOf(0f) }
-    val animatedOffsetX by animateFloatAsState(
-        targetValue = dragOffsetX,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "artDragOffset",
-    )
-
-    Box(
-        modifier = modifier
-            .offset { IntOffset(animatedOffsetX.roundToInt(), 0) }
-            .scale(artScale)
-            .shadow(22.dp, RoundedCornerShape(28.dp), clip = false)
-            .clip(RoundedCornerShape(28.dp))
-            .background(MpxTheme.colors.surfaceVariant)
-            .border(
-                1.dp,
-                Color.White.copy(alpha = 0.12f),
-                RoundedCornerShape(28.dp),
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.player_cd_more),
+                tint = MpxTheme.colors.textPrimary,
             )
-            .pointerInput(item.id, item.uri, hasNext, hasPrevious, isRtl) {
-                detectHorizontalDragGestures(
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        dragOffsetX = (dragOffsetX + dragAmount).coerceIn(-160f, 160f)
-                    },
-                    onDragEnd = {
-                        val threshold = 72.dp.toPx()
-                        val effectiveDrag = if (isRtl) -dragOffsetX else dragOffsetX
-                        when {
-                            effectiveDrag < -threshold && hasNext -> onSkipNext()
-                            effectiveDrag > threshold && hasPrevious -> onSkipPrevious()
-                        }
-                        dragOffsetX = 0f
-                    },
-                    onDragCancel = { dragOffsetX = 0f },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        AnimatedContent(
-            targetState = item.id to coverBitmap,
-            transitionSpec = {
-                (fadeIn(tween(240)) + scaleIn(initialScale = 0.95f, animationSpec = tween(240))) togetherWith
-                    (fadeOut(tween(180)) + scaleOut(targetScale = 0.96f, animationSpec = tween(180)))
-            },
-            label = "musicArtworkCrossfade",
-        ) { (_, bitmap) ->
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.MusicNote,
-                        contentDescription = item.title,
-                        tint = MpxTheme.colors.primary,
-                        modifier = Modifier.size(84.dp),
-                    )
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun MusicTrackHeaderRow(
+private fun MusicControlsColumn(
+    state: PlaybackState,
     item: PlayableMedia,
     isFavourite: Boolean,
     onToggleFavourite: () -> Unit,
     onAddToPlaylist: () -> Unit,
-) {
-    val heartScale by animateFloatAsState(
-        targetValue = if (isFavourite) 1.12f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "musicHeartScale",
-    )
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 480.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                ),
-                color = MpxTheme.colors.textPrimary,
-                maxLines = 1,
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-            )
-            if (item.subtitle.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = item.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MpxTheme.colors.textSecondary,
-                    maxLines = 1,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                )
-            }
-        }
-        Spacer(Modifier.width(4.dp))
-        IconButton(
-            onClick = onAddToPlaylist,
-            modifier = Modifier
-                .size(44.dp)
-                .mpxFocusHighlight(CircleShape),
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                contentDescription = stringResource(R.string.music_new_playlist_title),
-                tint = MpxTheme.colors.textSecondary,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        IconButton(
-            onClick = onToggleFavourite,
-            modifier = Modifier
-                .size(44.dp)
-                .mpxFocusHighlight(CircleShape),
-        ) {
-            Icon(
-                imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                contentDescription = stringResource(
-                    if (isFavourite) R.string.player_cd_favourite_remove else R.string.player_cd_favourite_add,
-                ),
-                tint = if (isFavourite) Color(0xFFE91E63) else MpxTheme.colors.textSecondary,
-                modifier = Modifier
-                    .size(25.dp)
-                    .scale(heartScale),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MusicSeekSection(
     sliderProgress: Float,
     displayedPositionMs: Long,
     durationMs: Long,
-    bufferedPositionMs: Long,
-    isPlaying: Boolean,
     isScrubbing: Boolean,
     showRemainingTime: Boolean,
     onToggleRemainingTime: () -> Unit,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
-    seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
-    seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 480.dp),
-    ) {
-        WavySeekBar(
-            value = sliderProgress,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            isPlaying = isPlaying,
-            isScrubbing = isScrubbing,
-            activeColor = MpxTheme.colors.primary,
-            inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.22f),
-            bufferedFraction = if (durationMs > 0L) {
-                (bufferedPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-            } else 0f,
-            barStyle = seekBarStyle,
-            thumbStyle = seekBarThumbStyle,
-            thickness = seekBarThickness,
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = formatTimeMs(displayedPositionMs),
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-                color = MpxTheme.colors.textSecondary,
-            )
-            val rightLabel = if (showRemainingTime && durationMs > 0L) {
-                "-${formatTimeMs((durationMs - displayedPositionMs).coerceAtLeast(0L))}"
-            } else {
-                formatTimeMs(durationMs)
-            }
-            Text(
-                text = rightLabel,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-                color = MpxTheme.colors.textSecondary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onToggleRemainingTime)
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MusicTransportRow(
-    state: PlaybackState,
-    playPauseCorner: androidx.compose.ui.unit.Dp,
+    onScrubChange: (Float) -> Unit,
+    onScrubFinished: () -> Unit,
+    seekBarStyle: SeekBarStyle,
+    seekBarThumbStyle: SeekBarThumbStyle,
+    seekBarThickness: SeekBarThickness,
+    playPauseCorner: Dp,
+    showQueueSheet: Boolean,
+    showLyricsSheet: Boolean,
     onToggleShuffle: () -> Unit,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onCycleRepeat: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 420.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            IconButton(
-                onClick = onToggleShuffle,
-                modifier = Modifier
-                    .size(48.dp)
-                    .mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Shuffle,
-                    contentDescription = stringResource(R.string.player_cd_shuffle),
-                    tint = if (state.shuffleEnabled) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(if (state.shuffleEnabled) MpxTheme.colors.primary else Color.Transparent),
-            )
-        }
-
-        IconButton(
-            onClick = onPrevious,
-            enabled = state.hasPrevious,
-            modifier = Modifier
-                .size(52.dp)
-                .mpxFocusHighlight(CircleShape),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.SkipPrevious,
-                contentDescription = stringResource(R.string.player_cd_previous),
-                tint = if (state.hasPrevious) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                modifier = Modifier.size(34.dp),
-            )
-        }
-
-        val playShape = RoundedCornerShape(playPauseCorner)
-        Box(
-            modifier = Modifier
-                .size(68.dp)
-                .clip(playShape)
-                .background(MpxTheme.colors.primary)
-                .mpxFocusHighlight(playShape)
-                .clickable(onClick = onTogglePlayPause),
-            contentAlignment = Alignment.Center,
-        ) {
-            AnimatedContent(
-                targetState = state.isPlaying,
-                transitionSpec = {
-                    (fadeIn(tween(140)) + scaleIn(initialScale = 0.8f, animationSpec = tween(140))) togetherWith
-                        (fadeOut(tween(110)) + scaleOut(targetScale = 0.8f, animationSpec = tween(110)))
-                },
-                label = "musicPlayPauseIcon",
-            ) { playing ->
-                Icon(
-                    imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(
-                        if (playing) R.string.player_cd_pause else R.string.player_cd_play,
-                    ),
-                    tint = MpxTheme.colors.onPrimary,
-                    modifier = Modifier.size(36.dp),
-                )
-            }
-        }
-
-        IconButton(
-            onClick = onNext,
-            enabled = state.hasNext,
-            modifier = Modifier
-                .size(52.dp)
-                .mpxFocusHighlight(CircleShape),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.SkipNext,
-                contentDescription = stringResource(R.string.player_cd_next),
-                tint = if (state.hasNext) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                modifier = Modifier.size(34.dp),
-            )
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            IconButton(
-                onClick = onCycleRepeat,
-                modifier = Modifier
-                    .size(48.dp)
-                    .mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                    contentDescription = stringResource(R.string.playback_sheet_repeat),
-                    tint = if (state.repeatMode != RepeatMode.OFF) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(if (state.repeatMode != RepeatMode.OFF) MpxTheme.colors.primary else Color.Transparent),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MusicBottomPillBar(
-    state: PlaybackState,
-    showQueueSheet: Boolean,
-    showLyricsSheet: Boolean,
     onOpenQueue: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenSpeed: () -> Unit,
+    compactSpacing: Boolean,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 420.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(MpxTheme.colors.surfaceVariant.copy(alpha = 0.72f))
-            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MusicPillAction(
-            icon = Icons.AutoMirrored.Filled.QueueMusic,
-            label = "${state.queue.size}",
-            contentDescription = stringResource(R.string.music_up_next_title),
-            active = showQueueSheet,
-            onClick = onOpenQueue,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Lyrics,
-            label = null,
-            contentDescription = stringResource(R.string.music_lyrics_title),
-            active = showLyricsSheet,
-            onClick = onOpenLyrics,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Equalizer,
-            label = null,
-            contentDescription = stringResource(R.string.music_cd_equalizer),
-            active = false,
-            onClick = onOpenEqualizer,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Timer,
-            label = state.sleepTimerRemainingSeconds?.let { formatTimeMs(it * 1000L) },
-            contentDescription = stringResource(R.string.player_sleep_timer),
-            active = state.sleepTimerRemainingSeconds != null,
-            onClick = onOpenSleepTimer,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Speed,
-            label = formatMultiplier(state.speed),
-            contentDescription = stringResource(R.string.playback_sheet_speed_title),
-            active = abs(state.speed - 1.0f) > 0.01f,
-            onClick = onOpenSpeed,
-        )
-    }
-}
-
-@Composable
-private fun MusicPillAction(
-    icon: ImageVector,
-    label: String?,
-    contentDescription: String,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                if (active) MpxTheme.colors.primary.copy(alpha = 0.20f)
-                else Color.Transparent,
-            )
-            .mpxFocusHighlight(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-            modifier = Modifier.size(20.dp),
-        )
-        if (!label.isNullOrBlank()) {
-            Text(
-                text = label,
-                color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-        }
-    }
+    MusicTrackHeaderRow(
+        item = item,
+        isFavourite = isFavourite,
+        onToggleFavourite = onToggleFavourite,
+        onAddToPlaylist = onAddToPlaylist,
+    )
+    Spacer(Modifier.height(if (compactSpacing) 10.dp else 14.dp))
+    MusicSeekSection(
+        sliderProgress = sliderProgress,
+        displayedPositionMs = displayedPositionMs,
+        durationMs = durationMs,
+        bufferedPositionMs = state.bufferedPositionMs,
+        isPlaying = state.isPlaying,
+        isScrubbing = isScrubbing,
+        seekBarStyle = seekBarStyle,
+        seekBarThumbStyle = seekBarThumbStyle,
+        seekBarThickness = seekBarThickness,
+        showRemainingTime = showRemainingTime,
+        onToggleRemainingTime = onToggleRemainingTime,
+        onValueChange = onScrubChange,
+        onValueChangeFinished = onScrubFinished,
+    )
+    Spacer(Modifier.height(if (compactSpacing) 10.dp else 16.dp))
+    MusicTransportRow(
+        state = state,
+        playPauseCorner = playPauseCorner,
+        onToggleShuffle = onToggleShuffle,
+        onPrevious = onPrevious,
+        onTogglePlayPause = onTogglePlayPause,
+        onNext = onNext,
+        onCycleRepeat = onCycleRepeat,
+    )
+    Spacer(Modifier.height(if (compactSpacing) 14.dp else 22.dp))
+    MusicBottomPillBar(
+        state = state,
+        showQueueSheet = showQueueSheet,
+        showLyricsSheet = showLyricsSheet,
+        onOpenQueue = onOpenQueue,
+        onOpenLyrics = onOpenLyrics,
+        onOpenEqualizer = onOpenEqualizer,
+        onOpenSleepTimer = onOpenSleepTimer,
+        onOpenSpeed = onOpenSpeed,
+    )
 }
 
 /**
