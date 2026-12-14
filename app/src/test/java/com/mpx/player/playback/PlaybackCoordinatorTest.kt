@@ -619,6 +619,38 @@ class PlaybackCoordinatorTest {
     }
 
     @Test
+    fun `foreground video playback does not start background service until app leaves foreground`() = runTest {
+        val f = createFixture(this, AppSettings(backgroundPlay = true))
+        f.coordinator.setAppInForeground(true)
+        f.playVideos("v1")
+
+        f.coordinator.engineEventTranslator.onIsPlayingChanged(true)
+        assertEquals(0, f.backgroundService.startCalls)
+
+        f.coordinator.setAppInForeground(false)
+        f.coordinator.engineEventTranslator.onIsPlayingChanged(true)
+        assertEquals(1, f.backgroundService.startCalls)
+    }
+
+    @Test
+    fun `foreground audio playback still starts background service`() = runTest {
+        val f = createFixture(this, AppSettings(backgroundPlay = false))
+        f.coordinator.setAppInForeground(true)
+        val audio = PlayableMedia(
+            id = "a1",
+            title = "Track 1",
+            subtitle = "Artist",
+            uri = "content://audio/a1",
+            isVideo = false,
+            durationMs = 180_000L,
+        )
+        f.coordinator.playQueue(listOf(audio), startIndex = 0)
+
+        f.coordinator.engineEventTranslator.onIsPlayingChanged(true)
+        assertEquals(1, f.backgroundService.startCalls)
+    }
+
+    @Test
     fun `codec error publishes the codec branch`() = runTest {
         val f = createFixture(this)
         val error = MpvPlaybackException("codec boom", codecName = "H.265")

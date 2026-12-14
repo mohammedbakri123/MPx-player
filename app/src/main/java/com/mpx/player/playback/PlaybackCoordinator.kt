@@ -190,6 +190,8 @@ class PlaybackCoordinator(
      * message names the observed mpv stage, so the banner itself becomes
      * the next diagnostic. */
     private var preparingWatchdogJob: Job? = null
+    @Volatile
+    private var isAppInForeground: Boolean = false
     private fun cancelPreparingWatchdog() {
         preparingWatchdogJob?.cancel()
         preparingWatchdogJob = null
@@ -336,7 +338,12 @@ class PlaybackCoordinator(
             is PlaybackEvent.FlushPosition -> updatePosition(forceSave = true)
             is PlaybackEvent.ArmLoadWatchdog -> armPreparingWatchdog()
             is PlaybackEvent.CancelLoadWatchdog -> cancelPreparingWatchdog()
-            is PlaybackEvent.StartBackgroundService -> backgroundService.start()
+            is PlaybackEvent.StartBackgroundService -> {
+                val isVideo = _playbackState.value.currentItem?.isVideo == true
+                if (!isVideo || !isAppInForeground) {
+                    backgroundService.start()
+                }
+            }
             is PlaybackEvent.RecordHistory -> {
                 scope.launch(ioDispatcher) {
                     try {
@@ -1041,6 +1048,10 @@ class PlaybackCoordinator(
     /**
      * Fresh background play setting for background service gating (D-3, D-12).
      */
+    fun setAppInForeground(inForeground: Boolean) {
+        isAppInForeground = inForeground
+    }
+
     fun isAudioPlayback(): Boolean =
         _playbackState.value.currentItem?.isVideo == false
 

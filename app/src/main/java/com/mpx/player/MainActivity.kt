@@ -505,18 +505,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
+    private fun isCurrentlyInPipMode(): Boolean =
+        isInPipMode || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode)
+
+    private fun clearForegroundVideoNotification() {
         val state = playbackCoordinator.playbackState.value
         if (state.isVideoBackgroundActive || state.isBackgroundPlaying) {
             playbackCoordinator.setVideoBackgroundActive(false)
             playbackCoordinator.setBackgroundPlaying(false)
         }
+        if (state.currentItem?.isVideo == true && !isCurrentlyInPipMode()) {
+            PlaybackService.stop(this)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        playbackCoordinator.setAppInForeground(true)
+        clearForegroundVideoNotification()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        playbackCoordinator.setAppInForeground(true)
+        clearForegroundVideoNotification()
     }
 
     override fun onPause() {
         super.onPause()
         if (isFinishing) {
+            playbackCoordinator.setAppInForeground(false)
             if (!playbackCoordinator.isBackgroundPlayEnabled()) {
                 if (playbackCoordinator.playbackState.value.isPlaying) {
                     playbackCoordinator.pause()
@@ -525,15 +543,26 @@ class MainActivity : ComponentActivity() {
                 playbackCoordinator.setBackgroundPlaying(false)
                 PlaybackService.stop(this)
             }
+            return
+        }
+        if (!isCurrentlyInPipMode()) {
+            val state = playbackCoordinator.playbackState.value
+            val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
+            if (allowBackground && state.isPlaying) {
+                // Start the foreground service while the Activity is still in the foreground
+                // so Android 12+ does not reject it with ForegroundServiceStartNotAllowedException in onStop().
+                PlaybackService.start(this, allowBackground = true)
+            }
         }
     }
 
     override fun onStop() {
         super.onStop()
+        playbackCoordinator.setAppInForeground(false)
         // Never pause/stop for PiP: entering PiP pauses the activity but
         // keeps it visible, and some OEMs also deliver onStop on PiP entry
         // (issue #98). The original logic below is untouched for non-PiP.
-        if (isInPipMode) return
+        if (isCurrentlyInPipMode()) return
         val state = playbackCoordinator.playbackState.value
         val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
 

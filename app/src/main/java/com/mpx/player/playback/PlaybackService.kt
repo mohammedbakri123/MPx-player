@@ -7,7 +7,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.os.Build
+import android.util.Log
 import android.os.IBinder
 import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
@@ -19,12 +21,15 @@ import androidx.media.session.MediaButtonReceiver
 import com.mpx.player.MainActivity
 import com.mpx.player.R
 import com.mpx.player.data.settings.SharedPrefsAppSettingsRepository
+import com.mpx.player.util.ThumbnailLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -62,6 +67,9 @@ class PlaybackService : Service(), KoinComponent {
     private var lastNotificationSnapshot: NotificationSnapshot? = null
     private var lastMediaSessionPositionMs: Long = -1L
     private var lastMediaSessionElapsedMs: Long = 0L
+    private var artworkLoadJob: Job? = null
+    private var loadedArtworkKey: String? = null
+    private var loadedArtworkBitmap: Bitmap? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -185,7 +193,7 @@ class PlaybackService : Service(), KoinComponent {
         if (isForegroundActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         try {
             val minimal = NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notification_small)
                 .setContentTitle("MPx Player")
                 .setSilent(true)
                 .build()
@@ -231,11 +239,16 @@ class PlaybackService : Service(), KoinComponent {
         // snapshot 4x/second and each one used to rebuild the full
         // notification (4 PendingIntents), MediaSession state, and
         // metadata. The stop paths above still run on every emission.
+        ensureArtworkRequested(currentItem)
+        val artwork = toNotificationSafeBitmap(loadedArtworkBitmap)
+
         val snapshot = NotificationSnapshot(
             item = currentItem,
             isPlaying = state.isPlaying,
             speed = state.speed,
             durationMs = state.durationMs,
+            artworkKey = loadedArtworkKey,
+            hasArtwork = artwork != null,
         )
         val nowElapsed = SystemClock.elapsedRealtime()
         val needsFullRebuild = snapshot != lastNotificationSnapshot || (forceForegroundIfStarting && !isForegroundActive)
@@ -261,7 +274,7 @@ class PlaybackService : Service(), KoinComponent {
         updateMediaSessionPlaybackState(state, nowElapsed)
 
         // 2. Update MediaSession Metadata
-        val metadata = MediaMetadataCompat.Builder()
+        val metadataBuilder = MediaMetadataCompat.Builder()
             .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentItem.title)
             .putString(
                 MediaMetadataCompat.METADATA_KEY_ARTIST,
@@ -272,8 +285,13 @@ class PlaybackService : Service(), KoinComponent {
                 if (currentItem.isVideo) getString(R.string.media_session_album_video) else getString(R.string.media_session_album_music),
             )
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs)
-            .build()
-        mediaSession.setMetadata(metadata)
+        if (artwork != null) {
+            metadataBuilder
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, artwork)
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_ART, artwork)
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, artwork)
+        }
+        mediaSession.setMetadata(metadataBuilder.build())
 
         // 3. Build Notification
         val openAppIntent = Intent(this, MainActivity::class.java).apply {
@@ -328,10 +346,12 @@ class PlaybackService : Service(), KoinComponent {
 
         val notificationBuilder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_small)
+            .setLargeIcon(artwork)
             .setContentTitle(currentItem.title)
             .setContentText(currentItem.subtitle.ifBlank { if (currentItem.isVideo) getString(R.string.notification_content_video_bg) else getString(R.string.notification_content_track) })
             .setSubText(honestSubtext)
             .setContentIntent(openAppPendingIntent)
+            .setDeleteIntent(stopPendingIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(state.isPlaying)
             .addAction(
@@ -384,7 +404,8 @@ class PlaybackService : Service(), KoinComponent {
                     startForeground(NOTIFICATION_ID, notification)
                 }
                 isForegroundActive = true
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w(TAG, "Unable to promote PlaybackService to foreground", e)
             }
         } else {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -424,10 +445,105 @@ class PlaybackService : Service(), KoinComponent {
         // Note (D-11): playbackCoordinator.release() is intentionally NOT called here.
         // The coordinator and engine are process-lifetime singles; MainActivity may
         // still be alive and active after the background playback service stops.
+        artworkLoadJob?.cancel()
+        artworkLoadJob = null
+        loadedArtworkKey = null
+        loadedArtworkBitmap = null
         serviceJob.cancel()
         mediaSession.isActive = false
         mediaSession.release()
         stopForegroundInternal(removeNotification = true)
+    }
+
+    private fun artworkKeyFor(item: PlayableMedia): String =
+        "${if (item.isVideo) "v" else "a"}|${item.id}|${item.filePath.orEmpty()}|${item.uri}"
+
+    private fun ensureArtworkRequested(item: PlayableMedia) {
+        val key = artworkKeyFor(item)
+        if (key == loadedArtworkKey) return
+
+        artworkLoadJob?.cancel()
+        loadedArtworkKey = key
+        val cached = toNotificationSafeBitmap(getCachedArtwork(item))
+        loadedArtworkBitmap = cached
+        if (cached != null) return
+
+        artworkLoadJob = serviceScope.launch {
+            val fetched = withContext(Dispatchers.IO) {
+                toNotificationSafeBitmap(loadArtworkSync(item))
+            }
+            if (fetched != null && loadedArtworkKey == key) {
+                loadedArtworkBitmap = fetched
+                updateSessionAndNotification(playbackCoordinator.playbackState.value)
+            }
+        }
+    }
+
+    private fun getCachedArtwork(item: PlayableMedia): Bitmap? {
+        val primaryPath = item.filePath?.takeIf { it.isNotBlank() } ?: item.uri
+        return if (item.isVideo) {
+            val videoId = item.id.toLongOrNull() ?: -1L
+            ThumbnailLoader.getCached(ThumbnailLoader.videoCacheKey(this, videoId, primaryPath))
+                ?: item.uri.takeIf { it != primaryPath }?.let { uri ->
+                    ThumbnailLoader.getCached(ThumbnailLoader.videoCacheKey(this, videoId, uri))
+                }
+        } else {
+            ThumbnailLoader.getCached(ThumbnailLoader.audioTrackCacheKey(this, item.id, primaryPath))
+                ?: item.uri.takeIf { it != primaryPath }?.let { uri ->
+                    ThumbnailLoader.getCached(ThumbnailLoader.audioTrackCacheKey(this, item.id, uri))
+                }
+        }
+    }
+
+    private fun loadArtworkSync(item: PlayableMedia): Bitmap? {
+        val primaryPath = item.filePath?.takeIf { it.isNotBlank() } ?: item.uri
+        return if (item.isVideo) {
+            val videoId = item.id.toLongOrNull() ?: -1L
+            ThumbnailLoader.loadVideoThumbnail(
+                context = this,
+                videoId = videoId,
+                filePath = primaryPath,
+                width = NOTIFICATION_ARTWORK_SIZE_PX,
+                height = NOTIFICATION_ARTWORK_SIZE_PX,
+            ) ?: item.uri.takeIf { it != primaryPath }?.let { uri ->
+                ThumbnailLoader.loadVideoThumbnail(
+                    context = this,
+                    videoId = videoId,
+                    filePath = uri,
+                    width = NOTIFICATION_ARTWORK_SIZE_PX,
+                    height = NOTIFICATION_ARTWORK_SIZE_PX,
+                )
+            }
+        } else {
+            ThumbnailLoader.loadAudioTrackThumbnail(
+                context = this,
+                trackId = item.id,
+                trackPath = primaryPath,
+                width = NOTIFICATION_ARTWORK_SIZE_PX,
+                height = NOTIFICATION_ARTWORK_SIZE_PX,
+            ) ?: item.uri.takeIf { it != primaryPath }?.let { uri ->
+                ThumbnailLoader.loadAudioTrackThumbnail(
+                    context = this,
+                    trackId = item.id,
+                    trackPath = uri,
+                    width = NOTIFICATION_ARTWORK_SIZE_PX,
+                    height = NOTIFICATION_ARTWORK_SIZE_PX,
+                )
+            }
+        }
+    }
+
+    private fun toNotificationSafeBitmap(bitmap: Bitmap?): Bitmap? {
+        if (bitmap == null || bitmap.isRecycled) return null
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
+            try {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            bitmap
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -468,9 +584,14 @@ class PlaybackService : Service(), KoinComponent {
         val isPlaying: Boolean,
         val speed: Float,
         val durationMs: Long,
+        val artworkKey: String? = null,
+        val hasArtwork: Boolean = false,
     )
 
     companion object {
+        private const val TAG = "PlaybackService"
+        private const val NOTIFICATION_ARTWORK_SIZE_PX = 512
+
         const val CHANNEL_ID = "mpx_playback_channel"
         const val NOTIFICATION_ID = 1001
 
@@ -502,7 +623,8 @@ class PlaybackService : Service(), KoinComponent {
                 } else {
                     context.startService(intent)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w(TAG, "Unable to start PlaybackService", e)
             }
         }
 
