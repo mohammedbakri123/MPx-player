@@ -2,29 +2,18 @@ package com.mpx.player.ui.screens.player
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
-import android.view.KeyEvent as AndroidKeyEvent
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import com.mpx.player.ui.components.player.computeVideoPredictiveBackTransform
-import com.mpx.player.ui.theme.MpxEasingStandard
-import com.mpx.player.ui.theme.MpxPredictiveBackCancelDuration
-import com.mpx.player.ui.theme.rememberReducedMotion
-import kotlinx.coroutines.CancellationException
-import com.mpx.player.ui.screens.player.state.setScreenBrightness
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -34,9 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,61 +34,55 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import com.mpx.player.R
+import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.domain.settings.parseSeekBarStyle
 import com.mpx.player.domain.settings.parseSeekBarThickness
 import com.mpx.player.domain.settings.parseSeekBarThumbStyle
-import com.mpx.player.domain.settings.AppSettings
-import com.mpx.player.domain.settings.PlayerPillStyle
-import com.mpx.player.playback.PlaybackCoordinator
-import com.mpx.player.playback.PlaybackService
-import com.mpx.player.playback.resolvedSubtitleMarginY
 import com.mpx.player.ui.ActivityResultHandler
+import com.mpx.player.ui.components.player.computeVideoPredictiveBackTransform
 import com.mpx.player.ui.screens.player.components.AmbientLetterboxOverlay
 import com.mpx.player.ui.screens.player.components.MusicPlayerView
-import com.mpx.player.util.DisplayRefreshRateHelper
 import com.mpx.player.ui.screens.player.components.PlayerBottomChrome
 import com.mpx.player.ui.screens.player.components.PlayerChromeLayoutMetrics
-import com.mpx.player.ui.screens.player.components.playerChromeEnterTransition
-import com.mpx.player.ui.screens.player.components.playerChromeExitTransition
 import com.mpx.player.ui.screens.player.components.PlayerDialogs
 import com.mpx.player.ui.screens.player.components.PlayerOverlays
 import com.mpx.player.ui.screens.player.components.PlayerTopChrome
 import com.mpx.player.ui.screens.player.components.PlayerTutorialOverlay
 import com.mpx.player.ui.screens.player.components.PlayerVideoSurface
 import com.mpx.player.ui.screens.player.components.VideoEnhancementsOverlay
+import com.mpx.player.ui.screens.player.components.playerChromeEnterTransition
+import com.mpx.player.ui.screens.player.components.playerChromeExitTransition
 import com.mpx.player.ui.screens.player.components.playerGestureDetector
-import com.mpx.player.ui.screens.player.state.PlayerKeyCommand
-import com.mpx.player.ui.screens.player.state.SideSeekDirection
 import com.mpx.player.ui.screens.player.state.rememberPlayerGestureState
-import com.mpx.player.ui.screens.player.state.resolvePlayerKeyCommand
 import com.mpx.player.ui.screens.player.state.triggerSideSeek
-import com.mpx.player.ui.screens.player.util.SeekThumbnailProvider
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.LocalMpxPlayerBackdrop
+import com.mpx.player.ui.theme.MpxEasingStandard
+import com.mpx.player.ui.theme.MpxPredictiveBackCancelDuration
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxBackdropSource
 import com.mpx.player.ui.theme.rememberMpxBackdropState
-import com.mpx.player.util.PipUtils
-import com.mpx.player.util.SubtitleUtils
-import com.mpx.player.util.SubtitleValidationResult
-import kotlinx.coroutines.delay
+import com.mpx.player.ui.theme.rememberReducedMotion
+import com.mpx.player.util.ScreenshotHelper
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.withContext
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val DOUBLE_BACK_UNLOCK_WINDOW_MS = 2_000L
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,7 +91,6 @@ fun PlayerScreen(
     subtitleResultHandler: ActivityResultHandler<Uri?>,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    playbackCoordinator: PlaybackCoordinator,
     viewModel: PlayerViewModel = koinViewModel(),
     isInPipMode: Boolean = false,
     onStopAndClose: (() -> Unit)? = null,
@@ -122,113 +102,14 @@ fun PlayerScreen(
     val isTv = LocalIsTv.current
     val activity = LocalView.current.context as? Activity
     val currentSettings by viewModel.settings.collectAsState()
-
-    LaunchedEffect(isTv) {
-        viewModel.setTelevisionMode(isTv)
-    }
-
-    // Plain holder (not state) so pushing options does not schedule recompositions (§6)
-    val lastMpvSubtitleSettings = remember { arrayOfNulls<AppSettings>(1) }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.reloadSettings()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
     val state by viewModel.playbackState.collectAsState()
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(isInPipMode) { viewModel.setPipMode(isInPipMode) }
-    val keepScreenOn by viewModel.keepScreenOn.collectAsState()
-    val playerView = LocalView.current
-    DisposableEffect(keepScreenOn) {
-        playerView.keepScreenOn = keepScreenOn
-        onDispose { playerView.keepScreenOn = false }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.restoreQueueIfEmpty()
-    }
-
+    val lastMpvSubtitleSettings = remember { arrayOfNulls<AppSettings>(1) }
     val isLandscapeOrientation = isTv || LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isAudioMode = state.currentItem?.isVideo == false && !isInPipMode
 
-    // Window-brightness & display refresh rate reset on screen disposal — MUST stay at root scope
-    DisposableEffect(Unit) {
-        onDispose {
-            DisplayRefreshRateHelper.restoreDefault(activity)
-            activity?.window?.let { window ->
-                val lp = window.attributes
-                lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                window.attributes = lp
-            }
-        }
-    }
-
-    // Dynamic display refresh rate matching (Tier 2)
-    LaunchedEffect(
-        currentSettings.matchDisplayRefreshRate,
-        state.currentItem?.id,
-        state.playbackState,
-        state.videoWidth,
-        isInPipMode,
-        activity,
-    ) {
-        if (currentSettings.matchDisplayRefreshRate &&
-            !isInPipMode &&
-            state.currentItem?.isVideo == true &&
-            state.playbackState == com.mpx.player.playback.engine.PlayerEngine.STATE_READY
-        ) {
-            DisplayRefreshRateHelper.applyForVideoFps(activity, viewModel.getVideoFps())
-        } else {
-            DisplayRefreshRateHelper.restoreDefault(activity)
-        }
-    }
-
     var subtitleErrorDialogText by remember { mutableStateOf<String?>(null) }
-
-    DisposableEffect(subtitleResultHandler) {
-        onDispose { subtitleResultHandler.callback = null }
-    }
-
-    SideEffect {
-        subtitleResultHandler.callback = { uri: Uri? ->
-            if (uri != null) {
-                try {
-                    context.contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                    )
-                } catch (_: Exception) {
-                }
-
-                when (val validation = SubtitleUtils.validateSubtitleFile(context, uri)) {
-                    is SubtitleValidationResult.Supported -> {
-                        viewModel.loadExternalSubtitle(
-                            uri = validation.uri,
-                            displayName = validation.displayName,
-                            mimeType = validation.mimeType,
-                        )
-                    }
-                    is SubtitleValidationResult.Unsupported -> {
-                        subtitleErrorDialogText = context.getString(
-                            R.string.player_subtitle_load_error,
-                            validation.fileName,
-                            validation.reason,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     var controlsVisible by remember { mutableStateOf(true) }
     var playbackSheetPage by remember { mutableStateOf<PlaybackSheetPage?>(null) }
     var showVideoEnhancements by remember { mutableStateOf(false) }
@@ -240,88 +121,17 @@ fun PlayerScreen(
 
     var showTutorial by remember { mutableStateOf(false) }
     var tutorialStep by remember { mutableIntStateOf(0) }
-
     LaunchedEffect(isTv) {
         val settings = viewModel.loadSettingsNow()
         if (!isTv && !settings.playerTutorialSeen && settings.gesturesEnabled) {
             showTutorial = true
         }
     }
-
     val dismissTutorial = {
-        val updated = currentSettings.copy(playerTutorialSeen = true)
-        viewModel.updateSettings(updated)
+        viewModel.updateSettings(currentSettings.copy(playerTutorialSeen = true))
         showTutorial = false
     }
 
-    val scope = rememberCoroutineScope()
-
-    val enterPip = {
-        val item = state.currentItem
-        if (item?.isVideo != true) {
-            Toast.makeText(context, context.getString(R.string.player_pip_unable), Toast.LENGTH_SHORT).show()
-        } else {
-            val entered = PipUtils.enterPip(
-                activity,
-                currentSettings,
-                state.isPlaying,
-                viewModel.videoWidth,
-                viewModel.videoHeight,
-                true,
-            )
-            if (!entered) {
-                val msg = if (!PipUtils.isPipSupported(context)) {
-                    context.getString(R.string.player_pip_unsupported)
-                } else {
-                    context.getString(R.string.player_pip_unable)
-                }
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    LaunchedEffect(
-        state.isPlaying,
-        state.currentItem?.id,
-        isInPipMode,
-        state.videoWidth,
-        state.videoHeight,
-        currentSettings,
-    ) {
-        val act = activity ?: return@LaunchedEffect
-        val item = state.currentItem
-        PipUtils.updatePipParams(
-            act,
-            currentSettings,
-            state.isPlaying,
-            state.videoWidth,
-            state.videoHeight,
-            item?.isVideo == true,
-        )
-    }
-
-    val toggleBackgroundPlay = {
-        val nextBackgroundPlay = !currentSettings.backgroundPlay
-        val updated = currentSettings.copy(backgroundPlay = nextBackgroundPlay)
-        viewModel.updateSettings(updated)
-        if (!nextBackgroundPlay) {
-            PlaybackService.stop(context)
-            viewModel.setVideoBackgroundActive(false)
-            viewModel.setBackgroundPlaying(false)
-        }
-        val note = if (nextBackgroundPlay) {
-            if (state.currentItem?.isVideo == true) {
-                context.getString(R.string.player_bg_enabled_video)
-            } else {
-                context.getString(R.string.player_bg_enabled_audio)
-            }
-        } else {
-            context.getString(R.string.player_bg_disabled)
-        }
-        Toast.makeText(context, note, Toast.LENGTH_SHORT).show()
-    }
-
-    // VM-owned persistence and dialog state (§6)
     val customPlaylists by viewModel.customPlaylists.collectAsState()
     val isFavourite by viewModel.isFavourite.collectAsState()
     val showAddToPlaylistDialog by viewModel.showAddToPlaylistDialog.collectAsState()
@@ -334,27 +144,36 @@ fun PlayerScreen(
     val audioManager = remember(context) {
         context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     }
-
     val gestureState = rememberPlayerGestureState(
         context = context,
         activity = activity,
         audioManager = audioManager,
     )
 
-    // Restore remembered screen brightness on player entry
-    LaunchedEffect(activity, currentSettings.rememberBrightness) {
-        if (currentSettings.rememberBrightness && currentSettings.savedBrightness in 0.01f..1.0f) {
-            val applied = setScreenBrightness(activity, currentSettings.savedBrightness)
-            gestureState.appliedBrightness = applied
-        }
-    }
+    PlayerWindowAndSystemEffects(
+        activity = activity,
+        viewModel = viewModel,
+        state = state,
+        currentSettings = currentSettings,
+        isInPipMode = isInPipMode,
+        isLandscapeOrientation = isLandscapeOrientation,
+        controlsVisible = controlsVisible,
+        gestureState = gestureState,
+        isAudioMode = isAudioMode,
+    )
 
-    // Double-Back to unlock when controls are locked
+    PlayerSubtitleResultEffect(
+        context = context,
+        subtitleResultHandler = subtitleResultHandler,
+        viewModel = viewModel,
+        onUnsupportedSubtitle = { subtitleErrorDialogText = it },
+    )
+
     var lastLockedBackPressMs by remember { mutableStateOf(0L) }
     BackHandler(enabled = state.isLocked && !isInPipMode) {
         if (currentSettings.doubleBackToUnlock) {
             val now = System.currentTimeMillis()
-            if (now - lastLockedBackPressMs <= 2000L) {
+            if (now - lastLockedBackPressMs <= DOUBLE_BACK_UNLOCK_WINDOW_MS) {
                 lastLockedBackPressMs = 0L
                 viewModel.setLocked(false)
                 controlsVisible = true
@@ -371,16 +190,6 @@ fun PlayerScreen(
             controlsVisible = true
         }
     }
-    LaunchedEffect(isAudioMode) {
-        if (isAudioMode) {
-            gestureState.showBrightnessIndicator = false
-            gestureState.showVolumeIndicator = false
-            gestureState.isDraggingSeek = false
-            gestureState.isLongPress2x = false
-            gestureState.showZoomIndicator = false
-            gestureState.clearSideSeek()
-        }
-    }
 
     val topBarActionsListState = rememberLazyListState()
     val rootFocusRequester = remember { FocusRequester() }
@@ -391,13 +200,9 @@ fun PlayerScreen(
 
     val hasActiveDialog = showAddToPlaylistDialog || showCreatePlaylistDialog || subtitleErrorDialogText != null || showVideoEnhancements
 
-    // Predictive-back preview for non-morph (video) playback: scales down to 0.955
-    // pivoted at the swipe edge, shifts 4% of screen width away from the swipe edge,
-    // and fades controls by up to 20%. Cancelling restores smoothly over 140 ms.
     val reducedMotion = rememberReducedMotion()
     val predictiveBackProgress = remember { Animatable(0f) }
     var predictiveBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
-
     val videoPredictiveBackEnabled = !isAudioMode &&
         !isInPipMode &&
         !state.isLocked &&
@@ -430,124 +235,26 @@ fun PlayerScreen(
         }
     }
 
-    LaunchedEffect(
-        controlsVisible,
-        state.isLocked,
-        state.isPreparing,
-        isInPipMode,
-        playbackSheetPage,
-        showTutorial,
-        hasActiveDialog,
-        isTv,
-    ) {
-        if (playbackSheetPage != null || showTutorial || hasActiveDialog || isInPipMode) return@LaunchedEffect
-        if (!controlsVisible) {
-            focusControlsRequested = false
-            try {
-                rootFocusRequester.requestFocus()
-            } catch (_: IllegalStateException) {
-            }
-        } else if (!state.isPreparing && (isTv || focusControlsRequested)) {
-            focusControlsRequested = false
-            yield()
-            try {
-                if (state.isLocked) {
-                    unlockFocusRequester.requestFocus()
-                } else {
-                    playPauseFocusRequester.requestFocus()
-                }
-            } catch (_: IllegalStateException) {
-            }
-        }
-    }
-
-    // Auto-hide controls timer: key set MUST be preserved (§6)
-    LaunchedEffect(
-        controlsVisible,
-        state.isPlaying,
-        state.isLocked,
-        playbackSheetPage,
-        showTutorial,
-        hasActiveDialog,
-        isScrubbingSlider,
-        gestureState.isDraggingSeek,
-        gestureState.isLongPress2x,
-        gestureState.showBrightnessIndicator,
-        gestureState.showVolumeIndicator,
-        gestureState.showZoomIndicator,
-        topBarActionsListState.isScrollInProgress,
-        keyInteractionEpoch,
-    ) {
-        if (controlsVisible && state.isPlaying && playbackSheetPage == null &&
-            !showTutorial && !hasActiveDialog &&
-            !isScrubbingSlider && !gestureState.isDraggingSeek && !gestureState.isLongPress2x &&
-            !gestureState.showBrightnessIndicator && !gestureState.showVolumeIndicator &&
-            !gestureState.showZoomIndicator && !topBarActionsListState.isScrollInProgress
-        ) {
-            val hideSec = currentSettings.controlsAutoHideSeconds
-            if (hideSec > 0) {
-                delay(hideSec * 1000L)
-                controlsVisible = false
-            }
-        }
-    }
-
-    // Dynamic subtitle margin in landscape to avoid covering subtitles with floating transport dock.
-    // Keyed on currentSettings so unrelated settings updates pushed via PlayerVideoSurface cannot
-    // leave sub-margin-y overwritten with the portrait value.
-    LaunchedEffect(controlsVisible, isLandscapeOrientation, currentSettings) {
-        val margin = resolvedSubtitleMarginY(
-            bottomPadding = currentSettings.subtitleBottomPadding,
-            isLandscape = isLandscapeOrientation,
-            controlsVisible = controlsVisible,
-        )
-        viewModel.setSubtitleMarginY(margin)
-    }
-
-    // System bars lifecycle: configure cutout mode once per screen lifetime and restore on exit.
-    DisposableEffect(activity) {
-        val window = activity?.window
-        if (window != null) {
-            val controller = WindowInsetsControllerCompat(window, window.decorView)
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val lp = window.attributes
-                lp.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                window.attributes = lp
-            }
-        }
-        onDispose {
-            val act = activity ?: return@onDispose
-            if (!act.isFinishing) {
-                act.window?.let { w ->
-                    WindowInsetsControllerCompat(w, w.decorView)
-                        .show(WindowInsetsCompat.Type.systemBars())
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        val lp = w.attributes
-                        lp.layoutInDisplayCutoutMode =
-                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-                        w.attributes = lp
-                    }
-                }
-            }
-        }
-    }
-
-    // System bar visibility updates without tearing down cutout mode or flashing the status bar.
-    LaunchedEffect(controlsVisible, isInPipMode, activity) {
-        val window = activity?.window ?: return@LaunchedEffect
-        if (!isInPipMode) {
-            val controller = WindowInsetsControllerCompat(window, window.decorView)
-            controller.hide(WindowInsetsCompat.Type.statusBars())
-            if (!controlsVisible) {
-                controller.hide(WindowInsetsCompat.Type.navigationBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.navigationBars())
-            }
-        }
-    }
+    PlayerFocusAndAutoHideEffects(
+        controlsVisible = controlsVisible,
+        onHideControls = { controlsVisible = false },
+        state = state,
+        currentSettings = currentSettings,
+        isInPipMode = isInPipMode,
+        playbackSheetPage = playbackSheetPage,
+        showTutorial = showTutorial,
+        hasActiveDialog = hasActiveDialog,
+        isTv = isTv,
+        focusControlsRequested = focusControlsRequested,
+        onClearFocusControlsRequested = { focusControlsRequested = false },
+        rootFocusRequester = rootFocusRequester,
+        playPauseFocusRequester = playPauseFocusRequester,
+        unlockFocusRequester = unlockFocusRequester,
+        isScrubbingSlider = isScrubbingSlider,
+        gestureState = gestureState,
+        topBarActionsListState = topBarActionsListState,
+        keyInteractionEpoch = keyInteractionEpoch,
+    )
 
     val currentDuration = state.durationMs.coerceAtLeast(0L)
     val displayedCurrentTime = if (isScrubbingSlider && currentDuration > 0) {
@@ -555,7 +262,6 @@ fun PlayerScreen(
     } else {
         state.currentPositionMs
     }
-
     val sliderProgress = if (isScrubbingSlider) {
         scrubFraction
     } else if (currentDuration > 0) {
@@ -564,63 +270,29 @@ fun PlayerScreen(
         0f
     }
 
-    val activeItem = state.currentItem
-    val thumbnailProvider = remember(activeItem?.uri, activeItem?.filePath, activeItem?.isVideo) {
-        SeekThumbnailProvider(
-            context = context,
-            uri = activeItem?.uri.orEmpty(),
-            filePath = activeItem?.filePath,
-            isVideo = activeItem?.isVideo == true,
-            scope = scope,
-        )
-    }
-    DisposableEffect(thumbnailProvider) {
-        thumbnailProvider.prewarm()
-        onDispose { thumbnailProvider.close() }
-    }
-    val seekPreviewBitmap by thumbnailProvider.previewBitmap.collectAsState()
-    val activePreviewTargetMs = when {
-        isScrubbingSlider && currentDuration > 0L ->
-            (scrubFraction * currentDuration).toLong().coerceIn(0L, currentDuration)
-        gestureState.isDraggingSeek && currentDuration > 0L ->
-            gestureState.seekTargetMs.coerceIn(0L, currentDuration)
-        else -> null
-    }
-    var lastLivePreviewSeekMs by remember(activeItem?.id) { mutableStateOf(Long.MIN_VALUE) }
-    var lastLivePreviewAtMs by remember(activeItem?.id) { mutableStateOf(0L) }
-    val isLocalVideoForLiveScrub = remember(activeItem?.uri, activeItem?.filePath) {
-        val u = activeItem?.uri.orEmpty()
-        !u.startsWith("http://", ignoreCase = true) && !u.startsWith("https://", ignoreCase = true)
-    }
-    LaunchedEffect(thumbnailProvider, activePreviewTargetMs, currentDuration, state.videoWidth, state.videoHeight) {
-        if (activePreviewTargetMs != null && currentDuration > 0L) {
-            thumbnailProvider.requestPreview(
-                positionMs = activePreviewTargetMs,
-                durationMs = currentDuration,
-                videoWidth = state.videoWidth,
-                videoHeight = state.videoHeight,
-            )
-            // Live keyframe scrubbing on libmpv so MKV, 10-bit HEVC, AV1, and streams
-            // ALWAYS render a real-time visual preview on the video surface while scrubbing.
-            val now = android.os.SystemClock.elapsedRealtime()
-            val throttleMs = if (isLocalVideoForLiveScrub) 110L else 280L
-            val deltaMoved = kotlin.math.abs(activePreviewTargetMs - lastLivePreviewSeekMs)
-            if (deltaMoved >= 500L && now - lastLivePreviewAtMs >= throttleMs) {
-                lastLivePreviewSeekMs = activePreviewTargetMs
-                lastLivePreviewAtMs = now
-                viewModel.seekPreviewTo(activePreviewTargetMs)
-            }
-        } else {
-            lastLivePreviewSeekMs = Long.MIN_VALUE
-            thumbnailProvider.clearPreview()
-        }
-    }
+    val seekPreviewBitmap = rememberPlayerSeekPreviewBitmap(
+        context = context,
+        state = state,
+        currentDuration = currentDuration,
+        isScrubbingSlider = isScrubbingSlider,
+        scrubFraction = scrubFraction,
+        gestureState = gestureState,
+        viewModel = viewModel,
+        scope = scope,
+    )
 
     val predictiveControlsAlpha = computeVideoPredictiveBackTransform(
         progress = predictiveBackProgress.value,
         isLeftEdge = predictiveBackEdge == BackEventCompat.EDGE_LEFT,
         screenWidthPx = 0f,
     ).controlsAlpha
+
+    val enterPip = {
+        enterPlayerPip(context, activity, currentSettings, state, viewModel)
+    }
+    val toggleBackgroundPlay = {
+        togglePlayerBackgroundPlay(context, currentSettings, state, viewModel)
+    }
 
     Box(
         modifier = modifier
@@ -643,111 +315,29 @@ fun PlayerScreen(
             .focusRequester(rootFocusRequester)
             .focusable()
             .onPreviewKeyEvent { keyEvent ->
-                val native = keyEvent.nativeKeyEvent
-                val isSheetOrDialogOpen = playbackSheetPage != null ||
-                    showAddToPlaylistDialog ||
-                    showCreatePlaylistDialog ||
-                    subtitleErrorDialogText != null
-                val command = resolvePlayerKeyCommand(
-                    keyCode = native.keyCode,
-                    isKeyDown = native.action == AndroidKeyEvent.ACTION_DOWN,
-                    repeatCount = native.repeatCount,
+                handlePlayerPreviewKeyEvent(
+                    keyEvent = keyEvent,
                     controlsVisible = controlsVisible,
                     isLocked = state.isLocked,
-                    isSheetOrDialogOpen = isSheetOrDialogOpen,
-                    isTutorialOpen = showTutorial,
+                    isSheetOrDialogOpen = playbackSheetPage != null || hasActiveDialog,
+                    showTutorial = showTutorial,
+                    tutorialStep = tutorialStep,
+                    currentDuration = currentDuration,
+                    gestureState = gestureState,
+                    viewModel = viewModel,
+                    scope = scope,
+                    onShowControls = {
+                        focusControlsRequested = true
+                        controlsVisible = true
+                        keyInteractionEpoch++
+                    },
+                    onBumpKeyInteraction = { keyInteractionEpoch++ },
+                    onOpenSheet = { playbackSheetPage = it },
+                    onAdvanceTutorial = { tutorialStep += 1 },
+                    onDismissTutorial = dismissTutorial,
+                    onStopAndClose = onStopAndClose,
+                    onClose = onClose,
                 )
-                if (controlsVisible && native.action == AndroidKeyEvent.ACTION_DOWN) {
-                    keyInteractionEpoch++
-                }
-                when (command) {
-                    PlayerKeyCommand.PASS_THROUGH -> false
-                    PlayerKeyCommand.CONSUME_NO_OP -> true
-                    PlayerKeyCommand.TOGGLE_PLAY_PAUSE -> {
-                        viewModel.togglePlayPause()
-                        true
-                    }
-                    PlayerKeyCommand.TOGGLE_PLAY_PAUSE_AND_SHOW_CONTROLS -> {
-                        viewModel.togglePlayPause()
-                        focusControlsRequested = true
-                        controlsVisible = true
-                        keyInteractionEpoch++
-                        true
-                    }
-                    PlayerKeyCommand.PLAY -> {
-                        viewModel.play()
-                        true
-                    }
-                    PlayerKeyCommand.PAUSE -> {
-                        viewModel.pause()
-                        true
-                    }
-                    PlayerKeyCommand.STOP_AND_CLOSE -> {
-                        if (onStopAndClose != null) {
-                            onStopAndClose()
-                        } else {
-                            viewModel.stop()
-                            onClose()
-                        }
-                        true
-                    }
-                    PlayerKeyCommand.SKIP_NEXT -> {
-                        viewModel.skipNext()
-                        true
-                    }
-                    PlayerKeyCommand.SKIP_PREVIOUS -> {
-                        viewModel.skipPrevious()
-                        true
-                    }
-                    PlayerKeyCommand.SEEK_FORWARD -> {
-                        triggerSideSeek(
-                            direction = SideSeekDirection.FORWARD,
-                            chained = gestureState.sideSeekDirection == SideSeekDirection.FORWARD,
-                            fallbackDurationMs = currentDuration,
-                            gestureState = gestureState,
-                            viewModel = viewModel,
-                            scope = scope,
-                        )
-                        true
-                    }
-                    PlayerKeyCommand.SEEK_BACKWARD -> {
-                        triggerSideSeek(
-                            direction = SideSeekDirection.BACKWARD,
-                            chained = gestureState.sideSeekDirection == SideSeekDirection.BACKWARD,
-                            fallbackDurationMs = currentDuration,
-                            gestureState = gestureState,
-                            viewModel = viewModel,
-                            scope = scope,
-                        )
-                        true
-                    }
-                    PlayerKeyCommand.SHOW_CONTROLS -> {
-                        focusControlsRequested = true
-                        controlsVisible = true
-                        keyInteractionEpoch++
-                        true
-                    }
-                    PlayerKeyCommand.OPEN_PLAYBACK_MENU -> {
-                        playbackSheetPage = PlaybackSheetPage.Main
-                        true
-                    }
-                    PlayerKeyCommand.OPEN_SUBTITLES -> {
-                        playbackSheetPage = PlaybackSheetPage.SubtitleTracks
-                        true
-                    }
-                    PlayerKeyCommand.OPEN_AUDIO_TRACKS -> {
-                        playbackSheetPage = PlaybackSheetPage.AudioTracks
-                        true
-                    }
-                    PlayerKeyCommand.ADVANCE_TUTORIAL -> {
-                        if (tutorialStep >= 3) dismissTutorial() else tutorialStep += 1
-                        true
-                    }
-                    PlayerKeyCommand.DISMISS_TUTORIAL -> {
-                        dismissTutorial()
-                        true
-                    }
-                }
             }
             .then(
                 if (state.currentItem?.isVideo != true || isInPipMode) {
@@ -784,168 +374,160 @@ fun PlayerScreen(
                 onMorphDragEnd = onMorphDragEnd,
             )
         } else {
-        val useLiquidGlassVideoBackdrop = MpxTheme.appearance.playerPillStyle == PlayerPillStyle.LIQUID_GLASS &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !isInPipMode
-        val videoBackdropState = if (useLiquidGlassVideoBackdrop) rememberMpxBackdropState() else null
-        var textureFrameReady by remember(useLiquidGlassVideoBackdrop) { mutableStateOf(false) }
+            val useLiquidGlassVideoBackdrop = MpxTheme.appearance.playerPillStyle == PlayerPillStyle.LIQUID_GLASS &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !isInPipMode
+            val videoBackdropState = if (useLiquidGlassVideoBackdrop) rememberMpxBackdropState() else null
+            var textureFrameReady by remember(useLiquidGlassVideoBackdrop) { mutableStateOf(false) }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .mpxBackdropSource(videoBackdropState),
-        ) {
-            PlayerVideoSurface(
-                viewModel = viewModel,
-                currentSettings = currentSettings,
-                lastMpvSubtitleSettings = lastMpvSubtitleSettings,
-                useTextureSurface = useLiquidGlassVideoBackdrop,
-                backdropState = videoBackdropState,
-                onTextureFrameReadyChanged = { textureFrameReady = it },
-            )
-
-            if (currentSettings.ambientModeEnabled && !isInPipMode) {
-                AmbientLetterboxOverlay(
-                    item = state.currentItem,
-                    videoWidth = state.videoWidth,
-                    videoHeight = state.videoHeight,
-                    aspectRatioMode = state.aspectRatio,
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .mpxBackdropSource(videoBackdropState),
+            ) {
+                PlayerVideoSurface(
+                    viewModel = viewModel,
+                    currentSettings = currentSettings,
+                    lastMpvSubtitleSettings = lastMpvSubtitleSettings,
+                    useTextureSurface = useLiquidGlassVideoBackdrop,
+                    backdropState = videoBackdropState,
+                    onTextureFrameReadyChanged = { textureFrameReady = it },
                 )
-            }
-        }
 
-        val activeVideoBackdrop = if (useLiquidGlassVideoBackdrop && textureFrameReady) {
-            videoBackdropState
-        } else {
-            null
-        }
-        CompositionLocalProvider(LocalMpxPlayerBackdrop provides activeVideoBackdrop) {
-
-        // Overlays & HUDs
-        PlayerOverlays(
-            state = state,
-            isInPipMode = isInPipMode,
-            controlsVisible = controlsVisible,
-            currentDuration = currentDuration,
-            gestureState = gestureState,
-            viewModel = viewModel,
-            isLandscapeOrientation = isLandscapeOrientation,
-            seekPreviewBitmap = seekPreviewBitmap,
-            unlockFocusRequester = unlockFocusRequester,
-        )
-
-        val density = LocalDensity.current
-        val chromeSlidePx = with(density) { PlayerChromeLayoutMetrics.ChromeSlideDistance.roundToPx() }
-        val chromeVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked && !showVideoEnhancements
-
-        LaunchedEffect(chromeVisible) {
-            if (!chromeVisible && isScrubbingSlider) {
-                isScrubbingSlider = false
-            }
-        }
-
-        // Top chrome: Header row + optional quick-action strip
-        AnimatedVisibility(
-            visible = chromeVisible,
-            enter = playerChromeEnterTransition(-chromeSlidePx),
-            exit = playerChromeExitTransition(-chromeSlidePx),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .graphicsLayer { alpha = predictiveControlsAlpha },
-        ) {
-            PlayerTopChrome(
-                onClose = onClose,
-                state = state,
-                currentSettings = currentSettings,
-                isFavourite = isFavourite,
-                isLandscapeOrientation = isLandscapeOrientation,
-                topBarActionsListState = topBarActionsListState,
-                onOpenSheet = { playbackSheetPage = it },
-                onToggleFavourite = { viewModel.toggleFavourite() },
-                onEnterPip = enterPip,
-                onToggleBackgroundPlay = toggleBackgroundPlay,
-                onAddToPlaylist = { state.currentItem?.let { viewModel.showAddToPlaylist(it) } },
-                viewModel = viewModel,
-            )
-        }
-
-        // Bottom chrome: Seek bar + transport controls
-        AnimatedVisibility(
-            visible = chromeVisible,
-            enter = playerChromeEnterTransition(chromeSlidePx),
-            exit = playerChromeExitTransition(chromeSlidePx),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .graphicsLayer { alpha = predictiveControlsAlpha },
-        ) {
-            PlayerBottomChrome(
-                displayedCurrentTime = displayedCurrentTime,
-                currentDuration = currentDuration,
-                sliderProgress = sliderProgress,
-                onSliderChange = {
-                    isScrubbingSlider = true
-                    scrubFraction = it
-                },
-                onSliderChangeFinished = {
-                    if (currentDuration > 0L) {
-                        val target = (scrubFraction * currentDuration).toLong()
-                        viewModel.seekTo(target)
-                    }
-                    isScrubbingSlider = false
-                },
-                state = state,
-                isLandscapeOrientation = isLandscapeOrientation,
-                onOpenSleepSheet = { playbackSheetPage = PlaybackSheetPage.SleepTimer },
-                currentSettings = currentSettings,
-                onOpenSheet = { playbackSheetPage = it },
-                onEnterPip = enterPip,
-                onToggleRotation = onToggleRotation,
-                onTakeScreenshot = {
-                    scope.launch {
-                        val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            com.mpx.player.util.ScreenshotHelper.captureAndSave(context) { path ->
-                                viewModel.takeScreenshot(path)
-                            }
-                        }
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(
-                                if (saved) R.string.player_screenshot_saved else R.string.player_screenshot_failed,
-                            ),
-                            android.widget.Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
-                viewModel = viewModel,
-                isScrubbingSlider = isScrubbingSlider,
-                seekPreviewBitmap = seekPreviewBitmap,
-                playPauseFocusRequester = playPauseFocusRequester,
-                hideControlsBackground = currentSettings.hidePlayerControlsBackground,
-                playerTransportLayout = currentSettings.playerTransportLayout,
-                hiddenPlayerTransportIds = currentSettings.hiddenPlayerTransportIds,
-                seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
-                seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
-                seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
-                onDpadSeek = { direction ->
-                    keyInteractionEpoch++
-                    triggerSideSeek(
-                        direction = direction,
-                        chained = gestureState.sideSeekDirection == direction,
-                        fallbackDurationMs = currentDuration,
-                        gestureState = gestureState,
-                        viewModel = viewModel,
-                        scope = scope,
+                if (currentSettings.ambientModeEnabled && !isInPipMode) {
+                    AmbientLetterboxOverlay(
+                        item = state.currentItem,
+                        videoWidth = state.videoWidth,
+                        videoHeight = state.videoHeight,
+                        aspectRatioMode = state.aspectRatio,
                     )
-                },
-            )
+                }
+            }
+
+            val activeVideoBackdrop = if (useLiquidGlassVideoBackdrop && textureFrameReady) {
+                videoBackdropState
+            } else {
+                null
+            }
+            CompositionLocalProvider(LocalMpxPlayerBackdrop provides activeVideoBackdrop) {
+                PlayerOverlays(
+                    state = state,
+                    isInPipMode = isInPipMode,
+                    controlsVisible = controlsVisible,
+                    currentDuration = currentDuration,
+                    gestureState = gestureState,
+                    viewModel = viewModel,
+                    isLandscapeOrientation = isLandscapeOrientation,
+                    seekPreviewBitmap = seekPreviewBitmap,
+                    unlockFocusRequester = unlockFocusRequester,
+                )
+
+                val density = LocalDensity.current
+                val chromeSlidePx = with(density) { PlayerChromeLayoutMetrics.ChromeSlideDistance.roundToPx() }
+                val chromeVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked && !showVideoEnhancements
+
+                LaunchedEffect(chromeVisible) {
+                    if (!chromeVisible && isScrubbingSlider) {
+                        isScrubbingSlider = false
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = chromeVisible,
+                    enter = playerChromeEnterTransition(-chromeSlidePx),
+                    exit = playerChromeExitTransition(-chromeSlidePx),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer { alpha = predictiveControlsAlpha },
+                ) {
+                    PlayerTopChrome(
+                        onClose = onClose,
+                        state = state,
+                        currentSettings = currentSettings,
+                        isFavourite = isFavourite,
+                        isLandscapeOrientation = isLandscapeOrientation,
+                        topBarActionsListState = topBarActionsListState,
+                        onOpenSheet = { playbackSheetPage = it },
+                        onToggleFavourite = { viewModel.toggleFavourite() },
+                        onEnterPip = enterPip,
+                        onToggleBackgroundPlay = toggleBackgroundPlay,
+                        onAddToPlaylist = { state.currentItem?.let { viewModel.showAddToPlaylist(it) } },
+                        viewModel = viewModel,
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = chromeVisible,
+                    enter = playerChromeEnterTransition(chromeSlidePx),
+                    exit = playerChromeExitTransition(chromeSlidePx),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer { alpha = predictiveControlsAlpha },
+                ) {
+                    PlayerBottomChrome(
+                        displayedCurrentTime = displayedCurrentTime,
+                        currentDuration = currentDuration,
+                        sliderProgress = sliderProgress,
+                        onSliderChange = {
+                            isScrubbingSlider = true
+                            scrubFraction = it
+                        },
+                        onSliderChangeFinished = {
+                            if (currentDuration > 0L) {
+                                viewModel.seekTo((scrubFraction * currentDuration).toLong())
+                            }
+                            isScrubbingSlider = false
+                        },
+                        state = state,
+                        isLandscapeOrientation = isLandscapeOrientation,
+                        onOpenSleepSheet = { playbackSheetPage = PlaybackSheetPage.SleepTimer },
+                        currentSettings = currentSettings,
+                        onOpenSheet = { playbackSheetPage = it },
+                        onEnterPip = enterPip,
+                        onToggleRotation = onToggleRotation,
+                        onTakeScreenshot = {
+                            scope.launch {
+                                val saved = withContext(Dispatchers.IO) {
+                                    ScreenshotHelper.captureAndSave(context) { path ->
+                                        viewModel.takeScreenshot(path)
+                                    }
+                                }
+                                Toast.makeText(
+                                    context,
+                                    context.getString(
+                                        if (saved) R.string.player_screenshot_saved else R.string.player_screenshot_failed,
+                                    ),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        },
+                        viewModel = viewModel,
+                        isScrubbingSlider = isScrubbingSlider,
+                        seekPreviewBitmap = seekPreviewBitmap,
+                        playPauseFocusRequester = playPauseFocusRequester,
+                        hideControlsBackground = currentSettings.hidePlayerControlsBackground,
+                        playerTransportLayout = currentSettings.playerTransportLayout,
+                        hiddenPlayerTransportIds = currentSettings.hiddenPlayerTransportIds,
+                        seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
+                        seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
+                        seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
+                        onDpadSeek = { direction ->
+                            keyInteractionEpoch++
+                            triggerSideSeek(
+                                direction = direction,
+                                chained = gestureState.sideSeekDirection == direction,
+                                fallbackDurationMs = currentDuration,
+                                gestureState = gestureState,
+                                viewModel = viewModel,
+                                scope = scope,
+                            )
+                        },
+                    )
+                }
+            }
         }
 
-        } // closes CompositionLocalProvider(LocalMpxPlayerBackdrop)
-
-        }
-
-        // Translucent floating Video Enhancements overlay (live unobstructed feedback)
         if (!isInPipMode && !isAudioMode) {
             VideoEnhancementsOverlay(
                 visible = showVideoEnhancements,
@@ -955,7 +537,6 @@ fun PlayerScreen(
             )
         }
 
-        // Tutorial overlay (inside root Box so onPreviewKeyEvent intercepts tutorial keys)
         if (showTutorial && !isInPipMode && !isAudioMode) {
             PlayerTutorialOverlay(
                 step = tutorialStep,
@@ -965,7 +546,6 @@ fun PlayerScreen(
         }
     }
 
-    // Playback Sheet
     playbackSheetPage?.let { sheetPage ->
         PlayerPlaybackSheet(
             sheetState = PlaybackSheetState(
@@ -981,9 +561,7 @@ fun PlayerScreen(
                 },
                 state = state,
                 currentSettings = currentSettings,
-                onSettingsChanged = { updated ->
-                    viewModel.updateSettings(updated)
-                },
+                onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
                 playbackController = viewModel,
                 subtitleLauncher = subtitleLauncher,
                 isFavourite = isFavourite,
@@ -1001,7 +579,6 @@ fun PlayerScreen(
         )
     }
 
-    // Dialogs
     PlayerDialogs(
         viewModel = viewModel,
         showAddToPlaylistDialog = showAddToPlaylistDialog,
@@ -1012,6 +589,4 @@ fun PlayerScreen(
         onDismissSubtitleError = { subtitleErrorDialogText = null },
         scope = scope,
     )
-
-
 }

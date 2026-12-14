@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.settings.AppFontFamily
+import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.BottomDockStyle
 import com.mpx.player.domain.settings.CardStyle
 import com.mpx.player.domain.settings.CornerStyle
@@ -37,6 +38,7 @@ import com.mpx.player.domain.settings.parseDockSurfaceStyle
 import com.mpx.player.domain.settings.parsePlayerPillStyle
 import com.mpx.player.domain.settings.parseSurfaceDepth
 import com.mpx.player.domain.settings.parseUiDensity
+import com.mpx.player.domain.settings.toLiquidGlassConfig
 
 /** Live app-wide appearance customization tokens provided by [MpxTheme]. */
 @Immutable
@@ -422,6 +424,30 @@ fun MpxTheme(
         )
     }
 }
+
+/**
+ * Convenience overload applying appearance tokens directly from an [AppSettings] snapshot.
+ */
+@Composable
+fun MpxTheme(
+    settings: AppSettings,
+    themeOverride: String? = null,
+    content: @Composable () -> Unit,
+) = MpxTheme(
+    theme = themeOverride ?: settings.appTheme,
+    palette = settings.colorPalette,
+    themeColor = settings.themeColor,
+    customAccentHex = settings.customAccentHex,
+    cornerStyle = settings.cornerStyle,
+    cardStyle = settings.cardStyle,
+    bottomDockStyle = settings.bottomDockStyle,
+    dockSurfaceStyle = settings.dockSurfaceStyle,
+    playerPillStyle = settings.playerPillStyle,
+    liquidGlass = settings.toLiquidGlassConfig(),
+    fontFamily = settings.fontFamily,
+    uiDensity = settings.uiDensity,
+    content = content,
+)
 
 /** Shared HazeState for blurring live scrolling content behind the floating dock and mini-player. */
 val LocalMpxHazeState = staticCompositionLocalOf<HazeState?> { null }

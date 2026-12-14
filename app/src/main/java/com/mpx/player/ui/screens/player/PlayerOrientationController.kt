@@ -1,0 +1,271 @@
+package com.mpx.player.ui.screens.player
+
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.net.Uri
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.AppSettingsRepository
+import com.mpx.player.playback.PlaybackCoordinator
+import com.mpx.player.playback.PlaybackState
+import com.mpx.player.util.TvUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+
+/**
+ * Manages [PlayerActivity] screen orientation resolution, initial launch geometry
+ * probing (synchronous + late async), live playback aspect observation, and the
+ * user's manual rotation toggle.
+ */
+internal class PlayerOrientationController(
+    private val activity: ComponentActivity,
+    private val settingsRepository: AppSettingsRepository,
+    private val playbackCoordinator: PlaybackCoordinator,
+    private val isCurrentlyInPipMode: () -> Boolean,
+    private val isInMultiWindowMode: () -> Boolean,
+) {
+    companion object {
+        private const val PREFETCHED_GEOMETRY_WAIT_MS = 35L
+        private const val UNPREFETCHED_GEOMETRY_WAIT_MS = 25L
+        private const val LATE_GEOMETRY_WAIT_MS = 500L
+    }
+
+    private var launchDecisionId = 0
+    private var orientationFromPlayback = false
+    private var pendingGeometryFuture: Future<VideoContainerGeometry?>? = null
+    private var pendingGeometryWidth = 0
+    private var pendingGeometryHeight = 0
+    private var pendingGeometryRotation = 0
+    private var lateGeometryJob: Job? = null
+
+    fun cancelLateGeometry() {
+        lateGeometryJob?.cancel()
+        lateGeometryJob = null
+    }
+
+    fun resolveEffectiveRequestedOrientation(requestedOrientation: Int): Int =
+        if (isInMultiWindowMode() || TvUtils.isTelevisionDevice(activity)) {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        } else {
+            requestedOrientation
+        }
+
+    fun togglePlayerRotation() {
+        if (TvUtils.isTelevisionDevice(activity) || isInMultiWindowMode() || isCurrentlyInPipMode()) {
+            return
+        }
+        val currentIsLandscape =
+            activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val toggled = PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape)
+        PlayerOrientationPolicy.manualOrientation = toggled
+        applyOrientationIfChanged(toggled)
+    }
+
+    /**
+     * Resolves initial orientation synchronously before `super.onCreate()` so the
+     * window is created directly in the target orientation without a mid-transition
+     * relayout. Unknown geometry keeps the current orientation (never guesses).
+     */
+    fun applyInitialOrientation(sourceIntent: Intent?) {
+        val decisionId = ++launchDecisionId
+        orientationFromPlayback = false
+        pendingGeometryFuture = null
+
+        val settings = settingsRepository.load()
+        val isTv = TvUtils.isTelevisionDevice(activity)
+        val multiWindow = isInMultiWindowMode()
+        val currentItem = playbackCoordinator.playbackState.value.currentItem
+
+        val isAudio = when {
+            sourceIntent?.hasExtra(PlayerActivity.EXTRA_IS_AUDIO) == true ->
+                sourceIntent.getBooleanExtra(PlayerActivity.EXTRA_IS_AUDIO, false)
+            currentItem != null -> !currentItem.isVideo
+            else -> false
+        }
+
+        val mediaId = sourceIntent?.getStringExtra(PlayerActivity.EXTRA_MEDIA_ID)?.takeIf { it.isNotBlank() }
+            ?: currentItem?.id
+        val rememberedAspect = PlayerOrientationPolicy.rememberedVideoAspect(mediaId)
+
+        var width = sourceIntent?.getIntExtra(PlayerActivity.EXTRA_VIDEO_WIDTH, 0) ?: 0
+        var height = sourceIntent?.getIntExtra(PlayerActivity.EXTRA_VIDEO_HEIGHT, 0) ?: 0
+        var rotation = sourceIntent?.getIntExtra(PlayerActivity.EXTRA_VIDEO_ROTATION, 0) ?: 0
+
+        if ((width <= 0 || height <= 0) && currentItem != null) {
+            if (playbackCoordinator.videoWidth > 0 && playbackCoordinator.videoHeight > 0 && currentItem.id == mediaId) {
+                width = playbackCoordinator.videoWidth
+                height = playbackCoordinator.videoHeight
+                rotation = 0
+            } else if (currentItem.widthPx > 0 && currentItem.heightPx > 0) {
+                width = currentItem.widthPx
+                height = currentItem.heightPx
+                rotation = currentItem.rotationDegrees
+            }
+        }
+
+        if (!isTv &&
+            !multiWindow &&
+            !isAudio &&
+            PlayerOrientationPolicy.manualOrientation == null &&
+            settings.autoScreenRotation &&
+            rememberedAspect == null &&
+            VideoGeometryProbe.needsProbe(width, height, rotation)
+        ) {
+            val filePath = sourceIntent?.getStringExtra(PlayerActivity.EXTRA_FILE_PATH)?.takeIf { it.isNotBlank() }
+                ?: currentItem?.filePath
+            val uriString = sourceIntent?.getStringExtra(PlayerActivity.EXTRA_MEDIA_URI)?.takeIf { it.isNotBlank() }
+                ?: currentItem?.uri
+            val uri = uriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            val future = VideoGeometryProbe.request(filePath, uri, activity.contentResolver)
+            if (future != null) {
+                val waitMs = if (!filePath.isNullOrBlank()) PREFETCHED_GEOMETRY_WAIT_MS else UNPREFETCHED_GEOMETRY_WAIT_MS
+                val geometry = runCatching { future.get(waitMs, TimeUnit.MILLISECONDS) }.getOrNull()
+                if (geometry != null && geometry.width > 0 && geometry.height > 0) {
+                    if (width <= 0 || height <= 0) {
+                        width = geometry.width
+                        height = geometry.height
+                    }
+                    if (rotation == 0 && geometry.rotationDegrees != 0) {
+                        rotation = geometry.rotationDegrees
+                    }
+                } else if (!future.isDone && decisionId == launchDecisionId) {
+                    pendingGeometryFuture = future
+                    pendingGeometryWidth = width
+                    pendingGeometryHeight = height
+                    pendingGeometryRotation = rotation
+                }
+            }
+        }
+
+        val target = PlayerOrientationPolicy.resolveTargetOrientation(
+            settings = settings,
+            isTv = isTv,
+            isInMultiWindow = multiWindow,
+            isAudio = isAudio,
+            aspectProvider = {
+                rememberedAspect ?: PlayerOrientationPolicy.aspectFromSourceGeometry(width, height, rotation)
+            },
+        )
+        applyOrientationIfChanged(target)
+    }
+
+    fun scheduleLateGeometryIfPending() {
+        val future = pendingGeometryFuture ?: return
+        pendingGeometryFuture = null
+        val decisionId = launchDecisionId
+        val fallbackW = pendingGeometryWidth
+        val fallbackH = pendingGeometryHeight
+        val fallbackRot = pendingGeometryRotation
+
+        lateGeometryJob?.cancel()
+        lateGeometryJob = activity.lifecycleScope.launch {
+            val geometry = withContext(Dispatchers.IO) {
+                runCatching { future.get(LATE_GEOMETRY_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrNull()
+            } ?: return@launch
+
+            if (decisionId != launchDecisionId || orientationFromPlayback || activity.isFinishing || activity.isDestroyed) {
+                return@launch
+            }
+            if (PlayerOrientationPolicy.manualOrientation != null || isCurrentlyInPipMode()) {
+                return@launch
+            }
+            val w = if (fallbackW > 0 && fallbackH > 0) fallbackW else geometry.width
+            val h = if (fallbackW > 0 && fallbackH > 0) fallbackH else geometry.height
+            val rot = if (fallbackRot == 0 && geometry.rotationDegrees != 0) geometry.rotationDegrees else fallbackRot
+            val target = PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = settingsRepository.load(),
+                isTv = TvUtils.isTelevisionDevice(activity),
+                isInMultiWindow = isInMultiWindowMode(),
+                isAudio = playbackCoordinator.playbackState.value.currentItem?.isVideo == false,
+                aspectProvider = {
+                    PlayerOrientationPolicy.aspectFromSourceGeometry(w, h, rot)
+                },
+            )
+            applyOrientationIfChanged(target)
+        }
+    }
+
+    fun observeOrientationInputs(settingsFlow: StateFlow<AppSettings>) {
+        activity.lifecycleScope.launch {
+            activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var lastMediaId: String? = playbackCoordinator.playbackState.value.currentItem?.id
+                combine(
+                    playbackCoordinator.playbackState,
+                    settingsFlow,
+                ) { state, settings ->
+                    state to settings
+                }.collect { (state, settings) ->
+                    val item = state.currentItem
+                    if (item?.id != lastMediaId) {
+                        lastMediaId = item?.id
+                        orientationFromPlayback = false
+                    }
+                    if (isCurrentlyInPipMode() || activity.isFinishing || activity.isDestroyed) {
+                        return@collect
+                    }
+                    if (item != null && item.isVideo && state.videoWidth > 0 && state.videoHeight > 0) {
+                        val aspect = PlayerOrientationPolicy.aspectFromSourceGeometry(
+                            width = state.videoWidth,
+                            height = state.videoHeight,
+                            rotationDegrees = 0,
+                        )
+                        PlayerOrientationPolicy.rememberVideoAspect(item.id, aspect)
+                        orientationFromPlayback = true
+                    }
+                    applyOrientationIfChanged(resolveOrientationForState(state, settings))
+                }
+            }
+        }
+    }
+
+    fun syncOrientationFromLiveState() {
+        if (isCurrentlyInPipMode() || activity.isFinishing || activity.isDestroyed) return
+        val state = playbackCoordinator.playbackState.value
+        applyOrientationIfChanged(resolveOrientationForState(state, settingsRepository.load()))
+    }
+
+    private fun resolveOrientationForState(
+        state: PlaybackState,
+        settings: AppSettings,
+    ): Int? {
+        val item = state.currentItem
+        return PlayerOrientationPolicy.resolveTargetOrientation(
+            settings = settings,
+            isTv = TvUtils.isTelevisionDevice(activity),
+            isInMultiWindow = isInMultiWindowMode(),
+            isAudio = item?.isVideo == false,
+            aspectProvider = {
+                when {
+                    item == null -> null
+                    state.videoWidth > 0 && state.videoHeight > 0 ->
+                        PlayerOrientationPolicy.aspectFromSourceGeometry(state.videoWidth, state.videoHeight, 0)
+                    else ->
+                        PlayerOrientationPolicy.rememberedVideoAspect(item.id)
+                            ?: PlayerOrientationPolicy.aspectFromSourceGeometry(
+                                item.widthPx,
+                                item.heightPx,
+                                item.rotationDegrees,
+                            )
+                }
+            },
+        )
+    }
+
+    private fun applyOrientationIfChanged(target: Int?) {
+        if (target == null || activity.isFinishing || activity.isDestroyed) return
+        val effective = resolveEffectiveRequestedOrientation(target)
+        if (activity.requestedOrientation != effective) {
+            activity.requestedOrientation = effective
+        }
+    }
+}

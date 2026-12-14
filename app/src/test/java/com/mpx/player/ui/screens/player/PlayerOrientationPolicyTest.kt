@@ -4,7 +4,9 @@ import android.content.pm.ActivityInfo
 import com.mpx.player.domain.settings.AppSettings
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -134,5 +136,41 @@ class PlayerOrientationPolicyTest {
 
         PlayerOrientationPolicy.clearSessionState()
         assertNull(PlayerOrientationPolicy.rememberedVideoAspect("v1"))
+    }
+
+    @Test
+    fun `square geometry maps to portrait in auto mode`() {
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            PlayerOrientationPolicy.forSourceGeometry(1080, 1080, 0),
+        )
+    }
+
+    @Test
+    fun `resolveIsLandscape and toggledOrientationFrom reflect tv, override, auto, and locked settings`() {
+        assertTrue(
+            PlayerOrientationPolicy.resolveIsLandscape(
+                manualOverride = null,
+                settings = AppSettings(autoScreenRotation = false, screenOrientation = "portrait"),
+                isTv = true,
+                knownVideoAspect = null,
+            ),
+        )
+        assertFalse(
+            PlayerOrientationPolicy.resolveIsLandscape(
+                manualOverride = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+                settings = AppSettings(autoScreenRotation = true),
+                isTv = false,
+                knownVideoAspect = 1.77,
+            ),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = true),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = false),
+        )
     }
 }

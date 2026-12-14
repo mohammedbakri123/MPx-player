@@ -6,20 +6,14 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader as AndroidShader
 import android.os.Build
 import android.util.Log
-import android.view.View
-import android.view.ViewTreeObserver
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -36,322 +30,21 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.GlobalPositionAwareModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.currentValueOf
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.settings.DockSurfaceStyle
 import com.mpx.player.domain.settings.LiquidGlassConfig
 import kotlin.math.roundToInt
-
-/**
- * Shared live backdrop recording for refractive Liquid Glass surfaces.
- * Recorded once on the background layer (NavHost content, TextureView video, or preview canvas)
- * and sampled by floating glass surfaces in window coordinates.
- */
-@Stable
-class MpxBackdropState internal constructor(
-    internal val graphicsLayer: GraphicsLayer,
-) {
-    internal var positionInWindow by mutableStateOf(Offset.Zero)
-    internal var contentTick by mutableIntStateOf(0)
-    private var activeConsumers = 0
-
-    internal val hasActiveConsumers: Boolean
-        get() = activeConsumers > 0
-
-    internal fun registerConsumer() {
-        activeConsumers++
-    }
-
-    internal fun unregisterConsumer() {
-        activeConsumers = (activeConsumers - 1).coerceAtLeast(0)
-    }
-
-    /** Signals active glass consumers that an underlying native surface (e.g. TextureView) updated. */
-    fun notifyContentUpdated() {
-        contentTick++
-    }
-}
-
-@Composable
-fun rememberMpxBackdropState(): MpxBackdropState {
-    val layer = rememberGraphicsLayer()
-    return remember(layer) { MpxBackdropState(layer) }
-}
-
-/** Window-level backdrop for the floating dock and mini-player. */
-val LocalMpxBackdrop = staticCompositionLocalOf<MpxBackdropState?> { null }
-
-/** Video/scene backdrop for floating pills on the player screen. */
-val LocalMpxPlayerBackdrop = staticCompositionLocalOf<MpxBackdropState?> { null }
-
-/**
- * Records this composable subtree into [state] while drawing normally so sibling
- * Liquid Glass surfaces can blur and refract live content underneath them.
- *
- * Hooks [ViewTreeObserver.OnPreDrawListener] while glass consumers are active so
- * descendant layer updates (async list loads, LazyColumn scroll, NavHost transitions)
- * keep both [MpxBackdropState.graphicsLayer] and sibling glass surfaces fresh without
- * triggering an idle redraw loop.
- */
-fun Modifier.mpxBackdropSource(state: MpxBackdropState?): Modifier {
-    if (state == null) return this
-    return this.then(MpxBackdropSourceElement(state))
-}
-
-private data class MpxBackdropSourceElement(
-    val state: MpxBackdropState,
-) : ModifierNodeElement<MpxBackdropSourceNode>() {
-    override fun create(): MpxBackdropSourceNode = MpxBackdropSourceNode(state)
-
-    override fun update(node: MpxBackdropSourceNode) {
-        node.state = state
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "mpxBackdropSource"
-        properties["state"] = state
-    }
-}
-
-private class MpxBackdropSourceNode(
-    var state: MpxBackdropState,
-) : Modifier.Node(),
-    DrawModifierNode,
-    GlobalPositionAwareModifierNode,
-    CompositionLocalConsumerModifierNode {
-
-    private var attachedView: View? = null
-    private var skipNextPreDraw = false
-
-    private val preDrawListener = ViewTreeObserver.OnPreDrawListener {
-        if (skipNextPreDraw) {
-            skipNextPreDraw = false
-            true
-        } else if (state.hasActiveConsumers) {
-            skipNextPreDraw = true
-            invalidateDraw()
-            state.notifyContentUpdated()
-            true
-        } else {
-            true
-        }
-    }
-
-    override fun onAttach() {
-        attachPreDrawListener()
-    }
-
-    override fun onDetach() {
-        detachPreDrawListener()
-    }
-
-    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        if (coordinates.isAttached) {
-            state.positionInWindow = coordinates.positionInWindow()
-        }
-        if (attachedView == null) {
-            attachPreDrawListener()
-        }
-    }
-
-    private fun attachPreDrawListener() {
-        val view = runCatching { currentValueOf(LocalView) }.getOrNull() ?: return
-        if (attachedView === view) return
-        detachPreDrawListener()
-        if (view.viewTreeObserver.isAlive) {
-            view.viewTreeObserver.addOnPreDrawListener(preDrawListener)
-            attachedView = view
-        }
-    }
-
-    private fun detachPreDrawListener() {
-        val view = attachedView ?: return
-        if (view.viewTreeObserver.isAlive) {
-            view.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
-        }
-        attachedView = null
-    }
-
-    override fun ContentDrawScope.draw() {
-        val w = size.width.roundToInt()
-        val h = size.height.roundToInt()
-        if (w > 0 && h > 0) {
-            state.graphicsLayer.record(
-                density = this,
-                layoutDirection = layoutDirection,
-                size = IntSize(w, h),
-            ) {
-                this@draw.drawContent()
-            }
-            drawLayer(state.graphicsLayer)
-        } else {
-            drawContent()
-        }
-    }
-}
-
-private const val LIQUID_GLASS_REFRACT_AGSL = """
-uniform shader backdrop;
-uniform float2 uSize;
-uniform float uOutset;
-uniform float uCornerRadius;
-uniform float uDensity;
-uniform float uRefractionHeight;
-uniform float uRefractionAmount;
-uniform float uChromaticAberration;
-uniform float uSaturation;
-uniform float4 uTintColor;
-uniform float uIsLight;
-uniform float uShowRim;
-uniform float uHighlightStrength;
-
-float sdRoundBox(float2 p, float2 b, float r) {
-    float2 q = abs(p) - b + float2(r);
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-}
-
-half4 main(float2 fragCoord) {
-    float2 halfSize = max(uSize * 0.5, float2(1.0));
-    float2 center = halfSize + float2(uOutset);
-    float2 p = fragCoord - center;
-    float radius = clamp(uCornerRadius, 0.0, min(halfSize.x, halfSize.y));
-
-    float dist = sdRoundBox(p, halfSize, radius);
-    float coverage = 1.0 - smoothstep(-0.6, 0.4, dist);
-    if (coverage <= 0.001) {
-        return half4(0.0);
-    }
-
-    float eps = 1.0;
-    float nx = sdRoundBox(p + float2(eps, 0.0), halfSize, radius)
-             - sdRoundBox(p - float2(eps, 0.0), halfSize, radius);
-    float ny = sdRoundBox(p + float2(0.0, eps), halfSize, radius)
-             - sdRoundBox(p - float2(0.0, eps), halfSize, radius);
-    float2 n = normalize(float2(nx, ny) + float2(0.0001));
-
-    float depth = max(-dist, 0.0);
-    float lensH = max(min(uRefractionHeight, min(halfSize.x, halfSize.y) * 0.85), 1.0);
-    float t = clamp(depth / lensH, 0.0, 1.0);
-    float edgeFactor = 1.0 - t;
-
-    // Circular-bevel optical refraction profile: steep light bending along the curved edge,
-    // relaxing smoothly to undistorted transparency across the flat interior.
-    float dome = sqrt(max(1.0 - edgeFactor * edgeFactor, 0.04));
-    float bevelBend = pow(max(edgeFactor, 0.0001), 1.55) / max(dome, 0.25);
-    float centerBow = (1.0 - smoothstep(0.0, min(halfSize.x, halfSize.y), depth)) * 0.08;
-    float maxOffset = max(uOutset * 0.90, 0.0);
-    float2 refractDir = -n * clamp(bevelBend * uRefractionAmount * 0.44, 0.0, maxOffset)
-                      - p * clamp(centerBow * (uRefractionAmount / max(lensH, 1.0)) * 0.07, 0.0, maxOffset * 0.35);
-
-    half3 refracted;
-    if (uChromaticAberration > 0.5 && edgeFactor > 0.01 && uRefractionAmount > 0.5) {
-        half rVal = backdrop.eval(fragCoord + refractDir * 0.84).r;
-        half gVal = backdrop.eval(fragCoord + refractDir * 1.00).g;
-        half bVal = backdrop.eval(fragCoord + refractDir * 1.18).b;
-        refracted = half3(rVal, gVal, bVal);
-    } else {
-        refracted = backdrop.eval(fragCoord + refractDir).rgb;
-    }
-
-    // Vibrancy keeps refracted highlights vivid rather than desaturated grey.
-    half luma = dot(refracted, half3(0.2126, 0.7152, 0.0722));
-    refracted = clamp(mix(half3(luma), refracted, half(uSaturation)), 0.0, 1.0);
-
-    // Smoked/frosted glass body tint without washing dark backgrounds into flat grey.
-    half3 glassColor = mix(refracted, uTintColor.rgb, half(uTintColor.a));
-
-    // Physics-based Fresnel specular rim + subtle bottom internal caustic bounce.
-    float dirDot = max(dot(n, float2(-0.35, -0.94)), 0.0);
-    float topRim = 0.14 + 0.86 * pow(dirDot, 0.85);
-    float bottomBounce = pow(max(n.y, 0.0), 1.8) * 0.40;
-    float depthDp = depth / max(uDensity, 1.0);
-    float innerBevelGlow = exp(-depthDp * 0.30) * 0.20;
-    float specularPeak = exp(-pow((depthDp - 0.50) / 0.72, 2.0));
-
-    float lightWeight = (topRim + bottomBounce) * uHighlightStrength;
-    half3 highlightTint = mix(half3(0.86, 0.93, 1.0), half3(1.0), half(uIsLight));
-    half rimLight = half(uShowRim * specularPeak * lightWeight * mix(0.36, 0.68, uIsLight));
-    half bevelLight = half(innerBevelGlow * lightWeight * mix(0.26, 0.40, uIsLight));
-
-    glassColor = clamp(glassColor + highlightTint * (rimLight + bevelLight), 0.0, 1.0);
-    return half4(glassColor * half(coverage), half(coverage));
-}
-"""
-
-private const val LIQUID_GLASS_FALLBACK_AGSL = """
-uniform float2 uSize;
-uniform float uCornerRadius;
-uniform float uDensity;
-uniform float uIsLight;
-uniform float uShowRim;
-uniform float uTintAlpha;
-uniform float uHighlightStrength;
-
-float sdRoundBox(float2 p, float2 b, float r) {
-    float2 q = abs(p) - b + float2(r);
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-}
-
-half4 main(float2 fragCoord) {
-    float2 halfSize = max(uSize * 0.5, float2(1.0));
-    float radius = clamp(uCornerRadius, 0.0, min(halfSize.x, halfSize.y));
-    float2 p = fragCoord - halfSize;
-
-    float dist = sdRoundBox(p, halfSize, radius);
-    if (dist > 0.5) {
-        return half4(0.0);
-    }
-
-    float eps = 1.0;
-    float nx = sdRoundBox(p + float2(eps, 0.0), halfSize, radius)
-             - sdRoundBox(p - float2(eps, 0.0), halfSize, radius);
-    float ny = sdRoundBox(p + float2(0.0, eps), halfSize, radius)
-             - sdRoundBox(p - float2(0.0, eps), halfSize, radius);
-    float2 n = normalize(float2(nx, ny) + float2(0.0001));
-
-    float depthDp = max(-dist, 0.0) / max(uDensity, 1.0);
-    float dirDot = max(dot(n, float2(-0.35, -0.94)), 0.0);
-    float topRim = 0.14 + 0.86 * pow(dirDot, 0.85);
-    float bottomBounce = pow(max(n.y, 0.0), 1.8) * 0.40;
-    float innerBevelGlow = exp(-depthDp * 0.30) * 0.22;
-    float specularPeak = exp(-pow((depthDp - 0.50) / 0.72, 2.0));
-
-    half3 darkBase = half3(0.038, 0.052, 0.088);
-    half3 lightBase = half3(0.955, 0.968, 0.992);
-    half3 baseColor = mix(darkBase, lightBase, half(uIsLight));
-
-    float lightWeight = (topRim + bottomBounce) * uHighlightStrength;
-    half3 highlightTint = mix(half3(0.86, 0.93, 1.0), half3(1.0), half(uIsLight));
-    float rim = uShowRim * specularPeak * lightWeight * mix(0.36, 0.65, uIsLight);
-    float bevel = innerBevelGlow * lightWeight * mix(0.24, 0.38, uIsLight);
-
-    float alpha = clamp(uTintAlpha + rim * 0.75 + bevel * 0.5, 0.0, 0.94);
-    half3 rgb = baseColor * half(uTintAlpha) + highlightTint * half(rim + bevel);
-    rgb = min(rgb, half3(alpha));
-    return half4(rgb, half(alpha));
-}
-"""
 
 internal fun liquidGlassCoreAlpha(
     isLight: Boolean,

@@ -1,0 +1,265 @@
+package com.mpx.player.ui.screens.local
+
+import androidx.compose.runtime.saveable.Saver
+import com.mpx.player.domain.model.MediaFolder
+import com.mpx.player.domain.model.PlaybackHistoryItem
+import com.mpx.player.domain.model.PlaybackResumePosition
+import com.mpx.player.domain.model.PlaylistItem
+import com.mpx.player.domain.model.VideoFile
+import com.mpx.player.domain.repository.MediaPersistenceRepository
+import java.io.File
+
+/** Result of [LocalViewModel.toggleSelectionFavourite]. */
+enum class SelectionFavouriteOutcome {
+    /** Every selected video was already a favourite; all were removed. */
+    REMOVED,
+    /** At least one selected video was not a favourite; the missing ones were added. */
+    ADDED,
+    /** Nothing resolved from the selection — no change, selection kept. */
+    EMPTY,
+}
+
+/** Result of adding pending items to an existing playlist: real adds vs pending total. */
+data class AddToPlaylistResult(
+    val added: Int,
+    val total: Int,
+)
+
+/** Result of creating a playlist and optionally adding pending items to it. */
+sealed interface CreatePlaylistOutcome {
+    /** Created with no pending items to add. */
+    data class Created(val name: String) : CreatePlaylistOutcome
+    /** Created and the pending items were added ([added] of [total]). */
+    data class Added(val name: String, val added: Int, val total: Int) : CreatePlaylistOutcome
+    /** Creation failed; the pending items were kept and the add dialog put back. */
+    data object Failed : CreatePlaylistOutcome
+}
+
+/** Resolved playback target for the #534 Continue Watching action. */
+sealed interface ContinueWatchingTarget {
+    data class LocalVideo(val video: VideoFile) : ContinueWatchingTarget
+    data class DirectMedia(val entry: PlaybackHistoryItem) : ContinueWatchingTarget
+}
+
+/** Restores the drilled-down [MediaFolder] across navigation and config changes (#175). */
+val MediaFolderSaver: Saver<MediaFolder?, List<Any>> = Saver(
+    save = { folder ->
+        folder?.let {
+            listOf(
+                it.id,
+                it.name,
+                it.path,
+                it.videoCount,
+                it.totalSizeBytes,
+                it.isNew,
+                it.lastModified,
+                it.isStorageRemovable,
+                it.totalDurationMs,
+            )
+        }
+    },
+    restore = { saved ->
+        MediaFolder(
+            id = saved[0] as String,
+            name = saved[1] as String,
+            path = saved[2] as String,
+            videoCount = saved[3] as Int,
+            totalSizeBytes = (saved[4] as? Long) ?: (saved.getOrNull(9) as? Long) ?: 0L,
+            isNew = saved[5] as Boolean,
+            lastModified = saved[6] as Long,
+            isStorageRemovable = saved[7] as Boolean,
+            totalDurationMs = saved[8] as Long,
+        )
+    },
+)
+
+/**
+ * Adds [items] to [playlistId] and returns the number of newly inserted rows (#230:
+ * `addItemToPlaylist` returns `-1L` for items already present in the playlist).
+ */
+internal suspend fun <T> MediaPersistenceRepository.addItemsToPlaylist(
+    playlistId: Long,
+    items: List<T>,
+    toPlaylistItem: (playlistId: Long, item: T) -> PlaylistItem,
+): Int {
+    var addedCount = 0
+    items.forEach { item ->
+        if (addItemToPlaylist(toPlaylistItem(playlistId, item)) != -1L) {
+            addedCount++
+        }
+    }
+    return addedCount
+}
+
+internal fun parseSortField(name: String, default: SortField): SortField =
+    try {
+        SortField.valueOf(name)
+    } catch (_: Exception) {
+        default
+    }
+
+internal fun parseViewMode(name: String): ViewMode =
+    try {
+        ViewMode.valueOf(name)
+    } catch (_: Exception) {
+        ViewMode.LIST
+    }
+
+private const val MIN_RESUME_PROGRESS_MS = 1_500L
+
+internal fun PlaybackHistoryItem.isPlayableVideoEntry(): Boolean =
+    isVideo && (mediaUri.isNotBlank() || mediaId.isNotBlank())
+
+internal fun PlaybackHistoryItem.matchesVideo(video: VideoFile): Boolean =
+    (mediaId.isNotBlank() && video.id == mediaId) ||
+        (mediaUri.isNotBlank() && (video.path == mediaUri || video.contentUri == mediaUri))
+
+internal fun isVideoInUriSet(video: VideoFile, uris: Set<String>): Boolean =
+    uris.isNotEmpty() && (
+        (video.contentUri.isNotBlank() && video.contentUri in uris) ||
+            (video.path.isNotBlank() && video.path in uris)
+        )
+
+internal fun isVideoNewAndUnplayed(video: VideoFile, playedUris: Set<String>): Boolean =
+    video.isNew && !isVideoInUriSet(video, playedUris)
+
+internal fun computeNewFolderKeys(
+    folders: List<MediaFolder>,
+    videos: List<VideoFile>,
+    playedUris: Set<String>,
+): Set<String> {
+    if (folders.isEmpty() || videos.isEmpty()) return emptySet()
+    val folderKeyById = HashMap<String, String>(folders.size)
+    val folderKeyByPath = HashMap<String, String>(folders.size)
+    for (folder in folders) {
+        val key = folder.id.ifBlank { folder.path }
+        if (folder.id.isNotBlank()) {
+            folderKeyById[folder.id] = key
+        }
+        if (folder.path.isNotBlank()) {
+            folderKeyByPath[normalizedTreePath(folder.path).lowercase()] = key
+        }
+    }
+    val newKeys = HashSet<String>()
+    for (video in videos) {
+        if (!isVideoNewAndUnplayed(video, playedUris)) continue
+        val byBucket = if (video.bucketId.isNotBlank()) folderKeyById[video.bucketId] else null
+        if (byBucket != null) {
+            newKeys.add(byBucket)
+            continue
+        }
+        if (video.path.isNotBlank() && !video.path.startsWith("content://")) {
+            val parent = File(video.path).parent?.let(::normalizedTreePath)?.lowercase()
+            if (!parent.isNullOrBlank()) {
+                folderKeyByPath[parent]?.let { newKeys.add(it) }
+            }
+        }
+    }
+    return newKeys
+}
+
+internal fun resolveLastPlayedFolderKey(
+    entries: List<PlaybackHistoryItem>,
+    videos: List<VideoFile>,
+    folders: List<MediaFolder>,
+): String? {
+    val latest = entries.firstOrNull { it.isPlayableVideoEntry() } ?: return null
+    val matchedVideo = videos.firstOrNull { latest.matchesVideo(it) }
+    if (matchedVideo != null) {
+        val byBucket = if (matchedVideo.bucketId.isNotBlank()) {
+            folders.firstOrNull { it.id.isNotBlank() && it.id == matchedVideo.bucketId }
+        } else {
+            null
+        }
+        if (byBucket != null) return byBucket.id.ifBlank { byBucket.path }
+        findFolderKeyByParentPath(folders, matchedVideo.path)?.let { return it }
+    }
+    if (latest.mediaUri.startsWith("/")) {
+        findFolderKeyByParentPath(folders, latest.mediaUri)?.let { return it }
+    }
+    return null
+}
+
+private fun findFolderKeyByParentPath(folders: List<MediaFolder>, filePath: String): String? {
+    val parent = File(filePath).parent?.let(::normalizedTreePath)
+    if (parent.isNullOrBlank()) return null
+    val match = folders.firstOrNull {
+        it.path.isNotBlank() && normalizedTreePath(it.path).equals(parent, ignoreCase = true)
+    } ?: return null
+    return match.id.ifBlank { match.path }
+}
+
+internal fun resumeProgressForVideo(
+    video: VideoFile,
+    positions: List<PlaybackResumePosition>,
+): Float? {
+    if (positions.isEmpty()) return null
+    val match = positions.firstOrNull { pos ->
+        (pos.mediaUri.isNotBlank() && (pos.mediaUri == video.path || pos.mediaUri == video.contentUri)) ||
+            (pos.mediaId.isNotBlank() && (pos.mediaId == video.path || pos.mediaId == video.contentUri || pos.mediaId == video.id))
+    } ?: return null
+    if (match.positionMs <= MIN_RESUME_PROGRESS_MS) return null
+    val totalMs = if (video.durationMs > 0L) video.durationMs else match.durationMs
+    if (totalMs <= 0L) return null
+    return (match.positionMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+}
+
+/**
+ * Returns the chain of ancestor [MediaFolder]s leading to [folder] from root to immediate parent.
+ */
+internal fun buildAncestorFolders(
+    sortedFolders: List<MediaFolder>,
+    folder: MediaFolder,
+): List<MediaFolder> {
+    val chain = mutableListOf<MediaFolder>()
+    var cursor: MediaFolder? = folder
+    val visited = mutableSetOf<String>()
+    while (cursor != null) {
+        val parent = parentFolderOf(sortedFolders, cursor.path)
+        if (parent == null || !visited.add(parent.path)) break
+        chain.add(0, parent)
+        cursor = parent
+    }
+    return chain
+}
+
+/**
+ * #202: checks if [path] is covered by the folder blacklist (#158) using a prefix rule.
+ */
+internal fun isPathBlacklisted(path: String, blacklist: Set<String>): Boolean {
+    if (blacklist.isEmpty()) return false
+    val normalized = normalizedTreePath(path)
+    return blacklist.any { entry ->
+        val base = normalizedTreePath(entry)
+        // #316: blank entries normalize to "", so "$base/" would match every absolute path.
+        if (base.isBlank()) return@any false
+        normalized == base ||
+            normalized.startsWith("$base/") ||
+            normalized.equals(base, ignoreCase = true) ||
+            normalized.startsWith("$base/", ignoreCase = true)
+    }
+}
+
+/**
+ * #158: filters out blacklisted folders and their videos from scanned results.
+ */
+internal fun applyFolderBlacklist(
+    scanned: List<MediaFolder>,
+    scannedVideos: List<VideoFile>,
+    blacklist: Set<String>,
+): Pair<List<MediaFolder>, List<VideoFile>> {
+    if (blacklist.isEmpty()) return scanned to scannedVideos
+    val visibleFolders = scanned.filter { !isPathBlacklisted(it.path, blacklist) }
+    val folderPathByBucketId = scanned
+        .filter { it.path.isNotBlank() }
+        .associate { it.id to it.path }
+    val visibleVideos = scannedVideos.filter { video ->
+        val parent = if (video.path.isNotBlank() && !video.path.startsWith("content://")) {
+            File(video.path).parent
+        } else {
+            folderPathByBucketId[video.bucketId] ?: File(video.path).parent
+        }
+        parent == null || !isPathBlacklisted(parent, blacklist)
+    }
+    return visibleFolders to visibleVideos
+}

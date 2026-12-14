@@ -3,11 +3,7 @@ package com.mpx.player.ui.screens.network
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,23 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,7 +40,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -62,13 +51,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,20 +66,20 @@ import com.mpx.player.network.SavedNetworkServer
 import com.mpx.player.network.WebDavBrowser
 import com.mpx.player.network.YouTubeStreamExtractor
 import com.mpx.player.ui.components.MpxCompactTopBar
+import com.mpx.player.ui.components.YouTubeQualityPickerDialog
 import com.mpx.player.ui.screens.settings.PreferenceCard
+import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
-import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.viewmodel.koinViewModel
-import java.util.UUID
 
 /**
- * Network tab: sleek Stream Link input + Saved WebDAV / HTTP media servers
+ * Network tab: Stream Link input + Saved WebDAV / HTTP media servers
  * with interactive directory browsing and one-tap streaming.
  */
 @Composable
@@ -131,7 +118,6 @@ fun NetworkScreen(
     var savedServers by remember { mutableStateOf(WebDavBrowser.loadServers(context)) }
     var showAddServerDialog by remember { mutableStateOf(false) }
 
-    // YouTube extraction state (NewPipeExtractor)
     var isExtractingYouTube by remember { mutableStateOf(false) }
     var youtubeExtractError by remember { mutableStateOf<String?>(null) }
     var extractedYouTube by remember { mutableStateOf<ExtractedYouTubeMedia?>(null) }
@@ -172,7 +158,6 @@ fun NetworkScreen(
         }
     }
 
-    // Active WebDAV / HTTP browser session
     var browsingServer by remember { mutableStateOf<SavedNetworkServer?>(null) }
     val pathStack = remember { mutableStateListOf<String>() }
     var browserEntries by remember { mutableStateOf<List<NetworkDirectoryEntry>>(emptyList()) }
@@ -217,157 +202,28 @@ fun NetworkScreen(
 
     val activeServer = browsingServer
     if (activeServer != null) {
-        Scaffold(
-            modifier = modifier.fillMaxSize(),
-            containerColor = MpxTheme.colors.black,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            topBar = {
-                MpxCompactTopBar(
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { navigateUpInBrowser() },
-                            modifier = Modifier.mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                                tint = MpxTheme.colors.textPrimary,
-                            )
-                        }
-                    },
-                    title = {
-                        Column {
-                            Text(
-                                text = activeServer.name.ifBlank { activeServer.url },
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MpxTheme.colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = pathStack.lastOrNull() ?: activeServer.url,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MpxTheme.colors.textMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                )
-            },
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            ) {
-                HorizontalDivider(color = MpxTheme.colors.borderSubtle, thickness = MpxHairline)
-                when {
-                    browserLoading -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = MpxTheme.colors.primary)
-                        }
-                    }
-                    browserError != null -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.network_browse_error, browserError ?: ""),
-                                color = MpxTheme.colors.destructive,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                    browserEntries.isEmpty() -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.network_browse_empty),
-                                color = MpxTheme.colors.textMuted,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                    else -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
-                        ) {
-                            item {
-                                PreferenceCard {
-                                    browserEntries.forEachIndexed { index, entry ->
-                                        if (index > 0) {
-                                            HorizontalDivider(
-                                                modifier = Modifier.padding(start = 52.dp, end = 16.dp),
-                                                color = MpxTheme.colors.borderSubtle,
-                                                thickness = MpxHairline,
-                                            )
-                                        }
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .defaultMinSize(minHeight = 52.dp)
-                                                .mpxFocusHighlight(MpxShapes.small)
-                                                .clickable {
-                                                    if (entry.isDirectory) {
-                                                        loadBrowserUrl(activeServer, entry.url, pushToStack = true)
-                                                    } else {
-                                                        val playable = WebDavBrowser.buildPlayableUrl(
-                                                            entry.url,
-                                                            activeServer.username,
-                                                            activeServer.password,
-                                                        )
-                                                        viewModel.playDirectUrl(playable)
-                                                        onOpenPlayer()
-                                                    }
-                                                }
-                                                .padding(horizontal = 16.dp, vertical = 13.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Icon(
-                                                imageVector = if (entry.isDirectory) Icons.Filled.Folder else Icons.Filled.PlayArrow,
-                                                contentDescription = null,
-                                                tint = if (entry.isDirectory) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                            Spacer(Modifier.width(16.dp))
-                                            Text(
-                                                text = entry.name,
-                                                style = MaterialTheme.typography.bodyLarge.copy(
-                                                    fontWeight = if (entry.isDirectory) FontWeight.Medium else FontWeight.Normal,
-                                                    fontSize = 15.sp,
-                                                ),
-                                                color = MpxTheme.colors.textPrimary,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            if (entry.isDirectory) {
-                                                Spacer(Modifier.width(8.dp))
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                    contentDescription = null,
-                                                    tint = MpxTheme.colors.textMuted.copy(alpha = 0.6f),
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+        NetworkServerBrowserView(
+            server = activeServer,
+            currentPath = pathStack.lastOrNull() ?: activeServer.url,
+            entries = browserEntries,
+            isLoading = browserLoading,
+            errorMessage = browserError,
+            onNavigateUp = ::navigateUpInBrowser,
+            onOpenEntry = { entry ->
+                if (entry.isDirectory) {
+                    loadBrowserUrl(activeServer, entry.url, pushToStack = true)
+                } else {
+                    val playable = WebDavBrowser.buildPlayableUrl(
+                        entry.url,
+                        activeServer.username,
+                        activeServer.password,
+                    )
+                    viewModel.playDirectUrl(playable)
+                    onOpenPlayer()
                 }
-            }
-        }
+            },
+            modifier = modifier,
+        )
         return
     }
 
@@ -414,7 +270,6 @@ fun NetworkScreen(
                 .padding(padding),
             contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp + LocalBottomOverlayPadding.current),
         ) {
-            // 1. Direct Stream Link Card
             item {
                 PreferenceCard {
                     Column(
@@ -460,7 +315,7 @@ fun NetworkScreen(
                                         }
                                     }
                                     IconButton(
-                                        onClick = { pasteClipboard() },
+                                        onClick = ::pasteClipboard,
                                         modifier = Modifier.mpxFocusHighlight(CircleShape),
                                     ) {
                                         Icon(
@@ -478,9 +333,7 @@ fun NetworkScreen(
                                 keyboardType = KeyboardType.Uri,
                                 imeAction = ImeAction.Go,
                             ),
-                            keyboardActions = KeyboardActions(
-                                onGo = { triggerPlay() },
-                            ),
+                            keyboardActions = KeyboardActions(onGo = { triggerPlay() }),
                             isError = uiState.isPageUrl || youtubeExtractError != null,
                             supportingText = if (hasSupportingStatus) {
                                 {
@@ -512,7 +365,7 @@ fun NetworkScreen(
                         )
                         Spacer(Modifier.height(12.dp))
                         Button(
-                            onClick = { triggerPlay() },
+                            onClick = ::triggerPlay,
                             enabled = uiState.canPlay && !isExtractingYouTube,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
@@ -553,7 +406,6 @@ fun NetworkScreen(
                 }
             }
 
-            // 2. Saved WebDAV / HTTP Servers
             item {
                 Text(
                     text = stringResource(R.string.network_servers_section).uppercase(),
@@ -674,168 +526,34 @@ fun NetworkScreen(
 
     val ytMedia = extractedYouTube
     if (ytMedia != null) {
-        AlertDialog(
-            onDismissRequest = { extractedYouTube = null },
-            containerColor = MpxTheme.colors.black,
-            tonalElevation = 0.dp,
-            modifier = Modifier.border(MpxHairline, MpxTheme.colors.border, AlertDialogDefaults.shape),
-            title = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.network_youtube_quality_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MpxTheme.colors.textPrimary,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = ytMedia.title,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MpxTheme.colors.textMuted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        YouTubeQualityPickerDialog(
+            media = ytMedia,
+            styledForNetwork = true,
+            onSelectOption = { option ->
+                extractedYouTube = null
+                viewModel.playResolvedStream(
+                    title = ytMedia.title,
+                    subtitle = ytMedia.uploaderName,
+                    videoUrl = option.videoUrl,
+                    audioUrl = option.audioUrl,
+                    isVideo = !option.isAudioOnly,
+                    durationMs = ytMedia.durationMs,
+                )
+                onOpenPlayer()
             },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ytMedia.options.forEach { option ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MpxTheme.colors.surfaceRaised)
-                                .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    extractedYouTube = null
-                                    viewModel.playResolvedStream(
-                                        title = ytMedia.title,
-                                        subtitle = ytMedia.uploaderName,
-                                        videoUrl = option.videoUrl,
-                                        audioUrl = option.audioUrl,
-                                        isVideo = !option.isAudioOnly,
-                                        durationMs = ytMedia.durationMs,
-                                    )
-                                    onOpenPlayer()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                tint = MpxTheme.colors.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = option.label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MpxTheme.colors.textPrimary,
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { extractedYouTube = null }) {
-                    Text(stringResource(R.string.action_cancel), color = MpxTheme.colors.textSecondary)
-                }
-            },
+            onDismiss = { extractedYouTube = null },
         )
     }
 
     if (showAddServerDialog) {
-        var name by remember { mutableStateOf("") }
-        var url by remember { mutableStateOf("http://") }
-        var user by remember { mutableStateOf("") }
-        var pass by remember { mutableStateOf("") }
-        val cleanUrl = url.trim()
-        val isServerUrlValid = (cleanUrl.startsWith("http://", ignoreCase = true) ||
-            cleanUrl.startsWith("https://", ignoreCase = true)) &&
-            cleanUrl.substringAfter("://", "").isNotBlank()
-
-        AlertDialog(
-            onDismissRequest = { showAddServerDialog = false },
-            containerColor = MpxTheme.colors.black,
-            tonalElevation = 0.dp,
-            modifier = Modifier.border(MpxHairline, MpxTheme.colors.border, AlertDialogDefaults.shape),
-            title = {
-                Text(
-                    text = stringResource(R.string.network_add_server),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MpxTheme.colors.textPrimary,
-                )
+        NetworkAddServerDialog(
+            onSave = { server ->
+                val updated = savedServers + server
+                savedServers = updated
+                WebDavBrowser.saveServers(context, updated)
+                showAddServerDialog = false
             },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text(stringResource(R.string.network_server_name_hint), fontSize = 12.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = url,
-                        onValueChange = { url = it },
-                        label = { Text(stringResource(R.string.network_server_url_hint), fontSize = 12.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        isError = cleanUrl.isNotBlank() && !isServerUrlValid,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = user,
-                        onValueChange = { user = it },
-                        label = { Text(stringResource(R.string.network_server_user_hint), fontSize = 12.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = pass,
-                        onValueChange = { pass = it },
-                        label = { Text(stringResource(R.string.network_server_pass_hint), fontSize = 12.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = isServerUrlValid,
-                    onClick = {
-                        val server = SavedNetworkServer(
-                            id = UUID.randomUUID().toString(),
-                            name = name.trim().ifBlank { cleanUrl },
-                            url = cleanUrl,
-                            username = user.trim(),
-                            password = pass,
-                        )
-                        val updated = savedServers + server
-                        savedServers = updated
-                        WebDavBrowser.saveServers(context, updated)
-                        showAddServerDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MpxTheme.colors.primary,
-                        contentColor = MpxTheme.colors.onPrimary,
-                    ),
-                ) {
-                    Text(stringResource(R.string.action_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddServerDialog = false }) {
-                    Text(stringResource(R.string.action_cancel), color = MpxTheme.colors.textSecondary)
-                }
-            },
+            onDismiss = { showAddServerDialog = false },
         )
     }
 }
