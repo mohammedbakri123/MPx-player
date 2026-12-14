@@ -711,17 +711,15 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `shouldNotifyAppearanceChanged fires for every liquid glass field and skips unrelated fields`() {
+    fun `shouldNotifyAppearanceChanged fires for appearance fields and skips unrelated fields`() {
         val base = AppSettings()
         assertFalse(shouldNotifyAppearanceChanged(base, base))
         assertFalse(shouldNotifyAppearanceChanged(base, base.copy(dimWatchedVideos = false, markNewVideos = false)))
 
-        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(liquidGlassOpacity = 0.25f)))
-        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(liquidGlassBlur = 1.5f)))
-        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(liquidGlassRefraction = 0.5f)))
-        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(liquidGlassChromaticAberration = false)))
-        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(liquidGlassHighlightStrength = 1.75f)))
-        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(progressiveDockBlur = false)))
+        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(dockSurfaceStyle = "Frosted")))
+        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(playerPillStyle = "Frosted")))
+        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(cornerStyle = "Sharp")))
+        assertTrue(shouldNotifyAppearanceChanged(base, base.copy(fontFamily = "Monospace")))
     }
 
     /** Fake media repository: only the two folder queries the

@@ -47,10 +47,48 @@ import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
+/** Maximum leading actions shown when the quick-action strip is collapsed. */
+internal const val COLLAPSED_QUICK_STRIP_MAX_ACTIONS = 3
+
+internal data class QuickStripDisplayState(
+    val displayedIds: List<String>,
+    val canExpand: Boolean,
+    val isExpanded: Boolean,
+)
+
+internal fun isQuickStripActionSupported(id: String, isVideo: Boolean): Boolean = when (id) {
+    "audio", "favourite", "shuffle", "repeat", "background", "speed", "sleep", "playlist" -> true
+    "subtitles", "pip", "aspect" -> isVideo
+    else -> false
+}
+
+internal fun resolveQuickStripDisplayState(
+    playerMenuLayout: String,
+    hiddenPlayerMenuIds: String,
+    isVideo: Boolean,
+    isExpanded: Boolean,
+    collapsedMaxCount: Int = COLLAPSED_QUICK_STRIP_MAX_ACTIONS,
+): QuickStripDisplayState {
+    val allIds = parsePlayerMenuLayout(playerMenuLayout, hiddenPlayerMenuIds)
+        .filter { isQuickStripActionSupported(it, isVideo) }
+    val canExpand = allIds.size > collapsedMaxCount
+    val effectiveExpanded = isExpanded && canExpand
+    val displayed = if (effectiveExpanded || !canExpand) {
+        allIds
+    } else {
+        allIds.take(collapsedMaxCount)
+    }
+    return QuickStripDisplayState(
+        displayedIds = displayed,
+        canExpand = canExpand,
+        isExpanded = effectiveExpanded,
+    )
+}
+
 /**
  * MX top-bar actions (issue #177): the user's chosen actions from
  * the Player Layout editor (#158), in their order, as icon-only
- * buttons inside the top bar row.
+ * buttons inside the quick-action strip.
  */
 @Composable
 fun PlayerTopBarActions(
@@ -65,9 +103,16 @@ fun PlayerTopBarActions(
     onToggleBackgroundPlay: () -> Unit,
     onAddToPlaylist: () -> Unit,
     playbackController: PlaybackController,
+    displayedIds: List<String>? = null,
 ) {
-    val layoutIds = remember(currentSettings.playerMenuLayout, currentSettings.hiddenPlayerMenuIds) {
+    val isVideo = state.currentItem?.isVideo == true
+    val layoutIds = displayedIds ?: remember(
+        currentSettings.playerMenuLayout,
+        currentSettings.hiddenPlayerMenuIds,
+        isVideo,
+    ) {
         parsePlayerMenuLayout(currentSettings.playerMenuLayout, currentSettings.hiddenPlayerMenuIds)
+            .filter { isQuickStripActionSupported(it, isVideo) }
     }
     LazyRow(
         state = listState,

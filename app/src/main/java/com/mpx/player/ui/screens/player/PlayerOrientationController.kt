@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
+import android.view.OrientationEventListener
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -15,6 +16,9 @@ import com.mpx.player.playback.PlaybackState
 import com.mpx.player.util.TvUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -38,6 +42,7 @@ internal class PlayerOrientationController(
         private const val PREFETCHED_GEOMETRY_WAIT_MS = 35L
         private const val UNPREFETCHED_GEOMETRY_WAIT_MS = 25L
         private const val LATE_GEOMETRY_WAIT_MS = 500L
+        private const val SENSOR_ROTATION_DEBOUNCE_MS = 180L
     }
 
     private var launchDecisionId = 0
@@ -47,6 +52,14 @@ internal class PlayerOrientationController(
     private var pendingGeometryHeight = 0
     private var pendingGeometryRotation = 0
     private var lateGeometryJob: Job? = null
+
+    private val adaptiveTracker = AdaptiveOrientationTracker()
+    private val sensorOrientationFlow = MutableStateFlow<PhysicalDeviceOrientation?>(null)
+
+    fun resetAdaptiveTrackerForFreshLaunch() {
+        adaptiveTracker.reset()
+        sensorOrientationFlow.value = null
+    }
 
     fun cancelLateGeometry() {
         lateGeometryJob?.cancel()
@@ -198,13 +211,17 @@ internal class PlayerOrientationController(
     fun observeOrientationInputs(settingsFlow: StateFlow<AppSettings>) {
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    observePhysicalDeviceRotation()
+                }
                 var lastMediaId: String? = playbackCoordinator.playbackState.value.currentItem?.id
                 combine(
                     playbackCoordinator.playbackState,
                     settingsFlow,
-                ) { state, settings ->
-                    state to settings
-                }.collect { (state, settings) ->
+                    sensorOrientationFlow,
+                ) { state, settings, sensorOrientation ->
+                    Triple(state, settings, sensorOrientation)
+                }.collect { (state, settings, sensorOrientation) ->
                     val item = state.currentItem
                     if (item?.id != lastMediaId) {
                         lastMediaId = item?.id
@@ -222,21 +239,123 @@ internal class PlayerOrientationController(
                         PlayerOrientationPolicy.rememberVideoAspect(item.id, aspect)
                         orientationFromPlayback = true
                     }
-                    applyOrientationIfChanged(resolveOrientationForState(state, settings))
+                    val currentAspect = resolveVideoAspect(state)
+                    val effectiveSensorOrientation = if (item?.isVideo == true) {
+                        adaptiveTracker.onVideoAspectChanged(currentAspect)
+                        if (sensorOrientationFlow.value != adaptiveTracker.followedOrientation) {
+                            sensorOrientationFlow.value = adaptiveTracker.followedOrientation
+                        }
+                        adaptiveTracker.followedOrientation
+                    } else {
+                        sensorOrientation
+                    }
+                    applyOrientationIfChanged(
+                        resolveOrientationForState(
+                            state = state,
+                            settings = settings,
+                            sensorOrientation = effectiveSensorOrientation,
+                        ),
+                    )
                 }
             }
+        }
+    }
+
+    private suspend fun observePhysicalDeviceRotation() {
+        var debounceJob: Job? = null
+        var pendingPhysical: PhysicalDeviceOrientation? = null
+        var lastCommittedPhysical: PhysicalDeviceOrientation? = null
+
+        val listener = object : OrientationEventListener(activity) {
+            override fun onOrientationChanged(orientation: Int) {
+                val physical = PlayerOrientationPolicy.physicalOrientationFromDegrees(orientation) ?: return
+                if (physical == lastCommittedPhysical) {
+                    pendingPhysical = null
+                    debounceJob?.cancel()
+                    debounceJob = null
+                    return
+                }
+                if (physical == pendingPhysical && debounceJob?.isActive == true) {
+                    return
+                }
+                pendingPhysical = physical
+                debounceJob?.cancel()
+                debounceJob = activity.lifecycleScope.launch {
+                    delay(SENSOR_ROTATION_DEBOUNCE_MS)
+                    if (isCurrentlyInPipMode() ||
+                        isInMultiWindowMode() ||
+                        TvUtils.isTelevisionDevice(activity) ||
+                        activity.isFinishing ||
+                        activity.isDestroyed
+                    ) {
+                        return@launch
+                    }
+                    lastCommittedPhysical = physical
+                    pendingPhysical = null
+                    val settings = settingsRepository.load()
+                    val state = playbackCoordinator.playbackState.value
+                    val aspect = resolveVideoAspect(state)
+                    val videoIsLandscape = aspect != null && aspect > 1.0
+                    val shouldClearManual = adaptiveTracker.onPhysicalOrientation(
+                        physical = physical,
+                        autoScreenRotation = settings.autoScreenRotation,
+                        videoIsLandscape = videoIsLandscape,
+                        hasManualOverride = PlayerOrientationPolicy.manualOrientation != null,
+                    )
+                    if (shouldClearManual) {
+                        PlayerOrientationPolicy.manualOrientation = null
+                    }
+                    val nextFollowed = adaptiveTracker.followedOrientation
+                    if (sensorOrientationFlow.value != nextFollowed) {
+                        sensorOrientationFlow.value = nextFollowed
+                    } else if (shouldClearManual) {
+                        syncOrientationFromLiveState()
+                    }
+                }
+            }
+        }
+        if (listener.canDetectOrientation()) {
+            listener.enable()
+        }
+        try {
+            awaitCancellation()
+        } finally {
+            debounceJob?.cancel()
+            listener.disable()
         }
     }
 
     fun syncOrientationFromLiveState() {
         if (isCurrentlyInPipMode() || activity.isFinishing || activity.isDestroyed) return
         val state = playbackCoordinator.playbackState.value
-        applyOrientationIfChanged(resolveOrientationForState(state, settingsRepository.load()))
+        applyOrientationIfChanged(
+            resolveOrientationForState(
+                state = state,
+                settings = settingsRepository.load(),
+                sensorOrientation = sensorOrientationFlow.value,
+            ),
+        )
+    }
+
+    private fun resolveVideoAspect(state: PlaybackState): Double? {
+        val item = state.currentItem ?: return null
+        return when {
+            state.videoWidth > 0 && state.videoHeight > 0 ->
+                PlayerOrientationPolicy.aspectFromSourceGeometry(state.videoWidth, state.videoHeight, 0)
+            else ->
+                PlayerOrientationPolicy.rememberedVideoAspect(item.id)
+                    ?: PlayerOrientationPolicy.aspectFromSourceGeometry(
+                        item.widthPx,
+                        item.heightPx,
+                        item.rotationDegrees,
+                    )
+        }
     }
 
     private fun resolveOrientationForState(
         state: PlaybackState,
         settings: AppSettings,
+        sensorOrientation: PhysicalDeviceOrientation? = sensorOrientationFlow.value,
     ): Int? {
         val item = state.currentItem
         return PlayerOrientationPolicy.resolveTargetOrientation(
@@ -244,20 +363,8 @@ internal class PlayerOrientationController(
             isTv = TvUtils.isTelevisionDevice(activity),
             isInMultiWindow = isInMultiWindowMode(),
             isAudio = item?.isVideo == false,
-            aspectProvider = {
-                when {
-                    item == null -> null
-                    state.videoWidth > 0 && state.videoHeight > 0 ->
-                        PlayerOrientationPolicy.aspectFromSourceGeometry(state.videoWidth, state.videoHeight, 0)
-                    else ->
-                        PlayerOrientationPolicy.rememberedVideoAspect(item.id)
-                            ?: PlayerOrientationPolicy.aspectFromSourceGeometry(
-                                item.widthPx,
-                                item.heightPx,
-                                item.rotationDegrees,
-                            )
-                }
-            },
+            sensorOrientation = sensorOrientation,
+            aspectProvider = { resolveVideoAspect(state) },
         )
     }
 

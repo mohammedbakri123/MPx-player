@@ -21,10 +21,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.settings.PlayerPillStyle
-import com.mpx.player.ui.theme.LocalMpxPlayerBackdrop
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
-import com.mpx.player.ui.theme.mpxLiquidGlassSurface
 
 /**
  * Consumes remaining pointer downs on the [PointerEventPass.Main] pass after
@@ -96,7 +94,7 @@ internal const val PLAYER_PILL_BORDER_ALPHA = 0.55f
 /**
  * Unified player pill material shared across top header pills (clock/battery,
  * decoder, PILLS-mode icon buttons), the quick-action strip, and the bottom transport pill.
- * Adapts to [PlayerPillStyle] (`Minimal`, `LiquidGlass`, `Frosted`, `Solid`).
+ * Adapts to [PlayerPillStyle] (`Minimal`, `Frosted`, `Solid`).
  */
 @Composable
 internal fun Modifier.playerPillSurface(
@@ -109,16 +107,6 @@ internal fun Modifier.playerPillSurface(
             .clip(shape)
             .background(MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA), shape)
             .border(MpxHairline, MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA), shape)
-
-        PlayerPillStyle.LIQUID_GLASS -> this.mpxLiquidGlassSurface(
-            shape = shape,
-            isLight = false,
-            isOverVideo = true,
-            backdrop = LocalMpxPlayerBackdrop.current,
-            backdropBaseColor = Color.Black,
-            showRim = true,
-            shadowElevation = 6.dp,
-        )
 
         PlayerPillStyle.FROSTED -> {
             val frostWash = Brush.verticalGradient(
@@ -159,7 +147,6 @@ fun FloatingIsland(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val useThemePillStyle = backgroundColor == Color.Unspecified && borderColor == Color.Unspecified
-    val isLiquidGlassPill = useThemePillStyle && MpxTheme.appearance.playerPillStyle == PlayerPillStyle.LIQUID_GLASS
     val resolvedBg = if (backgroundColor == Color.Unspecified) {
         MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA)
     } else {
@@ -174,7 +161,7 @@ fun FloatingIsland(
     Box(
         modifier = (if (consumeTouches) Modifier.consumeUnconsumedPointerEvents() else Modifier)
             .then(modifier)
-            .shadow(elevation = if (hideBackground || isLiquidGlassPill) 0.dp else elevation, shape = shape, clip = false)
+            .shadow(elevation = if (hideBackground) 0.dp else elevation, shape = shape, clip = false)
             .then(
                 if (useThemePillStyle) {
                     Modifier.playerPillSurface(hideBackground = hideBackground, shape = shape)

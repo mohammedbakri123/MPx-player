@@ -103,7 +103,6 @@ fun PlayerCategorySection(
             SettingsChoicePillRow(
                 options = listOf(
                     PlayerPillStyle.MINIMAL to stringResource(R.string.appearance_player_pill_minimal),
-                    PlayerPillStyle.LIQUID_GLASS to stringResource(R.string.appearance_player_pill_liquid_glass),
                     PlayerPillStyle.FROSTED to stringResource(R.string.appearance_player_pill_frosted),
                     PlayerPillStyle.SOLID to stringResource(R.string.appearance_player_pill_solid),
                 ),
