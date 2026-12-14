@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -103,40 +102,34 @@ fun ToolGridItem(
 fun PreferenceRow(
     icon: ImageVector,
     title: String,
-    subtitle: String,
+    subtitle: String = "",
+    trailingText: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .mpxFocusHighlight(MpxShapes.small)
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(MpxTheme.colors.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MpxTheme.colors.primary,
-                modifier = Modifier.size(19.dp),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MpxTheme.colors.textSecondary,
+            modifier = Modifier.size(20.dp),
+        )
 
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
                 ),
                 color = MpxTheme.colors.textPrimary,
                 maxLines = 1,
@@ -154,12 +147,23 @@ fun PreferenceRow(
             }
         }
 
-        Spacer(Modifier.width(8.dp))
+        if (!trailingText.isNullOrBlank()) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = trailingText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MpxTheme.colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Spacer(Modifier.width(6.dp))
 
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MpxTheme.colors.textMuted.copy(alpha = 0.72f),
+            tint = MpxTheme.colors.textMuted.copy(alpha = 0.6f),
             modifier = Modifier.size(18.dp),
         )
     }
