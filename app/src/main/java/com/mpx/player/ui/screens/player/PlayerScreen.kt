@@ -123,10 +123,6 @@ fun PlayerScreen(
     val activity = LocalView.current.context as? Activity
     val currentSettings by viewModel.settings.collectAsState()
 
-    LaunchedEffect(isTv) {
-        viewModel.setTelevisionMode(isTv)
-    }
-
     // Plain holder (not state) so pushing options does not schedule recompositions (§6)
     val lastMpvSubtitleSettings = remember { arrayOfNulls<AppSettings>(1) }
 

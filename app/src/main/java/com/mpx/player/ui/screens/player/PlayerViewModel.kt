@@ -1,6 +1,5 @@
 package com.mpx.player.ui.screens.player
 
-import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.view.Surface
 import androidx.lifecycle.ViewModel
@@ -41,7 +40,7 @@ import kotlinx.coroutines.withContext
  * and can be tested with fakes.
  *
  * Owns testable state: playback-state collection, settings load /
- * reload-on-resume, queue restore on first entry, rotation override,
+ * reload-on-resume, queue restore on first entry,
  * keep-screen-on decision, custom-playlists flow, isFavourite state,
  * and playlist-dialog flags (following Local and Music VM patterns).
  *
@@ -153,103 +152,6 @@ class PlayerViewModel(
 
     override val videoWidth: Int get() = playback.videoWidth
     override val videoHeight: Int get() = playback.videoHeight
-
-    // -- Rotation (issues #363, #536) -------------------------------------
-    //
-    // In Adaptive Rotation (Auto) mode, orientation follows the active
-    // video's display aspect: landscape videos (videoWidth > videoHeight)
-    // go SENSOR_LANDSCAPE and portrait/square videos stay SENSOR_PORTRAIT.
-    // The transport row's rotation button sets a per-video session override
-    // (which resets when the item changes), and an explicit Portrait or
-    // Landscape lock in Settings (`autoScreenRotation = false`) always wins
-    // over video aspect.
-
-    private val _rotationOverride = MutableStateFlow<String?>(null)
-    /** "landscape" / "portrait" while the user has toggled, null otherwise. */
-    val rotationOverride: StateFlow<String?> = _rotationOverride.asStateFlow()
-
-    private val _isTelevision = MutableStateFlow(false)
-
-    private val _autoVideoLandscape = MutableStateFlow(
-        initialAutoVideoLandscape(playbackState.value),
-    )
-
-    /** Reports whether the host window is an Android TV / Leanback display. */
-    fun setTelevisionMode(isTv: Boolean) {
-        _isTelevision.value = isTv
-    }
-
-    /**
-     * Effective orientation the transport toggle shows (per-video override,
-     * else video orientation in Auto mode, else persisted lock; TV is always landscape).
-     */
-    val isLandscapeOrientation: StateFlow<Boolean> = combine(
-        _rotationOverride,
-        _settings,
-        _isTelevision,
-        _autoVideoLandscape,
-    ) { override, settings, isTv, autoLandscape ->
-        resolveIsLandscape(override, settings, isTv, autoLandscape)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        resolveIsLandscape(
-            _rotationOverride.value,
-            _settings.value,
-            _isTelevision.value,
-            _autoVideoLandscape.value,
-        ),
-    )
-
-    /** Activity orientation the screen applies via `requestedOrientation`. */
-    val targetOrientation: StateFlow<Int> = combine(
-        _rotationOverride,
-        _settings,
-        _isTelevision,
-        _autoVideoLandscape,
-    ) { override, settings, isTv, autoLandscape ->
-        resolveTargetOrientation(override, settings, isTv, autoLandscape)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        resolveTargetOrientation(
-            _rotationOverride.value,
-            _settings.value,
-            _isTelevision.value,
-            _autoVideoLandscape.value,
-        ),
-    )
-
-    /** The transport row's rotation button: portrait <-> landscape. */
-    fun toggleRotation() {
-        if (_isTelevision.value) return
-        _rotationOverride.value =
-            if (isLandscapeOrientation.value) "portrait" else "landscape"
-    }
-
-    init {
-        // The per-video override is keyed to the current item so the next
-        // video returns to auto/locked orientation rules cleanly.
-        viewModelScope.launch {
-            var lastItemId: String? = playbackState.value.currentItem?.id
-            playbackState.collect { state ->
-                val itemId = state.currentItem?.id
-                if (itemId != lastItemId) {
-                    lastItemId = itemId
-                    val hadOverride = _rotationOverride.value != null
-                    _rotationOverride.value = null
-                    if (hadOverride && (state.videoWidth <= 0 || state.videoHeight <= 0)) {
-                        _autoVideoLandscape.value = false
-                    }
-                }
-                if (state.currentItem == null || !state.currentItem.isVideo) {
-                    _autoVideoLandscape.value = false
-                } else if (state.videoWidth > 0 && state.videoHeight > 0) {
-                    _autoVideoLandscape.value = state.videoWidth > state.videoHeight
-                }
-            }
-        }
-    }
 
     // -- Keep screen on ----------------------------------------------------
     //
@@ -404,44 +306,6 @@ class PlayerViewModel(
             CreatePlaylistOutcome.Failed
         }
     }
-}
-
-private fun initialAutoVideoLandscape(state: PlaybackState): Boolean =
-    state.currentItem?.isVideo == true &&
-        state.videoWidth > 0 &&
-        state.videoHeight > 0 &&
-        state.videoWidth > state.videoHeight
-
-/** Pure rotation resolution, kept testable through the ViewModel's flows. */
-internal fun resolveIsLandscape(
-    override: String?,
-    settings: AppSettings,
-    isTv: Boolean,
-    autoVideoLandscape: Boolean = false,
-): Boolean = when {
-    isTv -> true
-    override != null -> override.equals("landscape", ignoreCase = true)
-    settings.autoScreenRotation -> autoVideoLandscape
-    else -> settings.screenOrientation.equals("landscape", ignoreCase = true)
-}
-
-internal fun resolveTargetOrientation(
-    override: String?,
-    settings: AppSettings,
-    isTv: Boolean,
-    autoVideoLandscape: Boolean = false,
-): Int = when {
-    isTv -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    override.equals("landscape", ignoreCase = true) ->
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-    override.equals("portrait", ignoreCase = true) ->
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-    settings.autoScreenRotation ->
-        if (autoVideoLandscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-    settings.screenOrientation.equals("landscape", ignoreCase = true) ->
-        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-    else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 }
 
 private fun resolveKeepScreenOn(state: PlaybackState, inPipMode: Boolean): Boolean =

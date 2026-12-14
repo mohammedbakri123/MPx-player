@@ -30,8 +30,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The string resources the coordinator needs. The production
@@ -924,10 +922,11 @@ class PlaybackCoordinator(
     }
 
     /**
-     * Synchronously flushes current playback position, resume state, and
-     * history to Room (bounded to 400 ms) so MainActivity resumes with fresh state.
+     * Flushes current playback position and history on player exit without
+     * blocking the Main thread: updates live state and in-memory resume cache
+     * synchronously, and persists Room resume/history rows asynchronously.
      */
-    fun savePlaybackStateSync() {
+    fun savePlaybackStateOnExit() {
         val item = _playbackState.value.currentItem ?: return
         val pos = engine.currentPosition.coerceAtLeast(0L)
         val dur = engine.duration.coerceAtLeast(0L)
@@ -938,40 +937,41 @@ class PlaybackCoordinator(
                 durationMs = dur,
             )
         }
-        runBlocking(ioDispatcher) {
-            withTimeoutOrNull(400L) {
-                if (pos > 1_500L && (effectiveDuration <= 0L || pos < effectiveDuration - 2_000L)) {
-                    resumeManager.saveResumePositionSync(
-                        id = item.id,
-                        positionMs = pos,
-                        mediaUri = item.uri,
-                        durationMs = effectiveDuration,
-                    )
-                } else if (effectiveDuration > 0L) {
-                    resumeManager.clearResumePositionSync(
-                        id = item.id,
-                        mediaUri = item.uri,
-                    )
+        if (pos > 1_500L && (effectiveDuration <= 0L || pos < effectiveDuration - 2_000L)) {
+            resumeManager.saveResumePosition(
+                id = item.id,
+                positionMs = pos,
+                mediaUri = item.uri,
+                durationMs = effectiveDuration,
+                force = true,
+            )
+        } else if (effectiveDuration > 0L) {
+            resumeManager.clearResumePosition(
+                id = item.id,
+                mediaUri = item.uri,
+            )
+        }
+        val completed = isWatchedPosition(pos, effectiveDuration)
+        val historyItem = PlaybackHistoryItem(
+            mediaUri = item.uri,
+            mediaId = item.id,
+            title = item.title,
+            subtitle = item.subtitle,
+            isVideo = item.isVideo,
+            lastPlayedAt = System.currentTimeMillis(),
+            playbackPositionMs = if (completed) effectiveDuration else pos,
+            durationMs = effectiveDuration,
+            isCompleted = completed,
+        )
+        scope.launch(ioDispatcher) {
+            try {
+                if (completed) {
+                    persistenceRepository.markHistoryCompleted(historyItem)
+                } else {
+                    persistenceRepository.recordHistory(historyItem)
                 }
-                val historyItem = PlaybackHistoryItem(
-                    mediaUri = item.uri,
-                    mediaId = item.id,
-                    title = item.title,
-                    subtitle = item.subtitle,
-                    isVideo = item.isVideo,
-                    lastPlayedAt = System.currentTimeMillis(),
-                    playbackPositionMs = if (isWatchedPosition(pos, effectiveDuration)) effectiveDuration else pos,
-                    durationMs = effectiveDuration,
-                    isCompleted = isWatchedPosition(pos, effectiveDuration),
-                )
-                try {
-                    if (historyItem.isCompleted) {
-                        persistenceRepository.markHistoryCompleted(historyItem)
-                    } else {
-                        persistenceRepository.recordHistory(historyItem)
-                    }
-                } catch (_: Exception) {
-                }
+            } catch (e: Exception) {
+                errorLog("Failed to persist exit playback history", e)
             }
         }
     }

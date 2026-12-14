@@ -83,6 +83,7 @@ class PlayerActivity : ComponentActivity() {
     private var handledPipDismissal = false
     private var finishStarted = false
     private var explicitStopAndClose = false
+    private var exitCleanupCommitted = false
     private var pendingAsyncStopGeneration: Long? = null
 
     private var launchDecisionId = 0
@@ -130,7 +131,9 @@ class PlayerActivity : ComponentActivity() {
             window.attributes = lp
         }
 
-        applyOpenTransition(isReentryIntent(intent))
+        if (savedInstanceState == null) {
+            applyOpenTransition(isReentryIntent(intent))
+        }
         isMultiWindow = isInMultiWindowModeCompat()
         scheduleLateGeometryIfPending()
         observeOrientationInputs()
@@ -206,6 +209,7 @@ class PlayerActivity : ComponentActivity() {
         finishStarted = false
         explicitStopAndClose = false
         handledPipDismissal = false
+        exitCleanupCommitted = false
         pendingAsyncStopGeneration = null
         playbackCoordinator.setSurfaceExiting(false)
         if (!isReentryIntent(intent)) {
@@ -214,7 +218,6 @@ class PlayerActivity : ComponentActivity() {
         lateGeometryJob?.cancel()
         lateGeometryJob = null
         applyInitialOrientation(intent)
-        applyOpenTransition(isReentryIntent(intent))
         scheduleLateGeometryIfPending()
     }
 
@@ -329,20 +332,23 @@ class PlayerActivity : ComponentActivity() {
             state.currentItem != null &&
             playbackCoordinator.isBackgroundPlayEnabled()
 
-        if (!keepBackground) {
-            playbackCoordinator.silenceForExit()
-            playbackCoordinator.savePlaybackStateSync()
-            pendingAsyncStopGeneration = playbackCoordinator.prepareAsyncStop()
-            PlayerOrientationPolicy.clearSessionState()
-        } else {
-            playbackCoordinator.savePlaybackStateSync()
-            if (state.isPlaying) {
-                if (state.currentItem?.isVideo == true) {
-                    playbackCoordinator.setVideoBackgroundActive(true)
-                } else {
-                    playbackCoordinator.setBackgroundPlaying(true)
+        if (!exitCleanupCommitted) {
+            exitCleanupCommitted = true
+            if (!keepBackground) {
+                playbackCoordinator.silenceForExit()
+                playbackCoordinator.savePlaybackStateOnExit()
+                pendingAsyncStopGeneration = playbackCoordinator.prepareAsyncStop()
+                PlayerOrientationPolicy.clearSessionState()
+            } else {
+                playbackCoordinator.savePlaybackStateOnExit()
+                if (state.isPlaying) {
+                    if (state.currentItem?.isVideo == true) {
+                        playbackCoordinator.setVideoBackgroundActive(true)
+                    } else {
+                        playbackCoordinator.setBackgroundPlaying(true)
+                    }
+                    PlaybackService.start(this, allowBackground = true)
                 }
-                PlaybackService.start(this, allowBackground = true)
             }
         }
 
@@ -429,12 +435,12 @@ class PlayerActivity : ComponentActivity() {
             if (pending != null) {
                 pendingAsyncStopGeneration = null
                 playbackCoordinator.executeAsyncStop(pending)
-            } else if (!handledPipDismissal &&
-                !explicitStopAndClose &&
+            } else if (!exitCleanupCommitted &&
                 !playbackCoordinator.isBackgroundPlayEnabled()
             ) {
+                exitCleanupCommitted = true
                 playbackCoordinator.silenceForExit()
-                playbackCoordinator.savePlaybackStateSync()
+                playbackCoordinator.savePlaybackStateOnExit()
                 val gen = playbackCoordinator.prepareAsyncStop()
                 playbackCoordinator.executeAsyncStop(gen)
                 PlayerOrientationPolicy.clearSessionState()
@@ -483,11 +489,12 @@ class PlayerActivity : ComponentActivity() {
     private fun commitPipDismissal() {
         if (handledPipDismissal) return
         handledPipDismissal = true
+        exitCleanupCommitted = true
         wasInPipMode = false
         playbackCoordinator.setSurfaceExiting(true)
         playbackCoordinator.setPipActive(false)
         playbackCoordinator.silenceForExit()
-        playbackCoordinator.savePlaybackStateSync()
+        playbackCoordinator.savePlaybackStateOnExit()
         pendingAsyncStopGeneration = playbackCoordinator.prepareAsyncStop()
         PlayerOrientationPolicy.clearSessionState()
         PlaybackService.stop(this)

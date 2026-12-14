@@ -474,7 +474,7 @@ fun PlayerBottomChrome(
                             )
                         }
                         "rotation" -> IconButton(
-                            onClick = { onToggleRotation?.invoke() ?: viewModel.toggleRotation() },
+                            onClick = { onToggleRotation?.invoke() },
                             modifier = pillMod,
                         ) {
                             Icon(
