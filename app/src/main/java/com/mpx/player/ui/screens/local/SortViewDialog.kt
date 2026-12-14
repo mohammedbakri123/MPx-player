@@ -1,31 +1,18 @@
 package com.mpx.player.ui.screens.local
-import com.mpx.player.ui.theme.mpxFocusHighlight
-import com.mpx.player.ui.theme.MpxShapes
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import com.mpx.player.ui.theme.MpxTheme
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,12 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxShapes
+import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFocusHighlight
 
 enum class SortField(val labelRes: Int, val label: String) {
     NONE(R.string.sort_field_none, "None"),
@@ -49,26 +38,11 @@ enum class SortField(val labelRes: Int, val label: String) {
     SIZE(R.string.sort_field_size, "File size"),
     COUNT(R.string.sort_field_count, "Video count"),
     DURATION(R.string.sort_field_duration, "Duration / Length"),
-    // MX combined sort keys (issue #70, grounded in the decompiled MX sort set).
-    // TITLE and LENGTH reuse the existing NAME / DURATION entries; SIZE is shared.
-    // DATE_DURATION sorts by date modified, breaking ties by duration.
     DATE_DURATION(R.string.sort_field_date_duration, "Date / Duration"),
-    // Resolution first (pixel count from MediaStore WIDTH/HEIGHT), then frame
-    // rate where known (MediaStore exposes no frame-rate column, so it is 0
-    // until a metadata pass populates it — never faked).
     RESOLUTION_FRAMERATE(R.string.sort_field_resolution_framerate, "Resolution / Frame rate"),
-    // Status (recently added first), then file type (extension), then location (path).
     STATUS_TYPE_LOCATION(R.string.sort_field_status_type_location, "Status / Type / Location"),
 }
 
-/**
- * The six MX combined sort keys offered in the sort picker, in MX order.
- * Legacy entries (DATE, COUNT) stay in the enum so previously persisted
- * preferences keep working, but the picker offers the combined set.
- * Issue #322: the picker also appends the current value when it is not
- * in this list (see SortViewDialog), so a persisted legacy sort still
- * shows a selected radio instead of none.
- */
 val MX_SORT_FIELDS: List<SortField> = listOf(
     SortField.NAME,
     SortField.DATE_DURATION,
@@ -99,8 +73,6 @@ fun SortViewDialog(
     onFileViewChange: ((Boolean) -> Unit)? = null,
     onShowAllFoldersChange: ((Boolean) -> Unit)? = null,
     onSeparateViewLayoutChange: ((Boolean) -> Unit)? = null,
-
-    // Fields options (persisted metadata columns)
     showFieldSize: Boolean = true,
     onShowFieldSizeChange: ((Boolean) -> Unit)? = null,
     showFieldDate: Boolean = false,
@@ -109,8 +81,6 @@ fun SortViewDialog(
     onShowFieldDurationChange: ((Boolean) -> Unit)? = null,
     showFieldLocation: Boolean = true,
     onShowFieldLocationChange: ((Boolean) -> Unit)? = null,
-
-    // Advanced sort options
     sortReverse: Boolean = false,
     onSortReverseChange: ((Boolean) -> Unit)? = null,
     sortSecondaryReverse: Boolean = false,
@@ -121,26 +91,14 @@ fun SortViewDialog(
     onSortCaseSensitiveChange: ((Boolean) -> Unit)? = null,
     sortIgnoreExtension: Boolean = true,
     onSortIgnoreExtensionChange: ((Boolean) -> Unit)? = null,
-
     onDismiss: () -> Unit,
 ) {
-    // Issue #70: Fields and Advanced are collapsible sections inside this ONE
-    // dialog (MX pattern), not separate dialogs.
     var fieldsExpanded by remember { mutableStateOf(false) }
     var advancedExpanded by remember { mutableStateOf(false) }
 
-    val dialogTitle = stringResource(R.string.sort_dialog_title)
-
-    // Issue #322: the offered list must contain the current value. The
-    // persisted sort can be a legacy field (DATE, COUNT) that
-    // MX_SORT_FIELDS excludes — DATE is even the AppSettings default — so
-    // a user with that sort would otherwise see no selected radio. The
-    // current value is appended (MX order untouched); picking it again is
-    // a no-op re-select. Same for the secondary sort.
     val primaryFieldsToShow = (availableSortFields ?: MX_SORT_FIELDS).let { fields ->
         if (currentSort in fields) fields else fields + currentSort
     }
-
     val secondaryFieldsToShow =
         (availableSecondarySortFields ?: (listOf(SortField.NONE) + MX_SORT_FIELDS)).let { fields ->
             if (currentSecondarySort in fields) fields else fields + currentSecondarySort
@@ -153,264 +111,112 @@ fun SortViewDialog(
         modifier = Modifier.border(MpxHairline, MpxTheme.colors.border, AlertDialogDefaults.shape),
         title = {
             Text(
-                text = dialogTitle,
+                text = stringResource(R.string.sort_dialog_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MpxTheme.colors.textPrimary,
             )
         },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            ) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 if (onFileViewChange != null) {
-                    Text(
-                        text = stringResource(R.string.sort_section_view_type),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MpxTheme.colors.textSecondary,
-                        fontSize = 11.sp,
-                    )
+                    SortSectionHeader(stringResource(R.string.sort_section_view_type))
                     Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onFileViewChange(false) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = !isFileView,
-                            onClick = { onFileViewChange(false) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.view_type_folders), color = MpxTheme.colors.textPrimary)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onFileViewChange(true) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = isFileView,
-                            onClick = { onFileViewChange(true) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.view_type_files), color = MpxTheme.colors.textPrimary)
-                    }
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = MpxTheme.colors.border,
+                    SortRadioRow(
+                        label = stringResource(R.string.view_type_folders),
+                        selected = !isFileView,
+                        onClick = { onFileViewChange(false) },
                     )
+                    SortRadioRow(
+                        label = stringResource(R.string.view_type_files),
+                        selected = isFileView,
+                        onClick = { onFileViewChange(true) },
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
                 }
 
-                Text(
-                    text = stringResource(R.string.sort_section_view_mode),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MpxTheme.colors.textSecondary,
-                    fontSize = 11.sp,
-                )
+                SortSectionHeader(stringResource(R.string.sort_section_view_mode))
                 Spacer(Modifier.height(6.dp))
-                ViewMode.values().forEach { mode ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onViewChange(mode) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = currentView == mode,
-                            onClick = { onViewChange(mode) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(mode.labelRes), color = MpxTheme.colors.textPrimary)
-                    }
+                ViewMode.entries.forEach { mode ->
+                    SortRadioRow(
+                        label = stringResource(mode.labelRes),
+                        selected = currentView == mode,
+                        onClick = { onViewChange(mode) },
+                    )
                 }
 
                 if (onSeparateViewLayoutChange != null) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = MpxTheme.colors.border,
-                    )
-
-                    Text(
-                        text = stringResource(R.string.sort_section_layout_settings),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MpxTheme.colors.textSecondary,
-                        fontSize = 11.sp,
-                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
+                    SortSectionHeader(stringResource(R.string.sort_section_layout_settings))
                     Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSeparateViewLayoutChange(!separateViewLayout) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Switch(
-                            checked = separateViewLayout,
-                            onCheckedChange = onSeparateViewLayoutChange,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MpxTheme.colors.primary,
-                                checkedTrackColor = MpxTheme.colors.primary.copy(alpha = 0.4f),
-                            ),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(stringResource(R.string.sort_separate_view_title), color = MpxTheme.colors.textPrimary)
-                            Text(
-                                stringResource(R.string.sort_separate_view_desc),
-                                color = MpxTheme.colors.textSecondary,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 11.sp,
-                            )
-                        }
-                    }
-                }
-
-                // Fields section (Issue 59: selects which metadata columns rows
-                // show). Issue #70: collapsible inside this dialog, not a sub-dialog.
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MpxTheme.colors.border,
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { fieldsExpanded = !fieldsExpanded }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.sort_section_fields),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MpxTheme.colors.textPrimary,
-                            fontSize = 14.sp,
-                        )
-                        val activeLabels = mutableListOf<String>()
-                        if (showFieldSize) activeLabels.add(stringResource(R.string.sort_field_show_size))
-                        if (showFieldDate) activeLabels.add(stringResource(R.string.sort_field_show_date))
-                        if (showFieldDuration && isFileView) activeLabels.add(stringResource(R.string.sort_field_show_duration))
-                        if (showFieldLocation && isFileView) activeLabels.add(stringResource(R.string.sort_field_show_location))
-                        val fieldsSummary = if (activeLabels.isEmpty()) {
-                            stringResource(R.string.sort_field_none)
-                        } else {
-                            activeLabels.joinToString(", ")
-                        }
-                        Text(
-                            text = fieldsSummary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MpxTheme.colors.textSecondary,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MpxTheme.colors.textSecondary,
-                        modifier = Modifier.rotate(if (fieldsExpanded) 90f else 0f),
+                    SortSwitchRow(
+                        checked = separateViewLayout,
+                        onCheckedChange = onSeparateViewLayoutChange,
+                        title = stringResource(R.string.sort_separate_view_title),
+                        description = stringResource(R.string.sort_separate_view_desc),
+                        verticalPaddingDp = 4,
                     )
                 }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
+
+                val activeFieldLabels = buildList {
+                    if (showFieldSize) add(stringResource(R.string.sort_field_show_size))
+                    if (showFieldDate) add(stringResource(R.string.sort_field_show_date))
+                    if (showFieldDuration && isFileView) add(stringResource(R.string.sort_field_show_duration))
+                    if (showFieldLocation && isFileView) add(stringResource(R.string.sort_field_show_location))
+                }
+                SortCollapsibleHeader(
+                    title = stringResource(R.string.sort_section_fields),
+                    summary = if (activeFieldLabels.isEmpty()) stringResource(R.string.sort_field_none)
+                    else activeFieldLabels.joinToString(", "),
+                    expanded = fieldsExpanded,
+                    onToggle = { fieldsExpanded = !fieldsExpanded },
+                )
 
                 if (fieldsExpanded) {
                     Spacer(Modifier.height(4.dp))
                     if (onShowFieldSizeChange != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onShowFieldSizeChange(!showFieldSize) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = showFieldSize, onCheckedChange = onShowFieldSizeChange)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.sort_field_show_size), color = MpxTheme.colors.textPrimary)
-                        }
+                        SortCheckboxRow(
+                            label = stringResource(R.string.sort_field_show_size),
+                            checked = showFieldSize,
+                            onCheckedChange = onShowFieldSizeChange,
+                        )
                     }
                     if (onShowFieldDateChange != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onShowFieldDateChange(!showFieldDate) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = showFieldDate, onCheckedChange = onShowFieldDateChange)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.sort_field_show_date), color = MpxTheme.colors.textPrimary)
-                        }
+                        SortCheckboxRow(
+                            label = stringResource(R.string.sort_field_show_date),
+                            checked = showFieldDate,
+                            onCheckedChange = onShowFieldDateChange,
+                        )
                     }
                     if (isFileView && onShowFieldDurationChange != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onShowFieldDurationChange(!showFieldDuration) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = showFieldDuration, onCheckedChange = onShowFieldDurationChange)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.sort_field_show_duration), color = MpxTheme.colors.textPrimary)
-                        }
+                        SortCheckboxRow(
+                            label = stringResource(R.string.sort_field_show_duration),
+                            checked = showFieldDuration,
+                            onCheckedChange = onShowFieldDurationChange,
+                        )
                     }
                     if (isFileView && onShowFieldLocationChange != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onShowFieldLocationChange(!showFieldLocation) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = showFieldLocation, onCheckedChange = onShowFieldLocationChange)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.sort_field_show_location), color = MpxTheme.colors.textPrimary)
-                        }
-                    }
-                }
-
-                // Primary Sort Section
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MpxTheme.colors.border,
-                )
-
-                Text(
-                    text = stringResource(R.string.sort_section_sort_by),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MpxTheme.colors.textSecondary,
-                    fontSize = 11.sp,
-                )
-                Spacer(Modifier.height(6.dp))
-
-                primaryFieldsToShow.forEach { field ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSortChange(field) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = currentSort == field,
-                            onClick = { onSortChange(field) },
+                        SortCheckboxRow(
+                            label = stringResource(R.string.sort_field_show_location),
+                            checked = showFieldLocation,
+                            onCheckedChange = onShowFieldLocationChange,
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(field.labelRes), color = MpxTheme.colors.textPrimary)
                     }
                 }
 
-                // Paired direction selectors (Issue #70, MX pattern): two
-                // side-by-side choices bound to the existing reverse state.
-                // #252: the LABELS are field-aware, as in LocalSortPopup —
-                // Date's natural order (reverse=false) is newest-first, so
-                // it reads "Newest"/"Oldest", Name reads "A-Z"/"Z-A". Only
-                // the labels change; the SELECTION stays bound to
-                // sortReverse exactly as before.
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
+
+                SortSectionHeader(stringResource(R.string.sort_section_sort_by))
+                Spacer(Modifier.height(6.dp))
+                primaryFieldsToShow.forEach { field ->
+                    SortRadioRow(
+                        label = stringResource(field.labelRes),
+                        selected = currentSort == field,
+                        onClick = { onSortChange(field) },
+                    )
+                }
+
                 if (onSortReverseChange != null) {
                     Spacer(Modifier.height(8.dp))
                     val reverseFalseLabelRes = orderLabelRes(currentSort, isSortAscending(currentSort, false))
@@ -419,44 +225,24 @@ fun SortViewDialog(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onSortReverseChange(false) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = !sortReverse, onClick = { onSortReverseChange(false) })
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(reverseFalseLabelRes), color = MpxTheme.colors.textPrimary)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onSortReverseChange(true) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = sortReverse, onClick = { onSortReverseChange(true) })
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(reverseTrueLabelRes), color = MpxTheme.colors.textPrimary)
-                        }
+                        SortRadioRow(
+                            label = stringResource(reverseFalseLabelRes),
+                            selected = !sortReverse,
+                            onClick = { onSortReverseChange(false) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        SortRadioRow(
+                            label = stringResource(reverseTrueLabelRes),
+                            selected = sortReverse,
+                            onClick = { onSortReverseChange(true) },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
 
-                // Second Sort Section (Issue 59: tie-break sort selector)
                 if (onSecondarySortChange != null) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = MpxTheme.colors.border,
-                    )
-
-                    Text(
-                        text = stringResource(R.string.sort_section_secondary_sort),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MpxTheme.colors.textSecondary,
-                        fontSize = 11.sp,
-                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
+                    SortSectionHeader(stringResource(R.string.sort_section_secondary_sort))
                     Text(
                         text = stringResource(R.string.sort_secondary_sort_desc),
                         style = MaterialTheme.typography.bodySmall,
@@ -464,161 +250,96 @@ fun SortViewDialog(
                         fontSize = 10.sp,
                     )
                     Spacer(Modifier.height(6.dp))
-
                     secondaryFieldsToShow.forEach { field ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSecondarySortChange(field) }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(
-                                selected = currentSecondarySort == field,
-                                onClick = { onSecondarySortChange(field) },
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(field.labelRes), color = MpxTheme.colors.textPrimary)
-                        }
+                        SortRadioRow(
+                            label = stringResource(field.labelRes),
+                            selected = currentSecondarySort == field,
+                            onClick = { onSecondarySortChange(field) },
+                        )
                     }
                 }
 
-                // Advanced section (Issue 59: remaining real sort options).
-                // Issue #70: collapsible inside this dialog, not a sub-dialog.
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MpxTheme.colors.border,
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
+
+                val advParts = buildList {
+                    if (sortReverse) add(stringResource(R.string.sort_advanced_reverse_order))
+                    if (sortNumeric) add(stringResource(R.string.sort_advanced_numeric))
+                    if (sortCaseSensitive) add(stringResource(R.string.sort_advanced_case_sensitive))
+                    if (sortIgnoreExtension && isFileView) add(stringResource(R.string.sort_advanced_ignore_extension))
+                    if (sortSecondaryReverse) add(stringResource(R.string.sort_advanced_secondary_reverse))
+                }
+                SortCollapsibleHeader(
+                    title = stringResource(R.string.sort_section_advanced),
+                    summary = if (advParts.isEmpty()) stringResource(R.string.sort_advanced_summary_default)
+                    else advParts.joinToString(", "),
+                    expanded = advancedExpanded,
+                    onToggle = { advancedExpanded = !advancedExpanded },
                 )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { advancedExpanded = !advancedExpanded }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.sort_section_advanced),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MpxTheme.colors.textPrimary,
-                            fontSize = 14.sp,
-                        )
-                        val advParts = mutableListOf<String>()
-                        if (sortReverse) advParts.add(stringResource(R.string.sort_advanced_reverse_order))
-                        if (sortNumeric) advParts.add(stringResource(R.string.sort_advanced_numeric))
-                        if (sortCaseSensitive) advParts.add(stringResource(R.string.sort_advanced_case_sensitive))
-                        if (sortIgnoreExtension && isFileView) advParts.add(stringResource(R.string.sort_advanced_ignore_extension))
-                        if (sortSecondaryReverse) advParts.add(stringResource(R.string.sort_advanced_secondary_reverse))
-                        val advSummary = if (advParts.isEmpty()) {
-                            stringResource(R.string.sort_advanced_summary_default)
-                        } else {
-                            advParts.joinToString(", ")
-                        }
-                        Text(
-                            text = advSummary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MpxTheme.colors.textSecondary,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MpxTheme.colors.textSecondary,
-                        modifier = Modifier.rotate(if (advancedExpanded) 90f else 0f),
-                    )
-                }
 
                 if (advancedExpanded) {
                     Spacer(Modifier.height(4.dp))
                     if (onSortReverseChange != null) {
-                        AdvancedSwitchRow(
+                        SortSwitchRow(
                             checked = sortReverse,
                             onCheckedChange = onSortReverseChange,
-                            titleRes = R.string.sort_advanced_reverse_order,
-                            descRes = R.string.sort_advanced_reverse_order_desc,
+                            title = stringResource(R.string.sort_advanced_reverse_order),
+                            description = stringResource(R.string.sort_advanced_reverse_order_desc),
+                            titleFontSizeSp = 13f,
                         )
                     }
                     if (onSortNumericChange != null) {
-                        AdvancedSwitchRow(
+                        SortSwitchRow(
                             checked = sortNumeric,
                             onCheckedChange = onSortNumericChange,
-                            titleRes = R.string.sort_advanced_numeric,
-                            descRes = R.string.sort_advanced_numeric_desc,
+                            title = stringResource(R.string.sort_advanced_numeric),
+                            description = stringResource(R.string.sort_advanced_numeric_desc),
+                            titleFontSizeSp = 13f,
                         )
                     }
                     if (onSortCaseSensitiveChange != null) {
-                        AdvancedSwitchRow(
+                        SortSwitchRow(
                             checked = sortCaseSensitive,
                             onCheckedChange = onSortCaseSensitiveChange,
-                            titleRes = R.string.sort_advanced_case_sensitive,
-                            descRes = R.string.sort_advanced_case_sensitive_desc,
+                            title = stringResource(R.string.sort_advanced_case_sensitive),
+                            description = stringResource(R.string.sort_advanced_case_sensitive_desc),
+                            titleFontSizeSp = 13f,
                         )
                     }
                     if (isFileView && onSortIgnoreExtensionChange != null) {
-                        AdvancedSwitchRow(
+                        SortSwitchRow(
                             checked = sortIgnoreExtension,
                             onCheckedChange = onSortIgnoreExtensionChange,
-                            titleRes = R.string.sort_advanced_ignore_extension,
-                            descRes = R.string.sort_advanced_ignore_extension_desc,
+                            title = stringResource(R.string.sort_advanced_ignore_extension),
+                            description = stringResource(R.string.sort_advanced_ignore_extension_desc),
+                            titleFontSizeSp = 13f,
                         )
                     }
                     if (onSortSecondaryReverseChange != null) {
-                        AdvancedSwitchRow(
+                        SortSwitchRow(
                             checked = sortSecondaryReverse,
                             onCheckedChange = onSortSecondaryReverseChange,
-                            titleRes = R.string.sort_advanced_secondary_reverse,
-                            descRes = R.string.sort_advanced_secondary_reverse_desc,
+                            title = stringResource(R.string.sort_advanced_secondary_reverse),
+                            description = stringResource(R.string.sort_advanced_secondary_reverse_desc),
+                            titleFontSizeSp = 13f,
                         )
                     }
                 }
 
                 if (onShowAllFoldersChange != null) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = MpxTheme.colors.border,
-                    )
-
-                    Text(
-                        text = if (isFileView) stringResource(R.string.section_files_header) else "FOLDERS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MpxTheme.colors.textSecondary,
-                        fontSize = 11.sp,
-                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
+                    SortSectionHeader(if (isFileView) stringResource(R.string.section_files_header) else "FOLDERS")
                     Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onShowAllFoldersChange(!showAllFolders) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Switch(
-                            checked = showAllFolders,
-                            onCheckedChange = onShowAllFoldersChange,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MpxTheme.colors.primary,
-                                checkedTrackColor = MpxTheme.colors.primary.copy(alpha = 0.4f),
-                            ),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = if (isFileView) stringResource(R.string.list_show_all_files)
-                                    else stringResource(R.string.list_show_all_folders),
-                                color = MpxTheme.colors.textPrimary,
-                            )
-                            Text(
-                                text = if (isFileView) stringResource(R.string.list_show_all_files_desc)
-                                    else stringResource(R.string.list_show_all_folders_desc),
-                                color = MpxTheme.colors.textSecondary,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 11.sp,
-                            )
-                        }
-                    }
+                    SortSwitchRow(
+                        checked = showAllFolders,
+                        onCheckedChange = onShowAllFoldersChange,
+                        title = stringResource(
+                            if (isFileView) R.string.list_show_all_files else R.string.list_show_all_folders,
+                        ),
+                        description = stringResource(
+                            if (isFileView) R.string.list_show_all_files_desc else R.string.list_show_all_folders_desc,
+                        ),
+                        verticalPaddingDp = 4,
+                    )
                 }
             }
         },
@@ -631,43 +352,4 @@ fun SortViewDialog(
             }
         },
     )
-}
-
-@Composable
-private fun AdvancedSwitchRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    titleRes: Int,
-    descRes: Int,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MpxTheme.colors.primary,
-                checkedTrackColor = MpxTheme.colors.primary.copy(alpha = 0.4f),
-            ),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(
-                text = stringResource(titleRes),
-                color = MpxTheme.colors.textPrimary,
-                fontSize = 13.sp,
-            )
-            Text(
-                text = stringResource(descRes),
-                color = MpxTheme.colors.textSecondary,
-                style = MaterialTheme.typography.bodySmall,
-                fontSize = 11.sp,
-            )
-        }
-    }
 }
