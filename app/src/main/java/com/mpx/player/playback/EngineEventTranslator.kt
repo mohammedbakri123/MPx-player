@@ -63,6 +63,12 @@ interface EngineEventHost {
      */
     fun recordPauseHistory(item: PlayableMedia, positionMs: Long, durationMs: Long)
 
+    /**
+     * Mark [item] as watched/completed in playback history (separate from
+     * position upserts so replaying later cannot wipe the completion flag).
+     */
+    fun markHistoryCompleted(item: PlayableMedia, durationMs: Long)
+
     /** Cancel the 20 s preparing watchdog (READY, ENDED, or error). */
     fun cancelLoadWatchdog()
 
@@ -120,6 +126,11 @@ interface EngineEventHost {
      */
     fun publishEngineError(error: Exception)
 }
+
+internal const val WATCHED_COMPLETION_FRACTION = 0.95f
+
+internal fun isWatchedPosition(positionMs: Long, durationMs: Long): Boolean =
+    durationMs > 0L && positionMs.toDouble() >= durationMs.toDouble() * WATCHED_COMPLETION_FRACTION
 
 /**
  * Engine-event translation, extracted from the old PlaybackManager
@@ -195,8 +206,12 @@ class EngineEventTranslator(
             host.state.currentItem?.let { item ->
                 val pos = engine.currentPosition
                 val dur = engine.duration
+                val effectiveDuration = if (dur > 0L) dur else item.durationMs
                 if (pos > 1_500L) {
-                    host.recordPauseHistory(item, pos, if (dur > 0L) dur else item.durationMs)
+                    host.recordPauseHistory(item, pos, effectiveDuration)
+                }
+                if (isWatchedPosition(pos, effectiveDuration)) {
+                    host.markHistoryCompleted(item, effectiveDuration)
                 }
             }
         }
@@ -238,6 +253,11 @@ class EngineEventTranslator(
             // this branch only executes it.
             val state = host.state
             val current = state.currentItem
+            current?.let { item ->
+                val dur = engine.duration
+                val effectiveDuration = if (dur > 0L) dur else item.durationMs
+                host.markHistoryCompleted(item, effectiveDuration)
+            }
             when (val action = queue.endedAction(current, state.currentIndex, state.repeatMode)) {
                 PlaybackQueue.EndedAction.ReplayCurrent -> {
                     engine.seekTo(0L)

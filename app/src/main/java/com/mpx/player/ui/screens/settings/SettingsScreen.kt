@@ -126,11 +126,12 @@ fun SettingsScreen(
     var devDiagnostics by remember { mutableStateOf<DevDiagnosticsData?>(null) }
 
     fun update(next: AppSettings, commit: Boolean = false) {
-        val oldLanguage = settings.appLanguage
-        val oldTheme = settings.appTheme
-        val oldPalette = settings.colorPalette
-        val oldThemeColor = settings.themeColor
-        val oldDecoder = settings.decoderMode
+        val prev = viewModel.settings.value
+        val oldLanguage = prev.appLanguage
+        val oldTheme = prev.appTheme
+        val oldPalette = prev.colorPalette
+        val oldThemeColor = prev.themeColor
+        val oldDecoder = prev.decoderMode
         viewModel.updateSettings(next, commit = commit)
         if (next.appLanguage != oldLanguage) {
             onLanguageChanged?.invoke(next.appLanguage)
@@ -144,15 +145,7 @@ fun SettingsScreen(
         if (next.themeColor != oldThemeColor) {
             onThemeColorChanged?.invoke(next.themeColor)
         }
-        if (next.customAccentHex != settings.customAccentHex ||
-            next.cornerStyle != settings.cornerStyle ||
-            next.cardStyle != settings.cardStyle ||
-            next.bottomDockStyle != settings.bottomDockStyle ||
-            next.dockSurfaceStyle != settings.dockSurfaceStyle ||
-            next.playerPillStyle != settings.playerPillStyle ||
-            next.fontFamily != settings.fontFamily ||
-            next.uiDensity != settings.uiDensity
-        ) {
+        if (shouldNotifyAppearanceChanged(prev, next)) {
             onAppearanceChanged?.invoke(next)
         }
         if (next.decoderMode != oldDecoder) {
@@ -403,3 +396,19 @@ private sealed interface SettingsPaneState {
     data object Root : SettingsPaneState
     data class Category(val categoryId: String) : SettingsPaneState
 }
+
+internal fun shouldNotifyAppearanceChanged(current: AppSettings, next: AppSettings): Boolean =
+    next.customAccentHex != current.customAccentHex ||
+        next.cornerStyle != current.cornerStyle ||
+        next.cardStyle != current.cardStyle ||
+        next.bottomDockStyle != current.bottomDockStyle ||
+        next.dockSurfaceStyle != current.dockSurfaceStyle ||
+        next.playerPillStyle != current.playerPillStyle ||
+        next.liquidGlassOpacity != current.liquidGlassOpacity ||
+        next.liquidGlassBlur != current.liquidGlassBlur ||
+        next.liquidGlassRefraction != current.liquidGlassRefraction ||
+        next.liquidGlassChromaticAberration != current.liquidGlassChromaticAberration ||
+        next.liquidGlassHighlightStrength != current.liquidGlassHighlightStrength ||
+        next.progressiveDockBlur != current.progressiveDockBlur ||
+        next.fontFamily != current.fontFamily ||
+        next.uiDensity != current.uiDensity

@@ -10,6 +10,18 @@ import com.mpx.player.domain.model.VideoFile
 import java.io.File
 import java.util.Locale
 
+internal const val NEW_VIDEO_WINDOW_DAYS = 7L
+private const val NEW_VIDEO_WINDOW_MILLIS = NEW_VIDEO_WINDOW_DAYS * 24L * 60L * 60L * 1000L
+
+internal fun isVideoWithinNewWindow(
+    dateAddedSec: Long,
+    dateModifiedSec: Long,
+    nowMillis: Long = System.currentTimeMillis(),
+): Boolean {
+    val cutoffSec = (nowMillis - NEW_VIDEO_WINDOW_MILLIS) / 1000L
+    return dateAddedSec > cutoffSec || dateModifiedSec > cutoffSec
+}
+
 /**
  * Scanner for video folders, videos in folders, and whole-library video queries
  * backed by the Android MediaStore content provider.
@@ -49,7 +61,7 @@ internal class VideoMediaScanner(
             MediaStore.Video.Media.DATE_ADDED,
         )
 
-        val sevenDaysAgoSec = (System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000L) / 1000L
+        val scanNowMillis = System.currentTimeMillis()
         val uris = helper.getVideoContentUris()
 
         // Issue #275: read once per scan — the row loop below needs it
@@ -111,7 +123,7 @@ internal class VideoMediaScanner(
                         val dateModified = if (dateModifiedCol >= 0) cursor.getLong(dateModifiedCol) else 0L
                         val dateAdded = if (dateAddedCol >= 0) cursor.getLong(dateAddedCol) else 0L
 
-                        val isRecent = dateAdded > sevenDaysAgoSec || dateModified > sevenDaysAgoSec
+                        val isRecent = isVideoWithinNewWindow(dateAdded, dateModified, scanNowMillis)
                         val isRemovable = helper.isRemovablePath(dataPath.ifBlank { parentPath })
 
                         val acc = folderMap.getOrPut(bucketId) {
@@ -251,7 +263,7 @@ internal class VideoMediaScanner(
 
     fun getVideosInFolder(bucketId: String): List<VideoFile> {
         val showHidden = helper.showHiddenFiles()
-        val sevenDaysAgoSec = (System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000L) / 1000L
+        val scanNowMillis = System.currentTimeMillis()
         val projection = arrayOf(
             MediaStore.Video.Media._ID,
             MediaStore.Video.Media.TITLE,
@@ -357,7 +369,7 @@ internal class VideoMediaScanner(
                                     bucketId = bucketId,
                                     folderName = folderName,
                                     isRemovable = helper.isRemovablePath(path),
-                                    isNew = dateAdded > sevenDaysAgoSec || dateModified > sevenDaysAgoSec,
+                                    isNew = isVideoWithinNewWindow(dateAdded, dateModified, scanNowMillis),
                                     heightPx = heightPx,
                                     widthPx = widthPx,
                                 )
@@ -416,7 +428,7 @@ internal class VideoMediaScanner(
             MediaStore.Video.Media.BUCKET_ID,
             MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
         )
-        val sevenDaysAgoSec = (System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000L) / 1000L
+        val scanNowMillis = System.currentTimeMillis()
         val uris = helper.getVideoContentUris()
         for (uri in uris) {
             try {
@@ -496,7 +508,7 @@ internal class VideoMediaScanner(
                             ?: file?.parentFile?.name?.ifBlank { context.getString(R.string.media_videos) }
                             ?: context.getString(R.string.media_videos)
 
-                        val isRecent = dateAdded > sevenDaysAgoSec || dateModified > sevenDaysAgoSec
+                        val isRecent = isVideoWithinNewWindow(dateAdded, dateModified, scanNowMillis)
                         val isRemovable = helper.isRemovablePath(path)
 
                         videos.add(

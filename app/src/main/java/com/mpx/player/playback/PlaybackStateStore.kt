@@ -23,6 +23,7 @@ sealed interface PlaybackEvent {
     data object StartBackgroundService : PlaybackEvent
     data class RecordHistory(val item: PlayableMedia, val positionMs: Long) : PlaybackEvent
     data class RecordPauseHistory(val item: PlayableMedia, val positionMs: Long, val durationMs: Long) : PlaybackEvent
+    data class MarkHistoryCompleted(val item: PlayableMedia, val durationMs: Long) : PlaybackEvent
     data object ClearAutoDetectAttempts : PlaybackEvent
     data object MaybeAutoDetectSubtitles : PlaybackEvent
     data class CommitSubtitleItem(val index: Int, val updatedItem: PlayableMedia, val notification: String?) : PlaybackEvent
@@ -225,6 +226,10 @@ class PlaybackStateStore(
 
     override fun recordPauseHistory(item: PlayableMedia, positionMs: Long, durationMs: Long) {
         dispatch(PlaybackEvent.RecordPauseHistory(item, positionMs, durationMs))
+    }
+
+    override fun markHistoryCompleted(item: PlayableMedia, durationMs: Long) {
+        dispatch(PlaybackEvent.MarkHistoryCompleted(item, durationMs))
     }
 
     override fun cancelLoadWatchdog() {

@@ -528,6 +528,20 @@ fun AppearanceCategorySection(
                 checked = settings.showContinueWatching,
                 onChange = { enabled -> onUpdate(settings.copy(showContinueWatching = enabled)) },
             )
+            SettingsGroupDivider()
+            ToggleRow(
+                label = stringResource(R.string.appearance_dim_watched_label),
+                subtitle = stringResource(R.string.appearance_dim_watched_desc),
+                checked = settings.dimWatchedVideos,
+                onChange = { enabled -> onUpdate(settings.copy(dimWatchedVideos = enabled)) },
+            )
+            SettingsGroupDivider()
+            ToggleRow(
+                label = stringResource(R.string.appearance_mark_new_label),
+                subtitle = stringResource(R.string.appearance_mark_new_desc),
+                checked = settings.markNewVideos,
+                onChange = { enabled -> onUpdate(settings.copy(markNewVideos = enabled)) },
+            )
         }
 
         // 6b. Liquid Glass Optics & Live Preview

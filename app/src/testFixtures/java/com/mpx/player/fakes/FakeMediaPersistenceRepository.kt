@@ -89,9 +89,23 @@ class FakeMediaPersistenceRepository : MediaPersistenceRepository {
     override fun observeHistoryCount(): Flow<Int> =
         if (historyCount.value != 0) historyCount else historyFlow.map { historyTotal ?: it.size }
 
+    override fun observeCompletedUris(): Flow<List<String>> =
+        historyFlow.map { list -> list.filter { it.isCompleted }.map { it.mediaUri }.distinct() }
+
+    override fun observePlayedUris(): Flow<List<String>> =
+        historyFlow.map { list -> list.map { it.mediaUri }.distinct() }
+
     override suspend fun recordHistory(item: PlaybackHistoryItem) {
-        historyRecords.add(item)
-        historyFlow.value = listOf(item) + historyFlow.value
+        val wasCompleted = historyFlow.value.any { it.mediaUri == item.mediaUri && it.isCompleted }
+        val stored = if (wasCompleted && !item.isCompleted) item.copy(isCompleted = true) else item
+        historyRecords.add(stored)
+        historyFlow.value = listOf(stored) + historyFlow.value.filterNot { it.mediaUri == stored.mediaUri }
+    }
+
+    override suspend fun markHistoryCompleted(item: PlaybackHistoryItem) {
+        val existing = historyFlow.value.firstOrNull { it.mediaUri == item.mediaUri }
+        val updated = (existing ?: item).copy(isCompleted = true)
+        historyFlow.value = listOf(updated) + historyFlow.value.filterNot { it.mediaUri == item.mediaUri }
     }
 
     override suspend fun deleteHistoryItem(mediaUri: String) {

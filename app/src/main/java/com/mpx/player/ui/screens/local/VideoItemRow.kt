@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -93,6 +94,8 @@ fun VideoItemRow(
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
     isLastPlayed: Boolean = false,
+    isWatched: Boolean = false,
+    isNew: Boolean = false,
     resumeProgress: Float? = null,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
@@ -116,6 +119,7 @@ fun VideoItemRow(
         ThumbnailSize.LARGE -> 32.dp
     }
     val (decodeW, decodeH) = if (thumbnailSize == ThumbnailSize.LARGE) 480 to 320 else 320 to 240
+    val contentAlpha = if (isWatched) 0.5f else 1f
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -138,7 +142,9 @@ fun VideoItemRow(
         ) {
             AsyncVideoThumbnail(
                 video = video,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(contentAlpha),
                 iconSize = iconSize,
                 showThumbnails = showThumbnails,
                 decodeWidth = decodeW,
@@ -202,7 +208,10 @@ fun VideoItemRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.alpha(contentAlpha),
+            ) {
                 Text(
                     text = video.title,
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -216,20 +225,14 @@ fun VideoItemRow(
                     modifier = Modifier.weight(1f, fill = false),
                 )
 
+                if (isNew) {
+                    Spacer(Modifier.width(6.dp))
+                    MpxItemBadgePill(text = stringResource(R.string.badge_new))
+                }
+
                 if (video.isRemovable) {
                     Spacer(Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .background(MpxTheme.colors.primary.copy(alpha = 0.18f), MpxShapes.extraSmall)
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.badge_sd_card),
-                            color = MpxTheme.colors.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                        )
-                    }
+                    MpxItemBadgePill(text = stringResource(R.string.badge_sd_card))
                 }
 
             }
@@ -247,7 +250,10 @@ fun VideoItemRow(
 
             if (showLocation || metaParts.isNotEmpty()) {
                 Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.alpha(contentAlpha),
+                ) {
                     if (showLocation) {
                         Icon(
                             imageVector = Icons.Filled.Folder,
@@ -294,6 +300,8 @@ fun VideoItemGridCard(
     gridColumns: Int = 2,
     isSelected: Boolean = false,
     isLastPlayed: Boolean = false,
+    isWatched: Boolean = false,
+    isNew: Boolean = false,
     resumeProgress: Float? = null,
     onLongClick: (() -> Unit)? = null,
     showFullName: Boolean = false,
@@ -302,6 +310,7 @@ fun VideoItemGridCard(
     modifier: Modifier = Modifier,
 ) {
     val (decodeW, decodeH) = gridDecodeDimensions(thumbnailSize, gridColumns)
+    val contentAlpha = if (isWatched) 0.5f else 1f
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -327,7 +336,9 @@ fun VideoItemGridCard(
             ) {
                 AsyncVideoThumbnail(
                     video = video,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(contentAlpha),
                     iconSize = if (thumbnailSize == ThumbnailSize.LARGE || gridColumns <= 1) 44.dp else 36.dp,
                     showThumbnails = showThumbnails,
                     decodeWidth = decodeW,
@@ -382,20 +393,25 @@ fun VideoItemGridCard(
                     }
                 }
 
-                if (video.isRemovable) {
-                    Box(
+                if (isNew || video.isRemovable) {
+                    Column(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(6.dp)
-                            .background(MpxTheme.colors.primary.copy(alpha = 0.85f), MpxShapes.extraSmall)
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.badge_sd_card),
-                            color = MpxTheme.colors.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                        )
+                        if (isNew) {
+                            MpxItemBadgePill(
+                                text = stringResource(R.string.badge_new),
+                                onThumbnail = true,
+                            )
+                        }
+                        if (video.isRemovable) {
+                            MpxItemBadgePill(
+                                text = stringResource(R.string.badge_sd_card),
+                                onThumbnail = true,
+                            )
+                        }
                     }
                 }
 
@@ -413,6 +429,7 @@ fun VideoItemGridCard(
                 color = if (isLastPlayed) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
                 maxLines = if (showFullName) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.alpha(contentAlpha),
             )
 
             val metaParts = mutableListOf<String>()
@@ -428,7 +445,10 @@ fun VideoItemGridCard(
 
             Spacer(Modifier.height(2.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.alpha(contentAlpha),
+            ) {
                 if (showLocation) {
                     Icon(
                         imageVector = Icons.Filled.Folder,
@@ -472,6 +492,29 @@ fun VideoItemGridCard(
  * colors) so it reads identically in the dark and light themes, matching
  * the search results' badge.
  */
+@Composable
+internal fun MpxItemBadgePill(
+    text: String,
+    onThumbnail: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .background(
+                color = MpxTheme.colors.primary.copy(alpha = if (onThumbnail) 0.85f else 0.18f),
+                shape = MpxShapes.extraSmall,
+            )
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+    ) {
+        Text(
+            text = text,
+            color = if (onThumbnail) MpxTheme.colors.onPrimary else MpxTheme.colors.primary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp,
+        )
+    }
+}
+
 @Composable
 fun VideoDurationBadge(
     duration: String,

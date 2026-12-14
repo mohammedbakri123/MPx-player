@@ -71,6 +71,7 @@ fun FolderItemRow(
     thumbnailSize: ThumbnailSize = ThumbnailSize.MEDIUM,
     isSelected: Boolean = false,
     isLastPlayed: Boolean = false,
+    isNew: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -157,20 +158,14 @@ fun FolderItemRow(
                     modifier = Modifier.weight(1f, fill = false),
                 )
 
+                if (isNew) {
+                    Spacer(Modifier.width(6.dp))
+                    MpxItemBadgePill(text = stringResource(R.string.badge_new))
+                }
+
                 if (folder.isStorageRemovable) {
                     Spacer(Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .background(MpxTheme.colors.primary.copy(alpha = 0.18f), MpxShapes.extraSmall)
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.badge_sd_card),
-                            color = MpxTheme.colors.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                        )
-                    }
+                    MpxItemBadgePill(text = stringResource(R.string.badge_sd_card))
                 }
 
             }
@@ -251,6 +246,7 @@ fun FolderItemGridCard(
     gridColumns: Int = 2,
     isSelected: Boolean = false,
     isLastPlayed: Boolean = false,
+    isNew: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -307,20 +303,25 @@ fun FolderItemGridCard(
                         )
                     }
                 }
-                if (folder.isStorageRemovable) {
-                    Box(
+                if (isNew || folder.isStorageRemovable) {
+                    Column(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(6.dp)
-                            .background(MpxTheme.colors.primary.copy(alpha = 0.85f), MpxShapes.extraSmall)
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.badge_sd_card),
-                            color = MpxTheme.colors.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                        )
+                        if (isNew) {
+                            MpxItemBadgePill(
+                                text = stringResource(R.string.badge_new),
+                                onThumbnail = true,
+                            )
+                        }
+                        if (folder.isStorageRemovable) {
+                            MpxItemBadgePill(
+                                text = stringResource(R.string.badge_sd_card),
+                                onThumbnail = true,
+                            )
+                        }
                     }
                 }
 

@@ -239,6 +239,9 @@ fun LocalScreen(
     val selectionCount by viewModel.selectionCount.collectAsState()
     val favourites by viewModel.favourites.collectAsState()
     val favouriteUris by viewModel.favouriteUris.collectAsState()
+    val watchedUris by viewModel.watchedUris.collectAsState()
+    val playedUris by viewModel.playedUris.collectAsState()
+    val newFolderKeys by viewModel.newFolderKeys.collectAsState()
     val customPlaylists by viewModel.customPlaylists.collectAsState()
     val history by viewModel.history.collectAsState()
     val lastPlayedVideo by viewModel.lastPlayedVideo.collectAsState()
@@ -733,6 +736,11 @@ fun LocalScreen(
                             onToggleFolderSelection = actions::toggleFolderSelection,
                             onToggleVideoSelection = actions::toggleVideoSelection,
                             favourites = favourites,
+                            watchedUris = watchedUris,
+                            playedUris = playedUris,
+                            newFolderKeys = newFolderKeys,
+                            dimWatchedVideos = appSettings.dimWatchedVideos,
+                            markNewVideos = appSettings.markNewVideos,
                             onToggleVideoFavourite = actions::toggleVideoFavourite,
                             onFolderClick = { folder ->
                                 showSearchPage = false
@@ -785,6 +793,9 @@ fun LocalScreen(
                             },
                             lastPlayedFolderKey = lastPlayedFolderKey,
                             lastPlayedVideoKey = lastPlayedFolderVideoKey,
+                            watchedUris = watchedUris,
+                            playedUris = playedUris,
+                            newFolderKeys = newFolderKeys,
                             resumePositions = resumePositions,
                         )
                     }
@@ -840,6 +851,9 @@ fun LocalScreen(
                             lastPlayedVideo = lastPlayedVideo,
                             lastPlayedFolderKey = lastPlayedFolderKey,
                             lastPlayedVideoKey = lastPlayedRootVideoKey,
+                            watchedUris = watchedUris,
+                            playedUris = playedUris,
+                            newFolderKeys = newFolderKeys,
                             resumePositions = resumePositions,
                             onContinueWatching = { actions.playRecentlyPlayedGlobal() },
                         )

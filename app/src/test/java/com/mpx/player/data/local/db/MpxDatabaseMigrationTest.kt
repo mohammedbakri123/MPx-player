@@ -46,6 +46,7 @@ class MpxDatabaseMigrationTest {
         var version: Int = initialVersion
         val tables = mutableSetOf<String>()
         val rows = mutableListOf<TableRow>()
+        val columns = mutableMapOf<String, MutableList<String>>()
         val indexes = mutableMapOf<String, IndexDefinition>()
         val executedStatements = mutableListOf<String>()
 
@@ -110,6 +111,27 @@ class MpxDatabaseMigrationTest {
                     columns = columns,
                     isUnique = isUnique,
                 )
+                return
+            }
+
+            // Parse ALTER TABLE `table_name` ADD COLUMN `col_name` ...
+            val alterAddColRegex = Regex(
+                """ALTER\s+TABLE\s+['"`]?([a-zA-Z0-9_]+)['"`]?\s+ADD\s+COLUMN\s+['"`]?([a-zA-Z0-9_]+)['"`]?\s+(.+)""",
+                RegexOption.IGNORE_CASE,
+            )
+            val alterMatch = alterAddColRegex.find(normalized)
+            if (alterMatch != null) {
+                val tableName = alterMatch.groupValues[1].lowercase()
+                val colName = alterMatch.groupValues[2]
+                val colDef = alterMatch.groupValues[3]
+                columns.getOrPut(tableName) { mutableListOf() }.add(colName)
+                val defaultMatch = Regex("""DEFAULT\s+([0-9]+)""", RegexOption.IGNORE_CASE).find(colDef)
+                val defaultVal: Any? = defaultMatch?.groupValues?.get(1)?.toIntOrNull()
+                rows.forEachIndexed { idx, row ->
+                    if (row.tableName == tableName && !row.values.containsKey(colName)) {
+                        rows[idx] = row.copy(values = row.values + (colName to defaultVal))
+                    }
+                }
                 return
             }
 
@@ -308,5 +330,41 @@ class MpxDatabaseMigrationTest {
         // Second run must succeed without error
         MpxDatabase.MIGRATION_12_13.migrate(dbHelper.proxy)
         assertEquals(5, dbHelper.indexes.size)
+    }
+
+    @Test
+    fun migration13To14_hasCorrectVersionRange() {
+        assertEquals("startVersion must be 13", 13, MpxDatabase.MIGRATION_13_14.startVersion)
+        assertEquals("endVersion must be 14", 14, MpxDatabase.MIGRATION_13_14.endVersion)
+    }
+
+    @Test
+    fun migration13To14_addsIsCompletedColumnWithDefaultZeroAndPreservesRows() {
+        val dbHelper = TestSupportSQLiteDatabase(initialVersion = 13)
+        dbHelper.createTable("playback_history")
+        val existingHistory = mapOf(
+            "mediaUri" to "content://media/external/video/media/1001",
+            "mediaId" to "1001",
+            "title" to "Existing Video",
+            "subtitle" to "",
+            "isVideo" to true,
+            "lastPlayedAt" to 1700000000000L,
+            "playbackPositionMs" to 42000L,
+            "durationMs" to 120000L,
+        )
+        dbHelper.insertRow("playback_history", existingHistory)
+
+        MpxDatabase.MIGRATION_13_14.migrate(dbHelper.proxy)
+        dbHelper.version = 14
+
+        assertEquals(14, dbHelper.version)
+        assertEquals(listOf("isCompleted"), dbHelper.columns["playback_history"])
+        assertEquals(1, dbHelper.rows.size)
+        val migratedRow = dbHelper.rows.first().values
+        assertEquals("Existing Video", migratedRow["title"])
+        assertEquals(0, migratedRow["isCompleted"])
+        assertTrue(
+            dbHelper.executedStatements.single().contains("ALTER TABLE `playback_history` ADD COLUMN `isCompleted` INTEGER NOT NULL DEFAULT 0"),
+        )
     }
 }

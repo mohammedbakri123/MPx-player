@@ -41,6 +41,9 @@ interface PositionSink {
         selectedSubtitleTrackIndex: Int,
         chapters: List<ChapterInfo> = emptyList(),
     )
+
+    /** Marks [item] completed when playback crosses [WATCHED_COMPLETION_FRACTION]. */
+    fun markHistoryCompleted(item: PlayableMedia, durationMs: Long) {}
 }
 
 /**
@@ -57,6 +60,7 @@ class PositionTracker(
     private val sink: PositionSink,
 ) {
     private var tickerJob: Job? = null
+    private var lastCompletedUri: String? = null
 
     /**
      * Starts or restarts the position ticker at 250ms cadence.
@@ -110,6 +114,15 @@ class PositionTracker(
                     id = item.id,
                     mediaUri = item.uri,
                 )
+            }
+            val effectiveDuration = if (duration > 0L) duration else item.durationMs
+            if (isWatchedPosition(current, effectiveDuration)) {
+                if (lastCompletedUri != item.uri) {
+                    lastCompletedUri = item.uri
+                    sink.markHistoryCompleted(item, effectiveDuration)
+                }
+            } else if (lastCompletedUri == item.uri) {
+                lastCompletedUri = null
             }
         }
 

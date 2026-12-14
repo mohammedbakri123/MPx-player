@@ -67,6 +67,8 @@ import com.mpx.player.ui.screens.local.VideoItemGridCard
 import com.mpx.player.ui.screens.local.VideoItemRow
 import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.screens.local.folderDividerStart
+import com.mpx.player.ui.screens.local.isVideoInUriSet
+import com.mpx.player.ui.screens.local.isVideoNewAndUnplayed
 import com.mpx.player.ui.screens.local.resumeProgressForVideo
 import com.mpx.player.ui.screens.local.videoDividerStart
 import com.mpx.player.ui.theme.LocalIsTv
@@ -114,6 +116,9 @@ fun LocalRootContent(
     lastPlayedVideo: PlaybackHistoryItem? = null,
     lastPlayedFolderKey: String? = null,
     lastPlayedVideoKey: String? = null,
+    watchedUris: Set<String> = emptySet(),
+    playedUris: Set<String> = emptySet(),
+    newFolderKeys: Set<String> = emptySet(),
     resumePositions: List<PlaybackResumePosition> = emptyList(),
     onContinueWatching: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -206,6 +211,8 @@ fun LocalRootContent(
                                 showLocation = appSettings.showFieldLocation,
                                 isSelected = selectedVideoIds.contains(videoKey),
                                 isLastPlayed = lastPlayedVideoKey != null && videoKey == lastPlayedVideoKey,
+                                isWatched = appSettings.dimWatchedVideos && isVideoInUriSet(video, watchedUris),
+                                isNew = appSettings.markNewVideos && isVideoNewAndUnplayed(video, playedUris),
                                 resumeProgress = if (appSettings.resumePlayback) {
                                     resumeProgressForVideo(video, resumePositions)
                                 } else {
@@ -259,6 +266,8 @@ fun LocalRootContent(
                                 showLocation = appSettings.showFieldLocation,
                                 isSelected = selectedVideoIds.contains(videoKey),
                                 isLastPlayed = lastPlayedVideoKey != null && videoKey == lastPlayedVideoKey,
+                                isWatched = appSettings.dimWatchedVideos && isVideoInUriSet(video, watchedUris),
+                                isNew = appSettings.markNewVideos && isVideoNewAndUnplayed(video, playedUris),
                                 resumeProgress = if (appSettings.resumePlayback) {
                                     resumeProgressForVideo(video, resumePositions)
                                 } else {
@@ -334,6 +343,8 @@ fun LocalRootContent(
                         showThumbnails = appSettings.showThumbnails,
                         thumbnailSize = ThumbnailSize.MEDIUM,
                         lastPlayedFolderKey = lastPlayedFolderKey,
+                        newFolderKeys = newFolderKeys,
+                        markNewVideos = appSettings.markNewVideos,
                         showSize = appSettings.showFieldSize,
                         showDate = appSettings.showFieldDate,
                         showCount = appSettings.showFieldCount,
@@ -369,6 +380,7 @@ fun LocalRootContent(
                                     showDate = appSettings.showFieldDate,
                                     isSelected = selectedFolderIds.contains(folderKey),
                                     isLastPlayed = lastPlayedFolderKey != null && folderKey == lastPlayedFolderKey,
+                                    isNew = appSettings.markNewVideos && folderKey in newFolderKeys,
                                     onLongClick = { onToggleFolderSelection(folder) },
                                     showCount = appSettings.showFieldCount,
                                     showFullName = appSettings.showFullName,
@@ -414,6 +426,7 @@ fun LocalRootContent(
                                     showDate = appSettings.showFieldDate,
                                     isSelected = selectedFolderIds.contains(folderKey),
                                     isLastPlayed = lastPlayedFolderKey != null && folderKey == lastPlayedFolderKey,
+                                    isNew = appSettings.markNewVideos && folderKey in newFolderKeys,
                                     onLongClick = { onToggleFolderSelection(folder) },
                                     showCount = appSettings.showFieldCount,
                                     showFullName = appSettings.showFullName,

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.mpx.player.data.local.entity.PlaybackHistoryEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -23,8 +24,41 @@ interface PlaybackHistoryDao {
     @Query("SELECT COUNT(*) FROM playback_history")
     fun observeHistoryCount(): Flow<Int>
 
+    @Query("SELECT mediaUri FROM playback_history WHERE isCompleted = 1")
+    fun observeCompletedUris(): Flow<List<String>>
+
+    @Query("SELECT mediaUri FROM playback_history")
+    fun observePlayedUris(): Flow<List<String>>
+
+    @Query("SELECT isCompleted FROM playback_history WHERE mediaUri = :mediaUri LIMIT 1")
+    suspend fun isCompleted(mediaUri: String): Boolean?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertHistory(history: PlaybackHistoryEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertHistoryIfAbsent(history: PlaybackHistoryEntity): Long
+
+    @Query("UPDATE playback_history SET isCompleted = 1 WHERE mediaUri = :mediaUri")
+    suspend fun markHistoryCompletedByUri(mediaUri: String): Int
+
+    @Transaction
+    suspend fun upsertHistoryPreservingCompletion(history: PlaybackHistoryEntity) {
+        val alreadyCompleted = isCompleted(history.mediaUri) == true
+        upsertHistory(
+            if (alreadyCompleted && !history.isCompleted) {
+                history.copy(isCompleted = true)
+            } else {
+                history
+            },
+        )
+    }
+
+    @Transaction
+    suspend fun markHistoryCompleted(fallbackHistory: PlaybackHistoryEntity) {
+        insertHistoryIfAbsent(fallbackHistory.copy(isCompleted = true))
+        markHistoryCompletedByUri(fallbackHistory.mediaUri)
+    }
 
     @Query("DELETE FROM playback_history WHERE mediaUri = :mediaUri")
     suspend fun deleteHistoryByUri(mediaUri: String): Int

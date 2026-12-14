@@ -25,6 +25,7 @@ data class PlaybackHistoryItem(
     val lastPlayedAt: Long = System.currentTimeMillis(),
     val playbackPositionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val isCompleted: Boolean = false,
 )
 
 /**
