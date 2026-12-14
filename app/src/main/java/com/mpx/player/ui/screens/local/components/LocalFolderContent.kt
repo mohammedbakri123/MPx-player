@@ -92,7 +92,7 @@ fun LocalFolderContent(
                 add(PathSegment(label = folder.name))
             },
         )
-        if (isFolderLoading) {
+        if (isFolderLoading && filteredFolderVideos.isEmpty() && currentSubfolders.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

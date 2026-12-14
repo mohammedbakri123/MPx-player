@@ -415,6 +415,34 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `next landscape video after manual rotation override returns to sensor landscape once dimensions arrive`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+        playback.emit(
+            PlaybackState(
+                currentItem = video("v1"),
+                videoWidth = 1920,
+                videoHeight = 1080,
+            ),
+        )
+        assertTrue(viewModel.isLandscapeOrientation.value)
+
+        // User manually toggles to portrait on v1
+        viewModel.toggleRotation()
+        assertFalse(viewModel.isLandscapeOrientation.value)
+
+        // Next video v2 starts loading (dimensions 0x0), then reports 1920x1080
+        playback.emit(PlaybackState(currentItem = video("v2"), videoWidth = 0, videoHeight = 0))
+        playback.emit(PlaybackState(currentItem = video("v2"), videoWidth = 1920, videoHeight = 1080))
+
+        assertTrue(viewModel.isLandscapeOrientation.value)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            viewModel.targetOrientation.value,
+        )
+    }
+
+    @Test
     fun `keepScreenOn is on only for a playing or loading video outside PiP`() = runTest {
         setTestMainDispatcher()
         val viewModel = createViewModel()

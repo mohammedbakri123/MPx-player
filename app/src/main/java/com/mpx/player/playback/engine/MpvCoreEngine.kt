@@ -555,23 +555,8 @@ internal class MpvCoreEngine(
                     }
                 }
             }
-            "dwidth", "dheight" -> {
-                // Issue #260: the display size becomes known only once
-                // mpv has the video track — at load, or at first frame —
-                // long after the PlayerScreen effect armed the PiP params
-                // with the 16:9 fallback. The values are read back here
-                // (not trusted from the event) and notified only on a
-                // real change, so the dimensions become observed state
-                // and the params refresh the moment they are known.
-                val w = videoWidth
-                val h = videoHeight
-                if (w != cachedVideoWidth || h != cachedVideoHeight) {
-                    cachedVideoWidth = w
-                    cachedVideoHeight = h
-                    mainHandler.post {
-                        engineListener?.onVideoSizeChanged(w, h)
-                    }
-                }
+            "dwidth", "dheight", "video-out-params/dw", "video-out-params/dh" -> {
+                notifyVideoSizeIfChanged()
             }
             "hwdec-current", "video-codec" -> {
                 notifyDecoderChanged()
@@ -741,6 +726,7 @@ internal class MpvCoreEngine(
                     }
                 }
                 host.onFileLoaded()
+                notifyVideoSizeIfChanged()
                 mainHandler.post {
                     engineListener?.onPlaybackStateChanged(PlayerEngine.STATE_READY)
                     engineListener?.onTracksChanged()
@@ -752,6 +738,7 @@ internal class MpvCoreEngine(
                 // frame — the honest "first frame" signal on the mpv path.
                 lastMpvEvent = "VIDEO_RECONFIG"
                 metricsTracker.recordFirstFrame()
+                notifyVideoSizeIfChanged()
                 notifyDecoderChanged()
             }
             MpvPort.MPV_EVENT_END_FILE -> {
@@ -1455,12 +1442,25 @@ internal class MpvCoreEngine(
      * size) — the PiP aspect-ratio source of truth. 0 when mpv is not
      * initialized or no video is loaded; never a guessed size.
      */
+    private fun notifyVideoSizeIfChanged() {
+        val w = videoWidth
+        val h = videoHeight
+        if (w > 0 && h > 0 && (w != cachedVideoWidth || h != cachedVideoHeight)) {
+            cachedVideoWidth = w
+            cachedVideoHeight = h
+            mainHandler.post {
+                engineListener?.onVideoSizeChanged(w, h)
+            }
+        }
+    }
+
     internal val videoWidth: Int
         get() = if (!mpvInitialized || isReleased) {
             0
         } else {
             try {
-                port.getPropertyInt("dwidth")?.coerceAtLeast(0) ?: 0
+                val outDw = port.getPropertyInt("video-out-params/dw")?.takeIf { it > 0 }
+                outDw ?: port.getPropertyInt("dwidth")?.coerceAtLeast(0) ?: 0
             } catch (_: Exception) {
                 0
             }
@@ -1472,7 +1472,8 @@ internal class MpvCoreEngine(
             0
         } else {
             try {
-                port.getPropertyInt("dheight")?.coerceAtLeast(0) ?: 0
+                val outDh = port.getPropertyInt("video-out-params/dh")?.takeIf { it > 0 }
+                outDh ?: port.getPropertyInt("dheight")?.coerceAtLeast(0) ?: 0
             } catch (_: Exception) {
                 0
             }
