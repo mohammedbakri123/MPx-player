@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.network.ExtractedYouTubeMedia
-import com.mpx.player.network.YouTubeStreamOption
+import com.mpx.player.network.YouTubeQualityOption
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 
@@ -43,7 +43,7 @@ import com.mpx.player.ui.theme.MpxTheme
 @Composable
 fun YouTubeQualityPickerDialog(
     media: ExtractedYouTubeMedia,
-    onSelectOption: (YouTubeStreamOption) -> Unit,
+    onSelectOption: (YouTubeQualityOption) -> Unit,
     onDismiss: () -> Unit,
     styledForNetwork: Boolean = false,
 ) {
