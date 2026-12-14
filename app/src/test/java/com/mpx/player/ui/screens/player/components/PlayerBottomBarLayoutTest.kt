@@ -84,4 +84,29 @@ class PlayerBottomBarLayoutTest {
         assertTrue(shiftedX >= 220 + 12)
         assertTrue(shiftedX + 200 <= 500)
     }
+
+    @Test
+    fun `formatDurationOrRemaining toggles total duration and remaining countdown cleanly`() {
+        val durationMs = (42 * 60 + 22) * 1000L // 42:22
+        val positionMs = 8 * 1000L // 00:08
+
+        assertEquals(
+            "42:22",
+            formatDurationOrRemaining(positionMs = positionMs, durationMs = durationMs, showRemaining = false),
+        )
+        assertEquals(
+            "-42:14",
+            formatDurationOrRemaining(positionMs = positionMs, durationMs = durationMs, showRemaining = true),
+        )
+        // Clamps cleanly at 0 when position exceeds duration
+        assertEquals(
+            "-00:00",
+            formatDurationOrRemaining(positionMs = durationMs + 5000L, durationMs = durationMs, showRemaining = true),
+        )
+        // Unknown / zero duration does not prefix a negative sign
+        assertEquals(
+            "00:00",
+            formatDurationOrRemaining(positionMs = 0L, durationMs = 0L, showRemaining = true),
+        )
+    }
 }

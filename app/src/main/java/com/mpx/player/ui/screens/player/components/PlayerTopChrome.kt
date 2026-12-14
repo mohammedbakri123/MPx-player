@@ -1,61 +1,61 @@
 package com.mpx.player.ui.screens.player.components
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import android.widget.Toast
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.displayCutoutPadding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.text.format.DateFormat
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.text.font.FontFamily
-import java.util.Date
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,18 +64,20 @@ import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.PlayerControlsBackdrop
 import com.mpx.player.domain.settings.PlayerMenuPosition
-import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
 import com.mpx.player.ui.screens.settings.parsePlayerHeaderLayout
 import com.mpx.player.ui.screens.settings.parsePlayerMenuLayout
+import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import java.util.Date
 
 /**
  * Top chrome overlay for [com.mpx.player.ui.screens.player.PlayerScreen].
  * - Airy header row over a subtle top gradient scrim (respects [AppSettings.hidePlayerControlsBackground])
+ * - Shares horizontal safe-area insets and edge rails with [PlayerBottomChrome]
  * - Expandable quick-action strip directly below the header (hidden in [AppSettings.minimalPlayerUi])
  */
 @Composable
@@ -97,6 +99,9 @@ fun PlayerTopChrome(
     val context = LocalContext.current
     val minimalUi = currentSettings.minimalPlayerUi
     val hideControlsBackground = currentSettings.hidePlayerControlsBackground
+    val backdrop = PlayerControlsBackdrop.fromId(currentSettings.playerControlsBackdrop)
+    val effectiveHideBg = hideControlsBackground || backdrop == PlayerControlsBackdrop.MINIMAL
+    val usePillButtons = backdrop == PlayerControlsBackdrop.PILLS
     val edgeInset = PlayerChromeLayoutMetrics.edgeInset(isLandscapeOrientation)
     var isStripExpanded by remember { mutableStateOf(false) }
 
@@ -110,11 +115,19 @@ fun PlayerTopChrome(
         label = "stripWidthFraction",
     )
 
+    val topSafeInsets = WindowInsets.statusBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Top)
+    val horizontalSafeInsets = WindowInsets.displayCutout
+        .union(WindowInsets.navigationBars)
+        .only(WindowInsetsSides.Horizontal)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .playerControlsScrim(hideBackground = hideControlsBackground || PlayerControlsBackdrop.fromId(currentSettings.playerControlsBackdrop) == PlayerControlsBackdrop.MINIMAL, isTop = true)
-            .displayCutoutPadding()
+            .playerControlsScrim(hideBackground = effectiveHideBg, isTop = true)
+            .windowInsetsPadding(topSafeInsets)
+            .windowInsetsPadding(horizontalSafeInsets)
             .padding(top = 12.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -129,84 +142,110 @@ fun PlayerTopChrome(
         }
         val isVideo = state.currentItem?.isVideo == true
         val menuPos = PlayerMenuPosition.fromId(currentSettings.playerMenuPosition)
-        val renderedHeaderIds = headerIds.filter { id ->
-            when (id) {
-                "clock_battery", "decoder" -> isVideo && !minimalUi
-                "more" -> menuPos == PlayerMenuPosition.TOP_RIGHT
-                else -> true
-            }
-        }
 
         // 1. Airy top header row over gradient scrim (customizable order & visibility, #540)
-        if (renderedHeaderIds.isNotEmpty()) {
-            val hasVisibleTitle = "title" in renderedHeaderIds
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .consumeUnconsumedPointerEvents()
-                    .padding(horizontal = edgeInset),
-                horizontalArrangement = if (hasVisibleTitle) {
-                    Arrangement.spacedBy(8.dp)
-                } else {
-                    Arrangement.SpaceBetween
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                renderedHeaderIds.forEach { id ->
-                    when (id) {
-                        "back" -> IconButton(
-                            onClick = onClose,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.player_cd_back),
-                                tint = MpxTheme.colors.textPrimary,
-                            )
-                        }
-                        "title" -> Text(
-                            text = state.currentItem?.title ?: stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                            ),
-                            color = MpxTheme.colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        "clock_battery" -> PlayerStatusClockBatteryPill(
-                            context = context,
-                            hideBackground = hideControlsBackground,
-                        )
-                        "decoder" -> Box(
-                            modifier = Modifier
-                                .playerPillSurface(hideControlsBackground, fillAlpha = 0.14f, borderAlpha = 0.16f)
-                                .mpxFocusHighlight(RoundedCornerShape(14.dp))
-                                .clickable { onOpenSheet(PlaybackSheetPage.Decoder) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = state.decoderMode.label,
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val availableWidth = maxWidth
+            val showClockBattery = isLandscapeOrientation || availableWidth >= 420.dp
+            val renderedHeaderIds = headerIds.filter { id ->
+                when (id) {
+                    "clock_battery" -> isVideo && !minimalUi && showClockBattery
+                    "decoder" -> isVideo && !minimalUi
+                    "more" -> menuPos == PlayerMenuPosition.TOP_RIGHT
+                    else -> true
+                }
+            }
+
+            if (renderedHeaderIds.isNotEmpty()) {
+                val hasVisibleTitle = "title" in renderedHeaderIds
+                val hasBack = "back" in renderedHeaderIds
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .consumeUnconsumedPointerEvents()
+                        .padding(horizontal = edgeInset),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!hasVisibleTitle && !hasBack) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    renderedHeaderIds.forEach { id ->
+                        when (id) {
+                            "back" -> {
+                                IconButton(
+                                    onClick = onClose,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .then(
+                                            if (usePillButtons) {
+                                                Modifier.playerPillSurface(hideBackground = false, shape = CircleShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = stringResource(R.string.player_cd_back),
+                                        tint = MpxTheme.colors.textPrimary,
+                                    )
+                                }
+                                if (!hasVisibleTitle) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                            "title" -> Text(
+                                text = state.currentItem?.title ?: stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                ),
                                 color = MpxTheme.colors.textPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
-                        }
-                        "more" -> IconButton(
-                            onClick = { onOpenSheet(PlaybackSheetPage.Main) },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.MoreVert,
-                                contentDescription = stringResource(R.string.player_cd_more),
-                                tint = MpxTheme.colors.textPrimary,
+                            "clock_battery" -> PlayerStatusClockBatteryPill(
+                                context = context,
+                                hideBackground = hideControlsBackground,
                             )
+                            "decoder" -> Box(
+                                modifier = Modifier
+                                    .heightIn(min = 36.dp)
+                                    .playerPillSurface(hideControlsBackground, shape = CircleShape)
+                                    .mpxFocusHighlight(CircleShape)
+                                    .clickable { onOpenSheet(PlaybackSheetPage.Decoder) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = state.decoderMode.label,
+                                    color = MpxTheme.colors.textPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                            "more" -> IconButton(
+                                onClick = { onOpenSheet(PlaybackSheetPage.Main) },
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .then(
+                                        if (usePillButtons) {
+                                            Modifier.playerPillSurface(hideBackground = false, shape = CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .mpxFocusHighlight(CircleShape),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.player_cd_more),
+                                    tint = MpxTheme.colors.textPrimary,
+                                )
+                            }
                         }
                     }
                 }
@@ -216,11 +255,7 @@ fun PlayerTopChrome(
         // 2. Strip Menu: floating strip under the header (controlled by settings toggle).
         // In portrait it stays centered (80% / 95% expanded). In landscape
         // it aligns to the LEFT edge — same edge inset as the header —
-        // instead of floating centered on screen. The strip Box is a
-        // direct child of the centered Column, so align(Start) overrides
-        // the Column's centering for this child only; the start padding
-        // puts its left edge at the header's inset. Expanding in
-        // landscape grows to the right from that left edge.
+        // instead of floating centered on screen.
         val visibleStripIds = remember(
             currentSettings.playerMenuLayout,
             currentSettings.hiddenPlayerMenuIds,
@@ -231,9 +266,7 @@ fun PlayerTopChrome(
             )
         }
         if (currentSettings.showPlayerStripMenu && !minimalUi && visibleStripIds.isNotEmpty()) {
-            if (renderedHeaderIds.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-            }
+            Spacer(Modifier.height(8.dp))
             Box(
                 modifier = if (isLandscapeOrientation) {
                     Modifier
@@ -246,10 +279,18 @@ fun PlayerTopChrome(
                 contentAlignment = Alignment.Center,
             ) {
                 FloatingIsland(
-                    shape = RoundedCornerShape(14.dp),
-                    backgroundColor = if (hideControlsBackground) Color.Transparent else Color.White.copy(alpha = 0.13f),
-                    borderColor = if (hideControlsBackground) Color.Transparent else Color.White.copy(alpha = 0.15f),
-                    borderWidth = if (hideControlsBackground) 0.dp else 1.dp,
+                    shape = CircleShape,
+                    backgroundColor = if (hideControlsBackground) {
+                        Color.Transparent
+                    } else {
+                        MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA)
+                    },
+                    borderColor = if (hideControlsBackground) {
+                        Color.Transparent
+                    } else {
+                        MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA)
+                    },
+                    borderWidth = if (hideControlsBackground) 0.dp else MpxHairline,
                     elevation = 0.dp,
                 ) {
                     Row(
@@ -272,25 +313,25 @@ fun PlayerTopChrome(
                         )
 
                         if (visibleStripIds.size > 1) {
-                        IconButton(
-                            onClick = { isStripExpanded = !isStripExpanded },
-                            modifier = Modifier
-                                .size(40.dp)
-                                .mpxFocusHighlight(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = if (isStripExpanded) {
-                                    Icons.AutoMirrored.Filled.KeyboardArrowLeft
-                                } else {
-                                    Icons.AutoMirrored.Filled.KeyboardArrowRight
-                                },
-                                contentDescription = stringResource(
-                                    if (isStripExpanded) R.string.player_cd_collapse else R.string.player_cd_expand,
-                                ),
-                                tint = MpxTheme.colors.textPrimary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                            IconButton(
+                                onClick = { isStripExpanded = !isStripExpanded },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .mpxFocusHighlight(CircleShape),
+                            ) {
+                                Icon(
+                                    imageVector = if (isStripExpanded) {
+                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft
+                                    } else {
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight
+                                    },
+                                    contentDescription = stringResource(
+                                        if (isStripExpanded) R.string.player_cd_collapse else R.string.player_cd_expand,
+                                    ),
+                                    tint = MpxTheme.colors.textPrimary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -353,14 +394,15 @@ private fun PlayerStatusClockBatteryPill(
 
     Row(
         modifier = Modifier
-            .playerPillSurface(hideBackground, fillAlpha = 0.12f, borderAlpha = 0.14f)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .heightIn(min = 36.dp)
+            .playerPillSurface(hideBackground, shape = CircleShape)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             text = timeText,
-            color = Color.White,
+            color = MpxTheme.colors.textPrimary,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.SemiBold,
@@ -371,7 +413,7 @@ private fun PlayerStatusClockBatteryPill(
             val batteryTint = when {
                 isCharging -> Color(0xFF4ADE80)
                 lowBattery -> Color(0xFFF87171)
-                else -> Color.White.copy(alpha = 0.9f)
+                else -> MpxTheme.colors.textPrimary.copy(alpha = 0.85f)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,

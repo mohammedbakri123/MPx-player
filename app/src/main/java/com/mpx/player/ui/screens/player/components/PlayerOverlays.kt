@@ -1,35 +1,21 @@
 package com.mpx.player.ui.screens.player.components
 
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FastForward
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import kotlinx.coroutines.delay
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.text.font.FontFamily
-import com.mpx.player.ui.screens.player.state.PlayerGestureThresholds
-import com.mpx.player.ui.screens.player.state.formatMultiplier
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,12 +26,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -58,30 +45,39 @@ import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.BrightnessLow
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -93,24 +89,35 @@ import com.mpx.player.ui.components.MpxLoadingIndicator
 import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.screens.player.PlayerViewModel
 import com.mpx.player.ui.screens.player.state.PlayerGestureState
+import com.mpx.player.ui.screens.player.state.PlayerGestureThresholds
 import com.mpx.player.ui.screens.player.state.SideSeekDirection
+import com.mpx.player.ui.screens.player.state.formatMultiplier
+import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val GesturePillBg = Color(0xCC12141A)
-private val GesturePillBorder = Color(0x2EFFFFFF)
+private const val MINIMAL_HUD_SURFACE_ALPHA = 0.78f
+private const val MINIMAL_HUD_BORDER_ALPHA = 0.45f
+private val VolumeBoostAmber = Color(0xFFFFB74D)
+
+@Composable
+private fun Modifier.minimalHudSurface(shape: Shape = CircleShape): Modifier = this
+    .clip(shape)
+    .background(MpxTheme.colors.surfaceElevated.copy(alpha = MINIMAL_HUD_SURFACE_ALPHA))
+    .border(MpxHairline, MpxTheme.colors.border.copy(alpha = MINIMAL_HUD_BORDER_ALPHA), shape)
 
 @Composable
 fun VerticalIndicatorBar(
     fraction: Float,
     modifier: Modifier = Modifier,
-    height: Dp = 104.dp,
-    width: Dp = 8.dp,
-    trackColor: Color = Color.White.copy(alpha = 0.18f),
-    progressColor: Color = MpxTheme.colors.primary,
+    height: Dp = 80.dp,
+    width: Dp = 4.dp,
+    trackColor: Color = MpxTheme.colors.textPrimary.copy(alpha = 0.16f),
+    progressColor: Color = MpxTheme.colors.textPrimary,
 ) {
     val animatedFraction by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
@@ -124,7 +131,7 @@ fun VerticalIndicatorBar(
         modifier = modifier
             .height(height)
             .width(width)
-            .clip(RoundedCornerShape(width / 2))
+            .clip(CircleShape)
             .background(trackColor),
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -133,7 +140,7 @@ fun VerticalIndicatorBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(height * animatedFraction)
-                    .clip(RoundedCornerShape(width / 2))
+                    .clip(CircleShape)
                     .background(progressColor),
             )
         }
@@ -147,15 +154,13 @@ fun GestureHud(
     icon: ImageVector,
     iconDescription: String,
     modifier: Modifier = Modifier,
-    accentColor: Color = MpxTheme.colors.primary,
+    accentColor: Color = MpxTheme.colors.textPrimary,
 ) {
     Box(
         modifier = modifier
-            .width(52.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(GesturePillBg)
-            .border(1.dp, GesturePillBorder, RoundedCornerShape(26.dp))
-            .padding(vertical = 12.dp, horizontal = 8.dp),
+            .width(36.dp)
+            .minimalHudSurface(CircleShape)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -163,24 +168,25 @@ fun GestureHud(
                 imageVector = icon,
                 contentDescription = iconDescription,
                 tint = accentColor,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(16.dp),
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             VerticalIndicatorBar(
                 fraction = fraction,
-                height = 96.dp,
-                width = 7.dp,
-                trackColor = Color.White.copy(alpha = 0.16f),
+                height = 80.dp,
+                width = 4.dp,
+                trackColor = MpxTheme.colors.textPrimary.copy(alpha = 0.16f),
                 progressColor = accentColor,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = percentText,
-                color = Color.White,
-                fontSize = 11.sp,
+                color = MpxTheme.colors.textPrimary,
+                fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
+                softWrap = false,
             )
         }
     }
@@ -188,7 +194,7 @@ fun GestureHud(
 
 /**
  * Player overlays (§6): empty state, audio-only presentation,
- * loading spinner, gesture HUDs, lock button, and notification banners.
+ * loading spinner, minimal gesture HUDs, lock button, and notification banners.
  */
 @Composable
 fun BoxScope.PlayerOverlays(
@@ -293,79 +299,72 @@ fun BoxScope.PlayerOverlays(
         }
     }
 
-    // 1. Horizontal Swipe-to-Seek Frosted HUD
+    // 1. Minimal Horizontal Swipe-to-Seek HUD
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.isDraggingSeek,
-        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.92f, animationSpec = tween(140)),
-        exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.94f, animationSpec = tween(140)),
+        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.94f, animationSpec = tween(120)),
+        exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.96f, animationSpec = tween(130)),
         modifier = Modifier.align(Alignment.Center),
     ) {
-        Box(
+        val hasPreview = currentMedia?.isVideo == true && seekPreviewBitmap != null
+        val shape = RoundedCornerShape(14.dp)
+        Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
-                .background(GesturePillBg)
-                .border(1.dp, GesturePillBorder, RoundedCornerShape(22.dp))
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            contentAlignment = Alignment.Center,
+                .minimalHudSurface(shape)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (currentMedia?.isVideo == true && seekPreviewBitmap != null) {
-                    val previewImage = remember(seekPreviewBitmap) { seekPreviewBitmap.asImageBitmap() }
-                    val previewWidth = seekPreviewCardWidthDp(state.videoWidth, state.videoHeight)
-                    Image(
-                        bitmap = previewImage,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .width(previewWidth)
-                            .height(92.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(12.dp)),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-                val sign = if (gestureState.seekDeltaMs >= 0) "+" else "-"
-                val absSeconds = (kotlin.math.abs(gestureState.seekDeltaMs) / 1000).toInt()
-                val deltaStr = String.format(Locale.US, "%s%02d:%02d", sign, absSeconds / 60, absSeconds % 60)
-
-                Box(
+            if (hasPreview && seekPreviewBitmap != null) {
+                val previewImage = remember(seekPreviewBitmap) { seekPreviewBitmap.asImageBitmap() }
+                val previewWidth = seekPreviewCardWidthDp(state.videoWidth, state.videoHeight)
+                Image(
+                    bitmap = previewImage,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MpxTheme.colors.primary.copy(alpha = 0.22f))
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = deltaStr,
-                        color = MpxTheme.colors.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 16.sp,
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "${formatTimeMs(gestureState.seekTargetMs)} / ${formatTimeMs(currentDuration)}",
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp,
+                        .width(previewWidth)
+                        .height(84.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
                 )
+                Spacer(Modifier.height(8.dp))
             }
+            val sign = if (gestureState.seekDeltaMs >= 0) "+" else "-"
+            val absSeconds = (kotlin.math.abs(gestureState.seekDeltaMs) / 1000).toInt()
+            val deltaStr = String.format(Locale.US, "%s%02d:%02d", sign, absSeconds / 60, absSeconds % 60)
+
+            Text(
+                text = deltaStr,
+                color = MpxTheme.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 14.sp,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "${formatTimeMs(gestureState.seekTargetMs)} / ${formatTimeMs(currentDuration)}",
+                color = MpxTheme.colors.textPrimary.copy(alpha = 0.65f),
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Normal,
+                fontSize = 11.sp,
+                maxLines = 1,
+            )
         }
     }
 
     val swapSides = viewModel.settings.value.swapVolumeBrightness
 
-    // 2. Brightness Frosted Vertical Pill HUD
+    // 2. Minimal Brightness Vertical Pill HUD
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.showBrightnessIndicator,
-        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.9f, animationSpec = tween(140)),
-        exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.92f, animationSpec = tween(160)),
+        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.94f, animationSpec = tween(120)),
+        exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.95f, animationSpec = tween(140)),
         modifier = Modifier
             .align(if (swapSides) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
             .absolutePadding(
-                left = if (swapSides) 28.dp else 0.dp,
-                right = if (swapSides) 0.dp else 28.dp,
+                left = if (swapSides) 20.dp else 0.dp,
+                right = if (swapSides) 0.dp else 20.dp,
             ),
     ) {
         val brightnessPercent = (gestureState.appliedBrightness * 100).roundToInt().coerceIn(0, 100)
@@ -382,16 +381,16 @@ fun BoxScope.PlayerOverlays(
         )
     }
 
-    // 3. Volume Frosted Vertical Pill HUD (supports 100%–200% boost)
+    // 3. Minimal Volume Vertical Pill HUD (supports 100%–200% boost)
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.showVolumeIndicator,
-        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.9f, animationSpec = tween(140)),
-        exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.92f, animationSpec = tween(160)),
+        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.94f, animationSpec = tween(120)),
+        exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.95f, animationSpec = tween(140)),
         modifier = Modifier
             .align(if (swapSides) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft)
             .absolutePadding(
-                left = if (swapSides) 0.dp else 28.dp,
-                right = if (swapSides) 28.dp else 0.dp,
+                left = if (swapSides) 0.dp else 20.dp,
+                right = if (swapSides) 20.dp else 0.dp,
             ),
     ) {
         val volumeRange = (gestureState.volumeMax - gestureState.volumeMin).coerceAtLeast(1)
@@ -416,7 +415,7 @@ fun BoxScope.PlayerOverlays(
             fraction = barFraction,
             icon = icon,
             iconDescription = stringResource(R.string.player_cd_volume),
-            accentColor = if (isBoosted) Color(0xFFFFB74D) else MpxTheme.colors.primary,
+            accentColor = if (isBoosted) VolumeBoostAmber else MpxTheme.colors.textPrimary,
         )
     }
 
@@ -436,9 +435,7 @@ fun BoxScope.PlayerOverlays(
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .padding(top = PlayerChromeLayoutMetrics.abLoopTopOffset(controlsVisible))
-                .clip(RoundedCornerShape(18.dp))
-                .background(GesturePillBg)
-                .border(1.dp, MpxTheme.colors.primary.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                .minimalHudSurface(CircleShape)
                 .clickable { viewModel.cycleAbLoop() }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -446,7 +443,7 @@ fun BoxScope.PlayerOverlays(
         ) {
             Text(
                 text = loopLabel,
-                color = Color.White,
+                color = MpxTheme.colors.textPrimary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
@@ -462,7 +459,7 @@ fun BoxScope.PlayerOverlays(
         }
     }
 
-    // 4. Clean mpvEx-style Long-Press Speed HUD: compact pill by default, expands to a sleek
+    // 4. Minimal Long-Press Speed HUD: compact pill by default, expands to a sleek
     //    slider track only while sliding left/right and auto-collapses back to the compact pill.
     var showFullSpeedTrack by remember { mutableStateOf(false) }
     LaunchedEffect(gestureState.isLongPress2x, gestureState.isLongPressSpeedSwiping, gestureState.longPressSpeed) {
@@ -478,8 +475,8 @@ fun BoxScope.PlayerOverlays(
     }
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.isLongPress2x,
-        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.92f, animationSpec = tween(130)),
-        exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.94f, animationSpec = tween(130)),
+        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.94f, animationSpec = tween(120)),
+        exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.96f, animationSpec = tween(130)),
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
@@ -487,7 +484,7 @@ fun BoxScope.PlayerOverlays(
     ) {
         AnimatedContent(
             targetState = showFullSpeedTrack,
-            transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(100)) },
+            transitionSpec = { fadeIn(tween(110)) togetherWith fadeOut(tween(90)) },
             label = "longPressSpeedHud",
             modifier = Modifier.animateContentSize(),
         ) { expanded ->
@@ -496,23 +493,21 @@ fun BoxScope.PlayerOverlays(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.58f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                        .minimalHudSurface(CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.FastForward,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp),
+                        tint = MpxTheme.colors.textPrimary.copy(alpha = 0.85f),
+                        modifier = Modifier.size(14.dp),
                     )
                     Text(
                         text = formatMultiplier(gestureState.longPressSpeed),
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
+                        color = MpxTheme.colors.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                     )
                 }
             } else {
@@ -521,17 +516,16 @@ fun BoxScope.PlayerOverlays(
                     kotlin.math.abs(it - gestureState.longPressSpeed) < 0.05f
                 }.coerceIn(0, presets.lastIndex)
                 val primaryColor = MpxTheme.colors.primary
+                val textPrimary = MpxTheme.colors.textPrimary
                 Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.Black.copy(alpha = 0.62f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .minimalHudSurface(RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
-                        modifier = Modifier.width(268.dp),
+                        modifier = Modifier.width(240.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -539,24 +533,24 @@ fun BoxScope.PlayerOverlays(
                             val isActive = kotlin.math.abs(preset - gestureState.longPressSpeed) < 0.05f
                             Text(
                                 text = formatMultiplier(preset),
-                                color = if (isActive) primaryColor else Color.White.copy(alpha = 0.68f),
-                                fontSize = if (isActive) 13.sp else 10.sp,
-                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isActive) primaryColor else textPrimary.copy(alpha = 0.6f),
+                                fontSize = if (isActive) 12.sp else 10.sp,
+                                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                                 fontFamily = FontFamily.Monospace,
                             )
                         }
                     }
                     Canvas(
                         modifier = Modifier
-                            .width(268.dp)
+                            .width(240.dp)
                             .height(6.dp),
                     ) {
                         val trackWidth = size.width
                         val centerY = size.height / 2f
-                        val strokePx = 3.dp.toPx()
+                        val strokePx = 2.5.dp.toPx()
                         val segmentWidth = trackWidth / (presets.size - 1)
                         drawLine(
-                            color = Color.White.copy(alpha = 0.28f),
+                            color = textPrimary.copy(alpha = 0.22f),
                             start = Offset(0f, centerY),
                             end = Offset(trackWidth, centerY),
                             strokeWidth = strokePx,
@@ -573,78 +567,59 @@ fun BoxScope.PlayerOverlays(
                         presets.forEachIndexed { index, _ ->
                             val tickX = index * segmentWidth
                             drawCircle(
-                                color = if (index <= currentIndex) primaryColor else Color.White.copy(alpha = 0.65f),
-                                radius = if (index == currentIndex) 3.dp.toPx() else 2.dp.toPx(),
+                                color = if (index <= currentIndex) primaryColor else textPrimary.copy(alpha = 0.55f),
+                                radius = if (index == currentIndex) 2.75.dp.toPx() else 1.75.dp.toPx(),
                                 center = Offset(tickX, centerY),
                             )
                         }
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.FastForward,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            text = formatMultiplier(gestureState.longPressSpeed),
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 13.sp,
-                        )
                     }
                 }
             }
         }
     }
 
-    // 5. Pinch-to-Zoom Frosted Pill HUD
+    // 5. Minimal Pinch-to-Zoom Pill HUD
     AnimatedVisibility(
         visible = !isInPipMode && gestureState.showZoomIndicator,
-        enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.9f, animationSpec = tween(140)),
-        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.92f, animationSpec = tween(150)),
+        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.94f, animationSpec = tween(120)),
+        exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.96f, animationSpec = tween(140)),
         modifier = Modifier.align(Alignment.Center),
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
-                .background(GesturePillBg)
-                .border(1.dp, GesturePillBorder, RoundedCornerShape(22.dp))
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .minimalHudSurface(CircleShape)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
                 imageVector = Icons.Filled.ZoomIn,
                 contentDescription = null,
-                tint = MpxTheme.colors.primary,
-                modifier = Modifier.size(20.dp),
+                tint = MpxTheme.colors.textPrimary.copy(alpha = 0.85f),
+                modifier = Modifier.size(14.dp),
             )
             Text(
                 text = gestureState.zoomDisplayText,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
+                color = MpxTheme.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 16.sp,
+                fontSize = 13.sp,
+                maxLines = 1,
             )
         }
     }
 
-    // 6. Double-Tap Side-Seek Frosted Pill HUD
+    // 6. Minimal Double-Tap Side-Seek Pill HUD
     val activeSideDir = if (!isInPipMode) gestureState.sideSeekDirection else null
     AnimatedVisibility(
         visible = activeSideDir != null,
-        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.88f, animationSpec = tween(140)),
-        exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.92f, animationSpec = tween(160)),
+        enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.92f, animationSpec = tween(120)),
+        exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.95f, animationSpec = tween(140)),
         modifier = Modifier
             .align(if (activeSideDir == SideSeekDirection.BACKWARD) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
             .absolutePadding(
-                left = if (activeSideDir == SideSeekDirection.BACKWARD) 28.dp else 0.dp,
-                right = if (activeSideDir != SideSeekDirection.BACKWARD) 28.dp else 0.dp,
+                left = if (activeSideDir == SideSeekDirection.BACKWARD) 20.dp else 0.dp,
+                right = if (activeSideDir != SideSeekDirection.BACKWARD) 20.dp else 0.dp,
             ),
     ) {
         val isBackward = activeSideDir == SideSeekDirection.BACKWARD
@@ -653,56 +628,31 @@ fun BoxScope.PlayerOverlays(
         } else {
             viewModel.settings.value.doubleTapSeekSeconds
         }
-        val displayPositionMs = if (currentDuration > 0L && gestureState.sideSeekDeltaMs != 0L) {
-            gestureState.sideSeekTargetMs
-        } else {
-            state.currentPositionMs
-        }
-        Column(
+        Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(26.dp))
-                .background(GesturePillBg)
-                .border(1.dp, GesturePillBorder, RoundedCornerShape(26.dp))
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .minimalHudSurface(CircleShape)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(MpxTheme.colors.primary.copy(alpha = 0.22f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = when {
-                        isBackward && seekSeconds == 10 -> Icons.Filled.Replay10
-                        !isBackward && seekSeconds == 10 -> Icons.Filled.Forward10
-                        isBackward -> Icons.Filled.FastRewind
-                        else -> Icons.Filled.FastForward
-                    },
-                    contentDescription = if (isBackward) stringResource(R.string.player_cd_seek_back) else stringResource(R.string.player_cd_seek_forward),
-                    tint = MpxTheme.colors.primary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
+            Icon(
+                imageVector = when {
+                    isBackward && seekSeconds == 10 -> Icons.Filled.Replay10
+                    !isBackward && seekSeconds == 10 -> Icons.Filled.Forward10
+                    isBackward -> Icons.Filled.FastRewind
+                    else -> Icons.Filled.FastForward
+                },
+                contentDescription = if (isBackward) stringResource(R.string.player_cd_seek_back) else stringResource(R.string.player_cd_seek_forward),
+                tint = MpxTheme.colors.textPrimary,
+                modifier = Modifier.size(16.dp),
+            )
             Text(
                 text = if (isBackward) "-${seekSeconds}s" else "+${seekSeconds}s",
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
+                color = MpxTheme.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 16.sp,
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = if (currentDuration > 0) {
-                    "${formatTimeMs(displayPositionMs)} / ${formatTimeMs(currentDuration)}"
-                } else {
-                    formatTimeMs(displayPositionMs)
-                },
-                color = Color.White.copy(alpha = 0.72f),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                fontSize = 13.sp,
+                maxLines = 1,
             )
         }
     }
@@ -741,15 +691,13 @@ fun BoxScope.PlayerOverlays(
                 Row(
                     modifier = Modifier
                         .widthIn(max = 360.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.68f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                        .minimalHudSurface(CircleShape)
                         .padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.player_resumed_from, formatTimeMs(resumeMs)),
-                        color = Color.White,
+                        color = MpxTheme.colors.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -778,7 +726,7 @@ fun BoxScope.PlayerOverlays(
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.player_cd_dismiss),
-                            tint = Color.White.copy(alpha = 0.72f),
+                            tint = MpxTheme.colors.textPrimary.copy(alpha = 0.72f),
                             modifier = Modifier.size(15.dp),
                         )
                     }
@@ -789,9 +737,7 @@ fun BoxScope.PlayerOverlays(
                 Row(
                     modifier = Modifier
                         .widthIn(max = 360.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.Black.copy(alpha = 0.68f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+                        .minimalHudSurface(RoundedCornerShape(14.dp))
                         .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -804,7 +750,7 @@ fun BoxScope.PlayerOverlays(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = userMsg,
-                        color = Color.White,
+                        color = MpxTheme.colors.textPrimary,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         maxLines = 2,
@@ -821,7 +767,7 @@ fun BoxScope.PlayerOverlays(
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.player_cd_dismiss),
-                            tint = Color.White.copy(alpha = 0.72f),
+                            tint = MpxTheme.colors.textPrimary.copy(alpha = 0.72f),
                             modifier = Modifier.size(15.dp),
                         )
                     }
@@ -846,7 +792,7 @@ fun BoxScope.PlayerOverlays(
                             .padding(bottom = 24.dp)
                     } else {
                         Modifier.padding(start = 24.dp)
-                    }
+                    },
                 ),
         ) {
             FloatingIsland(
