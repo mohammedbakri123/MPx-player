@@ -1244,7 +1244,7 @@ fun MpxApp(
         }
         } // closes the #176 swipe Box around the NavHost
 
-        AnimatedVisibility(
+        androidx.compose.animation.AnimatedVisibility(
             visible = showDock,
             enter = slideInVertically(
                 animationSpec = tween(300, easing = MpxEasingStandard),
