@@ -1072,7 +1072,7 @@ class MpvCoreEngineTest {
         val video1 = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "Video 1", isVideo = true)
         val video2 = PlayableMedia(id = "v2", uri = "http://localhost/v2.mp4", title = "Video 2", isVideo = true)
         fakeHost.queue.addAll(listOf(video1, video2))
-        fakeHost.currentIndex = 0
+        fakeHost.mediaIndex = 0
 
         engine.attachSurface(surface)
         engine.load(fakeHost.queue, 0, 0L)
@@ -1114,7 +1114,7 @@ class MpvCoreEngineTest {
         val engine = createEngine()
         val video = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "Video 1", isVideo = true)
         fakeHost.queue.add(video)
-        fakeHost.currentIndex = 0
+        fakeHost.mediaIndex = 0
 
         engine.attachSurface(surface)
         engine.load(video, 0L)
