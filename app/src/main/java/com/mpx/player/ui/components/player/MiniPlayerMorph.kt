@@ -32,7 +32,7 @@ const val MiniPlayerMorphFullContentStartFraction = 0.25f
 val MiniPlayerMorphFullContentSettleDp = 24.dp
 
 /** Mini-player card corner radius that lerps smoothly down to 0 dp when expanded. */
-val MiniPlayerMorphCornerRadiusDp = 12.dp
+val MiniPlayerMorphCornerRadiusDp = 18.dp
 
 /** Non-morph (video) predictive-back visual preview parameters. */
 const val VideoPredictiveBackMinScale = 0.955f

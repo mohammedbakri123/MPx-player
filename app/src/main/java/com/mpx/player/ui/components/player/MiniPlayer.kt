@@ -1,48 +1,50 @@
 package com.mpx.player.ui.components.player
-import com.mpx.player.ui.theme.LocalIsTv
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.WindowInsets
-import com.mpx.player.ui.theme.MpxTheme
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,18 +58,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import com.mpx.player.playback.PlaybackState
-import kotlin.math.abs
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,15 +74,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.BottomDockStyle
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackCoordinator
+import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.AsyncThumbnail
 import com.mpx.player.ui.components.AsyncVideoThumbnail
-import com.mpx.player.util.ThumbnailLoader
+import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
+import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.util.ThumbnailLoader
 import java.util.Locale
+import kotlin.math.abs
 
 fun formatTimeMs(millis: Long): String {
     if (millis <= 0) return "00:00"
@@ -99,10 +103,9 @@ fun formatTimeMs(millis: Long): String {
 }
 
 /**
- * MX Player inspired persistent mini-player bar.
- * Directly wired to the real mpv engine via PlaybackCoordinator.
- * Displays the real playing media item, real live progress tick, real duration,
- * and responsive play/pause/prev/next controls.
+ * Persistent mini-player bar directly wired to the mpv engine via [PlaybackCoordinator].
+ * Matches the active [BottomDockStyle] (floating rounded card above Floating/Compact docks,
+ * or full-width bar above Docked) with clean Play/Pause, Next, and Close controls.
  */
 @Composable
 fun MiniPlayer(
@@ -118,15 +121,6 @@ fun MiniPlayer(
     val item = state.currentItem
     var showQueue by remember { mutableStateOf(false) }
 
-    // Issue #291: the queue dialog used to outlive the mini-player —
-    // it was rendered outside the AnimatedVisibility and showQueue was
-    // never cleared when playback stopped, so stopping playback left
-    // the dialog floating over the home screen with an empty queue.
-    // Clear the flag when the item goes null (stop() sets currentItem
-    // to null, PlaybackCoordinator.kt:888), and gate the render on the
-    // item too so it vanishes in the same composition instead of one
-    // frame later. A track change (non-null item to another non-null
-    // item) does not dismiss the dialog.
     LaunchedEffect(item) {
         if (item == null) showQueue = false
     }
@@ -138,9 +132,6 @@ fun MiniPlayer(
             onDismiss = { showQueue = false },
             onSelect = { index ->
                 showQueue = false
-                // Issue #203: this is a pick inside the live queue, not a
-                // new queue — playLiveQueueItem keeps the shuffle state
-                // (pre-shuffle order + flag) instead of destroying it.
                 playbackCoordinator.playLiveQueueItem(index)
             },
         )
@@ -149,6 +140,9 @@ fun MiniPlayer(
     var lastItem by remember { mutableStateOf<PlayableMedia?>(item) }
     if (item != null) lastItem = item
     val isTv = LocalIsTv.current
+    val dockStyle = MpxTheme.appearance.bottomDockStyle
+    val isFloatingCard = !isTv && dockStyle != BottomDockStyle.DOCKED
+
     val miniInsets = WindowInsets.navigationBars
         .union(WindowInsets.displayCutout)
         .only(
@@ -206,23 +200,35 @@ fun MiniPlayer(
             Modifier
         }
 
-        val cardModifier = Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { coords ->
-                onBoundsChanged?.invoke(coords.boundsInRoot())
-            }
-            .graphicsLayer { alpha = if (hideForMorph) 0f else 1f }
-            .then(dragModifier)
+        val outerModifier = if (isFloatingCard) {
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(miniInsets)
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(miniInsets)
+        }
 
-        MiniPlayerCardContent(
-            state = state,
-            displayItem = displayItem,
-            playbackCoordinator = playbackCoordinator,
-            miniInsets = miniInsets,
-            onOpenPlayer = onOpenPlayer,
-            onShowQueue = { showQueue = true },
-            modifier = cardModifier,
-        )
+        Box(modifier = outerModifier) {
+            val cardModifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    onBoundsChanged?.invoke(coords.boundsInRoot())
+                }
+                .graphicsLayer { alpha = if (hideForMorph) 0f else 1f }
+                .then(dragModifier)
+
+            MiniPlayerCardContent(
+                state = state,
+                displayItem = displayItem,
+                playbackCoordinator = playbackCoordinator,
+                isFloatingCard = isFloatingCard,
+                onOpenPlayer = onOpenPlayer,
+                modifier = cardModifier,
+            )
+        }
     }
 }
 
@@ -231,12 +237,10 @@ internal fun MiniPlayerCardContent(
     state: PlaybackState,
     displayItem: PlayableMedia,
     playbackCoordinator: PlaybackCoordinator,
-    miniInsets: WindowInsets = WindowInsets.navigationBars
-        .union(WindowInsets.displayCutout)
-        .only(WindowInsetsSides.Horizontal),
+    isFloatingCard: Boolean = true,
+    showBorder: Boolean = true,
     onOpenPlayer: () -> Unit = {},
-    onShowQueue: () -> Unit = {},
-    backgroundColor: Color = MpxTheme.colors.black,
+    backgroundColor: Color = if (isFloatingCard) MpxTheme.colors.surfaceElevated else MpxTheme.colors.surfaceRaised,
     modifier: Modifier = Modifier,
 ) {
     val progress = if (state.durationMs > 0) {
@@ -245,198 +249,180 @@ internal fun MiniPlayerCardContent(
         0f
     }
 
+    val shape: Shape = if (isFloatingCard) RoundedCornerShape(MiniPlayerMorphCornerRadiusDp) else RoundedCornerShape(0.dp)
+    val borderStroke = if (isFloatingCard && showBorder) {
+        BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle)
+    } else {
+        null
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .mpxFocusHighlight(MpxShapes.small)
+            .clip(shape)
+            .mpxFocusHighlight(shape)
             .clickable { onOpenPlayer() },
+        shape = shape,
         color = backgroundColor,
+        border = borderStroke,
         tonalElevation = 0.dp,
     ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Real live progress indicator bar
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.5.dp),
-                    color = MpxTheme.colors.primary,
-                    trackColor = MpxTheme.colors.border,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (!isFloatingCard && showBorder) {
+                HorizontalDivider(
+                    color = MpxTheme.colors.borderSubtle,
+                    thickness = MpxHairline,
                 )
+            }
 
-                Row(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val context = LocalContext.current
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(miniInsets)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MpxTheme.colors.surfaceVariant),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    // Current track artwork: real MediaStore/ID3 thumbnail via the
-                    // same cache keys the list rows use, so artwork already loaded
-                    // while browsing shows instantly. Falls back to the honest
-                    // vector placeholder only when no artwork exists.
-                    val context = LocalContext.current
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(MpxShapes.small)
-                            .background(MpxTheme.colors.primary.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (displayItem.isVideo) {
-                            AsyncVideoThumbnail(
-                                mediaUri = displayItem.uri,
-                                mediaId = displayItem.id,
-                                title = displayItem.title,
-                                modifier = Modifier.fillMaxSize(),
-                                iconSize = 24.dp,
-                            )
-                        } else {
-                            AsyncThumbnail(
-                                // Issue #278: the key must match
-                                // ThumbnailLoader.loadAudioTrackThumbnail's
-                                // volume-scoped key, or the synchronous
-                                // cache check misses.
-                                cacheKey = ThumbnailLoader.audioTrackCacheKey(
-                                    context, displayItem.id, displayItem.uri,
-                                ),
-                                loadBitmap = {
-                                    ThumbnailLoader.loadAudioTrackThumbnail(
-                                        context = context,
-                                        trackId = displayItem.id,
-                                        trackPath = displayItem.uri,
-                                        width = 160,
-                                        height = 160,
-                                    )
-                                },
-                                placeholderIcon = Icons.Filled.MusicNote,
-                                modifier = Modifier.fillMaxSize(),
-                                iconSize = 24.dp,
-                                contentDescription = stringResource(R.string.mini_player_audio),
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.width(12.dp))
-
-                    // Real title and duration info
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = displayItem.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.5.sp,
+                    if (displayItem.isVideo) {
+                        AsyncVideoThumbnail(
+                            mediaUri = displayItem.uri,
+                            mediaId = displayItem.id,
+                            title = displayItem.title,
+                            modifier = Modifier.fillMaxSize(),
+                            iconSize = 20.dp,
+                        )
+                    } else {
+                        AsyncThumbnail(
+                            cacheKey = ThumbnailLoader.audioTrackCacheKey(
+                                context, displayItem.id, displayItem.uri,
                             ),
-                            color = MpxTheme.colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        val timeFormatted = "${formatTimeMs(state.currentPositionMs)} / ${formatTimeMs(state.durationMs)}"
-                        Text(
-                            text = if (displayItem.subtitle.isNotBlank()) "${displayItem.subtitle} • $timeFormatted" else timeFormatted,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = MpxTheme.colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    Spacer(Modifier.width(8.dp))
-
-                    // Controls: Prev, Hero Play/Pause, Next, Close.
-                    // Issue #290: Prev/Next are always emitted and
-                    // disabled when there is no previous/next item —
-                    // they used to vanish, which shifted the play
-                    // button sideways at the first/last queue displayItem.
-                    // Mirrors PlayerScreen's transport (enabled +
-                    // 0.3f-alpha tint when disabled).
-                    IconButton(
-                        onClick = { playbackCoordinator.skipPrevious() },
-                        enabled = state.hasPrevious,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .mpxFocusHighlight(CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SkipPrevious,
-                            contentDescription = stringResource(R.string.mini_player_prev),
-                            tint = if (state.hasPrevious) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { playbackCoordinator.togglePlayPause() },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .mpxFocusHighlight(CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (state.isPlaying) stringResource(R.string.mini_player_pause) else stringResource(R.string.mini_player_play),
-                            tint = MpxTheme.colors.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { playbackCoordinator.skipNext() },
-                        enabled = state.hasNext,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .mpxFocusHighlight(CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SkipNext,
-                            contentDescription = stringResource(R.string.mini_player_next),
-                            tint = if (state.hasNext) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
-                    // Queue button (issue #73): opens the real current queue.
-                    IconButton(
-                        onClick = onShowQueue,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .mpxFocusHighlight(CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                            contentDescription = stringResource(R.string.mini_player_queue),
-                            tint = MpxTheme.colors.textSecondary.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { playbackCoordinator.stop() },
-                        modifier = Modifier
-                            .size(32.dp)
-                            .mpxFocusHighlight(CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.mini_player_close),
-                            tint = MpxTheme.colors.textSecondary.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp),
+                            loadBitmap = {
+                                ThumbnailLoader.loadAudioTrackThumbnail(
+                                    context = context,
+                                    trackId = displayItem.id,
+                                    trackPath = displayItem.uri,
+                                    width = 160,
+                                    height = 160,
+                                )
+                            },
+                            placeholderIcon = Icons.Filled.MusicNote,
+                            modifier = Modifier.fillMaxSize(),
+                            iconSize = 20.dp,
+                            contentDescription = stringResource(R.string.mini_player_audio),
                         )
                     }
                 }
+
+                Spacer(Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = displayItem.title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                        ),
+                        color = MpxTheme.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    val secondaryLine = displayItem.subtitle.ifBlank {
+                        "${formatTimeMs(state.currentPositionMs)} / ${formatTimeMs(state.durationMs)}"
+                    }
+                    Text(
+                        text = secondaryLine,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                        color = MpxTheme.colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Spacer(Modifier.width(6.dp))
+
+                IconButton(
+                    onClick = { playbackCoordinator.togglePlayPause() },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MpxTheme.colors.primary.copy(alpha = 0.14f))
+                        .mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (state.isPlaying) {
+                            stringResource(R.string.mini_player_pause)
+                        } else {
+                            stringResource(R.string.mini_player_play)
+                        },
+                        tint = MpxTheme.colors.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
+                Spacer(Modifier.width(2.dp))
+
+                IconButton(
+                    onClick = { playbackCoordinator.skipNext() },
+                    enabled = state.hasNext,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SkipNext,
+                        contentDescription = stringResource(R.string.mini_player_next),
+                        tint = if (state.hasNext) {
+                            MpxTheme.colors.textPrimary
+                        } else {
+                            MpxTheme.colors.textPrimary.copy(alpha = 0.3f)
+                        },
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+
+                IconButton(
+                    onClick = { playbackCoordinator.stop() },
+                    modifier = Modifier
+                        .size(36.dp)
+                        .mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.mini_player_close),
+                        tint = MpxTheme.colors.textMuted,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            // Subtle progress hairline along the bottom edge inside the clipped card
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(MpxTheme.colors.borderSubtle.copy(alpha = 0.45f)),
+            ) {
+                if (progress > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .height(2.dp)
+                            .background(MpxTheme.colors.primary),
+                    )
+                }
             }
         }
+    }
 }
 
-/**
- * Real current-queue list for the mini-player queue button (issue #73).
- * Shows exactly PlaybackState.queue — never invented entries. Tapping an
- * entry plays that queue position via PlaybackCoordinator.playLiveQueueItem
- * (issue #203: a live-queue pick, so the shuffle state is preserved); the
- * current entry is highlighted and labelled. Screenshot-only evidence
- * per the V1 re-grounding report: the local mini-player has no layout
- * in the decoded MX tree, so this follows the screenshots, not the decode.
- */
 @Composable
 private fun QueueDialog(
     queue: List<PlayableMedia>,
@@ -446,10 +432,21 @@ private fun QueueDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.mini_player_queue)) },
+        containerColor = MpxTheme.colors.black,
+        tonalElevation = 0.dp,
+        modifier = Modifier.border(MpxHairline, MpxTheme.colors.border, AlertDialogDefaults.shape),
+        title = {
+            Text(
+                text = stringResource(R.string.mini_player_queue),
+                color = MpxTheme.colors.textPrimary,
+            )
+        },
         text = {
             if (queue.isEmpty()) {
-                Text(text = stringResource(R.string.mini_player_queue_empty))
+                Text(
+                    text = stringResource(R.string.mini_player_queue_empty),
+                    color = MpxTheme.colors.textMuted,
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -489,7 +486,7 @@ private fun QueueDialog(
                                     Text(
                                         text = entry.subtitle,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MpxTheme.colors.textSecondary,
+                                        color = MpxTheme.colors.textMuted,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -513,7 +510,10 @@ private fun QueueDialog(
                 onClick = onDismiss,
                 modifier = Modifier.mpxFocusHighlight(MpxShapes.medium),
             ) {
-                Text(text = stringResource(R.string.action_close))
+                Text(
+                    text = stringResource(R.string.action_close),
+                    color = MpxTheme.colors.primary,
+                )
             }
         },
     )

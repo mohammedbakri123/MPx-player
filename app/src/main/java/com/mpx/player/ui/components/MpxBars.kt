@@ -1,16 +1,10 @@
 package com.mpx.player.ui.components
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.WindowInsetsSides
-import com.mpx.player.ui.theme.MpxTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,60 +12,63 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.BottomDockStyle
-import com.mpx.player.ui.theme.MpxIconSize
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxIconSize
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxSpaceXs
 import com.mpx.player.ui.theme.MpxSpaceXxs
+import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
 
 /**
- * M2.5 bar atoms (#106), dock restyled mpvEx-style (#157). The dock is a
- * Material3 NavigationBar: 28dp rounded top corners, labels always shown,
- * tap-only tabs — tabs NEVER switch by swipe (UX law). The selected tab
- * gets an identity-blue pill (primary at 15% alpha) instead of a grey
- * container, and the bar sits on the raised surface (#364) so it reads
- * as its own bar against the page. The mini-player is a full-width
- * strip above the dock. The blur surface uses Haze 1.6.0: callers own
- * the [HazeState] and apply `Modifier.haze(state)` to the content
- * behind the bar.
+ * Sleek minimal dock tab used inside [MpxBottomBar].
+ * Renders a subtle capsule indicator when selected, crisp icon + label in
+ * Floating/Docked modes, and icon-only in Compact mode.
  */
-
-/** One dock tab: icon + label in the NavigationBar, accent-only selection. */
 @Composable
 fun RowScope.MpxDockTab(
     label: String,
@@ -80,44 +77,79 @@ fun RowScope.MpxDockTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NavigationBarItem(
-        selected = selected,
-        onClick = onClick,
-        modifier = modifier.mpxFocusHighlight(MpxShapes.medium),
-        icon = {
-            Icon(
-                icon,
-                contentDescription = label,
-                modifier = Modifier.size(MpxIconSize),
-            )
-        },
-        label = {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        alwaysShowLabel = MpxTheme.appearance.bottomDockStyle != BottomDockStyle.COMPACT,
-        colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = MpxTheme.colors.primary,
-            unselectedIconColor = MpxTheme.colors.textMuted,
-            selectedTextColor = MpxTheme.colors.primary,
-            unselectedTextColor = MpxTheme.colors.textMuted,
-            indicatorColor = MpxTheme.colors.primary.copy(alpha = 0.15f),
-        ),
-    )
+    val isCompact = MpxTheme.appearance.bottomDockStyle == BottomDockStyle.COMPACT
+    val tint = if (selected) MpxTheme.colors.primary else MpxTheme.colors.textMuted
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .semantics { this.selected = selected }
+            .clip(CircleShape)
+            .mpxFocusHighlight(CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        val pillModifier = if (selected) {
+            Modifier
+                .clip(CircleShape)
+                .background(MpxTheme.colors.primary.copy(alpha = 0.14f))
+        } else {
+            Modifier.clip(CircleShape)
+        }
+
+        if (isCompact) {
+            Box(
+                modifier = pillModifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        } else {
+            Column(
+                modifier = pillModifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        lineHeight = 12.sp,
+                    ),
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }
 
 /**
- * Dock bar, mpvEx-style (#157): Material3 NavigationBar with 28dp rounded
- * top corners on a slightly raised container (#364: surfaceRaised, not
- * black — the dock must read as its own bar against the page, in every
- * theme). Height is the standard NavigationBar
- * height (the bar's own 80dp, not the old custom 64dp dock) — the tab switch
- * animation (slide + fade) lives on the NavHost in MainActivity, and the
- * show/hide slide lives on the Scaffold bottomBar slot there.
+ * Minimal bottom navigation dock supporting three distinct styles:
+ * - [BottomDockStyle.FLOATING]: slim 60dp capsule floating cleanly above the system gesture bar
+ * - [BottomDockStyle.COMPACT]: icon-only 52dp floating capsule
+ * - [BottomDockStyle.DOCKED]: slim 60dp edge-to-edge bar with subtle top hairline
  */
 @Composable
 fun MpxBottomBar(
@@ -125,60 +157,84 @@ fun MpxBottomBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     val dockStyle = MpxTheme.appearance.bottomDockStyle
-    val cornerRadius = MpxTheme.appearance.preferenceCardCornerRadius
+    val bottomHorizontalInsets = WindowInsets.navigationBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+
     when (dockStyle) {
         BottomDockStyle.FLOATING -> {
-            val pillShape = RoundedCornerShape(cornerRadius)
             Box(
                 modifier = modifier
                     .fillMaxWidth()
-                    .background(Color.Transparent)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .windowInsetsPadding(bottomHorizontalInsets)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                NavigationBar(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(pillShape)
-                        .border(MpxHairline, MpxTheme.colors.borderSubtle, pillShape),
-                    containerColor = MpxTheme.colors.surfaceRaised,
-                    tonalElevation = 0.dp,
-                    windowInsets = WindowInsets.navigationBars
-                        .union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                        .height(60.dp)
+                        .clip(CircleShape)
+                        .background(MpxTheme.colors.surfaceElevated)
+                        .border(MpxHairline, MpxTheme.colors.borderSubtle, CircleShape)
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     content = content,
                 )
             }
         }
+
         BottomDockStyle.COMPACT -> {
-            val compactShape = RoundedCornerShape(topStart = (cornerRadius - 8.dp).coerceAtLeast(8.dp), topEnd = (cornerRadius - 8.dp).coerceAtLeast(8.dp))
-            NavigationBar(
+            Box(
                 modifier = modifier
                     .fillMaxWidth()
-                    .height(66.dp)
-                    .clip(compactShape)
-                    .border(MpxHairline, MpxTheme.colors.borderSubtle, compactShape),
-                containerColor = MpxTheme.colors.surfaceRaised,
-                tonalElevation = 0.dp,
-                windowInsets = WindowInsets.navigationBars
-                    .union(WindowInsets.displayCutout)
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                content = content,
-            )
+                    .windowInsetsPadding(bottomHorizontalInsets)
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(CircleShape)
+                        .background(MpxTheme.colors.surfaceElevated)
+                        .border(MpxHairline, MpxTheme.colors.borderSubtle, CircleShape)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    content = content,
+                )
+            }
         }
+
         BottomDockStyle.DOCKED -> {
-            val barShape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
-            NavigationBar(
+            val horizontalInsets = WindowInsets.navigationBars
+                .union(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal)
+            val bottomInsets = WindowInsets.navigationBars
+                .only(WindowInsetsSides.Bottom)
+            Column(
                 modifier = modifier
                     .fillMaxWidth()
-                    .clip(barShape)
-                    .border(MpxHairline, MpxTheme.colors.borderSubtle, barShape),
-                containerColor = MpxTheme.colors.surfaceRaised,
-                tonalElevation = 0.dp,
-                windowInsets = WindowInsets.navigationBars
-                    .union(WindowInsets.displayCutout)
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                content = content,
-            )
+                    .background(MpxTheme.colors.surfaceRaised),
+            ) {
+                HorizontalDivider(
+                    color = MpxTheme.colors.borderSubtle,
+                    thickness = MpxHairline,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(horizontalInsets)
+                        .height(60.dp)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    content = content,
+                )
+                Spacer(Modifier.windowInsetsPadding(bottomInsets))
+            }
         }
     }
 }
@@ -252,7 +308,7 @@ fun MpxRailTab(
 
 /**
  * Mini-player strip above the dock: thumbnail slot, title, play/pause.
- * Progress is the blue bar at the strip's bottom edge.
+ * Progress is the accent bar at the strip's bottom edge.
  */
 @Composable
 fun MpxMiniPlayerStrip(
@@ -345,13 +401,9 @@ fun MpxBlurSurface(
 }
 
 /**
- * Compact top bar for the main tabs (Local, Music, Me). MX's toolbar
- * height (?actionBarSize = 56dp) instead of Material 3's 64dp TopAppBar,
- * so the title sits closer to the top edge. Same slots as TopAppBar
- * (title / navigationIcon / actions) and the same horizontal spacing
- * (title 16dp from the left edge, actions 4dp from the right), so the
- * swap is mechanical. The status-bar inset is kept (statusBarsPadding)
- * so the title never sits under the clock / battery icons.
+ * Compact top bar for the main tabs (Local, Music, Me, Network).
+ * 56dp toolbar height with status-bar inset so the title never sits under
+ * the clock / battery icons.
  */
 @Composable
 fun MpxCompactTopBar(

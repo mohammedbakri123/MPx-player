@@ -1250,8 +1250,11 @@ fun MpxApp(
         val topPx = lerp(startRect.top, 0f, f)
         val widthPx = lerp(startRect.width, rootWidthPx, f)
         val heightPx = lerp(startRect.height, rootHeightPx, f)
-        val cornerRadius = lerpDp(MiniPlayerMorphCornerRadiusDp, 0.dp, f)
-        val sheetBg = lerpColor(MpxTheme.colors.surface, MpxTheme.colors.black, f)
+        val isFloatingMini = !isTv && !currentBottomDockStyle.equals("Docked", ignoreCase = true)
+        val startCornerRadius = if (isFloatingMini) MiniPlayerMorphCornerRadiusDp else 0.dp
+        val startSurface = if (isFloatingMini) MpxTheme.colors.surfaceElevated else MpxTheme.colors.surfaceRaised
+        val cornerRadius = lerpDp(startCornerRadius, 0.dp, f)
+        val sheetBg = lerpColor(startSurface, MpxTheme.colors.black, f)
         val miniAlpha = miniContentAlpha(f)
         val fullAlpha = fullContentAlpha(f)
         val settlePx = with(morphDensity) { MiniPlayerMorphFullContentSettleDp.toPx() }
@@ -1323,6 +1326,8 @@ fun MpxApp(
                         state = playbackState,
                         displayItem = activePlaybackItem,
                         playbackCoordinator = playbackCoordinator,
+                        isFloatingCard = isFloatingMini,
+                        showBorder = false,
                         backgroundColor = ComposeColor.Transparent,
                     )
                 }
