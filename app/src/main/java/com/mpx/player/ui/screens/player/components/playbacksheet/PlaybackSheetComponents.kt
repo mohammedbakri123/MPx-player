@@ -214,6 +214,7 @@ internal fun PlaybackSheetRadioRow(
     subtitle: String?,
     selected: Boolean,
     enabled: Boolean = true,
+    trailingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -251,6 +252,11 @@ internal fun PlaybackSheetRadioRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (trailingContent != null) {
+            Spacer(Modifier.width(8.dp))
+            trailingContent()
+            Spacer(Modifier.width(4.dp))
         }
     }
 }

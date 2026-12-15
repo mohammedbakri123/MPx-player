@@ -78,13 +78,14 @@ internal class AdaptiveOrientationTracker {
      *
      * Returns `true` when an active manual rotation-button override should be cleared
      * because the user physically rotated the device into a different orientation under
-     * Adaptive Rotation.
+     * Adaptive Rotation, or because the stable reading contradicts the manual override.
      */
     fun onPhysicalOrientation(
         physical: PhysicalDeviceOrientation,
         autoScreenRotation: Boolean,
         videoIsLandscape: Boolean,
         hasManualOverride: Boolean,
+        manualOrientation: Int? = null,
     ): Boolean {
         val previousPhysical = lastPhysical
         lastPhysical = physical
@@ -92,13 +93,21 @@ internal class AdaptiveOrientationTracker {
             return false
         }
         val transitioned = previousPhysical != null && previousPhysical != physical
+        val manualPhysical = manualOrientation?.let {
+            when {
+                PlayerOrientationPolicy.isLandscapeConstant(it) -> PhysicalDeviceOrientation.LANDSCAPE
+                PlayerOrientationPolicy.isPortraitConstant(it) -> PhysicalDeviceOrientation.PORTRAIT
+                else -> null
+            }
+        }
+        val contradictsManual = manualPhysical != null && manualPhysical != physical
 
         if (physical == PhysicalDeviceOrientation.LANDSCAPE) {
             hasObservedLandscape = true
         }
 
         if (hasManualOverride) {
-            if (transitioned) {
+            if (transitioned || contradictsManual) {
                 followedOrientation = physical
                 return true
             }
@@ -301,4 +310,10 @@ object PlayerOrientationPolicy {
             orientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE ||
             orientation == ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE ||
             orientation == ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+
+    fun isPortraitConstant(orientation: Int): Boolean =
+        orientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT ||
+            orientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT ||
+            orientation == ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT ||
+            orientation == ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
 }

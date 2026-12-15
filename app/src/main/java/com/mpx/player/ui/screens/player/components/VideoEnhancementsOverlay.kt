@@ -1,6 +1,7 @@
 package com.mpx.player.ui.screens.player.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -52,9 +53,6 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.ui.theme.MpxTheme
 import kotlin.math.roundToInt
 
-private val FloatingPanelBg = Color(0xCC12141A)
-private val FloatingPanelBorder = Color(0x33FFFFFF)
-
 private val TONE_MAPPING_OPTIONS = listOf(
     "auto" to "Auto",
     "bt.2446a" to "BT.2446a",
@@ -78,8 +76,8 @@ fun BoxScope.VideoEnhancementsOverlay(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
+        enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 2 },
+        exit = fadeOut(tween(110)) + slideOutVertically(tween(140)) { it / 2 },
         modifier = Modifier.fillMaxSize(),
     ) {
         var selectedTab by remember { mutableIntStateOf(0) } // 0 = Color EQ, 1 = Filters
@@ -89,6 +87,7 @@ fun BoxScope.VideoEnhancementsOverlay(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .consumeUnconsumedPointerEvents()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -103,9 +102,7 @@ fun BoxScope.VideoEnhancementsOverlay(
                     .padding(horizontal = 14.dp, vertical = 12.dp)
                     .fillMaxWidth()
                     .widthIn(max = 520.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(FloatingPanelBg)
-                    .border(1.dp, FloatingPanelBorder, RoundedCornerShape(24.dp))
+                    .playerSheetFrostSurface(shape = RoundedCornerShape(24.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

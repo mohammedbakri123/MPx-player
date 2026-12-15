@@ -1,21 +1,38 @@
 package com.mpx.player.ui.screens.player.components
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
@@ -23,12 +40,10 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +65,6 @@ import com.mpx.player.R
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.AsyncThumbnail
-import com.mpx.player.ui.components.MpxBottomSheet
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
@@ -61,7 +75,68 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FrostedBottomSheetOverlay(
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var mounted by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { mounted = true }
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (mounted) 0.28f else 0f,
+        animationSpec = tween(durationMillis = 150),
+        label = "musicSheetScrimAlpha",
+    )
+    BackHandler(onBack = onDismiss)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = scrimAlpha))
+            .consumeUnconsumedPointerEvents()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            )
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
+            ),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        AnimatedVisibility(
+            visible = mounted,
+            enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 3 },
+            exit = fadeOut(tween(110)) + slideOutVertically(tween(140)) { it / 3 },
+        ) {
+            val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .playerSheetFrostSurface(shape = sheetShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(top = 10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.28f)),
+                )
+                Spacer(Modifier.height(8.dp))
+                content()
+            }
+        }
+    }
+}
+
 @Composable
 internal fun MusicLyricsBottomSheet(
     item: PlayableMedia,
@@ -70,7 +145,6 @@ internal fun MusicLyricsBottomSheet(
     onSeekTo: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val lyricsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val lyricsListState = rememberLazyListState()
     val lyricsScope = rememberCoroutineScope()
     val cacheKey = "${item.id}_${item.uri}"
@@ -102,9 +176,8 @@ internal fun MusicLyricsBottomSheet(
         }
     }
 
-    MpxBottomSheet(
+    FrostedBottomSheetOverlay(
         onDismiss = onDismiss,
-        sheetState = lyricsSheetState,
     ) {
         Column(
             modifier = Modifier
@@ -257,7 +330,6 @@ internal fun MusicLyricsBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MusicQueueBottomSheet(
     state: PlaybackState,
@@ -265,13 +337,11 @@ internal fun MusicQueueBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val queueSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val queueListState = rememberLazyListState(
         initialFirstVisibleItemIndex = (state.currentIndex - 1).coerceAtLeast(0),
     )
-    MpxBottomSheet(
+    FrostedBottomSheetOverlay(
         onDismiss = onDismiss,
-        sheetState = queueSheetState,
     ) {
         Column(
             modifier = Modifier

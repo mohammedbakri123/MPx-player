@@ -3,12 +3,9 @@ package com.mpx.player.ui.screens.player.components.playbacksheet
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,12 +15,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BorderColor
+import androidx.compose.material.icons.filled.ColorLens
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatColorFill
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LineWeight
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.Title
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VerticalAlignCenter
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,8 +61,24 @@ import com.mpx.player.playback.subtitleSpeedClamped
 import com.mpx.player.playback.withSmartAssOverride
 import com.mpx.player.ui.components.StepperRow
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFocusHighlight
 import java.util.Locale
+
+internal enum class SubtitleSettingsSubPage(val titleRes: Int) {
+    Preset(R.string.player_subtitle_style_color),
+    Size(R.string.subtitle_size_header),
+    Scale(R.string.subtitle_scale_header),
+    Typeface(R.string.subtitle_typeface_header),
+    TextColor(R.string.subtitle_text_color_header),
+    BackgroundColor(R.string.subtitle_bg_header),
+    BorderColor(R.string.subtitle_border_color_header),
+    BorderThickness(R.string.subtitle_border_thickness_header),
+    Alignment(R.string.subtitle_alignment_header),
+    Padding(R.string.subtitle_padding_header),
+    AssOverride(R.string.subtitle_ass_header),
+}
 
 private data class SubtitleOption(val value: String, val labelRes: Int)
 
@@ -138,183 +161,185 @@ private val ASS_OVERRIDE_OPTIONS = listOf(
 )
 
 /**
- * In-player MX-style subtitle appearance and timing sheet page. Every style change persists to
- * [AppSettings] and is immediately pushed to libmpv by `PlayerVideoSurface` / `PlayerScreen`.
+ * In-player subtitle appearance and timing sheet page, matching the playback sheet's
+ * [DropdownMenuRow], [PlaybackSheetRadioRow], [PlaybackSheetSectionTitle], and [StepperRow]
+ * structure and spacing. Every style change persists to [AppSettings] and is immediately
+ * pushed to libmpv by `PlayerVideoSurface` / `PlayerScreen`.
  */
 @Composable
 internal fun PlaybackSheetSubtitleSettingsPage(
     currentSettings: AppSettings,
     onSettingsChanged: (AppSettings) -> Unit,
+    activeSubPage: SubtitleSettingsSubPage? = null,
+    onSubPageChange: (SubtitleSettingsSubPage?) -> Unit = {},
 ) {
+    if (activeSubPage != null) {
+        SubtitleSettingsSubPageContent(
+            subPage = activeSubPage,
+            currentSettings = currentSettings,
+            onSettingsChanged = onSettingsChanged,
+        )
+        return
+    }
+
+    val onLabel = stringResource(R.string.player_state_on)
+    val offLabel = stringResource(R.string.player_state_off)
+    val assOverrideEnabled = !currentSettings.subtitleAssOverride.equals("Default", ignoreCase = true)
+
     Column(modifier = Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(6.dp))
         SubtitleStylePreviewCard(settings = currentSettings)
-        Spacer(Modifier.height(8.dp))
-        val assOverrideEnabled = !currentSettings.subtitleAssOverride.equals("Default", ignoreCase = true)
-        Column(
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(MpxTheme.colors.surfaceVariant)
-                .border(MpxHairline, MpxTheme.colors.borderSubtle, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-        ) {
-            SubtitleSwitchRow(
-                label = stringResource(R.string.subtitle_ass_override_toggle_title),
-                checked = assOverrideEnabled,
-                onCheckedChange = { enabled ->
-                    onSettingsChanged(
-                        currentSettings.copy(subtitleAssOverride = if (enabled) "Force" else "Default"),
-                    )
-                },
-            )
-            Text(
-                text = stringResource(R.string.subtitle_ass_override_toggle_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MpxTheme.colors.textSecondary,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
+                .padding(top = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                text = cleanHeader(R.string.subtitle_style_header),
-                style = MaterialTheme.typography.labelMedium,
-                color = MpxTheme.colors.textSecondary,
-            )
-            TextButton(
-                onClick = { onSettingsChanged(resetSubtitleStyle(currentSettings)) },
-                enabled = hasCustomSubtitleStyle(currentSettings),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.subtitle_timing_reset),
-                    color = if (hasCustomSubtitleStyle(currentSettings)) MpxTheme.colors.primary else MpxTheme.colors.textMuted,
-                )
+            PlaybackSheetSectionTitle(cleanHeader(R.string.subtitle_style_header))
+            if (hasCustomSubtitleStyle(currentSettings)) {
+                TextButton(
+                    onClick = { onSettingsChanged(resetSubtitleStyle(currentSettings)) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.mpxFocusHighlight(MpxShapes.medium),
+                ) {
+                    Text(
+                        text = stringResource(R.string.subtitle_timing_reset),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MpxTheme.colors.primary,
+                    )
+                }
             }
         }
-        SubtitleOptionChips(
-            options = STYLE_PRESET_OPTIONS,
-            selectedValue = currentSettings.subtitleStyle,
-            onSelect = { style ->
+
+        DropdownMenuRow(
+            icon = Icons.Filled.Palette,
+            title = cleanHeader(R.string.player_subtitle_style_color),
+            value = optionLabel(STYLE_PRESET_OPTIONS, currentSettings.subtitleStyle),
+            active = !currentSettings.subtitleStyle.equals("Default", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.Preset) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.FormatSize,
+            title = cleanHeader(R.string.subtitle_size_header),
+            value = optionLabel(SIZE_OPTIONS, currentSettings.subtitleSize),
+            active = !currentSettings.subtitleSize.equals("Normal", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.Size) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.ZoomIn,
+            title = cleanHeader(R.string.subtitle_scale_header),
+            value = optionLabel(SCALE_OPTIONS, currentSettings.subtitleScale),
+            active = currentSettings.subtitleScale != "100",
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.Scale) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.Title,
+            title = cleanHeader(R.string.subtitle_typeface_header),
+            value = optionLabel(TYPEFACE_OPTIONS, currentSettings.subtitleTypeface),
+            active = !currentSettings.subtitleTypeface.equals("Default", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.Typeface) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.FormatBold,
+            title = stringResource(R.string.subtitle_bold_label),
+            value = if (currentSettings.subtitleBold) onLabel else offLabel,
+            active = currentSettings.subtitleBold,
+            onClick = {
                 onSettingsChanged(
-                    currentSettings.copy(
-                        subtitleStyle = style,
-                        subtitleTextColor = "Preset",
-                    ).withSmartAssOverride(),
+                    currentSettings.copy(subtitleBold = !currentSettings.subtitleBold).withSmartAssOverride(),
                 )
             },
-            swatchHexForValue = { presetTextColorMpv(it) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.Layers,
+            title = stringResource(R.string.subtitle_shadow_label),
+            value = if (currentSettings.subtitleShadow) onLabel else offLabel,
+            active = currentSettings.subtitleShadow,
+            onClick = {
+                onSettingsChanged(
+                    currentSettings.copy(subtitleShadow = !currentSettings.subtitleShadow).withSmartAssOverride(),
+                )
+            },
         )
 
-        Spacer(Modifier.height(10.dp))
-        HorizontalDivider(color = MpxTheme.colors.borderSubtle, thickness = MpxHairline)
-        Spacer(Modifier.height(10.dp))
-
-        SubtitleSectionHeader(R.string.subtitle_size_header)
-        SubtitleOptionChips(
-            options = SIZE_OPTIONS,
-            selectedValue = currentSettings.subtitleSize,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleSize = it).withSmartAssOverride()) },
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+            color = MpxTheme.colors.border.copy(alpha = 0.45f),
+            thickness = MpxHairline,
         )
 
-        Spacer(Modifier.height(8.dp))
-        SubtitleSectionHeader(R.string.subtitle_scale_header)
-        SubtitleOptionChips(
-            options = SCALE_OPTIONS,
-            selectedValue = currentSettings.subtitleScale,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleScale = it).withSmartAssOverride()) },
+        DropdownMenuRow(
+            icon = Icons.Filled.ColorLens,
+            title = cleanHeader(R.string.subtitle_text_color_header),
+            value = optionLabel(TEXT_COLOR_OPTIONS, currentSettings.subtitleTextColor),
+            active = !currentSettings.subtitleTextColor.equals("Preset", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.TextColor) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.FormatColorFill,
+            title = cleanHeader(R.string.subtitle_bg_header),
+            value = optionLabel(BACKGROUND_COLOR_OPTIONS, currentSettings.subtitleBackgroundColor),
+            active = !currentSettings.subtitleBackgroundColor.equals("Transparent", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.BackgroundColor) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.BorderColor,
+            title = cleanHeader(R.string.subtitle_border_color_header),
+            value = optionLabel(BORDER_COLOR_OPTIONS, currentSettings.subtitleBorderColor),
+            active = !currentSettings.subtitleBorderColor.equals("Black", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.BorderColor) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.LineWeight,
+            title = cleanHeader(R.string.subtitle_border_thickness_header),
+            value = optionLabel(BORDER_THICKNESS_OPTIONS, currentSettings.subtitleBorderThickness),
+            active = !currentSettings.subtitleBorderThickness.equals("Medium", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.BorderThickness) },
         )
 
-        Spacer(Modifier.height(8.dp))
-        SubtitleSectionHeader(R.string.subtitle_typeface_header)
-        SubtitleOptionChips(
-            options = TYPEFACE_OPTIONS,
-            selectedValue = currentSettings.subtitleTypeface,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleTypeface = it).withSmartAssOverride()) },
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+            color = MpxTheme.colors.border.copy(alpha = 0.45f),
+            thickness = MpxHairline,
+        )
+
+        PlaybackSheetSectionTitle(cleanHeader(R.string.subtitle_ass_header))
+
+        DropdownMenuRow(
+            icon = Icons.Filled.VerticalAlignCenter,
+            title = cleanHeader(R.string.subtitle_alignment_header),
+            value = optionLabel(ALIGNMENT_OPTIONS, currentSettings.subtitleAlignment),
+            active = !currentSettings.subtitleAlignment.equals("Bottom", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.Alignment) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.SpaceBar,
+            title = cleanHeader(R.string.subtitle_padding_header),
+            value = optionLabel(PADDING_OPTIONS, currentSettings.subtitleBottomPadding),
+            active = !currentSettings.subtitleBottomPadding.equals("Medium", ignoreCase = true),
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.Padding) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.Tune,
+            title = stringResource(R.string.subtitle_ass_override_toggle_title),
+            value = optionLabel(ASS_OVERRIDE_OPTIONS, currentSettings.subtitleAssOverride),
+            active = assOverrideEnabled,
+            showChevron = true,
+            onClick = { onSubPageChange(SubtitleSettingsSubPage.AssOverride) },
         )
 
         Spacer(Modifier.height(6.dp))
-        SubtitleSwitchRow(
-            label = stringResource(R.string.subtitle_bold_label),
-            checked = currentSettings.subtitleBold,
-            onCheckedChange = { onSettingsChanged(currentSettings.copy(subtitleBold = it).withSmartAssOverride()) },
-        )
-        SubtitleSwitchRow(
-            label = stringResource(R.string.subtitle_shadow_label),
-            checked = currentSettings.subtitleShadow,
-            onCheckedChange = { onSettingsChanged(currentSettings.copy(subtitleShadow = it).withSmartAssOverride()) },
-        )
-
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider(color = MpxTheme.colors.borderSubtle, thickness = MpxHairline)
-        Spacer(Modifier.height(10.dp))
-
-        SubtitleSectionHeader(R.string.subtitle_text_color_header)
-        SubtitleOptionChips(
-            options = TEXT_COLOR_OPTIONS,
-            selectedValue = currentSettings.subtitleTextColor,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleTextColor = it).withSmartAssOverride()) },
-            swatchHexForValue = { value ->
-                if (value.equals("Preset", ignoreCase = true)) presetTextColorMpv(currentSettings.subtitleStyle)
-                else subtitleColorMpv(value)
-            },
-        )
-
-        Spacer(Modifier.height(8.dp))
-        SubtitleSectionHeader(R.string.subtitle_bg_header)
-        SubtitleOptionChips(
-            options = BACKGROUND_COLOR_OPTIONS,
-            selectedValue = currentSettings.subtitleBackgroundColor,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBackgroundColor = it).withSmartAssOverride()) },
-            swatchHexForValue = { subtitleColorMpv(it) },
-        )
-
-        Spacer(Modifier.height(8.dp))
-        SubtitleSectionHeader(R.string.subtitle_border_color_header)
-        SubtitleOptionChips(
-            options = BORDER_COLOR_OPTIONS,
-            selectedValue = currentSettings.subtitleBorderColor,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderColor = it).withSmartAssOverride()) },
-            swatchHexForValue = { subtitleColorMpv(it) },
-        )
-
-        Spacer(Modifier.height(8.dp))
-        SubtitleSectionHeader(R.string.subtitle_border_thickness_header)
-        SubtitleOptionChips(
-            options = BORDER_THICKNESS_OPTIONS,
-            selectedValue = currentSettings.subtitleBorderThickness,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderThickness = it).withSmartAssOverride()) },
-        )
-
-        Spacer(Modifier.height(10.dp))
-        HorizontalDivider(color = MpxTheme.colors.borderSubtle, thickness = MpxHairline)
-        Spacer(Modifier.height(10.dp))
-
-        SubtitleSectionHeader(R.string.subtitle_alignment_header)
-        SubtitleOptionChips(
-            options = ALIGNMENT_OPTIONS,
-            selectedValue = currentSettings.subtitleAlignment,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleAlignment = it).withSmartAssOverride()) },
-        )
-
-        Spacer(Modifier.height(8.dp))
-        SubtitleSectionHeader(R.string.subtitle_padding_header)
-        SubtitleOptionChips(
-            options = PADDING_OPTIONS,
-            selectedValue = currentSettings.subtitleBottomPadding,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBottomPadding = it).withSmartAssOverride()) },
-        )
-
-        Spacer(Modifier.height(10.dp))
-        HorizontalDivider(color = MpxTheme.colors.borderSubtle, thickness = MpxHairline)
-        Spacer(Modifier.height(10.dp))
-
         val subSpeed = subtitleSpeedClamped(currentSettings)
         val hasCustomSpeed = kotlin.math.abs(subSpeed - 1.0f) > 0.01f
         StepperRow(
@@ -340,20 +365,143 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         )
 
         Spacer(Modifier.height(8.dp))
-        SubtitleSectionHeader(R.string.subtitle_ass_header)
-        SubtitleOptionChips(
-            options = ASS_OVERRIDE_OPTIONS,
-            selectedValue = currentSettings.subtitleAssOverride,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleAssOverride = it)) },
-        )
-
-        Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.subtitle_timing_mpv_note),
             style = MaterialTheme.typography.bodySmall,
-            color = MpxTheme.colors.textMuted,
+            color = MpxTheme.colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
-        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SubtitleSettingsSubPageContent(
+    subPage: SubtitleSettingsSubPage,
+    currentSettings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (subPage != SubtitleSettingsSubPage.AssOverride) {
+            SubtitleStylePreviewCard(settings = currentSettings)
+            Spacer(Modifier.height(8.dp))
+        }
+
+        when (subPage) {
+            SubtitleSettingsSubPage.Preset -> SubtitleRadioOptionList(
+                options = STYLE_PRESET_OPTIONS,
+                selectedValue = currentSettings.subtitleStyle,
+                swatchHexForValue = { presetTextColorMpv(it) },
+                onSelect = { style ->
+                    onSettingsChanged(
+                        currentSettings.copy(
+                            subtitleStyle = style,
+                            subtitleTextColor = "Preset",
+                        ).withSmartAssOverride(),
+                    )
+                },
+            )
+
+            SubtitleSettingsSubPage.Size -> SubtitleRadioOptionList(
+                options = SIZE_OPTIONS,
+                selectedValue = currentSettings.subtitleSize,
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleSize = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.Scale -> SubtitleRadioOptionList(
+                options = SCALE_OPTIONS,
+                selectedValue = currentSettings.subtitleScale,
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleScale = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.Typeface -> SubtitleRadioOptionList(
+                options = TYPEFACE_OPTIONS,
+                selectedValue = currentSettings.subtitleTypeface,
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleTypeface = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.TextColor -> SubtitleRadioOptionList(
+                options = TEXT_COLOR_OPTIONS,
+                selectedValue = currentSettings.subtitleTextColor,
+                swatchHexForValue = { value ->
+                    if (value.equals("Preset", ignoreCase = true)) presetTextColorMpv(currentSettings.subtitleStyle)
+                    else subtitleColorMpv(value)
+                },
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleTextColor = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.BackgroundColor -> SubtitleRadioOptionList(
+                options = BACKGROUND_COLOR_OPTIONS,
+                selectedValue = currentSettings.subtitleBackgroundColor,
+                swatchHexForValue = { subtitleColorMpv(it) },
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleBackgroundColor = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.BorderColor -> SubtitleRadioOptionList(
+                options = BORDER_COLOR_OPTIONS,
+                selectedValue = currentSettings.subtitleBorderColor,
+                swatchHexForValue = { subtitleColorMpv(it) },
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderColor = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.BorderThickness -> SubtitleRadioOptionList(
+                options = BORDER_THICKNESS_OPTIONS,
+                selectedValue = currentSettings.subtitleBorderThickness,
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleBorderThickness = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.Alignment -> SubtitleRadioOptionList(
+                options = ALIGNMENT_OPTIONS,
+                selectedValue = currentSettings.subtitleAlignment,
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleAlignment = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.Padding -> SubtitleRadioOptionList(
+                options = PADDING_OPTIONS,
+                selectedValue = currentSettings.subtitleBottomPadding,
+                onSelect = { onSettingsChanged(currentSettings.copy(subtitleBottomPadding = it).withSmartAssOverride()) },
+            )
+
+            SubtitleSettingsSubPage.AssOverride -> {
+                SubtitleRadioOptionList(
+                    options = ASS_OVERRIDE_OPTIONS,
+                    selectedValue = currentSettings.subtitleAssOverride,
+                    onSelect = { onSettingsChanged(currentSettings.copy(subtitleAssOverride = it)) },
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.subtitle_ass_override_toggle_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpxTheme.colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubtitleRadioOptionList(
+    options: List<SubtitleOption>,
+    selectedValue: String,
+    onSelect: (String) -> Unit,
+    swatchHexForValue: ((String) -> String)? = null,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        options.forEach { option ->
+            val selected = selectedValue.equals(option.value, ignoreCase = true)
+            PlaybackSheetRadioRow(
+                title = stringResource(option.labelRes),
+                subtitle = null,
+                selected = selected,
+                trailingContent = swatchHexForValue?.let { resolveHex ->
+                    {
+                        val color = parseMpvColor(resolveHex(option.value), Color.Transparent)
+                        ColorSwatchDot(color = color)
+                    }
+                },
+                onClick = { onSelect(option.value) },
+            )
+        }
     }
 }
 
@@ -380,15 +528,15 @@ private fun SubtitleStylePreviewCard(settings: AppSettings) {
         else -> FontFamily.Default
     }
     val basePreviewSp = when (settings.subtitleSize.lowercase()) {
-        "small" -> 13f
-        "large" -> 20f
-        else -> 16f
+        "small" -> 12f
+        "large" -> 18f
+        else -> 15f
     }
-    val fontSize = (basePreviewSp * subtitleScaleFactor(settings.subtitleScale)).coerceIn(10f, 26f).sp
+    val fontSize = (basePreviewSp * subtitleScaleFactor(settings.subtitleScale)).coerceIn(10f, 22f).sp
     val verticalPadding = when (settings.subtitleBottomPadding.lowercase()) {
         "small" -> 6.dp
-        "large" -> 18.dp
-        else -> 12.dp
+        "large" -> 14.dp
+        else -> 10.dp
     }
     val previewAlignment = when (settings.subtitleAlignment.lowercase()) {
         "top" -> Alignment.TopCenter
@@ -408,7 +556,7 @@ private fun SubtitleStylePreviewCard(settings: AppSettings) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp)
+                .height(80.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.verticalGradient(
@@ -418,8 +566,8 @@ private fun SubtitleStylePreviewCard(settings: AppSettings) {
                         ),
                     ),
                 )
-                .border(MpxHairline, MpxTheme.colors.border, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = verticalPadding),
+                .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = verticalPadding),
             contentAlignment = previewAlignment,
         ) {
             Box(
@@ -451,58 +599,8 @@ private fun SubtitleStylePreviewCard(settings: AppSettings) {
             text = stringResource(R.string.subtitle_preview_approximate_note),
             style = MaterialTheme.typography.labelSmall,
             color = MpxTheme.colors.textMuted,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
-    }
-}
-
-@Composable
-private fun SubtitleSectionHeader(labelRes: Int) {
-    Text(
-        text = cleanHeader(labelRes),
-        style = MaterialTheme.typography.labelMedium,
-        color = MpxTheme.colors.textSecondary,
-    )
-    Spacer(Modifier.height(6.dp))
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SubtitleOptionChips(
-    options: List<SubtitleOption>,
-    selectedValue: String,
-    onSelect: (String) -> Unit,
-    swatchHexForValue: ((String) -> String)? = null,
-) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEach { option ->
-            val selected = selectedValue.equals(option.value, ignoreCase = true)
-            FilterChip(
-                selected = selected,
-                onClick = { onSelect(option.value) },
-                label = { Text(stringResource(option.labelRes)) },
-                leadingIcon = swatchHexForValue?.let { resolveHex ->
-                    {
-                        val color = parseMpvColor(resolveHex(option.value), Color.Transparent)
-                        ColorSwatchDot(color = color)
-                    }
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MpxTheme.colors.primary.copy(alpha = 0.2f),
-                    selectedLabelColor = MpxTheme.colors.primary,
-                    labelColor = MpxTheme.colors.textPrimary,
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected,
-                    borderColor = MpxTheme.colors.border,
-                    selectedBorderColor = MpxTheme.colors.primary,
-                ),
-            )
-        }
     }
 }
 
@@ -511,7 +609,7 @@ private fun ColorSwatchDot(color: Color) {
     val isTransparent = color.alpha == 0f
     Box(
         modifier = Modifier
-            .size(12.dp)
+            .size(14.dp)
             .clip(CircleShape)
             .background(if (isTransparent) Color.Transparent else color)
             .border(
@@ -522,38 +620,17 @@ private fun ColorSwatchDot(color: Color) {
 }
 
 @Composable
-private fun SubtitleSwitchRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MpxTheme.colors.textPrimary,
-        )
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MpxTheme.colors.onPrimary,
-                checkedTrackColor = MpxTheme.colors.primary,
-            ),
-        )
-    }
+private fun optionLabel(options: List<SubtitleOption>, currentValue: String): String {
+    val matched = options.firstOrNull { it.value.equals(currentValue, ignoreCase = true) }
+    return if (matched != null) stringResource(matched.labelRes) else currentValue
 }
 
 @Composable
-private fun cleanHeader(resId: Int): String =
+internal fun subtitleSettingsHeaderTitle(resId: Int): String =
     stringResource(resId).trimEnd(':', '：')
+
+@Composable
+private fun cleanHeader(resId: Int): String = subtitleSettingsHeaderTitle(resId)
 
 private fun parseMpvColor(hex: String, fallback: Color): Color = runCatching {
     Color(android.graphics.Color.parseColor(hex))

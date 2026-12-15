@@ -57,8 +57,8 @@ fun MpxBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         modifier = modifier,
-        containerColor = MpxTheme.colors.black,
-        scrimColor = Color.Black.copy(alpha = 0.6f),
+        containerColor = MpxTheme.colors.surfaceElevated.copy(alpha = 0.80f),
+        scrimColor = Color.Black.copy(alpha = 0.28f),
         content = content,
     )
 }

@@ -3,6 +3,7 @@ package com.mpx.player.ui.screens.player.components
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.settings.PlayerPillStyle
 import com.mpx.player.domain.settings.parsePlayerPillStyle
+import com.mpx.player.ui.screens.player.components.playbacksheet.SubtitleSettingsSubPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -84,6 +85,25 @@ class PlayerPillSurfaceTest {
         assertEquals(22.dp, PLAYER_PILL_FROST_BLUR_RADIUS)
         assertEquals(0.58f, PLAYER_PILL_FROST_TINT_ALPHA, 0.0001f)
         assertEquals(0.80f, PLAYER_PILL_FROST_FALLBACK_ALPHA, 0.0001f)
+        assertEquals(0.24f, PLAYER_PILL_FROST_BORDER_ALPHA, 0.0001f)
+    }
+
+    @Test
+    fun `resolvePlayerSheetRenderMode uses live blur when HazeState is available and fallback scrim otherwise`() {
+        assertEquals(
+            PlayerPillRenderMode.FROSTED_BLUR,
+            resolvePlayerSheetRenderMode(hasHazeState = true),
+        )
+        assertEquals(
+            PlayerPillRenderMode.FROSTED_FALLBACK_SCRIM,
+            resolvePlayerSheetRenderMode(hasHazeState = false),
+        )
+    }
+
+    @Test
+    fun `subtitle settings subpages all expose non-zero title resources`() {
+        assertEquals(11, SubtitleSettingsSubPage.entries.size)
+        assertTrue(SubtitleSettingsSubPage.entries.all { it.titleRes != 0 })
     }
 
     @Test
