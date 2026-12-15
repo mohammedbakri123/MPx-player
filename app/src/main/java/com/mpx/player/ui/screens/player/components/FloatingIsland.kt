@@ -21,8 +21,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.settings.PlayerPillStyle
+import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
+import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.hazeEffect
 
 /**
  * Consumes remaining pointer downs on the [PointerEventPass.Main] pass after
@@ -90,6 +93,41 @@ internal fun Modifier.playerControlsScrim(
 
 internal const val PLAYER_PILL_SURFACE_ALPHA = 0.84f
 internal const val PLAYER_PILL_BORDER_ALPHA = 0.55f
+internal val PLAYER_PILL_FROST_BLUR_RADIUS = 22.dp
+internal const val PLAYER_PILL_FROST_TINT_ALPHA = 0.58f
+internal const val PLAYER_PILL_FROST_FALLBACK_ALPHA = 0.80f
+internal const val PLAYER_PILL_FROST_BORDER_ALPHA = 0.24f
+
+internal enum class PlayerPillRenderMode {
+    HIDDEN,
+    MINIMAL,
+    FROSTED_BLUR,
+    FROSTED_FALLBACK_SCRIM,
+    SOLID,
+}
+
+internal fun resolvePlayerPillRenderMode(
+    hideBackground: Boolean,
+    pillStyle: PlayerPillStyle,
+    hasHazeState: Boolean,
+): PlayerPillRenderMode {
+    if (hideBackground) return PlayerPillRenderMode.HIDDEN
+    return when (pillStyle) {
+        PlayerPillStyle.MINIMAL -> PlayerPillRenderMode.MINIMAL
+        PlayerPillStyle.FROSTED -> if (hasHazeState) {
+            PlayerPillRenderMode.FROSTED_BLUR
+        } else {
+            PlayerPillRenderMode.FROSTED_FALLBACK_SCRIM
+        }
+        PlayerPillStyle.SOLID -> PlayerPillRenderMode.SOLID
+    }
+}
+
+internal fun shouldDisablePillShadow(
+    hideBackground: Boolean,
+    useThemePillStyle: Boolean,
+    pillStyle: PlayerPillStyle,
+): Boolean = hideBackground || (useThemePillStyle && pillStyle == PlayerPillStyle.FROSTED)
 
 /**
  * Unified player pill material shared across top header pills (clock/battery,
@@ -101,30 +139,36 @@ internal fun Modifier.playerPillSurface(
     hideBackground: Boolean,
     shape: Shape = CircleShape,
 ): Modifier {
-    if (hideBackground) return this.clip(shape)
-    return when (MpxTheme.appearance.playerPillStyle) {
-        PlayerPillStyle.MINIMAL -> this
+    val hazeState = LocalMpxHazeState.current
+    val baseColor = MpxTheme.colors.surfaceElevated
+    return when (resolvePlayerPillRenderMode(hideBackground, MpxTheme.appearance.playerPillStyle, hazeState != null)) {
+        PlayerPillRenderMode.HIDDEN -> this.clip(shape)
+
+        PlayerPillRenderMode.MINIMAL -> this
             .clip(shape)
-            .background(MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA), shape)
+            .background(baseColor.copy(alpha = PLAYER_PILL_SURFACE_ALPHA), shape)
             .border(MpxHairline, MpxTheme.colors.border.copy(alpha = PLAYER_PILL_BORDER_ALPHA), shape)
 
-        PlayerPillStyle.FROSTED -> {
-            val frostWash = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.10f),
-                    Color.White.copy(alpha = 0.04f),
+        PlayerPillRenderMode.FROSTED_BLUR -> this
+            .clip(shape)
+            .hazeEffect(
+                state = checkNotNull(hazeState),
+                style = HazeDefaults.style(
+                    blurRadius = PLAYER_PILL_FROST_BLUR_RADIUS,
+                    backgroundColor = baseColor,
+                    tint = HazeDefaults.tint(baseColor.copy(alpha = PLAYER_PILL_FROST_TINT_ALPHA)),
                 ),
             )
-            this
-                .clip(shape)
-                .background(Color(0xFF181A22).copy(alpha = 0.64f), shape)
-                .background(frostWash, shape)
-                .border(MpxHairline, Color.White.copy(alpha = 0.24f), shape)
-        }
+            .border(MpxHairline, Color.White.copy(alpha = PLAYER_PILL_FROST_BORDER_ALPHA), shape)
 
-        PlayerPillStyle.SOLID -> this
+        PlayerPillRenderMode.FROSTED_FALLBACK_SCRIM -> this
             .clip(shape)
-            .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.98f), shape)
+            .background(baseColor.copy(alpha = PLAYER_PILL_FROST_FALLBACK_ALPHA), shape)
+            .border(MpxHairline, Color.White.copy(alpha = PLAYER_PILL_FROST_BORDER_ALPHA), shape)
+
+        PlayerPillRenderMode.SOLID -> this
+            .clip(shape)
+            .background(baseColor.copy(alpha = 0.98f), shape)
             .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.85f), shape)
     }
 }
@@ -147,6 +191,11 @@ fun FloatingIsland(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val useThemePillStyle = backgroundColor == Color.Unspecified && borderColor == Color.Unspecified
+    val disableShadow = shouldDisablePillShadow(
+        hideBackground = hideBackground,
+        useThemePillStyle = useThemePillStyle,
+        pillStyle = MpxTheme.appearance.playerPillStyle,
+    )
     val resolvedBg = if (backgroundColor == Color.Unspecified) {
         MpxTheme.colors.surfaceElevated.copy(alpha = PLAYER_PILL_SURFACE_ALPHA)
     } else {
@@ -161,7 +210,7 @@ fun FloatingIsland(
     Box(
         modifier = (if (consumeTouches) Modifier.consumeUnconsumedPointerEvents() else Modifier)
             .then(modifier)
-            .shadow(elevation = if (hideBackground) 0.dp else elevation, shape = shape, clip = false)
+            .shadow(elevation = if (disableShadow) 0.dp else elevation, shape = shape, clip = false)
             .then(
                 if (useThemePillStyle) {
                     Modifier.playerPillSurface(hideBackground = hideBackground, shape = shape)
