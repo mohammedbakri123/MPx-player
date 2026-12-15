@@ -10,11 +10,11 @@ import org.junit.Test
 class SubtitleStyleTest {
 
     @Test
-    fun `subtitleMpvOptions keeps default ASS override and omits sub-border-style when all visual fields are default`() {
+    fun `subtitleMpvOptions keeps default ASS override and resets sub-border-style when all visual fields are default`() {
         val options = subtitleMpvOptions(AppSettings())
         assertEquals("#FFFFFFFF", options["sub-color"])
         assertEquals("#00000000", options["sub-back-color"])
-        assertNull(options["sub-border-style"])
+        assertEquals("outline-and-shadow", options["sub-border-style"])
         assertEquals("#FF000000", options["sub-border-color"])
         assertEquals("3", options["sub-border-size"])
         assertEquals("55", options["sub-font-size"])
@@ -31,7 +31,7 @@ class SubtitleStyleTest {
         val options = subtitleMpvOptions(AppSettings(subtitleStyle = "Yellow", subtitleTextColor = "Preset"))
         assertEquals("#FFFFFF00", options["sub-color"])
         assertEquals("#00000000", options["sub-back-color"])
-        assertNull(options["sub-border-style"])
+        assertEquals("outline-and-shadow", options["sub-border-style"])
         assertEquals("#FF000000", options["sub-border-color"])
         assertEquals("3", options["sub-border-size"])
         assertEquals("55", options["sub-font-size"])
@@ -129,9 +129,15 @@ class SubtitleStyleTest {
     }
 
     @Test
-    fun `subtitleMpvOptions sets sub-border-style background-box only when background color is not Transparent`() {
-        assertNull(subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "Transparent"))["sub-border-style"])
-        assertNull(subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "transparent"))["sub-border-style"])
+    fun `subtitleMpvOptions always emits sub-border-style, background-box for a background color and outline-and-shadow for Transparent`() {
+        assertEquals(
+            "outline-and-shadow",
+            subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "Transparent"))["sub-border-style"],
+        )
+        assertEquals(
+            "outline-and-shadow",
+            subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "transparent"))["sub-border-style"],
+        )
         assertEquals(
             "background-box",
             subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "SemiBlack"))["sub-border-style"],

@@ -142,8 +142,12 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
         subtitleColorMpv(settings.subtitleTextColor)
     }
     options["sub-back-color"] = subtitleColorMpv(settings.subtitleBackgroundColor)
-    if (!settings.subtitleBackgroundColor.equals("Transparent", ignoreCase = true)) {
-        options["sub-border-style"] = "background-box"
+    // Always emit: omitting the key would latch background-box in the live
+    // mpv instance when the user toggles back to Transparent.
+    options["sub-border-style"] = if (!settings.subtitleBackgroundColor.equals("Transparent", ignoreCase = true)) {
+        "background-box"
+    } else {
+        "outline-and-shadow"
     }
     options["sub-border-color"] = subtitleColorMpv(settings.subtitleBorderColor)
     options["sub-border-size"] = when (settings.subtitleBorderThickness.lowercase()) {
