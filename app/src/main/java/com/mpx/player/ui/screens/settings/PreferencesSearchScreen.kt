@@ -55,6 +55,7 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.theme_option_dark, null, "dark,theme,night,black", "appearance"),
     SettingsSearchEntry(R.string.theme_option_light, null, "light,theme,white", "appearance"),
     SettingsSearchEntry(R.string.palette_section_title, null, "accent,color,palette,blue,emerald,violet,amber,rose,teal", "appearance"),
+    SettingsSearchEntry(R.string.pref_app_icon_title, R.string.pref_app_icon_summary, "icon,app icon,launcher,logo,badge,shortcut,custom", "app_icon_settings"),
     SettingsSearchEntry(R.string.pref_layout_title, R.string.pref_layout_summary, "layout,buttons,menu,customize", "layout"),
     SettingsSearchEntry(R.string.settings_category_language, R.string.settings_category_language_sub, "language,locale,arabic,english,spanish", "language"),
     SettingsSearchEntry(R.string.settings_category_tabs, R.string.settings_category_tabs_sub, "tabs,navigation,bottom,hide,home,local,music,network,me,tracks,albums,artists,playlists,folders", "tabs"),

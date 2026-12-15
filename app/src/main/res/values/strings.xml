@@ -1399,4 +1399,61 @@
     <string name="player_seekbar_thickness_thin">Thin</string>
     <string name="player_seekbar_thickness_medium">Medium</string>
     <string name="player_seekbar_thickness_thick">Thick</string>
+
+    <!-- Customizable App Icon -->
+    <string name="pref_app_icon_title">App icon</string>
+    <string name="pref_app_icon_summary">Customize launcher background, logo finish, or custom color</string>
+    <string name="app_icon_preview">Preview</string>
+    <string name="app_icon_current">Current icon</string>
+    <string name="app_icon_pending">Tap Apply to switch</string>
+    <string name="app_icon_section_logo">Logo finish</string>
+    <string name="app_icon_logo_hint">Finishes with strong contrast on this background are selectable</string>
+    <string name="app_icon_custom_logo_hint">Choose any logo finish for your custom background color</string>
+    <string name="app_icon_custom_background">Custom color</string>
+    <string name="app_icon_custom_background_hint">Pick any color for your home-screen shortcut; the app drawer uses the closest built-in match</string>
+    <string name="app_icon_custom_requested">Custom</string>
+    <string name="app_icon_custom_native_match">App drawer</string>
+    <string name="app_icon_use_wallpaper_colors">Use wallpaper accent</string>
+    <string name="app_icon_apply">Apply icon</string>
+    <string name="app_icon_create_custom_shortcut">Pin custom home-screen shortcut</string>
+    <string name="app_icon_confirm_title">Change app icon?</string>
+    <string name="app_icon_confirm_message">Switch the launcher icon to %1$s? Your home screen may briefly refresh.</string>
+    <string name="app_icon_confirm_custom_message">Switch the app-drawer icon to the closest match (%1$s) and pin your exact custom color to the home screen?</string>
+    <string name="app_icon_confirm_action">Change</string>
+    <string name="app_icon_name_combined">%1$s · %2$s</string>
+    <string name="app_icon_applied_snackbar">App icon updated to %1$s</string>
+    <string name="app_icon_change_failed">Could not update the app icon on this device</string>
+    <string name="app_icon_shortcut_requested">Confirm the prompt to add your custom icon to the home screen</string>
+    <string name="app_icon_shortcut_updated">Custom home-screen shortcut updated</string>
+    <string name="app_icon_shortcut_unsupported">Your launcher does not support pinned custom shortcuts</string>
+
+    <string name="app_icon_logo_light3d">3D Light</string>
+    <string name="app_icon_logo_dark3d">3D Dark</string>
+    <string name="app_icon_logo_gradient">Gradient</string>
+    <string name="app_icon_logo_monowhite">Mono White</string>
+    <string name="app_icon_logo_monoblack">Mono Black</string>
+
+    <string name="app_icon_bg_black">Black</string>
+    <string name="app_icon_bg_white">White</string>
+    <string name="app_icon_bg_charcoal">Charcoal</string>
+    <string name="app_icon_bg_indigo">Indigo</string>
+    <string name="app_icon_bg_violet">Violet</string>
+    <string name="app_icon_bg_lagoon">Lagoon</string>
+    <string name="app_icon_bg_azure">Azure</string>
+    <string name="app_icon_bg_lilac">Lilac</string>
+    <string name="app_icon_bg_mint">Mint</string>
+    <string name="app_icon_bg_ember">Ember</string>
+    <string name="app_icon_bg_crimson">Crimson</string>
+    <string name="app_icon_bg_rose">Rose</string>
+    <string name="app_icon_bg_peach">Peach</string>
+    <string name="app_icon_bg_amber">Amber</string>
+    <string name="app_icon_bg_lemon">Lemon</string>
+    <string name="app_icon_bg_lime">Lime</string>
+    <string name="app_icon_bg_forest">Forest</string>
+    <string name="app_icon_bg_teal">Teal</string>
+    <string name="app_icon_bg_sky">Sky</string>
+    <string name="app_icon_bg_cobalt">Cobalt</string>
+    <string name="app_icon_bg_plum">Plum</string>
+    <string name="app_icon_bg_cocoa">Cocoa</string>
+    <string name="app_icon_bg_wallpaper">Wallpaper</string>
 </resources>

@@ -32,6 +32,7 @@ import com.mpx.player.ui.app.MpxApp
 import com.mpx.player.ui.app.MpxAppearanceCallbacks
 import com.mpx.player.ui.app.MpxLocalizedCompositionHost
 import com.mpx.player.ui.screens.player.PlayerActivity
+import com.mpx.player.ui.screens.settings.appicon.LauncherIconManager
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.isSystemAnimatorDisabled
 import com.mpx.player.util.LocaleHelper
@@ -127,6 +128,8 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_MPx)
         super.onCreate(savedInstanceState)
         currentSettings = settingsRepository.load()
+        runCatching { LauncherIconManager.reconcile(applicationContext) }
+        LauncherIconManager.refreshTaskIcon(this)
 
         checkOpenPlayerIntent(intent)
 
