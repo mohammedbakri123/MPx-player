@@ -123,6 +123,14 @@ internal fun resolvePlayerPillRenderMode(
     }
 }
 
+internal fun resolvePlayerSheetRenderMode(
+    hasHazeState: Boolean,
+): PlayerPillRenderMode = if (hasHazeState) {
+    PlayerPillRenderMode.FROSTED_BLUR
+} else {
+    PlayerPillRenderMode.FROSTED_FALLBACK_SCRIM
+}
+
 internal fun shouldDisablePillShadow(
     hideBackground: Boolean,
     useThemePillStyle: Boolean,
@@ -170,6 +178,39 @@ internal fun Modifier.playerPillSurface(
             .clip(shape)
             .background(baseColor.copy(alpha = 0.98f), shape)
             .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.85f), shape)
+    }
+}
+
+/**
+ * Shared frosted glass surface for all player sheets, popovers, and overlays.
+ * Uses live Haze blur (`22.dp`, dark-theme frost tint `0.58f`, `0.24f` white border)
+ * matching [playerPillSurface] when [LocalMpxHazeState] is available, and falls back
+ * honestly to the matching translucent frost scrim (`0.80f`) when no live Haze source
+ * is present (e.g., `Minimal` or `Solid` pill `SurfaceView` playback).
+ */
+@Composable
+internal fun Modifier.playerSheetFrostSurface(
+    shape: Shape = RoundedCornerShape(20.dp),
+): Modifier {
+    val hazeState = LocalMpxHazeState.current
+    val baseColor = MpxTheme.colors.surfaceElevated
+    return when (resolvePlayerSheetRenderMode(hasHazeState = hazeState != null)) {
+        PlayerPillRenderMode.FROSTED_BLUR -> this
+            .clip(shape)
+            .hazeEffect(
+                state = checkNotNull(hazeState),
+                style = HazeDefaults.style(
+                    blurRadius = PLAYER_PILL_FROST_BLUR_RADIUS,
+                    backgroundColor = baseColor,
+                    tint = HazeDefaults.tint(baseColor.copy(alpha = PLAYER_PILL_FROST_TINT_ALPHA)),
+                ),
+            )
+            .border(MpxHairline, Color.White.copy(alpha = PLAYER_PILL_FROST_BORDER_ALPHA), shape)
+
+        else -> this
+            .clip(shape)
+            .background(baseColor.copy(alpha = PLAYER_PILL_FROST_FALLBACK_ALPHA), shape)
+            .border(MpxHairline, Color.White.copy(alpha = PLAYER_PILL_FROST_BORDER_ALPHA), shape)
     }
 }
 

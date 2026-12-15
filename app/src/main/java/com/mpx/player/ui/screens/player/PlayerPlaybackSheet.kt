@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,7 +17,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -54,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -62,15 +60,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.PlayerMenuPosition
 import com.mpx.player.playback.MediaInfo
 import com.mpx.player.playback.PlaybackController
 import com.mpx.player.playback.PlaybackState
-import com.mpx.player.ui.components.MpxBottomSheet
+import com.mpx.player.ui.screens.player.components.consumeUnconsumedPointerEvents
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetAspectPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetAudioDelayPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetAudioTracksPage
@@ -86,6 +82,10 @@ import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSu
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSubtitleTracksPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetVideoFiltersPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetZoomPage
+import com.mpx.player.ui.screens.player.components.playbacksheet.SubtitleSettingsSubPage
+import com.mpx.player.ui.screens.player.components.playbacksheet.subtitleSettingsHeaderTitle
+import com.mpx.player.ui.screens.player.components.playerSheetFrostSurface
+import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
@@ -94,9 +94,9 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
  * Minimal anchored floating dropdown menu for in-playback controls.
  *
  * Keeps the video unobstructed in both landscape and portrait by floating
- * a compact 280dp popover in the top-end corner (mirroring automatically in
- * RTL) with a light dismiss scrim. Heavy slider/preview screens like
- * [PlaybackSheetPage.SubtitleSettings] open in a compact [MpxBottomSheet].
+ * a compact 280dp frosted popover in the configured corner (mirroring
+ * automatically in RTL) inside the player composition so Haze blurs live
+ * video frames when available.
  */
 enum class PlaybackSheetPage {
     Main,
@@ -143,6 +143,7 @@ data class PlaybackSheetState(
 @Composable
 fun PlayerPlaybackSheet(
     sheetState: PlaybackSheetState,
+    visible: Boolean = true,
 ) {
     val dismiss = { sheetState.onPageChange(null) }
     val initialPage = remember { sheetState.page }
@@ -168,80 +169,69 @@ fun PlayerPlaybackSheet(
     val subtitleReturnPage = remember {
         mutableStateOf(PlaybackSheetPage.Main)
     }
+    var subtitleSubPage by remember {
+        mutableStateOf<SubtitleSettingsSubPage?>(null)
+    }
+    val activeSubtitleSubPage = if (sheetState.page == PlaybackSheetPage.SubtitleSettings) {
+        subtitleSubPage
+    } else {
+        null
+    }
+
     val navigateBack: () -> Unit = {
-        when (sheetState.page) {
-            PlaybackSheetPage.SubtitleBrowse -> sheetState.onPageChange(PlaybackSheetPage.SubtitleTracks)
-            PlaybackSheetPage.SubtitleSettings,
-            PlaybackSheetPage.SubtitleDelay,
-            -> {
-                val target = subtitleReturnPage.value
-                subtitleReturnPage.value = PlaybackSheetPage.Main
-                if (target == PlaybackSheetPage.Main && openedDirectlyOnSubPage) {
-                    dismiss()
-                } else {
-                    sheetState.onPageChange(target)
+        if (sheetState.page == PlaybackSheetPage.SubtitleSettings && subtitleSubPage != null) {
+            subtitleSubPage = null
+        } else {
+            when (sheetState.page) {
+                PlaybackSheetPage.SubtitleBrowse -> sheetState.onPageChange(PlaybackSheetPage.SubtitleTracks)
+                PlaybackSheetPage.SubtitleSettings,
+                PlaybackSheetPage.SubtitleDelay,
+                -> {
+                    val target = subtitleReturnPage.value
+                    subtitleReturnPage.value = PlaybackSheetPage.Main
+                    if (target == PlaybackSheetPage.Main && openedDirectlyOnSubPage) {
+                        dismiss()
+                    } else {
+                        sheetState.onPageChange(target)
+                    }
                 }
-            }
-            PlaybackSheetPage.Zoom,
-            PlaybackSheetPage.MediaInfo,
-            -> sheetState.onPageChange(PlaybackSheetPage.More)
-            PlaybackSheetPage.Main -> dismiss()
-            else -> {
-                if (openedDirectlyOnSubPage && sheetState.page == initialPage) {
-                    dismiss()
-                } else {
-                    sheetState.onPageChange(PlaybackSheetPage.Main)
+                PlaybackSheetPage.Zoom,
+                PlaybackSheetPage.MediaInfo,
+                -> sheetState.onPageChange(PlaybackSheetPage.More)
+                PlaybackSheetPage.Main -> dismiss()
+                else -> {
+                    if (openedDirectlyOnSubPage && sheetState.page == initialPage) {
+                        dismiss()
+                    } else {
+                        sheetState.onPageChange(PlaybackSheetPage.Main)
+                    }
                 }
             }
         }
     }
-    BackHandler(enabled = sheetState.page != PlaybackSheetPage.Main, onBack = navigateBack)
+    BackHandler(enabled = visible) {
+        if (activeSubtitleSubPage != null) {
+            navigateBack()
+        } else if (sheetState.page != PlaybackSheetPage.Main &&
+            !(openedDirectlyOnSubPage && sheetState.page == initialPage)
+        ) {
+            navigateBack()
+        } else {
+            dismiss()
+        }
+    }
 
     val scrollState = rememberScrollState()
     LaunchedEffect(sheetState.page) {
+        if (sheetState.page != PlaybackSheetPage.SubtitleSettings) {
+            subtitleSubPage = null
+        }
         if (sheetState.page == PlaybackSheetPage.Main || sheetState.page == PlaybackSheetPage.SubtitleTracks) {
             subtitleReturnPage.value = PlaybackSheetPage.Main
         }
-        scrollState.scrollTo(0)
     }
-
-    // Subtitle Styling has color swatches, sliders, and a live preview card:
-    // render it in a roomy bottom sheet instead of squeezing into a 280dp popover.
-    if (sheetState.page == PlaybackSheetPage.SubtitleSettings) {
-        MpxBottomSheet(
-            onDismiss = dismiss,
-            sheetState = sheetState.sheetState,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp)
-                    .align(Alignment.CenterHorizontally),
-            ) {
-                DropdownSubHeader(
-                    title = stringResource(titleRes),
-                    showBack = true,
-                    onBack = navigateBack,
-                    onDismiss = dismiss,
-                )
-                HorizontalDivider(
-                    color = MpxTheme.colors.border.copy(alpha = 0.45f),
-                    thickness = MpxHairline,
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                ) {
-                    PlaybackSheetSubtitleSettingsPage(
-                        currentSettings = sheetState.currentSettings,
-                        onSettingsChanged = sheetState.onSettingsChanged,
-                    )
-                }
-            }
-        }
-        return
+    LaunchedEffect(sheetState.page, activeSubtitleSubPage) {
+        scrollState.scrollTo(0)
     }
 
     val maxPopoverHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp.coerceAtMost(460.dp)
@@ -256,106 +246,114 @@ fun PlayerPlaybackSheet(
         PlayerMenuPosition.BOTTOM_RIGHT -> TransformOrigin(1f, 1f)
         PlayerMenuPosition.BOTTOM_LEFT -> TransformOrigin(0f, 1f)
     }
-    var popoverVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { popoverVisible = true }
+    var mounted by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { mounted = true }
+    val isPopoverVisible = visible && mounted
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (isPopoverVisible) 0.24f else 0f,
+        animationSpec = tween(durationMillis = if (isPopoverVisible) 140 else 110),
+        label = "playbackSheetScrimAlpha",
+    )
 
-    Dialog(
-        onDismissRequest = {
-            if (sheetState.page != PlaybackSheetPage.Main &&
-                !(openedDirectlyOnSubPage && sheetState.page == initialPage)
-            ) {
-                navigateBack()
-            } else {
-                dismiss()
-            }
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.20f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = dismiss,
-                )
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(top = 10.dp, end = 12.dp, start = 12.dp, bottom = 12.dp),
-            contentAlignment = popoverAlignment,
-        ) {
-            AnimatedVisibility(
-                visible = popoverVisible,
-                enter = scaleIn(
-                    initialScale = 0.92f,
-                    transformOrigin = popoverOrigin,
-                    animationSpec = tween(150),
-                ) + fadeIn(tween(140)),
-                exit = scaleOut(
-                    targetScale = 0.94f,
-                    transformOrigin = popoverOrigin,
-                    animationSpec = tween(110),
-                ) + fadeOut(tween(110)),
-            ) {
-                val popoverShape = RoundedCornerShape(20.dp)
-                Column(
-                    modifier = Modifier
-                        .width(280.dp)
-                        .heightIn(max = maxPopoverHeight)
-                        .shadow(elevation = 16.dp, shape = popoverShape, clip = false)
-                        .clip(popoverShape)
-                        .background(MpxTheme.colors.surfaceElevated.copy(alpha = 0.97f))
-                        .border(
-                            width = MpxHairline,
-                            color = MpxTheme.colors.border.copy(alpha = 0.65f),
-                            shape = popoverShape,
-                        )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = scrimAlpha))
+            .then(
+                if (visible) {
+                    Modifier
+                        .consumeUnconsumedPointerEvents()
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = {},
+                            onClick = dismiss,
                         )
-                        .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
+                } else {
+                    Modifier
+                },
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(top = 10.dp, end = 12.dp, start = 12.dp, bottom = 12.dp),
+        contentAlignment = popoverAlignment,
+    ) {
+        AnimatedVisibility(
+            visible = isPopoverVisible,
+            enter = scaleIn(
+                initialScale = 0.92f,
+                transformOrigin = popoverOrigin,
+                animationSpec = tween(150),
+            ) + fadeIn(tween(140)),
+            exit = scaleOut(
+                targetScale = 0.94f,
+                transformOrigin = popoverOrigin,
+                animationSpec = tween(110),
+            ) + fadeOut(tween(110)),
+        ) {
+            val popoverShape = RoundedCornerShape(20.dp)
+            val hasLiveHaze = LocalMpxHazeState.current != null
+            val headerTitle = if (activeSubtitleSubPage != null) {
+                subtitleSettingsHeaderTitle(activeSubtitleSubPage.titleRes)
+            } else {
+                stringResource(titleRes)
+            }
+            Column(
+                modifier = Modifier
+                    .width(280.dp)
+                    .heightIn(max = maxPopoverHeight)
+                    .then(
+                        if (hasLiveHaze) {
+                            Modifier
+                        } else {
+                            Modifier.shadow(elevation = 16.dp, shape = popoverShape, clip = false)
+                        },
+                    )
+                    .playerSheetFrostSurface(shape = popoverShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
                         ),
-                ) {
-                    if (sheetState.page != PlaybackSheetPage.Main) {
-                        val showBack = !(openedDirectlyOnSubPage && sheetState.page == initialPage)
-                        DropdownSubHeader(
-                            title = stringResource(titleRes),
-                            showBack = showBack,
-                            onBack = navigateBack,
-                            onDismiss = dismiss,
-                        )
-                        HorizontalDivider(
-                            color = MpxTheme.colors.border.copy(alpha = 0.45f),
-                            thickness = MpxHairline,
-                        )
-                    }
+                    ),
+            ) {
+                if (sheetState.page != PlaybackSheetPage.Main) {
+                    val showBack = !(openedDirectlyOnSubPage &&
+                        sheetState.page == initialPage &&
+                        activeSubtitleSubPage == null)
+                    DropdownSubHeader(
+                        title = headerTitle,
+                        showBack = showBack,
+                        onBack = navigateBack,
+                        onDismiss = dismiss,
+                    )
+                    HorizontalDivider(
+                        color = MpxTheme.colors.border.copy(alpha = 0.45f),
+                        thickness = MpxHairline,
+                    )
+                }
 
-                    val contentPadding = if (sheetState.page == PlaybackSheetPage.Main || sheetState.page == PlaybackSheetPage.More) {
-                        6.dp
-                    } else {
-                        12.dp
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(scrollState)
-                            .padding(contentPadding),
-                    ) {
-                        PlaybackSheetPageContent(
-                            sheetState = sheetState,
-                            dismiss = dismiss,
-                            onSetSubtitleReturnPage = { subtitleReturnPage.value = it },
-                        )
-                    }
+                val contentPadding = if (sheetState.page == PlaybackSheetPage.Main || sheetState.page == PlaybackSheetPage.More) {
+                    6.dp
+                } else {
+                    12.dp
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(contentPadding),
+                ) {
+                    PlaybackSheetPageContent(
+                        sheetState = sheetState,
+                        subtitleSubPage = activeSubtitleSubPage,
+                        onSubtitleSubPageChange = { subtitleSubPage = it },
+                        dismiss = dismiss,
+                        onSetSubtitleReturnPage = { subtitleReturnPage.value = it },
+                    )
                 }
             }
         }
@@ -423,16 +421,24 @@ private fun DropdownSubHeader(
 @Composable
 private fun PlaybackSheetPageContent(
     sheetState: PlaybackSheetState,
+    subtitleSubPage: SubtitleSettingsSubPage?,
+    onSubtitleSubPageChange: (SubtitleSettingsSubPage?) -> Unit,
     dismiss: () -> Unit,
     onSetSubtitleReturnPage: (PlaybackSheetPage) -> Unit,
 ) {
     AnimatedContent(
-        targetState = sheetState.page,
+        targetState = sheetState.page to subtitleSubPage,
         transitionSpec = {
-            val forward = targetState != PlaybackSheetPage.Main &&
-                !(initialState == PlaybackSheetPage.SubtitleBrowse && targetState == PlaybackSheetPage.SubtitleTracks) &&
-                !(initialState == PlaybackSheetPage.Zoom && targetState == PlaybackSheetPage.More) &&
-                !(initialState == PlaybackSheetPage.MediaInfo && targetState == PlaybackSheetPage.More)
+            val forward = when {
+                initialState.first == PlaybackSheetPage.SubtitleSettings &&
+                    targetState.first == PlaybackSheetPage.SubtitleSettings ->
+                    targetState.second != null
+                else ->
+                    targetState.first != PlaybackSheetPage.Main &&
+                        !(initialState.first == PlaybackSheetPage.SubtitleBrowse && targetState.first == PlaybackSheetPage.SubtitleTracks) &&
+                        !(initialState.first == PlaybackSheetPage.Zoom && targetState.first == PlaybackSheetPage.More) &&
+                        !(initialState.first == PlaybackSheetPage.MediaInfo && targetState.first == PlaybackSheetPage.More)
+            }
             val dir = if (forward) 1 else -1
             (slideInHorizontally(animationSpec = tween(160)) { it / 6 * dir } + fadeIn(tween(150)))
                 .togetherWith(
@@ -440,7 +446,7 @@ private fun PlaybackSheetPageContent(
                 )
         },
         label = "playbackDropdownPageTransition",
-    ) { currentPage ->
+    ) { (currentPage, currentSubtitleSubPage) ->
         Column(modifier = Modifier.fillMaxWidth()) {
             when (currentPage) {
                 PlaybackSheetPage.Main -> PlaybackSheetMainPage(
@@ -535,6 +541,8 @@ private fun PlaybackSheetPageContent(
                 PlaybackSheetPage.SubtitleSettings -> PlaybackSheetSubtitleSettingsPage(
                     currentSettings = sheetState.currentSettings,
                     onSettingsChanged = sheetState.onSettingsChanged,
+                    activeSubPage = currentSubtitleSubPage,
+                    onSubPageChange = onSubtitleSubPageChange,
                 )
                 PlaybackSheetPage.MediaInfo -> PlaybackSheetMediaInfoPage(
                     mediaKey = "${sheetState.state.currentItem?.id}|${sheetState.state.activeDecoderName}",

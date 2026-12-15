@@ -71,10 +71,12 @@ import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
+import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.PipUtils
 import com.mpx.player.util.ThumbnailLoader
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -235,10 +237,13 @@ fun MusicPlayerView(
         )
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .offset { IntOffset(0, animatedDismissOffsetY.roundToInt()) }
+    val hazeState = LocalMpxHazeState.current
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier)
+                .offset { IntOffset(0, animatedDismissOffsetY.roundToInt()) }
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
@@ -380,22 +385,23 @@ fun MusicPlayerView(
         }
     }
 
-    if (showLyricsSheet) {
-        MusicLyricsBottomSheet(
-            item = item,
-            currentPositionMs = state.currentPositionMs,
-            durationMs = durationMs,
-            onSeekTo = { viewModel.seekTo(it) },
-            onDismiss = { showLyricsSheet = false },
-        )
-    }
+        if (showLyricsSheet) {
+            MusicLyricsBottomSheet(
+                item = item,
+                currentPositionMs = state.currentPositionMs,
+                durationMs = durationMs,
+                onSeekTo = { viewModel.seekTo(it) },
+                onDismiss = { showLyricsSheet = false },
+            )
+        }
 
-    if (showQueueSheet) {
-        MusicQueueBottomSheet(
-            state = state,
-            onSelectQueueItem = { viewModel.playLiveQueueItem(it) },
-            onDismiss = { showQueueSheet = false },
-        )
+        if (showQueueSheet) {
+            MusicQueueBottomSheet(
+                state = state,
+                onSelectQueueItem = { viewModel.playLiveQueueItem(it) },
+                onDismiss = { showQueueSheet = false },
+            )
+        }
     }
 }
 

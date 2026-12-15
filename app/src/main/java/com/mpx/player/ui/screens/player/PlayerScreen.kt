@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -83,6 +84,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.viewmodel.koinViewModel
@@ -396,36 +398,40 @@ fun PlayerScreen(
             ),
     ) {
         val audioItem = state.currentItem?.takeIf { !it.isVideo && !isInPipMode }
-        if (audioItem != null) {
-            MusicPlayerView(
-                state = state,
-                item = audioItem,
-                viewModel = viewModel,
-                isFavourite = isFavourite,
-                onToggleFavourite = { viewModel.toggleFavourite() },
-                onOpenSheet = { page -> playbackSheetPage = page },
-                onClose = onClose,
-                seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
-                seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
-                seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
-                onMorphDragDelta = onMorphDragDelta,
-                onMorphDragEnd = onMorphDragEnd,
-            )
-        } else {
-            val useFrostedPills = shouldUseTextureVideoSurface(MpxTheme.appearance.playerPillStyle)
-            val playerHazeState = remember { HazeState() }
-            var videoFrameTick by remember { mutableLongStateOf(0L) }
-            val shouldTrackVideoFrames = useFrostedPills && controlsVisible && !isInPipMode
+        val useFrostedPills = shouldUseTextureVideoSurface(MpxTheme.appearance.playerPillStyle)
+        val playerHazeState = remember { HazeState() }
+        val activeHazeState = if (audioItem != null || useFrostedPills) playerHazeState else null
 
-            LaunchedEffect(shouldTrackVideoFrames) {
-                if (shouldTrackVideoFrames) {
-                    videoFrameTick++
+        CompositionLocalProvider(
+            LocalMpxHazeState provides activeHazeState,
+        ) {
+            if (audioItem != null) {
+                MusicPlayerView(
+                    state = state,
+                    item = audioItem,
+                    viewModel = viewModel,
+                    isFavourite = isFavourite,
+                    onToggleFavourite = { viewModel.toggleFavourite() },
+                    onOpenSheet = { page -> playbackSheetPage = page },
+                    onClose = onClose,
+                    seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
+                    seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
+                    seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
+                    onMorphDragDelta = onMorphDragDelta,
+                    onMorphDragEnd = onMorphDragEnd,
+                )
+            } else {
+                var videoFrameTick by remember { mutableLongStateOf(0L) }
+                val shouldTrackVideoFrames = useFrostedPills &&
+                    !isInPipMode &&
+                    (controlsVisible || playbackSheetPage != null || showVideoEnhancements)
+
+                LaunchedEffect(shouldTrackVideoFrames) {
+                    if (shouldTrackVideoFrames) {
+                        videoFrameTick++
+                    }
                 }
-            }
 
-            CompositionLocalProvider(
-                LocalMpxHazeState provides if (useFrostedPills) playerHazeState else null,
-            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -585,57 +591,80 @@ fun PlayerScreen(
                     )
                 }
             }
-        }
 
-        if (!isInPipMode && !isAudioMode) {
-            VideoEnhancementsOverlay(
-                visible = showVideoEnhancements,
-                currentSettings = currentSettings,
-                onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
-                onDismiss = { showVideoEnhancements = false },
-            )
-        }
+            if (!isInPipMode && !isAudioMode) {
+                VideoEnhancementsOverlay(
+                    visible = showVideoEnhancements,
+                    currentSettings = currentSettings,
+                    onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
+                    onDismiss = { showVideoEnhancements = false },
+                )
+            }
 
-        if (showTutorial && !isInPipMode && !isAudioMode) {
-            PlayerTutorialOverlay(
-                step = tutorialStep,
-                onStepChange = { tutorialStep = it },
-                onDismiss = dismissTutorial,
-            )
-        }
-    }
+            if (showTutorial && !isInPipMode && !isAudioMode) {
+                PlayerTutorialOverlay(
+                    step = tutorialStep,
+                    onStepChange = { tutorialStep = it },
+                    onDismiss = dismissTutorial,
+                )
+            }
 
-    playbackSheetPage?.let { sheetPage ->
-        PlayerPlaybackSheet(
-            sheetState = PlaybackSheetState(
-                page = sheetPage,
-                onPageChange = { targetPage ->
-                    if (targetPage == PlaybackSheetPage.VideoFilters) {
-                        playbackSheetPage = null
-                        controlsVisible = false
-                        showVideoEnhancements = true
-                    } else {
-                        playbackSheetPage = targetPage
+            var renderedSheetPage by remember { mutableStateOf<PlaybackSheetPage?>(null) }
+            var sheetSessionId by remember { mutableIntStateOf(0) }
+            var lastSheetOpen by remember { mutableStateOf(false) }
+            val isSheetOpen = playbackSheetPage != null
+            if (isSheetOpen && !lastSheetOpen) {
+                sheetSessionId++
+            }
+            lastSheetOpen = isSheetOpen
+            if (playbackSheetPage != null) {
+                renderedSheetPage = playbackSheetPage
+            }
+            LaunchedEffect(isSheetOpen) {
+                if (!isSheetOpen) {
+                    delay(120)
+                    renderedSheetPage = null
+                }
+            }
+
+            if (!isInPipMode) {
+                renderedSheetPage?.let { sheetPage ->
+                    key(sheetSessionId) {
+                        PlayerPlaybackSheet(
+                            sheetState = PlaybackSheetState(
+                                page = sheetPage,
+                                onPageChange = { targetPage ->
+                                    if (targetPage == PlaybackSheetPage.VideoFilters) {
+                                        playbackSheetPage = null
+                                        controlsVisible = false
+                                        showVideoEnhancements = true
+                                    } else {
+                                        playbackSheetPage = targetPage
+                                    }
+                                },
+                                state = state,
+                                currentSettings = currentSettings,
+                                onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
+                                playbackController = viewModel,
+                                subtitleLauncher = subtitleLauncher,
+                                isFavourite = isFavourite,
+                                onToggleFavourite = { viewModel.toggleFavourite() },
+                                onEnterPip = enterPip,
+                                onToggleBackgroundPlay = toggleBackgroundPlay,
+                                onReplayTutorial = {
+                                    tutorialStep = 0
+                                    showTutorial = true
+                                },
+                                onAddToPlaylist = { state.currentItem?.let { viewModel.showAddToPlaylist(it) } },
+                                sheetState = playbackSheetState,
+                                getMediaInfo = { viewModel.getMediaInfo() },
+                            ),
+                            visible = isSheetOpen,
+                        )
                     }
-                },
-                state = state,
-                currentSettings = currentSettings,
-                onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
-                playbackController = viewModel,
-                subtitleLauncher = subtitleLauncher,
-                isFavourite = isFavourite,
-                onToggleFavourite = { viewModel.toggleFavourite() },
-                onEnterPip = enterPip,
-                onToggleBackgroundPlay = toggleBackgroundPlay,
-                onReplayTutorial = {
-                    tutorialStep = 0
-                    showTutorial = true
-                },
-                onAddToPlaylist = { state.currentItem?.let { viewModel.showAddToPlaylist(it) } },
-                sheetState = playbackSheetState,
-                getMediaInfo = { viewModel.getMediaInfo() },
-            ),
-        )
+                }
+            }
+        }
     }
 
     PlayerDialogs(
