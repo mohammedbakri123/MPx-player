@@ -10,12 +10,12 @@ No ads. No tracking. Your files stay on your device.
 
 ## Download
 
-**Latest: [v0.4.76](https://github.com/mohammedbakri123/MPx-player/releases/tag/v0.4.76)**
+**Latest: [v2.8.10](https://github.com/mohammedbakri123/MPx-player/releases/tag/v2.8.10)**
 
 Download the APK from [Releases](https://github.com/mohammedbakri123/MPx-player/releases/latest) — `arm64` for most modern phones, `armv7` for older 32-bit phones — then open it on your phone. Android will ask once to allow installs from your browser — that's normal for apps installed outside the Play Store.
 
 - Requires Android 7.0+ (API 24)
-- Current APK is ~22 MB (arm64), ~21 MB (armv7)
+- Current APK is ~22.3 MB (arm64), ~21.7 MB (armv7)
 
 > This is an active project under development. Releases are verified by green builds. If something breaks on your device, please report it — see [Community](#community) below.
 
@@ -25,14 +25,24 @@ Download the APK from [Releases](https://github.com/mohammedbakri123/MPx-player/
 - Local video and music, folders, playlists, history and favourites
 - Wide codec support via mpv, including files other players refuse
 - External subtitles — pick a `.srt` / `.ass` / `.ssa` / `.vtt` file while a video plays, and it stays selected
+- Subtitle customization — font size, colour and background, plus an ASS/SSA style override toggle; settings re-apply when the track changes
+- Video Enhancements sheet — brightness, contrast, saturation, Color EQ and tone mapping, in the same layout as the subtitles sheet
 - Media Information — codec, resolution, FPS, bitrate, audio and subtitle tracks, from the player sheet or by long-pressing a video in the list (Info icon)
 - Picture-in-Picture, double-tap to skip, resume where you left off
+- Player Layout Studio — rearrange the transport and header buttons, choose which playback-sheet sections and quick-action tiles show, and switch the floating pill transport on or off
+- Customizable progress bar with a Constant Seeking preset, a minimal now-playing mode, and a Continue Watching toggle
+- Dim watched videos and a NEW badge for videos added in the last 7 days (both toggleable in Settings); your last-played folder and video are highlighted
+- The player runs in its own screen, so rotation no longer gets stuck when you leave a video — videos stay portrait until you rotate, MX-style
+- Background video controls with a notification, and media preview artwork
 
 **Network**
 - Play a video straight from a pasted URL (mpv plays http(s) directly)
 
 **Look and feel**
-- True-black dark theme + light theme
+- Mono monochrome theme (the default), true-black dark theme + light theme
+- Appearance Studio — icon sizing, a thicker seek bar, and tile polish
+- Customizable app icons — pick your launcher icon from the icon studio, built around the new MPx emblem
+- Frost-blur (Haze) pills, dock and sheets that actually blur over the video
 - Translated into 9 languages (English, Arabic, German, Spanish, French, Hindi, Portuguese, Russian, Chinese)
 
 ## Screenshots
@@ -83,10 +93,10 @@ Full contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Roadmap
 
 - Smoother scrolling on Library / Music
-- MX-style rotation: videos stay portrait until you rotate
-- Better landscape player controls
 - More theme / accent colours
-- F-Droid listing (after the current fix round lands)
+- F-Droid listing — submitted as [fdroid/fdroiddata!57521](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/57521), awaiting a reviewer merge; the submitted metadata already tracks v2.8.10
+
+Recently shipped, so no longer on this list: the rotation fix (the player now runs in its own PlayerActivity, v2.8.4, with the landscape fixes in v2.8.6–v2.8.9) and the landscape player controls (landscape-aware quick menu, compact quick strip).
 
 See [open issues](https://github.com/mohammedbakri123/MPx-player/issues) for what's being worked on now. The current focus is fixing what's there before adding new features.
 
