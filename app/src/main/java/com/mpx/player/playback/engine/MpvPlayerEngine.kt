@@ -52,11 +52,25 @@ class MpvPlaybackException(
  * - Active decoder reporting via hwdec-current and video-codec properties
  * - Subtitle rendering with bundled subfont.ttf fallback font for libass and configurable styling overrides
  */
-class MpvPlayerEngine(
+class MpvPlayerEngine internal constructor(
     context: Context,
     initialDecoderMode: DecoderMode = DecoderMode.HW,
-    private val settingsRepository: AppSettingsRepository = SharedPrefsAppSettingsRepository(context),
+    private val settingsRepository: AppSettingsRepository,
+    port: MpvPort,
+    mainHandler: EngineHandler,
 ) : PlayerEngine {
+
+    constructor(
+        context: Context,
+        initialDecoderMode: DecoderMode = DecoderMode.HW,
+        settingsRepository: AppSettingsRepository = SharedPrefsAppSettingsRepository(context),
+    ) : this(
+        context = context,
+        initialDecoderMode = initialDecoderMode,
+        settingsRepository = settingsRepository,
+        port = RealMpvPort(),
+        mainHandler = RealEngineHandler(),
+    )
 
 
     companion object {
@@ -177,6 +191,8 @@ class MpvPlayerEngine(
             override fun loadSettings(): AppSettings =
                 loadSavedSubtitleSettings()
         },
+        port = port,
+        mainHandler = mainHandler,
     )
 
     private var queueProvider: () -> List<PlayableMedia> = { emptyList() }
@@ -368,18 +384,42 @@ class MpvPlayerEngine(
     }
 
 
-    override fun selectTrack(type: TrackType, id: String?) = tracks.selectTrack(type, id)
+    override fun selectTrack(type: TrackType, id: String?) {
+        if (type == TrackType.SUBTITLE && isSubtitleSelectionId(id)) {
+            subtitles.reapplySubtitleSettings()
+        }
+        tracks.selectTrack(type, id)
+    }
 
 
     override fun selectAudioTrack(groupIndex: Int, trackIndex: Int) =
         tracks.selectAudioTrack(groupIndex, trackIndex)
 
 
-    override fun selectSubtitleTrack(groupIndex: Int?, trackIndex: Int?) =
+    override fun selectSubtitleTrack(groupIndex: Int?, trackIndex: Int?) {
+        if (groupIndex != null && trackIndex != null) {
+            subtitles.reapplySubtitleSettings()
+        }
         tracks.selectSubtitleTrack(groupIndex, trackIndex)
+    }
 
-    override fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) =
+    override fun selectSecondarySubtitleTrack(groupIndex: Int?, trackIndex: Int?) {
+        if (groupIndex != null && trackIndex != null) {
+            subtitles.reapplySubtitleSettings()
+        }
         tracks.selectSecondarySubtitleTrack(groupIndex, trackIndex)
+    }
+
+    private fun isSubtitleSelectionId(id: String?): Boolean {
+        if (id.isNullOrBlank() || id == "-1") return false
+        val parts = id.split(":")
+        return if (parts.size == 2) {
+            parts[0].toIntOrNull() != null && parts[1].toIntOrNull() != null
+        } else {
+            val trackIdx = id.toIntOrNull()
+            trackIdx != null && trackIdx >= 0
+        }
+    }
 
     override fun getSecondarySubtitleTrackId(): Int? =
         tracks.getSecondarySubtitleTrackId()

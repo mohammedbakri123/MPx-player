@@ -120,6 +120,7 @@ class MpvSubtitleRendererTest {
     private class TestCoreHost : MpvCoreEngine.Host {
         var queue = mutableListOf<PlayableMedia>()
         var mediaIndex: Int = 0
+        var savedSettings: AppSettings = AppSettings()
 
         override fun hwdecValueFor(mode: DecoderMode): String = "mediacodec"
         override fun hwdecValueForStage(stage: MpvCoreEngine.DecoderStage): String = "mediacodec"
@@ -131,7 +132,7 @@ class MpvSubtitleRendererTest {
         override fun onFileLoaded() {}
         override fun getCurrentQueue(): List<PlayableMedia> = queue
         override fun getCurrentMediaIndex(): Int = mediaIndex
-        override fun loadSettings(): AppSettings = AppSettings()
+        override fun loadSettings(): AppSettings = savedSettings
     }
 
     private class TestRendererListener : PlayerEngine.Listener {
@@ -499,5 +500,149 @@ class MpvSubtitleRendererTest {
         renderer.cleanupForStopOrRelease()
 
         assertNull(core.pendingSubtitles)
+    }
+
+    @Test
+    fun `onFileLoaded reapplies pushed subtitle settings before auto-selecting embedded track`() {
+        val pushed = AppSettings(
+            subtitleSize = "Large",
+            subtitleTypeface = "Serif",
+            subtitleBackgroundColor = "SemiBlack",
+        )
+        renderer.applySubtitleSettings(pushed)
+        fakePort.propertyHistory.clear()
+
+        core.pendingSubtitles = null
+        fakePort.recordedProperties["track-list/count"] = 1
+        fakePort.recordedProperties["track-list/0/type"] = "sub"
+        fakePort.recordedProperties["track-list/0/id"] = 1
+        fakePort.recordedProperties["track-list/0/external"] = false
+        fakePort.recordedProperties["track-list/0/default"] = true
+        fakePort.recordedProperties["track-list/0/selected"] = false
+
+        renderer.onFileLoaded()
+
+        val assOverrideIndex = fakePort.propertyHistory.indexOfFirst { it.first == "sub-ass-override" }
+        val fontSizeIndex = fakePort.propertyHistory.indexOfFirst { it.first == "sub-font-size" }
+        val borderStyleIndex = fakePort.propertyHistory.indexOfFirst { it.first == "sub-border-style" }
+        val sidIndex = fakePort.propertyHistory.indexOfFirst { it.first == "sid" }
+
+        assertTrue(assOverrideIndex >= 0)
+        assertTrue(fontSizeIndex >= 0)
+        assertTrue(borderStyleIndex >= 0)
+        assertTrue(sidIndex > assOverrideIndex)
+        assertTrue(sidIndex > fontSizeIndex)
+        assertTrue(sidIndex > borderStyleIndex)
+        assertEquals("force", fakePort.recordedProperties["sub-ass-override"])
+        assertEquals("serif", fakePort.recordedProperties["sub-font"])
+        assertEquals("70", fakePort.recordedProperties["sub-font-size"])
+        assertEquals("background-box", fakePort.recordedProperties["sub-border-style"])
+        assertEquals("1", fakePort.recordedProperties["sid"])
+    }
+
+    @Test
+    fun `onFileLoaded reapplies pushed subtitle settings before dispatching pending subtitles`() {
+        renderer.applySubtitleSettings(
+            AppSettings(
+                subtitleTextColor = "Yellow",
+                subtitleAssOverride = "Force",
+            ),
+        )
+        fakePort.propertyHistory.clear()
+        fakePort.recordedCommands.clear()
+
+        core.activeMediaUri = "http://example.com/video.mp4"
+        core.activeMediaId = "m1"
+        core.pendingSubtitles = PendingSubtitles(
+            mediaUri = "http://example.com/video.mp4",
+            mediaId = "m1",
+            subtitles = listOf(
+                PendingSubtitle(
+                    uri = "http://example.com/sub.ass",
+                    flag = "select",
+                    title = "English",
+                ),
+            ),
+        )
+
+        renderer.onFileLoaded()
+
+        assertEquals("force", fakePort.recordedProperties["sub-ass-override"])
+        assertEquals("#FFFFFF00", fakePort.recordedProperties["sub-color"])
+        assertTrue(fakePort.propertyHistory.any { it.first == "sub-ass-override" && it.second == "force" })
+        assertTrue(
+            fakePort.recordedCommands.contains(
+                listOf("sub-add", "http://example.com/sub.ass", "select", "English"),
+            ),
+        )
+    }
+
+    @Test
+    fun `onFileLoaded falls back to saved settings when applySubtitleSettings has not been pushed`() {
+        fakeCoreHost.savedSettings = AppSettings(
+            subtitleSize = "Small",
+            subtitleAlignment = "Top",
+        )
+        fakePort.propertyHistory.clear()
+
+        renderer.onFileLoaded()
+
+        assertEquals("40", fakePort.recordedProperties["sub-font-size"])
+        assertEquals("top", fakePort.recordedProperties["sub-align-y"])
+        assertEquals("force", fakePort.recordedProperties["sub-ass-override"])
+    }
+
+    @Test
+    fun `reapplySubtitleSettings reapplies cached settings and no-ops after release`() {
+        renderer.applySubtitleSettings(AppSettings(subtitleSize = "Large"))
+        fakePort.propertyHistory.clear()
+
+        renderer.reapplySubtitleSettings()
+        assertTrue(fakePort.propertyHistory.any { it.first == "sub-font-size" && it.second == "70" })
+
+        core.release()
+        fakePort.propertyHistory.clear()
+        renderer.reapplySubtitleSettings()
+        assertTrue(fakePort.propertyHistory.isEmpty())
+    }
+
+    @Test
+    fun `cleanupForStopOrRelease clears cached subtitle settings`() {
+        renderer.applySubtitleSettings(AppSettings(subtitleSize = "Large"))
+        fakeCoreHost.savedSettings = AppSettings(subtitleSize = "Small")
+
+        renderer.cleanupForStopOrRelease()
+        fakePort.propertyHistory.clear()
+        renderer.onFileLoaded()
+
+        assertEquals("40", fakePort.recordedProperties["sub-font-size"])
+    }
+
+    @Test
+    fun `replaceMediaItem mid-playback reapplies subtitle settings before issuing sub-add`() {
+        renderer.applySubtitleSettings(
+            AppSettings(
+                subtitleSize = "Large",
+                subtitleAssOverride = "Scale",
+            ),
+        )
+        val initialMedia = PlayableMedia(
+            id = "m0",
+            title = "V0",
+            uri = "http://example.com/v0.mp4",
+        )
+        fakeCoreHost.queue = mutableListOf(initialMedia)
+        fakeCoreHost.mediaIndex = 0
+        core.fileLoadedForCurrentItem = true
+        fakePort.propertyHistory.clear()
+
+        val updatedMedia = initialMedia.copy(
+            externalSubtitles = listOf(sub("http://example.com/sub.ass", "ASS Track")),
+        )
+        val result = renderer.replaceMediaItem(0, updatedMedia)
+
+        assertEquals(ReplaceMediaItemResult.ISSUED, result)
+        assertTrue(fakePort.propertyHistory.any { it.first == "sub-font-size" && it.second == "70" })
+        assertTrue(fakePort.propertyHistory.any { it.first == "sub-ass-override" && it.second == "scale" })
     }
 }

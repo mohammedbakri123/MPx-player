@@ -97,16 +97,30 @@ fun resetSubtitleStyle(settings: AppSettings): AppSettings {
 }
 
 /**
- * Returns true when any visual subtitle style field differs from [AppSettings] defaults.
+ * Returns true when any visual subtitle style field or ASS override differs from [AppSettings] defaults.
  */
-fun hasCustomSubtitleStyle(settings: AppSettings): Boolean =
-    settings != resetSubtitleStyle(settings)
+fun hasCustomSubtitleStyle(settings: AppSettings): Boolean {
+    val reset = resetSubtitleStyle(settings)
+    if (settings == reset) return false
+    return settings.copy(
+        subtitleAssOverride = if (settings.subtitleAssOverride.equals(reset.subtitleAssOverride, ignoreCase = true)) {
+            reset.subtitleAssOverride
+        } else {
+            settings.subtitleAssOverride
+        },
+    ) != reset
+}
 
 /**
  * mpv libass options for the given settings. Keys are mpv option names
  * (without the leading "--"), values are the strings to pass to
- * setOptionString. The ASS-override entry is omitted when "Default" so
- * mpv keeps its own default.
+ * setOptionString.
+ *
+ * Sets `sub-border-style=background-box` whenever [AppSettings.subtitleBackgroundColor]
+ * is not `"Transparent"` (otherwise omitted so mpv keeps its default). When
+ * [AppSettings.subtitleAssOverride] is `"Default"`, `sub-ass-override` upgrades to
+ * `"force"` if [hasCustomSubtitleStyle] is true, and otherwise emits `"yes"` so mpv
+ * preserves ASS styling.
  */
 fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
     val options = linkedMapOf<String, String>()
@@ -128,6 +142,13 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
         subtitleColorMpv(settings.subtitleTextColor)
     }
     options["sub-back-color"] = subtitleColorMpv(settings.subtitleBackgroundColor)
+    // Always emit: omitting the key would latch background-box in the live
+    // mpv instance when the user toggles back to Transparent.
+    options["sub-border-style"] = if (!settings.subtitleBackgroundColor.equals("Transparent", ignoreCase = true)) {
+        "background-box"
+    } else {
+        "outline-and-shadow"
+    }
     options["sub-border-color"] = subtitleColorMpv(settings.subtitleBorderColor)
     options["sub-border-size"] = when (settings.subtitleBorderThickness.lowercase()) {
         "none" -> "0"
@@ -166,7 +187,11 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
         "scale" -> "scale"
         "force" -> "force"
         "strip" -> "strip"
-        else -> "yes" // mpv default: preserves ASS styling while allowing live reset from Force/Strip
+        else -> if (hasCustomSubtitleStyle(settings)) {
+            "force"
+        } else {
+            "yes" // mpv default: preserves ASS styling while allowing live reset from Force/Strip
+        }
     }
     // Subtitle timing (issue #79): runtime-changeable in mpv, applied live
     // by the same PlayerScreen push path as the other sub-* options.
@@ -177,8 +202,9 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
 }
 
 /**
- * When the user explicitly customizes visual subtitle styling (text color,
- * background, border, bold, or shadow) while ASS override is still "Default",
+ * When the user explicitly customizes visual subtitle styling (typeface, size,
+ * scale, alignment, bottom padding, style preset, text/background/border colors,
+ * border thickness, bold, or shadow) while ASS override is still "Default",
  * upgrade to "Force" so embedded ASS/SSA tracks actually honor the chosen look.
  * Users can still switch ASS override back to Default/Scale/Strip at any time.
  */
