@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.view.OrientationEventListener
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
@@ -160,15 +161,21 @@ internal class PlayerOrientationController(
             }
         }
 
+        val initialAspect = rememberedAspect ?: PlayerOrientationPolicy.aspectFromSourceGeometry(width, height, rotation)
+        if (!isTv && !multiWindow && !isAudio) {
+            seedInitialPhysicalOrientationIfUnknown(
+                settings = settings,
+                videoIsLandscape = initialAspect != null && initialAspect > 1.0,
+            )
+        }
+
         val target = PlayerOrientationPolicy.resolveTargetOrientation(
             settings = settings,
             isTv = isTv,
             isInMultiWindow = multiWindow,
             isAudio = isAudio,
             sensorOrientation = sensorOrientationFlow.value,
-            aspectProvider = {
-                rememberedAspect ?: PlayerOrientationPolicy.aspectFromSourceGeometry(width, height, rotation)
-            },
+            aspectProvider = { initialAspect },
         )
         applyOrientationIfChanged(target)
     }
@@ -244,6 +251,9 @@ internal class PlayerOrientationController(
                     val currentAspect = resolveVideoAspect(state)
                     val effectiveSensorOrientation = if (item?.isVideo == true) {
                         adaptiveTracker.onVideoAspectChanged(currentAspect)
+                        if (settings.autoScreenRotation) {
+                            adaptiveTracker.syncFollowedOrientationIfKnown()
+                        }
                         if (sensorOrientationFlow.value != adaptiveTracker.followedOrientation) {
                             sensorOrientationFlow.value = adaptiveTracker.followedOrientation
                         }
@@ -264,9 +274,18 @@ internal class PlayerOrientationController(
     }
 
     private suspend fun observePhysicalDeviceRotation() {
+        val currentState = playbackCoordinator.playbackState.value
+        val currentAspect = resolveVideoAspect(currentState)
+        if (currentState.currentItem?.isVideo != false) {
+            seedInitialPhysicalOrientationIfUnknown(
+                settings = settingsRepository.load(),
+                videoIsLandscape = currentAspect != null && currentAspect > 1.0,
+            )
+        }
+
         var debounceJob: Job? = null
         var pendingPhysical: PhysicalDeviceOrientation? = null
-        var lastCommittedPhysical: PhysicalDeviceOrientation? = null
+        var lastCommittedPhysical: PhysicalDeviceOrientation? = sensorOrientationFlow.value
 
         val listener = object : OrientationEventListener(activity) {
             override fun onOrientationChanged(orientation: Int) {
@@ -326,6 +345,36 @@ internal class PlayerOrientationController(
             listener.disable()
         }
     }
+
+    private fun seedInitialPhysicalOrientationIfUnknown(
+        settings: AppSettings,
+        videoIsLandscape: Boolean,
+    ) {
+        if (sensorOrientationFlow.value != null || adaptiveTracker.hasKnownPhysical) return
+        if (TvUtils.isTelevisionDevice(activity) || isInMultiWindowMode()) return
+        val rotation = currentDisplayRotation() ?: return
+        val initialPhysical = PlayerOrientationPolicy.physicalOrientationFromDisplayRotation(rotation) ?: return
+        adaptiveTracker.onPhysicalOrientation(
+            physical = initialPhysical,
+            autoScreenRotation = settings.autoScreenRotation,
+            videoIsLandscape = videoIsLandscape,
+            hasManualOverride = PlayerOrientationPolicy.manualOrientation != null,
+        )
+        val followed = adaptiveTracker.followedOrientation
+        if (followed != null && sensorOrientationFlow.value != followed) {
+            sensorOrientationFlow.value = followed
+        }
+    }
+
+    private fun currentDisplayRotation(): Int? = runCatching {
+        val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            activity.display
+        } else {
+            @Suppress("DEPRECATION")
+            activity.windowManager?.defaultDisplay
+        }
+        display?.rotation
+    }.getOrNull()
 
     fun syncOrientationFromLiveState() {
         if (isCurrentlyInPipMode() || activity.isFinishing || activity.isDestroyed) return
