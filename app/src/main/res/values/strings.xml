@@ -1465,4 +1465,22 @@
     <string name="app_icon_bg_plum">Plum</string>
     <string name="app_icon_bg_cocoa">Cocoa</string>
     <string name="app_icon_bg_wallpaper">Wallpaper</string>
+
+    <!-- Music Player Phase 1 -->
+    <string name="music_switch_to_video">Switch to video</string>
+    <string name="music_audio_output_title">Audio output</string>
+    <string name="music_audio_output_system">System output</string>
+    <string name="music_audio_output_change">Change output</string>
+    <string name="music_audio_output_current">Active</string>
+    <string name="music_audio_output_empty">No external audio devices detected</string>
+    <string name="music_visualizer_label">Visualizer</string>
+    <string name="music_visualizer_coming_soon">Visualizer coming soon</string>
+    <string name="music_ab_loop_set_a">Set A</string>
+    <string name="music_ab_loop_set_b">Set B</string>
+    <string name="music_ab_loop_clear">Clear A–B</string>
+    <string name="music_ab_loop_active">A–B Loop</string>
+    <string name="music_volume_cd">Volume</string>
+    <string name="music_info_cd">Media info</string>
+    <string name="music_lyrics_tap_hint">Tap for full lyrics</string>
+    <string name="music_mini_dismiss_cd">Dismiss mini player</string>
 </resources>

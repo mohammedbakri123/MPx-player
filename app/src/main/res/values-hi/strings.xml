@@ -1137,4 +1137,22 @@
     <string name="thumbnail_size_medium">मध्यम</string>
     <string name="thumbnail_size_large">बड़ा</string>
     <string name="subtitle_preview_sample">नमूना उपशीर्षक पाठ</string>
+
+    <!-- Music Player Phase 1 -->
+    <string name="music_switch_to_video">वीडियो पर स्विच करें</string>
+    <string name="music_audio_output_title">ऑडियो आउटपुट</string>
+    <string name="music_audio_output_system">सिस्टम आउटपुट</string>
+    <string name="music_audio_output_change">आउटपुट बदलें</string>
+    <string name="music_audio_output_current">सक्रिय</string>
+    <string name="music_audio_output_empty">कोई बाहरी ऑडियो डिवाइस नहीं मिला</string>
+    <string name="music_visualizer_label">विज़ुअलाइज़र</string>
+    <string name="music_visualizer_coming_soon">विज़ुअलाइज़र जल्द आ रहा है</string>
+    <string name="music_ab_loop_set_a">A सेट करें</string>
+    <string name="music_ab_loop_set_b">B सेट करें</string>
+    <string name="music_ab_loop_clear">A–B साफ़ करें</string>
+    <string name="music_ab_loop_active">A–B लूप</string>
+    <string name="music_volume_cd">वॉल्यूम</string>
+    <string name="music_info_cd">मीडिया जानकारी</string>
+    <string name="music_lyrics_tap_hint">पूरे बोल के लिए टैप करें</string>
+    <string name="music_mini_dismiss_cd">मिनी प्लेयर बंद करें</string>
 </resources>

@@ -1137,4 +1137,22 @@
     <string name="thumbnail_size_medium">中</string>
     <string name="thumbnail_size_large">大</string>
     <string name="subtitle_preview_sample">示例字幕文本</string>
+
+    <!-- Music Player Phase 1 -->
+    <string name="music_switch_to_video">切换到视频</string>
+    <string name="music_audio_output_title">音频输出</string>
+    <string name="music_audio_output_system">系统输出</string>
+    <string name="music_audio_output_change">切换输出</string>
+    <string name="music_audio_output_current">当前</string>
+    <string name="music_audio_output_empty">未检测到外部音频设备</string>
+    <string name="music_visualizer_label">可视化效果</string>
+    <string name="music_visualizer_coming_soon">可视化效果即将推出</string>
+    <string name="music_ab_loop_set_a">设 A 点</string>
+    <string name="music_ab_loop_set_b">设 B 点</string>
+    <string name="music_ab_loop_clear">清除 A–B</string>
+    <string name="music_ab_loop_active">A–B 循环</string>
+    <string name="music_volume_cd">音量</string>
+    <string name="music_info_cd">媒体信息</string>
+    <string name="music_lyrics_tap_hint">点击查看完整歌词</string>
+    <string name="music_mini_dismiss_cd">关闭迷你播放器</string>
 </resources>
