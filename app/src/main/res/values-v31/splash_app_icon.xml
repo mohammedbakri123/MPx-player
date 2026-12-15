@@ -2,302 +2,242 @@
 <resources>
     <style name="Theme.MPx.Splash.BlackLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_black</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_black_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.BlackGradient" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_black</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_black_gradient</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_gradient_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.BlackMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_black</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_black_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.WhiteDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_white</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_white_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_white</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.WhiteGradient" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_white</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_white_gradient</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_white</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_gradient_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.WhiteMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_white</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_white_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_white</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CharcoalLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_charcoal</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_charcoal_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_charcoal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CharcoalGradient" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_charcoal</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_charcoal_gradient</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_charcoal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_gradient_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CharcoalMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_charcoal</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_charcoal_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_charcoal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.IndigoLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_indigo</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_indigo_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_indigo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.IndigoMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_indigo</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_indigo_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_indigo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.VioletLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_violet</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_violet_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_violet</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.VioletGradient" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_violet</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_violet_gradient</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_violet</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_gradient_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.VioletMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_violet</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_violet_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_violet</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LagoonLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lagoon</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lagoon_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lagoon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LagoonMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lagoon</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lagoon_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lagoon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LagoonDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lagoon</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lagoon_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lagoon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.AzureDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_azure</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_azure_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_azure</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.AzureGradient" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_azure</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_azure_gradient</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_azure</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_gradient_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.AzureMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_azure</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_azure_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_azure</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LilacDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lilac</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lilac_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lilac</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LilacGradient" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lilac</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lilac_gradient</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lilac</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_gradient_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LilacMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lilac</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lilac_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lilac</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.MintDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_mint</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_mint_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_mint</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.MintGradient" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_mint</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_mint_gradient</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_mint</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_gradient_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.MintMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_mint</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_mint_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_mint</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.EmberLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_ember</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_ember_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_ember</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.EmberMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_ember</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_ember_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_ember</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.EmberDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_ember</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_ember_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_ember</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.EmberMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_ember</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_ember_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_ember</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CrimsonLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_crimson</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_crimson_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_crimson</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CrimsonMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_crimson</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_crimson_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_crimson</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.RoseDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_rose</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_rose_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_rose</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.RoseMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_rose</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_rose_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_rose</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.PeachDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_peach</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_peach_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_peach</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.PeachMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_peach</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_peach_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_peach</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.AmberDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_amber</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_amber_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_amber</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.AmberMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_amber</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_amber_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_amber</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LemonDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lemon</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lemon_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lemon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LemonMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lemon</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lemon_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lemon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LimeDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lime</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lime_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lime</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.LimeMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_lime</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_lime_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_lime</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.ForestLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_forest</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_forest_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_forest</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.ForestMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_forest</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_forest_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_forest</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.TealLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_teal</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_teal_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_teal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.TealDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_teal</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_teal_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_teal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.TealMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_teal</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_teal_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_teal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.TealMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_teal</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_teal_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_teal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.SkyDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_sky</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_sky_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_sky</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.SkyMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_sky</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_sky_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_sky</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CobaltLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_cobalt</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_cobalt_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_cobalt</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CobaltMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_cobalt</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_cobalt_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_cobalt</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.PlumLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_plum</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_plum_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_plum</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.PlumMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_plum</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_plum_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_plum</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CocoaLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_cocoa</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_cocoa_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_cocoa</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.CocoaMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_cocoa</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_cocoa_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_cocoa</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.WallpaperLight3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_wallpaper</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_wallpaper_light3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_wallpaper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_light3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.WallpaperDark3d" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_wallpaper</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_wallpaper_dark3d</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_wallpaper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_dark3d_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.WallpaperMonoWhite" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_wallpaper</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_wallpaper_monowhite</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_wallpaper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monowhite_foreground</item>
     </style>
     <style name="Theme.MPx.Splash.WallpaperMonoBlack" parent="Theme.MPx.Splash">
         <item name="android:windowSplashScreenBackground">@color/icon_bg_wallpaper</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_wallpaper_monoblack</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_wallpaper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monoblack_foreground</item>
     </style>
 </resources>
