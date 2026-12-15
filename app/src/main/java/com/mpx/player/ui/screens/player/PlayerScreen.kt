@@ -67,6 +67,8 @@ import com.mpx.player.ui.screens.player.components.PlayerTopChrome
 import com.mpx.player.ui.screens.player.components.PlayerTutorialOverlay
 import com.mpx.player.ui.screens.player.components.PlayerVideoSurface
 import com.mpx.player.ui.screens.player.components.VideoEnhancementsOverlay
+import com.mpx.player.ui.screens.player.components.VideoEnhancementsSubPage
+import com.mpx.player.ui.screens.player.components.handleVideoEnhancementsBack
 import com.mpx.player.ui.screens.player.components.playerChromeEnterTransition
 import com.mpx.player.ui.screens.player.components.playerChromeExitTransition
 import com.mpx.player.ui.screens.player.components.playerGestureDetector
@@ -120,10 +122,15 @@ fun PlayerScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     var playbackSheetPage by remember { mutableStateOf<PlaybackSheetPage?>(null) }
     var showVideoEnhancements by remember { mutableStateOf(false) }
+    var videoEnhancementsSubPage by remember { mutableStateOf<VideoEnhancementsSubPage?>(null) }
     val playbackSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     BackHandler(enabled = showVideoEnhancements && !isInPipMode) {
-        showVideoEnhancements = false
+        handleVideoEnhancementsBack(
+            activeSubPage = videoEnhancementsSubPage,
+            onSubPageChange = { videoEnhancementsSubPage = it },
+            onDismiss = { showVideoEnhancements = false },
+        )
     }
 
     var showTutorial by remember { mutableStateOf(false) }
@@ -597,6 +604,8 @@ fun PlayerScreen(
                     visible = showVideoEnhancements,
                     currentSettings = currentSettings,
                     onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
+                    activeSubPage = videoEnhancementsSubPage,
+                    onSubPageChange = { videoEnhancementsSubPage = it },
                     onDismiss = { showVideoEnhancements = false },
                 )
             }
@@ -637,6 +646,7 @@ fun PlayerScreen(
                                     if (targetPage == PlaybackSheetPage.VideoFilters) {
                                         playbackSheetPage = null
                                         controlsVisible = false
+                                        videoEnhancementsSubPage = null
                                         showVideoEnhancements = true
                                     } else {
                                         playbackSheetPage = targetPage
