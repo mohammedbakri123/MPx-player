@@ -1,6 +1,20 @@
 package com.mpx.player.ui.screens.settings.categories
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import com.mpx.player.ui.screens.settings.appicon.AppIconPreview
+import com.mpx.player.ui.screens.settings.appicon.CustomIconShortcut
+import com.mpx.player.ui.screens.settings.appicon.LauncherIcon
+import com.mpx.player.ui.screens.settings.appicon.LauncherIconManager
+import com.mpx.player.ui.screens.settings.appicon.launcherIconDisplayName
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,6 +69,7 @@ fun AppearanceCategorySection(
     onUpdate: (AppSettings) -> Unit,
     snackbarHostState: SnackbarHostState,
     scope: CoroutineScope,
+    onOpenAppIconSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -122,6 +137,61 @@ fun AppearanceCategorySection(
             settings = settings,
             onUpdate = onUpdate,
         )
+
+        if (onOpenAppIconSettings != null) {
+            val activeIcon = remember {
+                runCatching { LauncherIconManager.current(context) }.getOrDefault(LauncherIcon.Default)
+            }
+            val isCustomMode = remember {
+                CustomIconShortcut.appliedMode(context) == CustomIconShortcut.MODE_COLOR
+            }
+            val customBgColor = remember {
+                if (isCustomMode) Color(CustomIconShortcut.savedColor(context)) else null
+            }
+            val previewMark = remember {
+                if (isCustomMode) CustomIconShortcut.savedMark(context, activeIcon.mark) else activeIcon.mark
+            }
+            SettingsSubheader(text = stringResource(R.string.pref_app_icon_title))
+            SettingsGroupCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenAppIconSettings)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    AppIconPreview(
+                        background = activeIcon.background,
+                        mark = previewMark,
+                        size = 44.dp,
+                        customColor = customBgColor,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.pref_app_icon_title),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                            color = MpxTheme.colors.textPrimary,
+                        )
+                        Text(
+                            text = if (isCustomMode) {
+                                stringResource(R.string.app_icon_custom_background)
+                            } else {
+                                launcherIconDisplayName(activeIcon)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MpxTheme.colors.textMuted,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MpxTheme.colors.textMuted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
 
         SettingsSubheader(text = stringResource(R.string.appearance_surface_depth_header))
         SettingsGroupCard {

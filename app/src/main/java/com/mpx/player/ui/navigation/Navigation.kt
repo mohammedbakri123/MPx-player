@@ -25,6 +25,7 @@ sealed class Screen(val route: String) {
     data object Playlists : Screen("playlists")
     data object Settings : Screen("settings")
     data object OverlaySettings : Screen("overlay_settings")
+    data object AppIconSettings : Screen("app_icon_settings")
     // Issue #431: the Advanced settings screen (mpv.conf / input.conf
     // editor, config folder picker, Lua toggle, XML backup/restore).
     data object AdvancedSettings : Screen("advanced_settings")

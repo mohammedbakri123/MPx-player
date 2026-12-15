@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_bg_black">#FF000000</color>
+    <color name="icon_bg_white">#FFFFFFFF</color>
+    <color name="icon_bg_charcoal">#FF1C1D22</color>
+    <color name="icon_bg_indigo">#FF1F2A6B</color>
+    <color name="icon_bg_violet">#FF2E1065</color>
+    <color name="icon_bg_lagoon">#FF0F8B8D</color>
+    <color name="icon_bg_azure">#FFB3E5FC</color>
+    <color name="icon_bg_lilac">#FFDCCBFF</color>
+    <color name="icon_bg_mint">#FFCDF5E1</color>
+    <color name="icon_bg_ember">#FFFF6B35</color>
+    <color name="icon_bg_crimson">#FFB72E45</color>
+    <color name="icon_bg_rose">#FFFFB5CF</color>
+    <color name="icon_bg_peach">#FFFFD1B0</color>
+    <color name="icon_bg_amber">#FFFFC65C</color>
+    <color name="icon_bg_lemon">#FFFFEF93</color>
+    <color name="icon_bg_lime">#FFC5EA85</color>
+    <color name="icon_bg_forest">#FF176B4C</color>
+    <color name="icon_bg_teal">#FF2ABEA8</color>
+    <color name="icon_bg_sky">#FF83CBF3</color>
+    <color name="icon_bg_cobalt">#FF3156C6</color>
+    <color name="icon_bg_plum">#FF8A4BA7</color>
+    <color name="icon_bg_cocoa">#FF8A6044</color>
+    <color name="icon_bg_wallpaper">#FF6A76DB</color>
+</resources>

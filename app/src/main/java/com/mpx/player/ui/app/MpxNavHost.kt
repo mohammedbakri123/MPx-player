@@ -33,6 +33,7 @@ import com.mpx.player.ui.screens.network.NetworkScreen
 import com.mpx.player.ui.screens.settings.AdvancedSettingsScreen
 import com.mpx.player.ui.screens.settings.OverlaySettingsScreen
 import com.mpx.player.ui.screens.settings.SettingsScreen
+import com.mpx.player.ui.screens.settings.appicon.AppIconScreen
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxMotionStandard
 
@@ -184,6 +185,7 @@ internal fun MpxNavGraph(
                 SettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onOpenOverlaySettings = { navController.navigate(Screen.OverlaySettings.route) },
+                    onOpenAppIconSettings = { navController.navigate(Screen.AppIconSettings.route) },
                     onOpenAdvancedSettings = { navController.navigate(Screen.AdvancedSettings.route) },
                     onOpenAboutBeta = { navController.navigate(Screen.AboutBeta.route) },
                     currentLanguage = currentLanguage,
@@ -201,6 +203,13 @@ internal fun MpxNavGraph(
                 OverlaySettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
                     playbackCoordinator = playbackCoordinator,
+                )
+            }
+        }
+        composable(Screen.AppIconSettings.route) {
+            Box(scaffoldRouteModifier) {
+                AppIconScreen(
+                    onNavigateBack = { navController.popBackStack() },
                 )
             }
         }

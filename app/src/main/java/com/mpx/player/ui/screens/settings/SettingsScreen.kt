@@ -87,6 +87,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onOpenOverlaySettings: (() -> Unit)? = null,
+    onOpenAppIconSettings: (() -> Unit)? = null,
     onOpenAdvancedSettings: (() -> Unit)? = null,
     onOpenAboutBeta: (() -> Unit)? = null,
     currentLanguage: String = "system",
@@ -284,8 +285,11 @@ fun SettingsScreen(
                             onQueryChange = { viewModel.setSearchQuery(it) },
                             onOpenCategory = { id ->
                                 viewModel.setSearching(false)
-                                if (id == "advanced_settings") onOpenAdvancedSettings?.invoke()
-                                else viewModel.selectCategory(id)
+                                when (id) {
+                                    "advanced_settings" -> onOpenAdvancedSettings?.invoke()
+                                    "app_icon_settings" -> onOpenAppIconSettings?.invoke()
+                                    else -> viewModel.selectCategory(id)
+                                }
                             },
                         )
                     }
@@ -326,6 +330,7 @@ fun SettingsScreen(
                                         onUpdate = ::update,
                                         snackbarHostState = snackbarHostState,
                                         scope = scope,
+                                        onOpenAppIconSettings = onOpenAppIconSettings,
                                     )
                                     "gestures" -> GesturesCategorySection(
                                         settings = settings,
