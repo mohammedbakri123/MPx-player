@@ -1,86 +1,194 @@
 package com.mpx.player.ui.screens.player.components
 
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Gradient
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.ui.screens.player.components.playbacksheet.DropdownMenuRow
+import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetRadioRow
+import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSectionTitle
+import com.mpx.player.ui.theme.LocalMpxHazeState
+import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFocusHighlight
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private val TONE_MAPPING_OPTIONS = listOf(
-    "auto" to "Auto",
-    "bt.2446a" to "BT.2446a",
-    "hable" to "Hable",
-    "reinhard" to "Reinhard",
-    "clip" to "Clip",
+internal enum class VideoEnhancementsSubPage(@StringRes val titleRes: Int) {
+    ColorEq(R.string.video_filter_tab_color),
+    ToneMapping(R.string.video_enhancement_tone_mapping),
+}
+
+internal data class ToneMappingOption(
+    val key: String,
+    val label: String,
 )
+
+internal val TONE_MAPPING_OPTIONS = listOf(
+    ToneMappingOption("auto", "Auto"),
+    ToneMappingOption("bt.2446a", "BT.2446a"),
+    ToneMappingOption("hable", "Hable"),
+    ToneMappingOption("reinhard", "Reinhard"),
+    ToneMappingOption("clip", "Clip"),
+)
+
+internal fun isToneMappingSelected(currentValue: String, optionKey: String): Boolean =
+    currentValue.equals(optionKey, ignoreCase = true) ||
+        (currentValue.isBlank() && optionKey.equals("auto", ignoreCase = true))
+
+internal fun isToneMappingActive(hdrToneMapping: String): Boolean =
+    hdrToneMapping.isNotBlank() && !hdrToneMapping.equals("auto", ignoreCase = true)
+
+internal fun resolveToneMappingLabel(hdrToneMapping: String): String {
+    if (hdrToneMapping.isBlank()) return TONE_MAPPING_OPTIONS.first().label
+    return TONE_MAPPING_OPTIONS.firstOrNull {
+        it.key.equals(hdrToneMapping, ignoreCase = true)
+    }?.label ?: hdrToneMapping
+}
+
+internal fun colorEqActiveCount(settings: AppSettings): Int =
+    listOf(
+        settings.videoBrightness,
+        settings.videoContrast,
+        settings.videoSaturation,
+        settings.videoGamma,
+    ).count { it != 0 }
+
+internal fun formatColorEqValue(value: Int): String =
+    if (value > 0) "+$value" else "$value"
+
+internal fun hasResettableVideoEnhancements(settings: AppSettings): Boolean =
+    colorEqActiveCount(settings) > 0 ||
+        settings.videoDeband ||
+        isToneMappingActive(settings.hdrToneMapping) ||
+        settings.videoMirror ||
+        settings.videoFlipVertical
+
+internal fun resetVideoEnhancements(settings: AppSettings): AppSettings =
+    settings.copy(
+        videoBrightness = 0,
+        videoContrast = 0,
+        videoSaturation = 0,
+        videoGamma = 0,
+        videoDeband = false,
+        hdrToneMapping = "auto",
+        videoMirror = false,
+        videoFlipVertical = false,
+    )
+
+internal fun handleVideoEnhancementsBack(
+    activeSubPage: VideoEnhancementsSubPage?,
+    onSubPageChange: (VideoEnhancementsSubPage?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (activeSubPage != null) {
+        onSubPageChange(null)
+    } else {
+        onDismiss()
+    }
+}
 
 /**
  * Compact, translucent floating Video Enhancements overlay docked at the bottom of the player
  * with NO dark backdrop scrim, so the user sees live visual feedback on the unobstructed video
- * while adjusting Brightness, Contrast, Saturation, Gamma, HDR tone mapping, Deband, Mirror,
- * Flip, and Ambient Mode.
+ * while adjusting Color EQ, HDR tone mapping, Deband, Mirror, Flip, and Ambient Mode.
  */
 @Composable
-fun BoxScope.VideoEnhancementsOverlay(
+internal fun BoxScope.VideoEnhancementsOverlay(
     visible: Boolean,
     currentSettings: AppSettings,
     onSettingsChanged: (AppSettings) -> Unit,
+    activeSubPage: VideoEnhancementsSubPage? = null,
+    onSubPageChange: (VideoEnhancementsSubPage?) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
+    LaunchedEffect(visible) {
+        if (!visible) {
+            delay(150)
+            onSubPageChange(null)
+        }
+    }
+
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 2 },
         exit = fadeOut(tween(110)) + slideOutVertically(tween(140)) { it / 2 },
         modifier = Modifier.fillMaxSize(),
     ) {
-        var selectedTab by remember { mutableIntStateOf(0) } // 0 = Color EQ, 1 = Filters
+        val scrollState = rememberScrollState()
+        LaunchedEffect(activeSubPage) {
+            scrollState.scrollTo(0)
+        }
+
+        val panelShape = RoundedCornerShape(24.dp)
+        val hasLiveHaze = LocalMpxHazeState.current != null
+        val maxPanelHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp.coerceAtMost(480.dp)
+        val headerTitle = stringResource(
+            activeSubPage?.titleRes ?: R.string.playback_sheet_video_filters,
+        )
 
         Box(modifier = Modifier.fillMaxSize()) {
             // Transparent tap-outside area to dismiss without dimming the video
@@ -102,162 +210,71 @@ fun BoxScope.VideoEnhancementsOverlay(
                     .padding(horizontal = 14.dp, vertical = 12.dp)
                     .fillMaxWidth()
                     .widthIn(max = 520.dp)
-                    .playerSheetFrostSurface(shape = RoundedCornerShape(24.dp))
+                    .heightIn(max = maxPanelHeight)
+                    .then(
+                        if (hasLiveHaze) {
+                            Modifier
+                        } else {
+                            Modifier.shadow(elevation = 16.dp, shape = panelShape, clip = false)
+                        },
+                    )
+                    .playerSheetFrostSurface(shape = panelShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {},
                     )
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .animateContentSize(animationSpec = tween(durationMillis = 180)),
             ) {
-                // Header: Tab pills + Reset + Close
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                VideoEnhancementsHeader(
+                    title = headerTitle,
+                    showBack = activeSubPage != null,
+                    showReset = hasResettableVideoEnhancements(currentSettings),
+                    onBack = { onSubPageChange(null) },
+                    onReset = { onSettingsChanged(resetVideoEnhancements(currentSettings)) },
+                    onDismiss = onDismiss,
+                )
+                HorizontalDivider(
+                    color = MpxTheme.colors.border.copy(alpha = 0.45f),
+                    thickness = MpxHairline,
+                )
+
+                val contentPadding = if (activeSubPage == null) 6.dp else 12.dp
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(contentPadding),
                 ) {
-                    FloatingTabPill(
-                        label = stringResource(R.string.video_filter_tab_color),
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                    )
-                    FloatingTabPill(
-                        label = stringResource(R.string.video_filter_tab_filters),
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    IconButton(
-                        onClick = {
-                            onSettingsChanged(
-                                currentSettings.copy(
-                                    videoBrightness = 0,
-                                    videoContrast = 0,
-                                    videoSaturation = 0,
-                                    videoGamma = 0,
-                                    videoDeband = false,
-                                    hdrToneMapping = "auto",
-                                    videoMirror = false,
-                                    videoFlipVertical = false,
-                                ),
-                            )
-                        },
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = stringResource(R.string.video_filter_reset),
-                            tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(34.dp).clip(CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.action_close),
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-
-                if (selectedTab == 0) {
-                    CompactEqSlider(
-                        label = stringResource(R.string.video_filter_brightness),
-                        value = currentSettings.videoBrightness,
-                        onValueChange = { onSettingsChanged(currentSettings.copy(videoBrightness = it)) },
-                    )
-                    CompactEqSlider(
-                        label = stringResource(R.string.video_filter_contrast),
-                        value = currentSettings.videoContrast,
-                        onValueChange = { onSettingsChanged(currentSettings.copy(videoContrast = it)) },
-                    )
-                    CompactEqSlider(
-                        label = stringResource(R.string.video_filter_saturation),
-                        value = currentSettings.videoSaturation,
-                        onValueChange = { onSettingsChanged(currentSettings.copy(videoSaturation = it)) },
-                    )
-                    CompactEqSlider(
-                        label = stringResource(R.string.video_filter_gamma),
-                        value = currentSettings.videoGamma,
-                        onValueChange = { onSettingsChanged(currentSettings.copy(videoGamma = it)) },
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.video_filter_tone_mapping),
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        TONE_MAPPING_OPTIONS.forEach { (key, label) ->
-                            val selected = currentSettings.hdrToneMapping.equals(key, ignoreCase = true)
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        if (selected) MpxTheme.colors.primary
-                                        else Color.White.copy(alpha = 0.10f),
-                                    )
-                                    .clickable {
-                                        onSettingsChanged(currentSettings.copy(hdrToneMapping = key))
-                                    }
-                                    .padding(vertical = 7.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = label,
-                                    color = if (selected) MpxTheme.colors.onPrimary else Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
+                    AnimatedContent(
+                        targetState = activeSubPage,
+                        transitionSpec = {
+                            val dir = if (targetState != null) 1 else -1
+                            (slideInHorizontally(animationSpec = tween(160)) { it / 6 * dir } + fadeIn(tween(150)))
+                                .togetherWith(
+                                    slideOutHorizontally(animationSpec = tween(130)) { -it / 6 * dir } + fadeOut(tween(120)),
                                 )
-                            }
+                        },
+                        label = "videoEnhancementsPageTransition",
+                    ) { subPage ->
+                        when (subPage) {
+                            null -> VideoEnhancementsHubPage(
+                                currentSettings = currentSettings,
+                                onSettingsChanged = onSettingsChanged,
+                                onOpenSubPage = onSubPageChange,
+                            )
+
+                            VideoEnhancementsSubPage.ColorEq -> ColorEqSubPage(
+                                currentSettings = currentSettings,
+                                onSettingsChanged = onSettingsChanged,
+                            )
+
+                            VideoEnhancementsSubPage.ToneMapping -> ToneMappingSubPage(
+                                currentSettings = currentSettings,
+                                onSettingsChanged = onSettingsChanged,
+                            )
                         }
                     }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FloatingToggleChip(
-                            label = "Deband",
-                            active = currentSettings.videoDeband,
-                            onClick = { onSettingsChanged(currentSettings.copy(videoDeband = !currentSettings.videoDeband)) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        FloatingToggleChip(
-                            label = "Mirror",
-                            active = currentSettings.videoMirror,
-                            onClick = { onSettingsChanged(currentSettings.copy(videoMirror = !currentSettings.videoMirror)) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        FloatingToggleChip(
-                            label = "Flip",
-                            active = currentSettings.videoFlipVertical,
-                            onClick = { onSettingsChanged(currentSettings.copy(videoFlipVertical = !currentSettings.videoFlipVertical)) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        FloatingToggleChip(
-                            label = "Ambient",
-                            active = currentSettings.ambientModeEnabled,
-                            onClick = { onSettingsChanged(currentSettings.copy(ambientModeEnabled = !currentSettings.ambientModeEnabled)) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
                 }
             }
         }
@@ -265,80 +282,207 @@ fun BoxScope.VideoEnhancementsOverlay(
 }
 
 @Composable
-private fun FloatingTabPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun VideoEnhancementsHeader(
+    title: String,
+    showBack: Boolean,
+    showReset: Boolean,
+    onBack: () -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Box(
+    Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (selected) MpxTheme.colors.primary
-                else Color.White.copy(alpha = 0.10f),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .fillMaxWidth()
+            .padding(
+                start = if (showBack) 4.dp else 14.dp,
+                end = 8.dp,
+                top = 4.dp,
+                bottom = 4.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (showBack) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(36.dp)
+                    .mpxFocusHighlight(CircleShape),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = MpxTheme.colors.textPrimary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
         Text(
-            text = label,
-            color = if (selected) MpxTheme.colors.onPrimary else Color.White,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun FloatingToggleChip(
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (active) MpxTheme.colors.primary.copy(alpha = 0.85f)
-                else Color.White.copy(alpha = 0.10f),
-            )
-            .border(
-                width = 1.dp,
-                color = if (active) MpxTheme.colors.primary else Color.White.copy(alpha = 0.14f),
-                shape = RoundedCornerShape(12.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (active) MpxTheme.colors.onPrimary else Color.White,
-            fontSize = 11.sp,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MpxTheme.colors.textPrimary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (showReset) {
+            TextButton(
+                onClick = onReset,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.mpxFocusHighlight(MpxShapes.medium),
+            ) {
+                Text(
+                    text = stringResource(R.string.subtitle_timing_reset),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MpxTheme.colors.primary,
+                )
+            }
+        }
+        IconButton(
+            onClick = onDismiss,
+            modifier = Modifier
+                .size(32.dp)
+                .mpxFocusHighlight(CircleShape),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.action_close),
+                tint = MpxTheme.colors.textSecondary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VideoEnhancementsHubPage(
+    currentSettings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
+    onOpenSubPage: (VideoEnhancementsSubPage) -> Unit,
+) {
+    val activeColorEqCount = colorEqActiveCount(currentSettings)
+    val colorEqSummary = if (activeColorEqCount == 0) {
+        stringResource(R.string.video_enhancement_default)
+    } else {
+        stringResource(R.string.video_enhancement_eq_active, activeColorEqCount)
+    }
+    val toneMappingActive = isToneMappingActive(currentSettings.hdrToneMapping)
+    val onLabel = stringResource(R.string.player_state_on)
+    val offLabel = stringResource(R.string.player_state_off)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.padding(horizontal = 8.dp)) {
+            PlaybackSheetSectionTitle(stringResource(R.string.video_enhancement_section_color))
+        }
+        DropdownMenuRow(
+            icon = Icons.Filled.Tune,
+            title = stringResource(R.string.video_filter_tab_color),
+            value = colorEqSummary,
+            active = activeColorEqCount > 0,
+            showChevron = true,
+            onClick = { onOpenSubPage(VideoEnhancementsSubPage.ColorEq) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.AutoAwesome,
+            title = stringResource(R.string.video_enhancement_tone_mapping),
+            value = resolveToneMappingLabel(currentSettings.hdrToneMapping),
+            active = toneMappingActive,
+            showChevron = true,
+            onClick = { onOpenSubPage(VideoEnhancementsSubPage.ToneMapping) },
+        )
+
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            color = MpxTheme.colors.border.copy(alpha = 0.45f),
+            thickness = MpxHairline,
+        )
+
+        Box(modifier = Modifier.padding(horizontal = 8.dp)) {
+            PlaybackSheetSectionTitle(stringResource(R.string.video_enhancement_section_filters))
+        }
+        DropdownMenuRow(
+            icon = Icons.Filled.Gradient,
+            title = stringResource(R.string.video_enhancement_deband),
+            value = if (currentSettings.videoDeband) onLabel else offLabel,
+            active = currentSettings.videoDeband,
+            onClick = { onSettingsChanged(currentSettings.copy(videoDeband = !currentSettings.videoDeband)) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.SwapHoriz,
+            title = stringResource(R.string.video_enhancement_mirror),
+            value = if (currentSettings.videoMirror) onLabel else offLabel,
+            active = currentSettings.videoMirror,
+            onClick = { onSettingsChanged(currentSettings.copy(videoMirror = !currentSettings.videoMirror)) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.SwapVert,
+            title = stringResource(R.string.video_enhancement_flip),
+            value = if (currentSettings.videoFlipVertical) onLabel else offLabel,
+            active = currentSettings.videoFlipVertical,
+            onClick = { onSettingsChanged(currentSettings.copy(videoFlipVertical = !currentSettings.videoFlipVertical)) },
+        )
+        DropdownMenuRow(
+            icon = Icons.Filled.LightMode,
+            title = stringResource(R.string.video_enhancement_ambient),
+            value = if (currentSettings.ambientModeEnabled) onLabel else offLabel,
+            active = currentSettings.ambientModeEnabled,
+            onClick = { onSettingsChanged(currentSettings.copy(ambientModeEnabled = !currentSettings.ambientModeEnabled)) },
         )
     }
 }
 
 @Composable
-private fun CompactEqSlider(
+private fun ColorEqSubPage(
+    currentSettings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ColorEqSliderRow(
+            label = stringResource(R.string.video_filter_brightness),
+            value = currentSettings.videoBrightness,
+            onValueChange = { onSettingsChanged(currentSettings.copy(videoBrightness = it)) },
+        )
+        ColorEqSliderRow(
+            label = stringResource(R.string.video_filter_contrast),
+            value = currentSettings.videoContrast,
+            onValueChange = { onSettingsChanged(currentSettings.copy(videoContrast = it)) },
+        )
+        ColorEqSliderRow(
+            label = stringResource(R.string.video_filter_saturation),
+            value = currentSettings.videoSaturation,
+            onValueChange = { onSettingsChanged(currentSettings.copy(videoSaturation = it)) },
+        )
+        ColorEqSliderRow(
+            label = stringResource(R.string.video_filter_gamma),
+            value = currentSettings.videoGamma,
+            onValueChange = { onSettingsChanged(currentSettings.copy(videoGamma = it)) },
+        )
+    }
+}
+
+@Composable
+private fun ColorEqSliderRow(
     label: String,
     value: Int,
     onValueChange: (Int) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(34.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.9f),
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.width(74.dp),
+            color = MpxTheme.colors.textPrimary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(88.dp),
         )
         Slider(
             value = value.toFloat(),
@@ -348,16 +492,36 @@ private fun CompactEqSlider(
             colors = SliderDefaults.colors(
                 thumbColor = MpxTheme.colors.primary,
                 activeTrackColor = MpxTheme.colors.primary,
-                inactiveTrackColor = Color.White.copy(alpha = 0.2f),
+                inactiveTrackColor = MpxTheme.colors.surfaceVariant,
             ),
         )
+        Spacer(Modifier.width(8.dp))
         Text(
-            text = if (value > 0) "+$value" else "$value",
-            color = if (value != 0) MpxTheme.colors.primary else Color.White.copy(alpha = 0.65f),
-            fontSize = 11.sp,
+            text = formatColorEqValue(value),
+            style = MaterialTheme.typography.labelMedium,
             fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.width(36.dp),
+            fontWeight = if (value != 0) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (value != 0) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(min = 38.dp),
         )
+    }
+}
+
+@Composable
+private fun ToneMappingSubPage(
+    currentSettings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TONE_MAPPING_OPTIONS.forEach { option ->
+            val selected = isToneMappingSelected(currentSettings.hdrToneMapping, option.key)
+            PlaybackSheetRadioRow(
+                title = option.label,
+                subtitle = null,
+                selected = selected,
+                onClick = { onSettingsChanged(currentSettings.copy(hdrToneMapping = option.key)) },
+            )
+        }
     }
 }
