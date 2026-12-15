@@ -52,9 +52,9 @@ class MpvPlaybackException(
  * - Active decoder reporting via hwdec-current and video-codec properties
  * - Subtitle rendering with bundled subfont.ttf fallback font for libass and configurable styling overrides
  */
-class MpvPlayerEngine private constructor(
+class MpvPlayerEngine internal constructor(
     context: Context,
-    initialDecoderMode: DecoderMode,
+    initialDecoderMode: DecoderMode = DecoderMode.HW,
     private val settingsRepository: AppSettingsRepository,
     port: MpvPort,
     mainHandler: EngineHandler,
@@ -70,21 +70,6 @@ class MpvPlayerEngine private constructor(
         settingsRepository = settingsRepository,
         port = RealMpvPort(),
         mainHandler = RealEngineHandler(),
-    )
-
-    @VisibleForTesting
-    internal constructor(
-        context: Context,
-        initialDecoderMode: DecoderMode = DecoderMode.HW,
-        settingsRepository: AppSettingsRepository = SharedPrefsAppSettingsRepository(context),
-        port: MpvPort,
-        mainHandler: EngineHandler = RealEngineHandler(),
-    ) : this(
-        context = context,
-        initialDecoderMode = initialDecoderMode,
-        settingsRepository = settingsRepository,
-        port = port,
-        mainHandler = mainHandler,
     )
 
 
