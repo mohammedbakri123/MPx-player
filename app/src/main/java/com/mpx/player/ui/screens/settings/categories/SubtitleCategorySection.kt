@@ -115,7 +115,7 @@ fun SubtitleCategorySection(
                     "Large" to stringResource(R.string.subtitle_size_large),
                 ),
                 selected = settings.subtitleSize,
-                onSelect = { size -> onUpdate(settings.copy(subtitleSize = size)) },
+                onSelect = { size -> onUpdate(settings.copy(subtitleSize = size).withSmartAssOverride()) },
             )
         }
 
@@ -129,7 +129,7 @@ fun SubtitleCategorySection(
                     "Mono" to stringResource(R.string.subtitle_typeface_mono),
                 ),
                 selected = settings.subtitleTypeface,
-                onSelect = { face -> onUpdate(settings.copy(subtitleTypeface = face)) },
+                onSelect = { face -> onUpdate(settings.copy(subtitleTypeface = face).withSmartAssOverride()) },
             )
             SettingsGroupDivider()
             ToggleRow(stringResource(R.string.subtitle_bold_label), settings.subtitleBold) {
@@ -229,7 +229,7 @@ fun SubtitleCategorySection(
                     "Top" to stringResource(R.string.subtitle_align_top),
                 ),
                 selected = settings.subtitleAlignment,
-                onSelect = { align -> onUpdate(settings.copy(subtitleAlignment = align)) },
+                onSelect = { align -> onUpdate(settings.copy(subtitleAlignment = align).withSmartAssOverride()) },
             )
         }
 
@@ -242,7 +242,7 @@ fun SubtitleCategorySection(
                     "Large" to stringResource(R.string.subtitle_padding_large),
                 ),
                 selected = settings.subtitleBottomPadding,
-                onSelect = { padding -> onUpdate(settings.copy(subtitleBottomPadding = padding)) },
+                onSelect = { padding -> onUpdate(settings.copy(subtitleBottomPadding = padding).withSmartAssOverride()) },
             )
         }
 
@@ -256,7 +256,7 @@ fun SubtitleCategorySection(
                     "150" to stringResource(R.string.subtitle_scale_150),
                 ),
                 selected = settings.subtitleScale,
-                onSelect = { scale -> onUpdate(settings.copy(subtitleScale = scale)) },
+                onSelect = { scale -> onUpdate(settings.copy(subtitleScale = scale).withSmartAssOverride()) },
             )
         }
 

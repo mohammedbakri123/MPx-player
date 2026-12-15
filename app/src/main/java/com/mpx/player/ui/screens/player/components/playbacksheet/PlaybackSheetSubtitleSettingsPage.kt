@@ -220,7 +220,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = SIZE_OPTIONS,
             selectedValue = currentSettings.subtitleSize,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleSize = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleSize = it).withSmartAssOverride()) },
         )
 
         Spacer(Modifier.height(8.dp))
@@ -228,7 +228,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = SCALE_OPTIONS,
             selectedValue = currentSettings.subtitleScale,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleScale = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleScale = it).withSmartAssOverride()) },
         )
 
         Spacer(Modifier.height(8.dp))
@@ -236,7 +236,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = TYPEFACE_OPTIONS,
             selectedValue = currentSettings.subtitleTypeface,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleTypeface = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleTypeface = it).withSmartAssOverride()) },
         )
 
         Spacer(Modifier.height(6.dp))
@@ -300,7 +300,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = ALIGNMENT_OPTIONS,
             selectedValue = currentSettings.subtitleAlignment,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleAlignment = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleAlignment = it).withSmartAssOverride()) },
         )
 
         Spacer(Modifier.height(8.dp))
@@ -308,7 +308,7 @@ internal fun PlaybackSheetSubtitleSettingsPage(
         SubtitleOptionChips(
             options = PADDING_OPTIONS,
             selectedValue = currentSettings.subtitleBottomPadding,
-            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBottomPadding = it)) },
+            onSelect = { onSettingsChanged(currentSettings.copy(subtitleBottomPadding = it).withSmartAssOverride()) },
         )
 
         Spacer(Modifier.height(10.dp))
@@ -404,46 +404,54 @@ private fun SubtitleStylePreviewCard(settings: AppSettings) {
     )
     val sampleText = stringResource(R.string.subtitle_preview_sample)
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(96.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1E2633),
-                        Color(0xFF10151D),
-                    ),
-                ),
-            )
-            .border(MpxHairline, MpxTheme.colors.border, RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = verticalPadding),
-        contentAlignment = previewAlignment,
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
-                .background(bgColor)
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .fillMaxWidth()
+                .height(96.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF1E2633),
+                            Color(0xFF10151D),
+                        ),
+                    ),
+                )
+                .border(MpxHairline, MpxTheme.colors.border, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = verticalPadding),
+            contentAlignment = previewAlignment,
         ) {
-            if (strokeWidthPx > 0f && borderColor.alpha > 0f) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(bgColor)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                if (strokeWidthPx > 0f && borderColor.alpha > 0f) {
+                    Text(
+                        text = sampleText,
+                        style = previewStyle.copy(
+                            color = borderColor,
+                            shadow = null,
+                            drawStyle = Stroke(width = strokeWidthPx, join = StrokeJoin.Round),
+                        ),
+                        maxLines = 2,
+                    )
+                }
                 Text(
                     text = sampleText,
-                    style = previewStyle.copy(
-                        color = borderColor,
-                        shadow = null,
-                        drawStyle = Stroke(width = strokeWidthPx, join = StrokeJoin.Round),
-                    ),
+                    style = previewStyle.copy(color = textColor),
                     maxLines = 2,
                 )
             }
-            Text(
-                text = sampleText,
-                style = previewStyle.copy(color = textColor),
-                maxLines = 2,
-            )
         }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.subtitle_preview_approximate_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MpxTheme.colors.textMuted,
+        )
     }
 }
 

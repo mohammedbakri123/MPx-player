@@ -10,10 +10,11 @@ import org.junit.Test
 class SubtitleStyleTest {
 
     @Test
-    fun `subtitleMpvOptions maps preset text color and default styling`() {
-        val options = subtitleMpvOptions(AppSettings(subtitleStyle = "Yellow", subtitleTextColor = "Preset"))
-        assertEquals("#FFFFFF00", options["sub-color"])
+    fun `subtitleMpvOptions keeps default ASS override and omits sub-border-style when all visual fields are default`() {
+        val options = subtitleMpvOptions(AppSettings())
+        assertEquals("#FFFFFFFF", options["sub-color"])
         assertEquals("#00000000", options["sub-back-color"])
+        assertNull(options["sub-border-style"])
         assertEquals("#FF000000", options["sub-border-color"])
         assertEquals("3", options["sub-border-size"])
         assertEquals("55", options["sub-font-size"])
@@ -23,6 +24,23 @@ class SubtitleStyleTest {
         assertEquals("0", options["sub-shadow-offset"])
         assertNull(options["sub-shadow-color"])
         assertEquals("yes", options["sub-ass-override"])
+    }
+
+    @Test
+    fun `subtitleMpvOptions maps preset text color and upgrades ASS override when preset differs from default`() {
+        val options = subtitleMpvOptions(AppSettings(subtitleStyle = "Yellow", subtitleTextColor = "Preset"))
+        assertEquals("#FFFFFF00", options["sub-color"])
+        assertEquals("#00000000", options["sub-back-color"])
+        assertNull(options["sub-border-style"])
+        assertEquals("#FF000000", options["sub-border-color"])
+        assertEquals("3", options["sub-border-size"])
+        assertEquals("55", options["sub-font-size"])
+        assertEquals("bottom", options["sub-align-y"])
+        assertEquals("50", options["sub-margin-y"])
+        assertEquals("yes", options["sub-bold"])
+        assertEquals("0", options["sub-shadow-offset"])
+        assertNull(options["sub-shadow-color"])
+        assertEquals("force", options["sub-ass-override"])
     }
 
     @Test
@@ -47,6 +65,7 @@ class SubtitleStyleTest {
         assertEquals("1.5", options["sub-scale"])
         assertEquals("#FF00FF00", options["sub-color"])
         assertEquals("#80000000", options["sub-back-color"])
+        assertEquals("background-box", options["sub-border-style"])
         assertEquals("#FFFFFFFF", options["sub-border-color"])
         assertEquals("4.5", options["sub-border-size"])
         assertEquals("no", options["sub-bold"])
@@ -107,5 +126,73 @@ class SubtitleStyleTest {
         assertEquals(defaultSettings.subtitleAssOverride, reset.subtitleAssOverride)
         assertEquals(400, reset.subtitleDelayMs)
         assertEquals(1.15f, reset.subtitleSpeed, 0.0001f)
+    }
+
+    @Test
+    fun `subtitleMpvOptions sets sub-border-style background-box only when background color is not Transparent`() {
+        assertNull(subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "Transparent"))["sub-border-style"])
+        assertNull(subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "transparent"))["sub-border-style"])
+        assertEquals(
+            "background-box",
+            subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "SemiBlack"))["sub-border-style"],
+        )
+        assertEquals(
+            "background-box",
+            subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "Black"))["sub-border-style"],
+        )
+        assertEquals(
+            "background-box",
+            subtitleMpvOptions(AppSettings(subtitleBackgroundColor = "White"))["sub-border-style"],
+        )
+    }
+
+    @Test
+    fun `subtitleMpvOptions upgrades Default ASS override to force when any visual field differs from default`() {
+        val customCases = listOf(
+            AppSettings(subtitleSize = "Large"),
+            AppSettings(subtitleStyle = "Yellow"),
+            AppSettings(subtitleTypeface = "Mono"),
+            AppSettings(subtitleTextColor = "Cyan"),
+            AppSettings(subtitleBackgroundColor = "SemiBlack"),
+            AppSettings(subtitleBorderColor = "White"),
+            AppSettings(subtitleBorderThickness = "Thin"),
+            AppSettings(subtitleBold = false),
+            AppSettings(subtitleShadow = true),
+            AppSettings(subtitleAlignment = "Top"),
+            AppSettings(subtitleBottomPadding = "Large"),
+            AppSettings(subtitleScale = "125"),
+        )
+        customCases.forEach { settings ->
+            assertTrue("Expected hasCustomSubtitleStyle=true for $settings", hasCustomSubtitleStyle(settings))
+            assertEquals(
+                "Expected sub-ass-override=force for $settings",
+                "force",
+                subtitleMpvOptions(settings)["sub-ass-override"],
+            )
+        }
+    }
+
+    @Test
+    fun `subtitleMpvOptions preserves explicit ASS override and ignores timing-only changes`() {
+        assertEquals(
+            "scale",
+            subtitleMpvOptions(AppSettings(subtitleTypeface = "Mono", subtitleAssOverride = "Scale"))["sub-ass-override"],
+        )
+        assertEquals(
+            "strip",
+            subtitleMpvOptions(AppSettings(subtitleTypeface = "Mono", subtitleAssOverride = "Strip"))["sub-ass-override"],
+        )
+        assertEquals(
+            "force",
+            subtitleMpvOptions(AppSettings(subtitleAssOverride = "Force"))["sub-ass-override"],
+        )
+        assertEquals(
+            "yes",
+            subtitleMpvOptions(AppSettings(subtitleDelayMs = 500, subtitleSpeed = 1.25f))["sub-ass-override"],
+        )
+        assertEquals(
+            "yes",
+            subtitleMpvOptions(AppSettings(subtitleAssOverride = "default"))["sub-ass-override"],
+        )
     }
 }

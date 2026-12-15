@@ -64,6 +64,9 @@ internal class MpvSubtitleRenderer(
     private val codepageHelper = MpvSubtitleCodepageHelper(core)
 
     @Volatile
+    private var lastSubtitleSettings: AppSettings? = null
+
+    @Volatile
     private var pendingExternalPin: Boolean = false
 
     @Volatile
@@ -86,6 +89,18 @@ internal class MpvSubtitleRenderer(
     }
 
     fun applySubtitleSettings(settings: AppSettings) {
+        lastSubtitleSettings = settings
+        applySubtitleSettingsTo(core, settings)
+    }
+
+    /**
+     * Re-applies the last pushed subtitle settings (or saved settings if none
+     * have been pushed yet) so ASS override mode and styling options are active
+     * before an ASS/SSA track renders.
+     */
+    fun reapplySubtitleSettings() {
+        if (!core.mpvInitialized || core.isReleased) return
+        val settings = lastSubtitleSettings ?: core.loadSavedSubtitleSettings()
         applySubtitleSettingsTo(core, settings)
     }
 
@@ -133,6 +148,7 @@ internal class MpvSubtitleRenderer(
     }
 
     fun onFileLoaded() {
+        reapplySubtitleSettings()
         val pending = core.pendingSubtitles
         core.pendingSubtitles = null
         if (pending != null) {
@@ -332,6 +348,9 @@ internal class MpvSubtitleRenderer(
                     rawUri = rawExt.uri,
                 )
             }
+            if (entries.isNotEmpty()) {
+                reapplySubtitleSettings()
+            }
             val issuedAny = dispatchSubAddBatch(mediaId = media.id, entries = entries)
             if (issuedAny) {
                 return ReplaceMediaItemResult.ISSUED
@@ -379,6 +398,7 @@ internal class MpvSubtitleRenderer(
     fun cleanupForStopOrRelease() {
         core.pendingSubtitles?.let { core.fdOpener.closeFds(it.subtitles.map { sub -> sub.uri }) }
         core.pendingSubtitles = null
+        lastSubtitleSettings = null
         pendingExternalPin = false
         rememberedExternalPick = null
         pendingSubtitleConfirmation = null
