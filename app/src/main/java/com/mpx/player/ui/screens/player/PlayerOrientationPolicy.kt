@@ -1,6 +1,7 @@
 package com.mpx.player.ui.screens.player
 
 import android.content.pm.ActivityInfo
+import android.view.Surface
 import com.mpx.player.domain.settings.AppSettings
 
 /** Coarse physical device orientation derived from accelerometer/orientation sensor degrees. */
@@ -12,11 +13,13 @@ enum class PhysicalDeviceOrientation {
 /**
  * Tracks physical device rotation transitions for Adaptive Rotation (`autoScreenRotation = true`).
  *
- * Launching a wide video while holding the phone upright must still open in landscape; once
- * the device has been observed in landscape (at launch or after tilting sideways), rotating the
- * phone upright switches the player to portrait (`SENSOR_PORTRAIT`), and rotating sideways
- * returns to landscape (`SENSOR_LANDSCAPE`). Portrait videos stay portrait unless manually
- * toggled via the rotation button.
+ * While physical orientation is genuinely unknown (`lastPhysical == null`),
+ * [followedOrientation] remains `null` so callers keep the current orientation instead of
+ * guessing. Once physical orientation is known (from initial display-rotation seeding or a
+ * sensor reading), any [PhysicalDeviceOrientation.PORTRAIT] or
+ * [PhysicalDeviceOrientation.LANDSCAPE] reading is followed immediately on wide videos without
+ * requiring a landscape detour. Portrait videos stay portrait unless manually toggled via the
+ * rotation button.
  */
 internal class AdaptiveOrientationTracker {
     var hasObservedLandscape: Boolean = false
@@ -27,6 +30,9 @@ internal class AdaptiveOrientationTracker {
 
     private var currentVideoIsLandscape: Boolean? = null
     private var lastPhysical: PhysicalDeviceOrientation? = null
+
+    val hasKnownPhysical: Boolean
+        get() = lastPhysical != null
 
     fun reset() {
         hasObservedLandscape = false
@@ -44,13 +50,26 @@ internal class AdaptiveOrientationTracker {
         val isLandscapeVideo = videoAspect > 1.0
         if (currentVideoIsLandscape != isLandscapeVideo) {
             currentVideoIsLandscape = isLandscapeVideo
-            if (isLandscapeVideo && lastPhysical == PhysicalDeviceOrientation.LANDSCAPE) {
-                hasObservedLandscape = true
-                followedOrientation = PhysicalDeviceOrientation.LANDSCAPE
+            val physical = lastPhysical
+            if (physical != null) {
+                if (isLandscapeVideo && physical == PhysicalDeviceOrientation.LANDSCAPE) {
+                    hasObservedLandscape = true
+                }
+                followedOrientation = physical
             } else {
                 hasObservedLandscape = false
                 followedOrientation = null
             }
+        }
+    }
+
+    /**
+     * Ensures [followedOrientation] reflects [lastPhysical] if physical orientation was
+     * observed while Adaptive Rotation was off and Adaptive Rotation is later enabled.
+     */
+    fun syncFollowedOrientationIfKnown() {
+        if (followedOrientation == null && lastPhysical != null) {
+            followedOrientation = lastPhysical
         }
     }
 
@@ -80,33 +99,16 @@ internal class AdaptiveOrientationTracker {
 
         if (hasManualOverride) {
             if (transitioned) {
-                followedOrientation = if (!videoIsLandscape || hasObservedLandscape || physical == PhysicalDeviceOrientation.LANDSCAPE) {
-                    physical
-                } else {
-                    null
-                }
+                followedOrientation = physical
                 return true
             }
-            if (followedOrientation == null && (!videoIsLandscape || hasObservedLandscape || physical == PhysicalDeviceOrientation.LANDSCAPE)) {
+            if (followedOrientation == null) {
                 followedOrientation = physical
             }
             return false
         }
 
-        if (!videoIsLandscape) {
-            followedOrientation = physical
-            return false
-        }
-
-        if (physical == PhysicalDeviceOrientation.LANDSCAPE) {
-            followedOrientation = PhysicalDeviceOrientation.LANDSCAPE
-        } else if (hasObservedLandscape) {
-            followedOrientation = PhysicalDeviceOrientation.PORTRAIT
-        } else {
-            // Phone was already upright at launch: keep initial video landscape until
-            // the user tilts into landscape or taps the rotation button.
-            followedOrientation = null
-        }
+        followedOrientation = physical
         return false
     }
 }
@@ -173,6 +175,18 @@ object PlayerOrientationPolicy {
     }
 
     /**
+     * Maps a `Surface.ROTATION_*` display rotation constant into a coarse
+     * [PhysicalDeviceOrientation] for natural-portrait devices (`ROTATION_0`/`180` = portrait,
+     * `ROTATION_90`/`270` = landscape), or `null` when unrecognized.
+     */
+    fun physicalOrientationFromDisplayRotation(rotation: Int): PhysicalDeviceOrientation? =
+        when (rotation) {
+            Surface.ROTATION_0, Surface.ROTATION_180 -> PhysicalDeviceOrientation.PORTRAIT
+            Surface.ROTATION_90, Surface.ROTATION_270 -> PhysicalDeviceOrientation.LANDSCAPE
+            else -> null
+        }
+
+    /**
      * Computes display aspect ratio from raw coded [width]/[height] and container
      * [rotationDegrees] (0/90/180/270), or `null` when dimensions are unusable.
      */
@@ -192,12 +206,11 @@ object PlayerOrientationPolicy {
     }
 
     /**
-     * Maps display aspect ratio to `SENSOR_LANDSCAPE` (aspect > 1.0) or
-     * `SENSOR_PORTRAIT` (aspect <= 1.0). Returns `null` when aspect is unknown.
+     * Maps display aspect ratio to `SENSOR_LANDSCAPE` or `SENSOR_PORTRAIT`.
      *
-     * When [sensorOrientation] is [PhysicalDeviceOrientation.PORTRAIT] for a wide
-     * video, returns `SENSOR_PORTRAIT` so physically rotating the phone to portrait
-     * turns the player portrait; portrait videos stay `SENSOR_PORTRAIT`.
+     * Portrait/square videos (`aspect <= 1.0`) always resolve to `SENSOR_PORTRAIT`. Wide videos
+     * (`aspect > 1.0`) follow [sensorOrientation] when known, or return `null` when physical
+     * orientation is unknown so the caller keeps the current orientation instead of guessing.
      */
     fun orientationForAspect(
         aspect: Double?,
@@ -205,10 +218,10 @@ object PlayerOrientationPolicy {
     ): Int? {
         if (aspect == null || !aspect.isFinite() || aspect <= 0.0) return null
         return if (aspect > 1.0) {
-            if (sensorOrientation == PhysicalDeviceOrientation.PORTRAIT) {
-                SENSOR_PORTRAIT
-            } else {
-                SENSOR_LANDSCAPE
+            when (sensorOrientation) {
+                PhysicalDeviceOrientation.PORTRAIT -> SENSOR_PORTRAIT
+                PhysicalDeviceOrientation.LANDSCAPE -> SENSOR_LANDSCAPE
+                null -> null
             }
         } else {
             SENSOR_PORTRAIT
@@ -266,10 +279,11 @@ object PlayerOrientationPolicy {
         manualOverride != null -> isLandscapeConstant(manualOverride)
         settings.autoScreenRotation -> {
             if (knownVideoAspect != null && knownVideoAspect.isFinite() && knownVideoAspect > 0.0) {
-                if (knownVideoAspect > 1.0) {
-                    sensorOrientation != PhysicalDeviceOrientation.PORTRAIT
-                } else {
-                    false
+                when {
+                    knownVideoAspect <= 1.0 -> false
+                    sensorOrientation == PhysicalDeviceOrientation.LANDSCAPE -> true
+                    sensorOrientation == PhysicalDeviceOrientation.PORTRAIT -> false
+                    else -> currentWindowIsLandscape
                 }
             } else {
                 currentWindowIsLandscape
