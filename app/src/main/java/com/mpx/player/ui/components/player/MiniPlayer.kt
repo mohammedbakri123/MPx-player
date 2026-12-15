@@ -1,16 +1,22 @@
 package com.mpx.player.ui.components.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,15 +49,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,6 +73,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,12 +88,20 @@ import com.mpx.player.ui.components.AsyncThumbnail
 import com.mpx.player.ui.components.AsyncVideoThumbnail
 import com.mpx.player.ui.components.mpxDockSurface
 import com.mpx.player.ui.theme.LocalIsTv
+import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxMotionFast
+import com.mpx.player.ui.theme.MpxMotionStandard
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.ui.theme.rememberReducedMotion
 import com.mpx.player.util.ThumbnailLoader
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.sign
 
 fun formatTimeMs(millis: Long): String {
     if (millis <= 0) return "00:00"
@@ -115,8 +137,10 @@ fun MiniPlayer(
     var lastItem by remember { mutableStateOf<PlayableMedia?>(item) }
     if (item != null) lastItem = item
     val isTv = LocalIsTv.current
+    val reducedMotion = rememberReducedMotion()
     val dockStyle = MpxTheme.appearance.bottomDockStyle
     val isFloatingCard = !isTv && dockStyle != BottomDockStyle.DOCKED
+    var dismissedBySwipe by remember { mutableStateOf(false) }
 
     val miniInsets = WindowInsets.navigationBars
         .union(WindowInsets.displayCutout)
@@ -127,11 +151,107 @@ fun MiniPlayer(
 
     AnimatedVisibility(
         visible = item != null,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        enter = if (reducedMotion) {
+            EnterTransition.None
+        } else {
+            slideInVertically(
+                animationSpec = tween(durationMillis = MpxMotionStandard, easing = MpxEasingStandard),
+                initialOffsetY = { it / 2 },
+            ) + fadeIn(
+                animationSpec = tween(durationMillis = MpxMotionFast, easing = MpxEasingStandard),
+            )
+        },
+        exit = if (reducedMotion || dismissedBySwipe) {
+            ExitTransition.None
+        } else {
+            slideOutVertically(
+                animationSpec = tween(durationMillis = MpxMotionFast, easing = MpxEasingStandard),
+                targetOffsetY = { it / 2 },
+            ) + fadeOut(
+                animationSpec = tween(durationMillis = MpxMotionFast, easing = MpxEasingStandard),
+            )
+        },
         modifier = modifier,
     ) {
         val displayItem = item ?: lastItem ?: return@AnimatedVisibility
+
+        DisposableEffect(Unit) {
+            onDispose {
+                dismissedBySwipe = false
+            }
+        }
+
+        val coroutineScope = rememberCoroutineScope()
+        val density = LocalDensity.current
+        val offsetX = remember { Animatable(0f) }
+        var isDismissing by remember { mutableStateOf(false) }
+        var cardWidthPx by remember { mutableFloatStateOf(0f) }
+        var settleJob by remember { mutableStateOf<Job?>(null) }
+
+        LaunchedEffect(displayItem.id, displayItem.uri) {
+            if (!isDismissing) {
+                settleJob?.cancel()
+                offsetX.snapTo(0f)
+            }
+        }
+
+        val dismissThresholdPx = with(density) { 100.dp.toPx() }
+        val dismissFlingVelocityPx = with(density) { 700.dp.toPx() }
+        val clearancePx = with(density) { 32.dp.toPx() }
+
+        fun settleHorizontalDismiss(velocityX: Float) {
+            if (isDismissing) return
+            val currentOffset = offsetX.value
+            val towardEdge = currentOffset != 0f && sign(velocityX) == sign(currentOffset)
+            val flungOut = (towardEdge && abs(velocityX) >= dismissFlingVelocityPx) ||
+                (currentOffset == 0f && abs(velocityX) >= dismissFlingVelocityPx)
+            val flungBack = currentOffset != 0f && !towardEdge && abs(velocityX) >= dismissFlingVelocityPx
+            val shouldDismiss = flungOut || (abs(currentOffset) >= dismissThresholdPx && !flungBack)
+
+            settleJob?.cancel()
+            if (shouldDismiss) {
+                isDismissing = true
+                val direction = when {
+                    currentOffset != 0f -> sign(currentOffset)
+                    velocityX != 0f -> sign(velocityX)
+                    else -> 1f
+                }
+                val travelWidth = if (cardWidthPx > 0f) cardWidthPx else with(density) { 400.dp.toPx() }
+                val targetX = direction * (travelWidth + clearancePx)
+                settleJob = coroutineScope.launch {
+                    try {
+                        if (!reducedMotion) {
+                            offsetX.animateTo(
+                                targetValue = targetX,
+                                initialVelocity = velocityX,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = 700f,
+                                ),
+                            )
+                        }
+                    } finally {
+                        dismissedBySwipe = true
+                        playbackCoordinator.stop()
+                    }
+                }
+            } else {
+                settleJob = coroutineScope.launch {
+                    if (reducedMotion) {
+                        offsetX.snapTo(0f)
+                    } else {
+                        offsetX.animateTo(
+                            targetValue = 0f,
+                            initialVelocity = velocityX,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = 700f,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
 
         val dragModifier = if (!displayItem.isVideo && onVerticalDragDelta != null && onVerticalDragEnd != null) {
             Modifier.pointerInput(displayItem.id, onVerticalDragDelta, onVerticalDragEnd) {
@@ -175,6 +295,34 @@ fun MiniPlayer(
             Modifier
         }
 
+        val horizontalDragModifier = if (!isTv) {
+            Modifier.pointerInput(displayItem.id, dismissThresholdPx, dismissFlingVelocityPx, reducedMotion) {
+                val velocityTracker = VelocityTracker()
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        if (!isDismissing) {
+                            settleJob?.cancel()
+                            velocityTracker.resetTracking()
+                        }
+                    },
+                    onDragEnd = { settleHorizontalDismiss(velocityTracker.calculateVelocity().x) },
+                    onDragCancel = { settleHorizontalDismiss(0f) },
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        if (!isDismissing) {
+                            val nextOffset = offsetX.value + dragAmount
+                            coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                offsetX.snapTo(nextOffset)
+                            }
+                            velocityTracker.addPosition(change.uptimeMillis, Offset(nextOffset, 0f))
+                        }
+                    },
+                )
+            }
+        } else {
+            Modifier
+        }
+
         val outerModifier = if (isFloatingCard) {
             Modifier
                 .fillMaxWidth()
@@ -187,22 +335,34 @@ fun MiniPlayer(
         }
 
         Box(modifier = outerModifier) {
-            val cardModifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { coords ->
-                    onBoundsChanged?.invoke(coords.boundsInRoot())
-                }
-                .graphicsLayer { alpha = if (hideForMorph) 0f else 1f }
-                .then(dragModifier)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { coords ->
+                        cardWidthPx = coords.size.width.toFloat()
+                        if (!isDismissing && abs(offsetX.value) < 0.5f) {
+                            onBoundsChanged?.invoke(coords.boundsInRoot())
+                        }
+                    }
+                    .then(dragModifier)
+                    .then(horizontalDragModifier),
+            ) {
+                val cardModifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        translationX = offsetX.value
+                        alpha = if (hideForMorph) 0f else 1f
+                    }
 
-            MiniPlayerCardContent(
-                state = state,
-                displayItem = displayItem,
-                playbackCoordinator = playbackCoordinator,
-                isFloatingCard = isFloatingCard,
-                onOpenPlayer = onOpenPlayer,
-                modifier = cardModifier,
-            )
+                MiniPlayerCardContent(
+                    state = state,
+                    displayItem = displayItem,
+                    playbackCoordinator = playbackCoordinator,
+                    isFloatingCard = isFloatingCard,
+                    onOpenPlayer = { if (!isDismissing) onOpenPlayer() },
+                    modifier = cardModifier,
+                )
+            }
         }
     }
 }
@@ -231,6 +391,8 @@ internal fun MiniPlayerCardContent(
     } else {
         null
     }
+
+    val progressColor = MpxTheme.colors.primary
 
     Surface(
         modifier = modifier
@@ -264,6 +426,21 @@ internal fun MiniPlayerCardContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .drawBehind {
+                        if (progress > 0f) {
+                            val playedWidth = (size.width * progress).coerceIn(0f, size.width)
+                            drawRect(
+                                color = progressColor.copy(alpha = 0.16f),
+                                size = Size(width = playedWidth, height = size.height),
+                            )
+                            val edgeWidth = 2.dp.toPx().coerceAtMost(playedWidth)
+                            drawRect(
+                                color = progressColor.copy(alpha = 0.85f),
+                                topLeft = Offset(x = playedWidth - edgeWidth, y = 0f),
+                                size = Size(width = edgeWidth, height = size.height),
+                            )
+                        }
+                    }
                     .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -382,26 +559,9 @@ internal fun MiniPlayerCardContent(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.mini_player_close),
+                        contentDescription = stringResource(R.string.music_mini_dismiss_cd),
                         tint = MpxTheme.colors.textMuted,
                         modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-
-            // Subtle progress hairline along the bottom edge inside the clipped card
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(MpxTheme.colors.borderSubtle.copy(alpha = 0.45f)),
-            ) {
-                if (progress > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress)
-                            .height(2.dp)
-                            .background(MpxTheme.colors.primary),
                     )
                 }
             }
