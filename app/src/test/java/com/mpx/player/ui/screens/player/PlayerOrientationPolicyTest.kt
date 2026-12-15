@@ -471,4 +471,69 @@ class PlayerOrientationPolicyTest {
         )
         assertEquals(PhysicalDeviceOrientation.PORTRAIT, tracker.followedOrientation)
     }
+
+    @Test
+    fun `adaptive tracker clears contradicting manual landscape override on stable portrait reading without transition`() {
+        val tracker = AdaptiveOrientationTracker()
+        tracker.onVideoAspectChanged(1.77)
+
+        // Initial seed already recorded PORTRAIT.
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.PORTRAIT,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = false,
+            ),
+        )
+
+        // Manual override is SENSOR_LANDSCAPE while lastPhysical is already PORTRAIT:
+        // a contradicting stable PORTRAIT reading clears it with no transition needed.
+        assertTrue(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.PORTRAIT,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+                manualOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            ),
+        )
+        assertEquals(PhysicalDeviceOrientation.PORTRAIT, tracker.followedOrientation)
+    }
+
+    @Test
+    fun `adaptive tracker clears contradicting manual portrait override on stable landscape reading without transition`() {
+        val tracker = AdaptiveOrientationTracker()
+        tracker.onVideoAspectChanged(1.77)
+
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = false,
+            ),
+        )
+
+        assertTrue(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+                manualOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            ),
+        )
+        assertEquals(PhysicalDeviceOrientation.LANDSCAPE, tracker.followedOrientation)
+    }
+
+    @Test
+    fun `isLandscapeConstant and isPortraitConstant distinguish orientation families`() {
+        assertTrue(PlayerOrientationPolicy.isLandscapeConstant(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE))
+        assertFalse(PlayerOrientationPolicy.isPortraitConstant(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE))
+        assertTrue(PlayerOrientationPolicy.isPortraitConstant(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT))
+        assertFalse(PlayerOrientationPolicy.isLandscapeConstant(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT))
+        assertFalse(PlayerOrientationPolicy.isPortraitConstant(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED))
+        assertFalse(PlayerOrientationPolicy.isLandscapeConstant(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED))
+    }
 }

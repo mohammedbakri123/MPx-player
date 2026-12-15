@@ -100,6 +100,8 @@ class PlayerActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
 
+        orientationController.revalidateInitialOrientationAfterCreate()
+
         volumeControlStream = AudioManager.STREAM_MUSIC
         WindowCompat.setDecorFitsSystemWindows(window, false)
         enableEdgeToEdge(
@@ -164,6 +166,7 @@ class PlayerActivity : ComponentActivity() {
         }
         orientationController.cancelLateGeometry()
         orientationController.applyInitialOrientation(intent)
+        orientationController.revalidateInitialOrientationAfterCreate()
         orientationController.scheduleLateGeometryIfPending()
     }
 
@@ -246,6 +249,7 @@ class PlayerActivity : ComponentActivity() {
         liveSystemUiMode = newConfig.uiMode
         isMultiWindow = isInMultiWindowModeCompat()
         configEpoch++
+        orientationController.onConfigurationChanged()
     }
 
     override fun setRequestedOrientation(requestedOrientation: Int) {
