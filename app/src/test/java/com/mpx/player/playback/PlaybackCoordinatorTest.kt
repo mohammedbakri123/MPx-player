@@ -716,4 +716,28 @@ class PlaybackCoordinatorTest {
 
         assertNull(f.coordinator.playbackState.value.resumedFromMs)
     }
+
+    @Test
+    fun `tracks update populates hasVideoTrack and switchToVideo promotes current item`() = runTest {
+        val f = createFixture(this)
+        val audioVideo = f.video("av1", isVideo = false, durationMs = 60_000L)
+        f.engine.hasVideoTrackToReturn = true
+        f.coordinator.playQueue(listOf(audioVideo), startIndex = 0)
+
+        f.coordinator.engineEventTranslator.onTracksChanged()
+        assertTrue(f.coordinator.playbackState.value.hasVideoTrack)
+        assertFalse(f.coordinator.playbackState.value.currentItem!!.isVideo)
+
+        f.coordinator.switchToVideo()
+
+        val state = f.coordinator.playbackState.value
+        assertTrue(state.currentItem!!.isVideo)
+        assertTrue(state.queue.single().isVideo)
+        assertTrue(f.coordinator.liveQueue.single().isVideo)
+        assertTrue(f.store.load()!!.items.single().isVideo)
+        assertTrue((TrackType.VIDEO to "auto") in f.engine.selectTrackCalls)
+
+        f.coordinator.stop()
+        assertFalse(f.coordinator.playbackState.value.hasVideoTrack)
+    }
 }

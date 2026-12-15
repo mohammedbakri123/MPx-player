@@ -238,4 +238,5 @@ data class PlaybackState(
     val abLoopAMs: Long? = null,
     val abLoopBMs: Long? = null,
     val volumeBoostPercent: Int = 100,
+    val hasVideoTrack: Boolean = false,
 )

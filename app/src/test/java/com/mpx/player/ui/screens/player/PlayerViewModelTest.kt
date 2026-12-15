@@ -447,6 +447,16 @@ class PlayerViewModelTest {
         assertEquals(listOf("Solo Playlist"), persistence.getPlaylists().map { it.name })
     }
 
+    @Test
+    fun `switchToVideo delegates to playback`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        viewModel.switchToVideo()
+
+        assertEquals(1, playback.switchToVideoCalls)
+    }
+
     private fun video(id: String) = PlayableMedia(
         id = id,
         title = "Video $id",

@@ -149,6 +149,7 @@ class PlayerViewModel(
     override fun frameBackStep() = playback.frameBackStep()
     override fun takeScreenshot(filePath: String): Boolean = playback.takeScreenshot(filePath)
     override fun getVideoFps(): Double? = playback.getVideoFps()
+    override fun switchToVideo() = playback.switchToVideo()
 
     override val videoWidth: Int get() = playback.videoWidth
     override val videoHeight: Int get() = playback.videoHeight

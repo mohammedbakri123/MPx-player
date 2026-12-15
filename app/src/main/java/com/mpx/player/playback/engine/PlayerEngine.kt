@@ -333,6 +333,7 @@ interface PlayerEngine {
 
     fun getAudioTracks(): List<AudioTrackInfo>
     fun getSubtitleTracks(): List<SubtitleTrackInfo>
+    fun hasVideoTrack(): Boolean = false
 
     /**
      * Chapter markers for the current video (issue #178), read from
