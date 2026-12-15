@@ -2,8 +2,11 @@ package com.mpx.player.ui.screens.player.components
 
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,8 +20,10 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +44,8 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -79,14 +87,17 @@ import com.mpx.player.R
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
+import com.mpx.player.playback.ChapterInfo
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.playback.RepeatMode
 import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.screens.player.components.playbacksheet.formatMultiplier
-import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxEasingStandard
+import com.mpx.player.ui.theme.MpxMotionFast
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import com.mpx.player.ui.theme.rememberReducedMotion
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -104,13 +115,18 @@ internal fun MusicArtworkHeroCard(
     onSkipPrevious: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = rememberReducedMotion()
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
     val animatedOffsetX by animateFloatAsState(
         targetValue = dragOffsetX,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = 700f,
+            )
+        },
         label = "artDragOffset",
     )
 
@@ -149,8 +165,12 @@ internal fun MusicArtworkHeroCard(
         AnimatedContent(
             targetState = item.id to coverBitmap,
             transitionSpec = {
-                (fadeIn(tween(240)) + scaleIn(initialScale = 0.95f, animationSpec = tween(240))) togetherWith
-                    (fadeOut(tween(180)) + scaleOut(targetScale = 0.96f, animationSpec = tween(180)))
+                if (reducedMotion) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    (fadeIn(tween(240)) + scaleIn(initialScale = 0.95f, animationSpec = tween(240))) togetherWith
+                        (fadeOut(tween(180)) + scaleOut(targetScale = 0.96f, animationSpec = tween(180)))
+                }
             },
             label = "musicArtworkCrossfade",
         ) { (_, bitmap) ->
@@ -185,12 +205,17 @@ internal fun MusicTrackHeaderRow(
     onToggleFavourite: () -> Unit,
     onAddToPlaylist: () -> Unit,
 ) {
+    val reducedMotion = rememberReducedMotion()
     val heartScale by animateFloatAsState(
         targetValue = if (isFavourite) 1.12f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = 700f,
+            )
+        },
         label = "musicHeartScale",
     )
 
@@ -271,7 +296,30 @@ internal fun MusicSeekSection(
     seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
     seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
+    chapters: List<ChapterInfo> = emptyList(),
+    abLoopAMs: Long? = null,
+    abLoopBMs: Long? = null,
+    formatBadge: String? = null,
+    onOpenMediaInfo: () -> Unit = {},
 ) {
+    val chapterFractions = remember(chapters, durationMs) {
+        if (chapters.isNotEmpty() && durationMs > 0L) {
+            chapters.map { (it.timeMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) }
+        } else {
+            emptyList()
+        }
+    }
+    val abLoopStartFraction = if (abLoopAMs != null && durationMs > 0L) {
+        (abLoopAMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+    val abLoopEndFraction = if (abLoopBMs != null && durationMs > 0L) {
+        (abLoopBMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -290,15 +338,18 @@ internal fun MusicSeekSection(
             } else {
                 0f
             },
+            chapterFractions = chapterFractions,
             barStyle = seekBarStyle,
             thumbStyle = seekBarThumbStyle,
             thickness = seekBarThickness,
+            abLoopStartFraction = abLoopStartFraction,
+            abLoopEndFraction = abLoopEndFraction,
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = formatTimeMs(displayedPositionMs),
@@ -306,6 +357,17 @@ internal fun MusicSeekSection(
                 fontFamily = FontFamily.Monospace,
                 color = MpxTheme.colors.textSecondary,
             )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!formatBadge.isNullOrBlank()) {
+                    AudioFormatBadgePill(
+                        label = formatBadge,
+                        onClick = onOpenMediaInfo,
+                    )
+                }
+            }
             val rightLabel = if (showRemainingTime && durationMs > 0L) {
                 "-${formatTimeMs((durationMs - displayedPositionMs).coerceAtLeast(0L))}"
             } else {
@@ -379,6 +441,7 @@ internal fun MusicTransportRow(
             )
         }
 
+        val reducedMotion = rememberReducedMotion()
         val playShape = RoundedCornerShape(playPauseCorner)
         Box(
             modifier = Modifier
@@ -392,8 +455,14 @@ internal fun MusicTransportRow(
             AnimatedContent(
                 targetState = state.isPlaying,
                 transitionSpec = {
-                    (fadeIn(tween(140)) + scaleIn(initialScale = 0.8f, animationSpec = tween(140))) togetherWith
-                        (fadeOut(tween(110)) + scaleOut(targetScale = 0.8f, animationSpec = tween(110)))
+                    if (reducedMotion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        (fadeIn(tween(140, easing = MpxEasingStandard)) +
+                            scaleIn(initialScale = 0.8f, animationSpec = tween(MpxMotionFast, easing = MpxEasingStandard))) togetherWith
+                            (fadeOut(tween(110, easing = MpxEasingStandard)) +
+                                scaleOut(targetScale = 0.8f, animationSpec = tween(110, easing = MpxEasingStandard)))
+                    }
                 },
                 label = "musicPlayPauseIcon",
             ) { playing ->
@@ -457,53 +526,82 @@ internal fun MusicBottomPillBar(
     onOpenEqualizer: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenSpeed: () -> Unit,
+    onOpenAudioOutput: () -> Unit = {},
+    onVisualizerClick: () -> Unit = {},
 ) {
-    Row(
+    val pillShape = RoundedCornerShape(24.dp)
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .widthIn(max = 420.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(MpxTheme.colors.surfaceVariant.copy(alpha = 0.72f))
-            .border(MpxHairline, MpxTheme.colors.border.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
+            .widthIn(max = 480.dp)
+            .playerPillSurface(hideBackground = false, shape = pillShape),
     ) {
-        MusicPillAction(
-            icon = Icons.AutoMirrored.Filled.QueueMusic,
-            label = "${state.queue.size}",
-            contentDescription = stringResource(R.string.music_up_next_title),
-            active = showQueueSheet,
-            onClick = onOpenQueue,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Lyrics,
-            label = null,
-            contentDescription = stringResource(R.string.music_lyrics_title),
-            active = showLyricsSheet,
-            onClick = onOpenLyrics,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Equalizer,
-            label = null,
-            contentDescription = stringResource(R.string.music_cd_equalizer),
-            active = false,
-            onClick = onOpenEqualizer,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Timer,
-            label = state.sleepTimerRemainingSeconds?.let { formatTimeMs(it * 1000L) },
-            contentDescription = stringResource(R.string.player_sleep_timer),
-            active = state.sleepTimerRemainingSeconds != null,
-            onClick = onOpenSleepTimer,
-        )
-        MusicPillAction(
-            icon = Icons.Filled.Speed,
-            label = formatMultiplier(state.speed),
-            contentDescription = stringResource(R.string.playback_sheet_speed_title),
-            active = abs(state.speed - 1.0f) > 0.01f,
-            onClick = onOpenSpeed,
-        )
+        val compact = maxWidth < 380.dp
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .widthIn(min = maxWidth)
+                .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MusicPillAction(
+                icon = Icons.AutoMirrored.Filled.QueueMusic,
+                label = "${state.queue.size}",
+                contentDescription = stringResource(R.string.music_up_next_title),
+                active = showQueueSheet,
+                compact = compact,
+                onClick = onOpenQueue,
+            )
+            MusicPillAction(
+                icon = Icons.Filled.Lyrics,
+                label = null,
+                contentDescription = stringResource(R.string.music_lyrics_title),
+                active = showLyricsSheet,
+                compact = compact,
+                onClick = onOpenLyrics,
+            )
+            MusicPillAction(
+                icon = Icons.Filled.Equalizer,
+                label = null,
+                contentDescription = stringResource(R.string.music_cd_equalizer),
+                active = false,
+                compact = compact,
+                onClick = onOpenEqualizer,
+            )
+            MusicPillAction(
+                icon = Icons.Filled.Headphones,
+                label = null,
+                contentDescription = stringResource(R.string.music_audio_output_title),
+                active = false,
+                compact = compact,
+                onClick = onOpenAudioOutput,
+            )
+            MusicPillAction(
+                icon = Icons.Filled.GraphicEq,
+                label = null,
+                contentDescription = stringResource(R.string.music_visualizer_label),
+                active = false,
+                compact = compact,
+                onClick = onVisualizerClick,
+            )
+            MusicPillAction(
+                icon = Icons.Filled.Timer,
+                label = state.sleepTimerRemainingSeconds?.let { formatTimeMs(it * 1000L) },
+                contentDescription = stringResource(R.string.player_sleep_timer),
+                active = state.sleepTimerRemainingSeconds != null,
+                compact = compact,
+                onClick = onOpenSleepTimer,
+            )
+            MusicPillAction(
+                icon = Icons.Filled.Speed,
+                label = if (abs(state.speed - 1.0f) > 0.01f) formatMultiplier(state.speed) else null,
+                contentDescription = stringResource(R.string.playback_sheet_speed_title),
+                active = abs(state.speed - 1.0f) > 0.01f,
+                compact = compact,
+                onClick = onOpenSpeed,
+            )
+        }
     }
 }
 
@@ -513,6 +611,7 @@ private fun MusicPillAction(
     label: String?,
     contentDescription: String,
     active: Boolean,
+    compact: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
@@ -524,9 +623,9 @@ private fun MusicPillAction(
             )
             .mpxFocusHighlight(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -538,7 +637,7 @@ private fun MusicPillAction(
             Text(
                 text = label,
                 color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )

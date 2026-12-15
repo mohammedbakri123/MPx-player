@@ -87,6 +87,9 @@ fun WavySeekBar(
     barStyle: SeekBarStyle = SeekBarStyle.WAVY,
     thumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     thickness: SeekBarThickness = SeekBarThickness.MEDIUM,
+    abLoopStartFraction: Float? = null,
+    abLoopEndFraction: Float? = null,
+    abLoopColor: Color = activeColor,
     modifier: Modifier = Modifier,
 ) {
     val clampedValue = value.coerceIn(0f, 1f)
@@ -501,6 +504,49 @@ fun WavySeekBar(
                             )
                         }
                     }
+                }
+            }
+
+            // 4b. A-B loop region highlight & A/B tick markers
+            val clampedLoopA = abLoopStartFraction?.coerceIn(0f, 1f)
+            val clampedLoopB = abLoopEndFraction?.coerceIn(0f, 1f)
+            if (clampedLoopA != null || clampedLoopB != null) {
+                fun fractionToX(frac: Float): Float =
+                    trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
+
+                if (clampedLoopA != null && clampedLoopB != null) {
+                    val xA = fractionToX(clampedLoopA)
+                    val xB = fractionToX(clampedLoopB)
+                    val segLeft = minOf(xA, xB)
+                    val segRight = maxOf(xA, xB)
+                    if (segRight - segLeft > 0.5f) {
+                        val bandHeight = maxOf(strokeWidth, 4.dp.toPx())
+                        drawRoundRect(
+                            color = abLoopColor.copy(alpha = 0.28f),
+                            topLeft = Offset(segLeft, centerY - bandHeight / 2f),
+                            size = Size(segRight - segLeft, bandHeight),
+                            cornerRadius = CornerRadius(bandHeight / 2f, bandHeight / 2f),
+                        )
+                    }
+                }
+
+                val tickWidth = 2.5.dp.toPx()
+                val tickHeight = maxOf(strokeWidth + 6.dp.toPx(), 10.dp.toPx())
+                val haloPad = 1.dp.toPx()
+                listOfNotNull(clampedLoopA, clampedLoopB).forEach { frac ->
+                    val tx = fractionToX(frac)
+                    drawRoundRect(
+                        color = Color.Black.copy(alpha = 0.45f),
+                        topLeft = Offset(tx - tickWidth / 2f - haloPad, centerY - tickHeight / 2f - haloPad),
+                        size = Size(tickWidth + haloPad * 2f, tickHeight + haloPad * 2f),
+                        cornerRadius = CornerRadius(tickWidth / 2f + haloPad, tickWidth / 2f + haloPad),
+                    )
+                    drawRoundRect(
+                        color = abLoopColor,
+                        topLeft = Offset(tx - tickWidth / 2f, centerY - tickHeight / 2f),
+                        size = Size(tickWidth, tickHeight),
+                        cornerRadius = CornerRadius(tickWidth / 2f, tickWidth / 2f),
+                    )
                 }
             }
 
