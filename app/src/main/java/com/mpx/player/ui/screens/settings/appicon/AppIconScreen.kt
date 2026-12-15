@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -743,7 +742,7 @@ private fun MarkChoiceTile(
             Box(Modifier.alpha(if (enabled) 1f else 0.3f)) {
                 AppIconPreview(background = background, mark = mark, size = 44.dp, customColor = customColor)
             }
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = selected,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -792,7 +791,7 @@ private fun CustomIconColorStudio(
     fun applyHex(raw: String) {
         val normalized = normalizeHexColor(raw)
         hexInput = normalized
-        val argb = parseHexColorArgb(normalized)
+        val argb = parseHexColorArgb(normalized).toInt()
         onColorChange(argb)
     }
 
@@ -814,7 +813,7 @@ private fun CustomIconColorStudio(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PRESET_CUSTOM_ACCENT_HEXES.forEach { swatchHex ->
-                    val argb = parseHexColorArgb(swatchHex)
+                    val argb = parseHexColorArgb(swatchHex).toInt()
                     val swatchColor = Color(argb)
                     val selected = (customColor and 0xFFFFFF) == (argb and 0xFFFFFF)
                     Box(
