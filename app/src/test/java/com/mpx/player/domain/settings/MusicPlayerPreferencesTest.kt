@@ -77,7 +77,7 @@ class MusicPlayerPreferencesTest {
             ),
         )
         assertEquals(
-            PlayerOrientationPolicy.FIXED_PORTRAIT,
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = AppSettings(musicAudioOrientation = "Portrait"),
                 isTv = false,
@@ -86,7 +86,7 @@ class MusicPlayerPreferencesTest {
             ),
         )
         assertEquals(
-            PlayerOrientationPolicy.FIXED_LANDSCAPE,
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = AppSettings(musicAudioOrientation = "Landscape"),
                 isTv = false,
