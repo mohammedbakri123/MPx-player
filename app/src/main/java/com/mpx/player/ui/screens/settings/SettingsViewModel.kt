@@ -174,38 +174,6 @@ class SettingsViewModel(
     fun showTransportButton(id: String) = transportLayout.show(id)
     fun resetTransportLayout() = transportLayout.reset()
 
-    private val sheetSectionsLayout = layoutController(
-        allIds = PLAYBACK_SHEET_SECTION_IDS,
-        parse = ::parsePlaybackSheetSectionsLayout,
-        readRaw = { it.playbackSheetSectionsLayout to it.hiddenPlaybackSheetSectionIds },
-        writeRaw = { s, v, h -> s.copy(playbackSheetSectionsLayout = v, hiddenPlaybackSheetSectionIds = h) },
-        canHide = { current, id -> current.size > 1 && id in current },
-        normalizeBeforeSave = true,
-    )
-
-    val visibleSheetSections: StateFlow<List<String>> = sheetSectionsLayout.visibleItems
-    val hiddenSheetSections: StateFlow<List<String>> = sheetSectionsLayout.hiddenItems
-    fun moveSheetSectionUp(id: String) = sheetSectionsLayout.moveUp(id)
-    fun moveSheetSectionDown(id: String) = sheetSectionsLayout.moveDown(id)
-    fun hideSheetSection(id: String) = sheetSectionsLayout.hide(id)
-    fun showSheetSection(id: String) = sheetSectionsLayout.show(id)
-    fun resetSheetSectionsLayout() = sheetSectionsLayout.reset()
-
-    private val sheetTilesLayout = layoutController(
-        allIds = PLAYBACK_SHEET_TILE_IDS,
-        parse = ::parsePlaybackSheetTilesLayout,
-        readRaw = { it.playbackSheetTilesLayout to it.hiddenPlaybackSheetTileIds },
-        writeRaw = { s, v, h -> s.copy(playbackSheetTilesLayout = v, hiddenPlaybackSheetTileIds = h) },
-    )
-
-    val visibleSheetTiles: StateFlow<List<String>> = sheetTilesLayout.visibleItems
-    val hiddenSheetTiles: StateFlow<List<String>> = sheetTilesLayout.hiddenItems
-    fun moveSheetTileUp(id: String) = sheetTilesLayout.moveUp(id)
-    fun moveSheetTileDown(id: String) = sheetTilesLayout.moveDown(id)
-    fun hideSheetTile(id: String) = sheetTilesLayout.hide(id)
-    fun showSheetTile(id: String) = sheetTilesLayout.show(id)
-    fun resetSheetTilesLayout() = sheetTilesLayout.reset()
-
     // -- Folder blacklist (#158, #300) ------------------------------------
 
     val blacklistedFolders: StateFlow<List<String>> =

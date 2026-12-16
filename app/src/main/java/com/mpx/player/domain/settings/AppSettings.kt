@@ -19,13 +19,7 @@ const val DEFAULT_PLAYER_TRANSPORT_LAYOUT =
     "lock,previous,play_pause,next,rotation"
 
 /** Default Playback Sheet sections layout: visible section ids in display order. */
-const val DEFAULT_PLAYBACK_SHEET_SECTIONS =
-    "quick_tiles,speed_bar,audio_subtitles,video_display,tools_library,about"
-
 /** Default Playback Sheet quick-action tiles layout: visible tile ids in display order. */
-const val DEFAULT_PLAYBACK_SHEET_TILES =
-    "pip,background,repeat,shuffle,ab_loop,frame_back,frame_forward,screenshot"
-
 /** Default mpv.conf preset: Constant Seeking (instant keyframe seeks & generous RAM buffer). */
 val DEFAULT_MPV_CONF: String = """
     # Constant / Instant Seeking — zero-lag scrubbing & large back buffer
@@ -106,8 +100,6 @@ data class AppSettings(
     // last position the app requested is the closest "last" it can
     // know; picking RememberLast itself leaves this untouched.
     val lastPopupPlayPosition: String = "BottomRight",
-    val popupPlaySnapToEdge: Boolean = true,
-    val popupPlayCloseOnDone: Boolean = true,
     val appLanguage: String = "system", // system, en, ar, es, fr, hi, zh, ru, de, pt
     val showAllFolders: Boolean = false,
     val localViewMode: String = "LIST", // Shared Home + folder contents view mode (#186): LIST, GRID
@@ -178,11 +170,6 @@ data class AppSettings(
     val hiddenPlayerHeaderIds: String = "",
     val playerTransportLayout: String = DEFAULT_PLAYER_TRANSPORT_LAYOUT,
     val hiddenPlayerTransportIds: String = "",
-    // Playback Sheet customization: section order/visibility and quick-action tiles order/visibility.
-    val playbackSheetSectionsLayout: String = DEFAULT_PLAYBACK_SHEET_SECTIONS,
-    val hiddenPlaybackSheetSectionIds: String = "",
-    val playbackSheetTilesLayout: String = DEFAULT_PLAYBACK_SHEET_TILES,
-    val hiddenPlaybackSheetTileIds: String = "",
     // Double-tap seek amount in seconds (#158, mpvEx parity): 5/10/15/30.
     val doubleTapSeekSeconds: Int = 10,
     // Issue #430-433: Advanced settings (mpvEx parity) — the picked
@@ -238,33 +225,6 @@ data class AppSettings(
     val playerSeekBarPosition: String = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
     val playerControlsBackdrop: String = PlayerControlsBackdrop.MINIMAL.id,
     val controlsAutoHideSeconds: Int = 3, // 2, 3, 5, or 0 (manual)
-    // Music player now-playing customization
-    val musicImmersiveArtwork: Boolean = true,
-    val musicAmbientGlow: Boolean = true,
-    val musicLiveLyricStrip: Boolean = true,
-    val musicFormatBadge: Boolean = true,
-    val musicAbLoop: Boolean = true,
-    val musicVolumeSlider: Boolean = true,
-    // Music player ambient tuning (mpvRx AmbientSheet parity)
-    val musicAmbientStyle: String = "Glow", // Glow, YouTube
-    val musicAmbientBlurSamples: Int = 12, // 4..12
-    val musicAmbientMaxRadius: Float = 0.15f, // 0.05..0.35
-    val musicAmbientGlowIntensity: Float = 1.2f, // 0.2..2.0
-    val musicAmbientSatBoost: Float = 1.0f, // 0.0..2.0
-    val musicAmbientVignetteStrength: Float = 0.5f, // 0.0..1.0
-    val musicAmbientWarmth: Float = 0.0f, // -1.0..1.0
-    val musicAmbientFadeCurve: Float = 1.5f, // 0.6..3.0
-    val musicAmbientOpacity: Float = 1.0f, // 0.0..1.0
-    // Music player visualizer
-    val musicShowVisualizer: Boolean = false,
-    val musicVisualizerStyle: String = MusicVisualizerStyle.BARS.id,
-    // Music player artwork
-    val musicAnimatedArtwork: Boolean = true,
-    val musicHighQualityArtwork: Boolean = true,
-    // Music player playback
-    val musicWavySeekBar: Boolean = true,
-    val musicAudioOrientation: String = MusicAudioOrientation.AUTO.id,
-    val musicCrossfadeSeconds: Int = 0, // 0..10 (0 = off)
     // Music player built-in libmpv 10-band equalizer
     val musicEqEnabled: Boolean = false,
     val musicEqPreset: String = MusicEqPreset.FLAT.id,

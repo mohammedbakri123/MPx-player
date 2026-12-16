@@ -103,7 +103,6 @@ internal fun PlaybackSheetMainPage(
         onToggleBackgroundPlay = onToggleBackgroundPlay,
         onReplayTutorial = onReplayTutorial,
         onAddToPlaylist = onAddToPlaylist,
-        showMusicSettingsRow = true,
         showMoreFooter = hasMoreItems,
     )
 }
@@ -140,7 +139,6 @@ internal fun PlaybackSheetMorePage(
         onToggleBackgroundPlay = onToggleBackgroundPlay,
         onReplayTutorial = onReplayTutorial,
         onAddToPlaylist = onAddToPlaylist,
-        showMusicSettingsRow = false,
         showMoreFooter = false,
     )
 }
@@ -158,7 +156,6 @@ private fun PlaybackDropdownItemList(
     onToggleBackgroundPlay: () -> Unit,
     onReplayTutorial: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    showMusicSettingsRow: Boolean,
     showMoreFooter: Boolean,
 ) {
     val isVideo = state.currentItem?.isVideo == true
@@ -222,14 +219,6 @@ private fun PlaybackDropdownItemList(
                 onAddToPlaylist = onAddToPlaylist,
                 context = context,
                 scope = scope,
-            )
-        }
-        if (!isVideo && showMusicSettingsRow) {
-            DropdownMenuRow(
-                icon = Icons.Filled.Settings,
-                title = stringResource(R.string.settings_category_music_player),
-                showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.MusicSettings) },
             )
         }
         if (showMoreFooter) {
@@ -443,7 +432,7 @@ private fun RenderDropdownItem(
             active = state.shuffleEnabled,
             onClick = { playbackController.setShuffleEnabled(!state.shuffleEnabled) },
         )
-        "ab_loop" -> if (isVideo || currentSettings.musicAbLoop) {
+        "ab_loop" -> {
             val abValue = when {
                 state.abLoopAMs != null && state.abLoopBMs != null -> "A↔B"
                 state.abLoopAMs != null -> "A → ?"

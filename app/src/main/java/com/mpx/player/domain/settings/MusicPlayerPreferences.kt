@@ -3,35 +3,9 @@ package com.mpx.player.domain.settings
 import java.util.Locale
 
 /**
- * Domain models and pure helpers for rich Music Player settings:
- * visualizer styles, audio orientation, 10-band graphic equalizer presets,
- * and libmpv `af` audio filter chain construction.
+ * Domain models and pure helpers for the built-in 10-band libmpv graphic equalizer
+ * and `af` audio filter chain construction.
  */
-
-enum class MusicVisualizerStyle(val id: String) {
-    BARS("Bars"),
-    WAVE("Wave"),
-    CIRCULAR("Circular"),
-    PULSE("Pulse"),
-    ;
-
-    companion object {
-        fun fromId(raw: String?): MusicVisualizerStyle =
-            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: BARS
-    }
-}
-
-enum class MusicAudioOrientation(val id: String) {
-    AUTO("Auto"),
-    PORTRAIT("Portrait"),
-    LANDSCAPE("Landscape"),
-    ;
-
-    companion object {
-        fun fromId(raw: String?): MusicAudioOrientation =
-            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: AUTO
-    }
-}
 
 val MUSIC_EQ_FREQUENCIES_HZ: List<Int> = listOf(
     31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000,
@@ -86,15 +60,13 @@ fun formatMusicEqBands(bands: List<Float>): String =
     }.joinToString(",")
 
 /**
- * Builds a libmpv `af` filter chain string combining active 10-band equalizer bands
- * and optional track fade-in duration (`crossfadeSeconds`).
+ * Builds a libmpv `af` filter chain string combining active 10-band equalizer bands.
  *
  * Returns an empty string when no audio filter is active so mpv runs with zero filter overhead.
  */
 fun buildMpvAudioFilterChain(
     eqEnabled: Boolean,
     eqBandsRaw: String,
-    crossfadeSeconds: Int,
 ): String {
     val lavfiNodes = mutableListOf<String>()
     if (eqEnabled) {
@@ -106,10 +78,6 @@ fun buildMpvAudioFilterChain(
                 lavfiNodes.add("equalizer=f=$freq:t=q:w=1.41:g=$formattedGain")
             }
         }
-    }
-    val safeFade = crossfadeSeconds.coerceIn(0, 10)
-    if (safeFade > 0) {
-        lavfiNodes.add("afade=t=in:st=0:d=$safeFade")
     }
     if (lavfiNodes.isEmpty()) return ""
     return "lavfi=[${lavfiNodes.joinToString(",")}]"

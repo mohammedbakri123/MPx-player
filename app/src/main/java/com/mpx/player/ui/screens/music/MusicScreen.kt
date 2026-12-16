@@ -73,7 +73,6 @@ fun MusicScreen(
     permissionLauncher: ActivityResultLauncher<String>,
     permissionResultHandler: ActivityResultHandler<Boolean>,
     onOpenPlayer: () -> Unit,
-    onOpenMusicSettings: () -> Unit = {},
     playbackCoordinator: PlaybackCoordinator? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -225,7 +224,6 @@ fun MusicScreen(
                 onOpenSortPopup = { showSortPopup = true },
                 onRefresh = ::refreshMusic,
                 onOpenManageTabs = { showManageTabsDialog = true },
-                onOpenMusicSettings = onOpenMusicSettings,
             )
         },
         bottomBar = {

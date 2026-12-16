@@ -424,17 +424,7 @@ fun PlayerScreen(
                     seekBarStyle = parseSeekBarStyle(currentSettings.seekBarStyle),
                     seekBarThumbStyle = parseSeekBarThumbStyle(currentSettings.seekBarThumbStyle),
                     seekBarThickness = parseSeekBarThickness(currentSettings.seekBarThickness),
-                    showImmersiveArtwork = currentSettings.musicImmersiveArtwork,
-                    showAmbientGlow = currentSettings.musicAmbientGlow,
-                    showLiveLyricStrip = currentSettings.musicLiveLyricStrip,
-                    showFormatBadge = currentSettings.musicFormatBadge,
-                    showAbLoop = currentSettings.musicAbLoop,
-                    showVolumeSlider = currentSettings.musicVolumeSlider,
                     currentSettings = currentSettings,
-                    onUpdateSettings = { updated ->
-                        viewModel.updateSettings(updated)
-                        viewModel.applyPlaybackTweaks(updated)
-                    },
                     onMorphDragDelta = onMorphDragDelta,
                     onMorphDragEnd = onMorphDragEnd,
                 )

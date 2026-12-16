@@ -4,26 +4,24 @@ import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,13 +33,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
@@ -55,8 +52,6 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,8 +72,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -95,10 +92,10 @@ import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.screens.player.components.playbacksheet.formatMultiplier
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxMotionFast
+import com.mpx.player.ui.theme.MpxMotionStandard
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.ui.theme.rememberReducedMotion
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val FavouriteHeartColor = Color(0xFFE91E63)
@@ -122,10 +119,7 @@ internal fun MusicArtworkHeroCard(
         animationSpec = if (reducedMotion) {
             snap()
         } else {
-            spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = 700f,
-            )
+            tween(durationMillis = MpxMotionFast, easing = MpxEasingStandard)
         },
         label = "artDragOffset",
     )
@@ -168,8 +162,10 @@ internal fun MusicArtworkHeroCard(
                 if (reducedMotion) {
                     EnterTransition.None togetherWith ExitTransition.None
                 } else {
-                    (fadeIn(tween(240)) + scaleIn(initialScale = 0.95f, animationSpec = tween(240))) togetherWith
-                        (fadeOut(tween(180)) + scaleOut(targetScale = 0.96f, animationSpec = tween(180)))
+                    (fadeIn(tween(MpxMotionStandard, easing = MpxEasingStandard)) +
+                        scaleIn(initialScale = 0.96f, animationSpec = tween(MpxMotionStandard, easing = MpxEasingStandard))) togetherWith
+                        (fadeOut(tween(MpxMotionFast, easing = MpxEasingStandard)) +
+                            scaleOut(targetScale = 0.97f, animationSpec = tween(MpxMotionFast, easing = MpxEasingStandard)))
                 }
             },
             label = "musicArtworkCrossfade",
@@ -198,12 +194,25 @@ internal fun MusicArtworkHeroCard(
     }
 }
 
+/**
+ * Full-width title, artist, and unified mpvRx-style metadata row:
+ * "Track X/Y | 1.00x" on the left and inline A–B, Lyrics, Heart, PlaylistAdd icons on the right.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MusicTrackHeaderRow(
+internal fun MusicTitleAndMetadataBlock(
     item: PlayableMedia,
+    state: PlaybackState,
     isFavourite: Boolean,
+    showLyricsSheet: Boolean,
+    accentColor: Color,
+    onOpenSpeed: () -> Unit,
+    onCycleAbLoop: () -> Unit,
+    onClearAbLoop: () -> Unit,
+    onOpenLyrics: () -> Unit,
     onToggleFavourite: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotion()
     val heartScale by animateFloatAsState(
@@ -211,78 +220,186 @@ internal fun MusicTrackHeaderRow(
         animationSpec = if (reducedMotion) {
             snap()
         } else {
-            spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = 700f,
-            )
+            tween(durationMillis = MpxMotionFast, easing = MpxEasingStandard)
         },
         label = "musicHeartScale",
     )
 
-    Row(
-        modifier = Modifier
+    val artistText = item.subtitle?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.music_unknown_artist)
+    val trackCount = state.queue.size.coerceAtLeast(1)
+    val trackNumber = (state.currentIndex + 1).coerceIn(1, trackCount)
+    val speedLabel = "${formatMultiplier(state.speed)}x"
+    val isAbActive = state.abLoopAMs != null || state.abLoopBMs != null
+    val abLabel = when {
+        state.abLoopAMs != null && state.abLoopBMs != null -> "A-B"
+        state.abLoopAMs != null -> "A-"
+        else -> "A-B"
+    }
+
+    Column(
+        modifier = modifier
             .fillMaxWidth()
             .widthIn(max = 480.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
+        Text(
+            text = item.displayName,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 21.sp,
+                letterSpacing = (-0.3).sp,
+            ),
+            color = MpxTheme.colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .basicMarquee(
+                    iterations = if (reducedMotion) 0 else Int.MAX_VALUE,
+                    initialDelayMillis = 2500,
                 ),
-                color = MpxTheme.colors.textPrimary,
-                maxLines = 1,
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-            )
-            if (item.subtitle.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = artistText,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+            ),
+            color = MpxTheme.colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+
+        // Unified metadata + inline actions row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
-                    text = item.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(R.string.music_track_counter, trackNumber, trackCount),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                    ),
                     color = MpxTheme.colors.textSecondary,
                     maxLines = 1,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "  |  ",
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                    color = MpxTheme.colors.textMuted,
+                )
+                Text(
+                    text = speedLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (state.speed != 1f) FontWeight.SemiBold else FontWeight.Medium,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                    ),
+                    color = if (state.speed != 1f) accentColor else MpxTheme.colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.player_menu_speed),
+                            onClick = onOpenSpeed,
+                        )
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                 )
             }
-        }
-        Spacer(Modifier.width(4.dp))
-        IconButton(
-            onClick = onAddToPlaylist,
-            modifier = Modifier
-                .size(44.dp)
-                .mpxFocusHighlight(CircleShape),
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                contentDescription = stringResource(R.string.music_new_playlist_title),
-                tint = MpxTheme.colors.textSecondary,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        IconButton(
-            onClick = onToggleFavourite,
-            modifier = Modifier
-                .size(44.dp)
-                .mpxFocusHighlight(CircleShape),
-        ) {
-            Icon(
-                imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                contentDescription = stringResource(
-                    if (isFavourite) R.string.player_cd_favourite_remove else R.string.player_cd_favourite_add,
-                ),
-                tint = if (isFavourite) FavouriteHeartColor else MpxTheme.colors.textSecondary,
-                modifier = Modifier
-                    .size(25.dp)
-                    .scale(heartScale),
-            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                // Inline A-B loop icon/chip
+                val abShape = RoundedCornerShape(8.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(abShape)
+                        .background(
+                            if (isAbActive) accentColor.copy(alpha = 0.22f) else Color.Transparent,
+                        )
+                        .combinedClickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.music_ab_loop_cd),
+                            onClick = onCycleAbLoop,
+                            onLongClick = onClearAbLoop,
+                        )
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = abLabel,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = if (isAbActive) accentColor else MpxTheme.colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
+
+                // Inline Lyrics button
+                IconButton(
+                    onClick = onOpenLyrics,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Lyrics,
+                        contentDescription = stringResource(R.string.music_lyrics_title),
+                        tint = if (showLyricsSheet) accentColor else MpxTheme.colors.textSecondary,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+
+                // Inline Heart / Favourite button
+                IconButton(
+                    onClick = onToggleFavourite,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .scale(heartScale)
+                        .mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(if (isFavourite) R.string.player_cd_favourite_remove else R.string.player_cd_favourite_add),
+                        tint = if (isFavourite) FavouriteHeartColor else MpxTheme.colors.textSecondary,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+
+                // Inline Add-to-Playlist button
+                IconButton(
+                    onClick = onAddToPlaylist,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                        contentDescription = stringResource(R.string.music_menu_add_to_playlist),
+                        tint = MpxTheme.colors.textSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-internal fun MusicSeekSection(
+internal fun MusicSeekBarSection(
     sliderProgress: Float,
     displayedPositionMs: Long,
     durationMs: Long,
@@ -293,9 +410,9 @@ internal fun MusicSeekSection(
     onToggleRemainingTime: () -> Unit,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
-    seekBarStyle: SeekBarStyle = SeekBarStyle.THICK,
-    seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
-    seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
+    seekBarStyle: SeekBarStyle,
+    seekBarThumbStyle: SeekBarThumbStyle,
+    seekBarThickness: SeekBarThickness,
     chapters: List<ChapterInfo> = emptyList(),
     abLoopAMs: Long? = null,
     abLoopBMs: Long? = null,
@@ -402,69 +519,67 @@ internal fun MusicSeekSection(
     }
 }
 
+/**
+ * mpvRx-style 3-button transport row:
+ * small round Previous, BIG wide pill Play/Pause, small round Next.
+ */
 @Composable
 internal fun MusicTransportRow(
     state: PlaybackState,
     playPauseCorner: Dp,
-    onToggleShuffle: () -> Unit,
+    accentColor: Color,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
-    onCycleRepeat: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = rememberReducedMotion()
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = 420.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .widthIn(max = 360.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            IconButton(
-                onClick = onToggleShuffle,
-                modifier = Modifier
-                    .size(48.dp)
-                    .mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Shuffle,
-                    contentDescription = stringResource(R.string.player_cd_shuffle),
-                    tint = if (state.shuffleEnabled) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(if (state.shuffleEnabled) MpxTheme.colors.primary else Color.Transparent),
-            )
-        }
-
-        IconButton(
-            onClick = onPrevious,
-            enabled = state.hasPrevious,
+        // Small round Previous button
+        Box(
             modifier = Modifier
-                .size(52.dp)
-                .mpxFocusHighlight(CircleShape),
+                .size(50.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+                .mpxFocusHighlight(CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.player_cd_previous),
+                    onClick = onPrevious,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Filled.SkipPrevious,
                 contentDescription = stringResource(R.string.player_cd_previous),
-                tint = if (state.hasPrevious) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                modifier = Modifier.size(34.dp),
+                tint = MpxTheme.colors.textPrimary,
+                modifier = Modifier.size(26.dp),
             )
         }
 
-        val reducedMotion = rememberReducedMotion()
+        // BIG wide pill Play/Pause button
         val playShape = RoundedCornerShape(playPauseCorner)
         Box(
             modifier = Modifier
-                .size(68.dp)
+                .width(104.dp)
+                .height(60.dp)
+                .shadow(14.dp, playShape, clip = false)
                 .clip(playShape)
-                .background(MpxTheme.colors.primary)
+                .background(accentColor)
                 .mpxFocusHighlight(playShape)
-                .clickable(onClick = onTogglePlayPause),
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(
+                        if (state.isPlaying) R.string.player_cd_pause else R.string.player_cd_play,
+                    ),
+                    onClick = onTogglePlayPause,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(
@@ -473,10 +588,10 @@ internal fun MusicTransportRow(
                     if (reducedMotion) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        (fadeIn(tween(140, easing = MpxEasingStandard)) +
-                            scaleIn(initialScale = 0.8f, animationSpec = tween(MpxMotionFast, easing = MpxEasingStandard))) togetherWith
-                            (fadeOut(tween(110, easing = MpxEasingStandard)) +
-                                scaleOut(targetScale = 0.8f, animationSpec = tween(110, easing = MpxEasingStandard)))
+                        (fadeIn(tween(MpxMotionFast, easing = MpxEasingStandard)) +
+                            scaleIn(initialScale = 0.85f, animationSpec = tween(MpxMotionFast, easing = MpxEasingStandard))) togetherWith
+                            (fadeOut(tween(MpxMotionFast, easing = MpxEasingStandard)) +
+                                scaleOut(targetScale = 0.85f, animationSpec = tween(MpxMotionFast, easing = MpxEasingStandard)))
                     }
                 },
                 label = "musicPlayPauseIcon",
@@ -487,177 +602,138 @@ internal fun MusicTransportRow(
                         if (playing) R.string.player_cd_pause else R.string.player_cd_play,
                     ),
                     tint = MpxTheme.colors.onPrimary,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(34.dp),
                 )
             }
         }
 
-        IconButton(
-            onClick = onNext,
-            enabled = state.hasNext,
+        // Small round Next button
+        Box(
             modifier = Modifier
-                .size(52.dp)
-                .mpxFocusHighlight(CircleShape),
+                .size(50.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+                .mpxFocusHighlight(CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.player_cd_next),
+                    onClick = onNext,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Filled.SkipNext,
                 contentDescription = stringResource(R.string.player_cd_next),
-                tint = if (state.hasNext) MpxTheme.colors.textPrimary else MpxTheme.colors.textPrimary.copy(alpha = 0.3f),
-                modifier = Modifier.size(34.dp),
-            )
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            IconButton(
-                onClick = onCycleRepeat,
-                modifier = Modifier
-                    .size(48.dp)
-                    .mpxFocusHighlight(CircleShape),
-            ) {
-                Icon(
-                    imageVector = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                    contentDescription = stringResource(R.string.playback_sheet_repeat),
-                    tint = if (state.repeatMode != RepeatMode.OFF) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(if (state.repeatMode != RepeatMode.OFF) MpxTheme.colors.primary else Color.Transparent),
+                tint = MpxTheme.colors.textPrimary,
+                modifier = Modifier.size(26.dp),
             )
         }
     }
 }
 
+/**
+ * mpvRx-style bottom utility row: 6 round icon buttons
+ * (EQ, Shuffle, Repeat, Sparkles/Visualizer, Audio Output, Queue).
+ */
 @Composable
-internal fun MusicBottomPillBar(
+internal fun MusicBottomActionRow(
     state: PlaybackState,
     showQueueSheet: Boolean,
-    showLyricsSheet: Boolean,
-    eqActive: Boolean = false,
-    visualizerActive: Boolean = false,
-    onOpenQueue: () -> Unit,
-    onOpenLyrics: () -> Unit,
+    eqActive: Boolean,
+    visualizerActive: Boolean,
+    accentColor: Color,
     onOpenEqualizer: () -> Unit,
-    onOpenSleepTimer: () -> Unit,
-    onOpenSpeed: () -> Unit,
-    onOpenAudioOutput: () -> Unit = {},
-    onVisualizerClick: () -> Unit = {},
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleVisualizer: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
+    onOpenQueue: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val pillShape = RoundedCornerShape(24.dp)
-    BoxWithConstraints(
-        modifier = Modifier
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = 480.dp)
-            .playerPillSurface(hideBackground = false, shape = pillShape),
+            .widthIn(max = 440.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val compact = maxWidth < 380.dp
-        Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .widthIn(min = maxWidth)
-                .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MusicPillAction(
-                icon = Icons.AutoMirrored.Filled.QueueMusic,
-                label = "${state.queue.size}",
-                contentDescription = stringResource(R.string.music_up_next_title),
-                active = showQueueSheet,
-                compact = compact,
-                onClick = onOpenQueue,
-            )
-            MusicPillAction(
-                icon = Icons.Filled.Lyrics,
-                label = null,
-                contentDescription = stringResource(R.string.music_lyrics_title),
-                active = showLyricsSheet,
-                compact = compact,
-                onClick = onOpenLyrics,
-            )
-            MusicPillAction(
-                icon = Icons.Filled.Equalizer,
-                label = null,
-                contentDescription = stringResource(R.string.music_cd_equalizer),
-                active = eqActive,
-                compact = compact,
-                onClick = onOpenEqualizer,
-            )
-            MusicPillAction(
-                icon = Icons.Filled.Headphones,
-                label = null,
-                contentDescription = stringResource(R.string.music_audio_output_title),
-                active = false,
-                compact = compact,
-                onClick = onOpenAudioOutput,
-            )
-            MusicPillAction(
-                icon = Icons.Filled.GraphicEq,
-                label = null,
-                contentDescription = stringResource(R.string.music_visualizer_label),
-                active = visualizerActive,
-                compact = compact,
-                onClick = onVisualizerClick,
-            )
-            MusicPillAction(
-                icon = Icons.Filled.Timer,
-                label = state.sleepTimerRemainingSeconds?.let { formatTimeMs(it * 1000L) },
-                contentDescription = stringResource(R.string.player_sleep_timer),
-                active = state.sleepTimerRemainingSeconds != null,
-                compact = compact,
-                onClick = onOpenSleepTimer,
-            )
-            MusicPillAction(
-                icon = Icons.Filled.Speed,
-                label = if (abs(state.speed - 1.0f) > 0.01f) formatMultiplier(state.speed) else null,
-                contentDescription = stringResource(R.string.playback_sheet_speed_title),
-                active = abs(state.speed - 1.0f) > 0.01f,
-                compact = compact,
-                onClick = onOpenSpeed,
-            )
-        }
+        MusicRoundUtilityButton(
+            icon = Icons.Filled.GraphicEq,
+            contentDescription = stringResource(R.string.music_action_eq),
+            active = eqActive,
+            accentColor = accentColor,
+            onClick = onOpenEqualizer,
+        )
+        MusicRoundUtilityButton(
+            icon = Icons.Filled.Shuffle,
+            contentDescription = stringResource(R.string.player_cd_shuffle),
+            active = state.shuffleEnabled,
+            accentColor = accentColor,
+            onClick = onToggleShuffle,
+        )
+        MusicRoundUtilityButton(
+            icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+            contentDescription = stringResource(when (state.repeatMode) { RepeatMode.ONE -> R.string.player_cd_repeat_one; RepeatMode.ALL -> R.string.player_cd_repeat_all; RepeatMode.OFF -> R.string.player_cd_repeat_off }),
+            active = state.repeatMode != RepeatMode.OFF,
+            accentColor = accentColor,
+            onClick = onCycleRepeat,
+        )
+        MusicRoundUtilityButton(
+            icon = Icons.Filled.AutoAwesome,
+            contentDescription = stringResource(R.string.music_visualizer_toggle_cd),
+            active = visualizerActive,
+            accentColor = accentColor,
+            onClick = onToggleVisualizer,
+        )
+        MusicRoundUtilityButton(
+            icon = Icons.Filled.Headphones,
+            contentDescription = stringResource(R.string.music_audio_output_title),
+            active = false,
+            accentColor = accentColor,
+            onClick = onOpenAudioOutput,
+        )
+        MusicRoundUtilityButton(
+            icon = Icons.AutoMirrored.Filled.QueueMusic,
+            contentDescription = stringResource(R.string.mini_player_queue),
+            active = showQueueSheet,
+            accentColor = accentColor,
+            onClick = onOpenQueue,
+        )
     }
 }
 
 @Composable
-private fun MusicPillAction(
+private fun MusicRoundUtilityButton(
     icon: ImageVector,
-    label: String?,
     contentDescription: String,
     active: Boolean,
-    compact: Boolean,
+    accentColor: Color,
     onClick: () -> Unit,
 ) {
-    Row(
+    val bgColor = if (active) {
+        accentColor.copy(alpha = 0.24f)
+    } else {
+        Color.White.copy(alpha = 0.08f)
+    }
+    val iconTint = if (active) accentColor else MpxTheme.colors.textSecondary
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                if (active) MpxTheme.colors.primary.copy(alpha = 0.20f)
-                else Color.Transparent,
-            )
-            .mpxFocusHighlight(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(bgColor)
+            .mpxFocusHighlight(CircleShape)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = contentDescription,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-            modifier = Modifier.size(20.dp),
+            tint = iconTint,
+            modifier = Modifier.size(21.dp),
         )
-        if (!label.isNullOrBlank()) {
-            Text(
-                text = label,
-                color = if (active) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-        }
     }
 }

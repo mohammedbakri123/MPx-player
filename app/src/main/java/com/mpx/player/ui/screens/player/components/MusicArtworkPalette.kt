@@ -27,7 +27,7 @@ data class MusicArtworkColors(
 
 /**
  * Edge-sampled artwork colors around the cover perimeter for mpvRx-style
- * [MusicAmbientStyle.Glow] rendering (`blurSamples = 12`, `satBoost = 1.0`).
+ * ambient glow rendering (`blurSamples = 12`, `satBoost = 1.0`).
  */
 @Immutable
 data class MusicAmbientEdgeColors(
@@ -203,7 +203,7 @@ internal suspend fun extractAmbientAccentColor(bitmap: Bitmap): Color? =
 /**
  * Samples [sampleCount] directional zones along the outer artwork border and boosts
  * saturation/value cleanly so each edge of the cover bleeds its true color into
- * [MusicAmbientGlowBackdrop].
+ * ambient backdrop.
  */
 suspend fun extractMusicAmbientEdgeColors(
     bitmap: Bitmap,
@@ -282,12 +282,20 @@ suspend fun extractMusicAmbientEdgeColors(
     )
 }
 
-private val KNOWN_AUDIO_BADGES = setOf(
-    "FLAC", "MP3", "OPUS", "M4A", "AAC", "WAV", "OGG", "ALAC", "WMA", "APE", "DSF",
+private val LOSSLESS_AUDIO_BADGES = setOf(
+    "FLAC", "WAV", "ALAC", "APE", "DSF", "DFF", "WV", "AIFF", "AIF",
+)
+
+private val LOSSY_AUDIO_BADGES = setOf(
+    "MP3", "OPUS", "M4A", "AAC", "OGG", "OGA", "WMA",
 )
 
 internal fun extractAudioFormatBadge(uri: String, title: String): String? {
     val ext = uri.substringBefore('?').substringAfterLast('.', "").uppercase()
         .ifBlank { title.substringAfterLast('.', "").uppercase() }
-    return ext.takeIf { it in KNOWN_AUDIO_BADGES }
+    return when (ext) {
+        in LOSSLESS_AUDIO_BADGES -> "$ext · Lossless"
+        in LOSSY_AUDIO_BADGES -> "$ext · Lossy"
+        else -> null
+    }
 }
