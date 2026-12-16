@@ -109,7 +109,7 @@ object LocaleHelper {
      * Creates a localized [Context] with the given [locale] and layout direction applied.
      */
     fun createLocalizedContext(base: Context, locale: Locale): Context {
-        val config = Configuration(base.resources.configuration)
+        val config = Configuration()
         config.setLocale(locale)
         config.setLayoutDirection(locale)
         return base.createConfigurationContext(config)

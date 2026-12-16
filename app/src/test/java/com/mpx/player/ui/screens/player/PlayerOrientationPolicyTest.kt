@@ -35,16 +35,15 @@ class PlayerOrientationPolicyTest {
 
     @Test
     fun `auto mode maps landscape and portrait geometry using rotation degrees`() {
-        assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+        assertNull(
             PlayerOrientationPolicy.forSourceGeometry(1920, 1080, 0),
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
             PlayerOrientationPolicy.forSourceGeometry(1920, 1080, 0, PhysicalDeviceOrientation.LANDSCAPE),
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
             PlayerOrientationPolicy.forSourceGeometry(1920, 1080, 0, PhysicalDeviceOrientation.PORTRAIT),
         )
         assertEquals(
@@ -63,9 +62,9 @@ class PlayerOrientationPolicyTest {
     }
 
     @Test
-    fun `fixed orientation settings use sensor locks rather than single-side locks`() {
+    fun `fixed orientation settings use fixed portrait and landscape locks without sensor`() {
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = AppSettings(autoScreenRotation = false, screenOrientation = "landscape"),
                 isTv = false,
@@ -73,7 +72,7 @@ class PlayerOrientationPolicyTest {
             ),
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = AppSettings(autoScreenRotation = false, screenOrientation = "portrait"),
                 isTv = false,
@@ -128,8 +127,7 @@ class PlayerOrientationPolicyTest {
 
         PlayerOrientationPolicy.clearManualOverrideForFreshLaunch()
         assertNull(PlayerOrientationPolicy.manualOrientation)
-        assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+        assertNull(
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = AppSettings(autoScreenRotation = true),
                 isTv = false,
@@ -138,7 +136,7 @@ class PlayerOrientationPolicyTest {
             ),
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = AppSettings(autoScreenRotation = true),
                 isTv = false,
@@ -185,12 +183,20 @@ class PlayerOrientationPolicyTest {
             ),
         )
         assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = true, allowSensor = false),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = false, allowSensor = false),
+        )
+        assertEquals(
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
-            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = true),
+            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = true, allowSensor = true),
         )
         assertEquals(
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
-            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = false),
+            PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape = false, allowSensor = true),
         )
     }
 
@@ -198,9 +204,8 @@ class PlayerOrientationPolicyTest {
     fun `wide video follows physical portrait rotation while portrait video stays portrait`() {
         val autoSettings = AppSettings(autoScreenRotation = true)
 
-        // Wide videos use SCREEN_ORIENTATION_SENSOR so portrait <-> landscape never locks.
-        assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+        // Unknown sensor keeps current orientation; known sensor drives explicit portrait/landscape requests.
+        assertNull(
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = autoSettings,
                 isTv = false,
@@ -209,7 +214,7 @@ class PlayerOrientationPolicyTest {
             ),
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = autoSettings,
                 isTv = false,
@@ -218,7 +223,7 @@ class PlayerOrientationPolicyTest {
             ),
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = autoSettings,
                 isTv = false,
@@ -237,6 +242,68 @@ class PlayerOrientationPolicyTest {
                 aspectProvider = { 0.5625 },
             ),
         )
+    }
+
+    @Test
+    fun `system rotation lock off forces fixed portrait or landscape constants and blocks sensor overrides`() {
+        val autoSettings = AppSettings(autoScreenRotation = true)
+
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                sensorOrientation = PhysicalDeviceOrientation.PORTRAIT,
+                systemAutoRotateEnabled = false,
+                aspectProvider = { 1.77 },
+            ),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                sensorOrientation = PhysicalDeviceOrientation.LANDSCAPE,
+                systemAutoRotateEnabled = false,
+                aspectProvider = { 1.77 },
+            ),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                sensorOrientation = PhysicalDeviceOrientation.LANDSCAPE,
+                systemAutoRotateEnabled = false,
+                aspectProvider = { 0.5625 },
+            ),
+        )
+
+        // Sensor manual override normalizes to fixed constant when system auto-rotate is off.
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+            PlayerOrientationPolicy.resolveTargetOrientation(
+                settings = autoSettings,
+                isTv = false,
+                manualOverride = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+                systemAutoRotateEnabled = false,
+                aspectProvider = { 1.77 },
+            ),
+        )
+
+        val tracker = AdaptiveOrientationTracker()
+        tracker.onVideoAspectChanged(1.77)
+        assertFalse(
+            tracker.onPhysicalOrientation(
+                physical = PhysicalDeviceOrientation.LANDSCAPE,
+                autoScreenRotation = true,
+                videoIsLandscape = true,
+                hasManualOverride = true,
+                manualOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+                systemAutoRotateEnabled = false,
+            ),
+        )
+        assertNull(tracker.followedOrientation)
     }
 
     @Test
@@ -293,7 +360,7 @@ class PlayerOrientationPolicyTest {
         assertFalse(tracker.hasObservedLandscape)
         assertEquals(PhysicalDeviceOrientation.PORTRAIT, tracker.followedOrientation)
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = AppSettings(autoScreenRotation = true),
                 isTv = false,
@@ -343,7 +410,7 @@ class PlayerOrientationPolicyTest {
         tracker.onVideoAspectChanged(1.77)
         assertEquals(PhysicalDeviceOrientation.PORTRAIT, tracker.followedOrientation)
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = autoSettings,
                 isTv = false,
@@ -352,7 +419,7 @@ class PlayerOrientationPolicyTest {
             ),
         )
 
-        // Rotate sideways -> landscape; rotate back upright -> portrait (always unlocked sensor).
+        // Rotate sideways -> explicit landscape; rotate back upright -> explicit portrait.
         tracker.onPhysicalOrientation(
             physical = PhysicalDeviceOrientation.LANDSCAPE,
             autoScreenRotation = true,
@@ -360,7 +427,7 @@ class PlayerOrientationPolicyTest {
             hasManualOverride = false,
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = autoSettings,
                 isTv = false,
@@ -376,7 +443,7 @@ class PlayerOrientationPolicyTest {
             hasManualOverride = false,
         )
         assertEquals(
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
             PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = autoSettings,
                 isTv = false,

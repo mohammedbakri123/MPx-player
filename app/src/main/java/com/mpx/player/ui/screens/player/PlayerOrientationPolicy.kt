@@ -86,7 +86,11 @@ internal class AdaptiveOrientationTracker {
         videoIsLandscape: Boolean,
         hasManualOverride: Boolean,
         manualOrientation: Int? = null,
+        systemAutoRotateEnabled: Boolean = true,
     ): Boolean {
+        if (!systemAutoRotateEnabled) {
+            return false
+        }
         val previousPhysical = lastPhysical
         lastPhysical = physical
         if (!autoScreenRotation) {
@@ -132,6 +136,8 @@ internal class AdaptiveOrientationTracker {
  * current orientation instead of guessing.
  */
 object PlayerOrientationPolicy {
+    private const val FIXED_LANDSCAPE = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    private const val FIXED_PORTRAIT = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     private const val SENSOR_LANDSCAPE = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     private const val SENSOR_PORTRAIT = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
 
@@ -217,18 +223,36 @@ object PlayerOrientationPolicy {
     /**
      * Maps display aspect ratio to the target `ActivityInfo.SCREEN_ORIENTATION_*` constant.
      *
-     * Portrait/square videos (`aspect <= 1.0`) resolve to `SENSOR_PORTRAIT` so vertical clips
-     * stay upright unless manually toggled. Wide videos (`aspect > 1.0`) resolve to
-     * `SCREEN_ORIENTATION_SENSOR` so Android's native sensor fusion follows physical rotation
-     * in both directions (portrait ↔ landscape) without locking the window into landscape.
+     * When [systemAutoRotateEnabled] is `true`, wide videos (`aspect > 1.0`) are explicitly
+     * driven by [sensorOrientation] (`SENSOR_PORTRAIT` / `SENSOR_LANDSCAPE`) so returning to
+     * upright always issues a portrait request rather than relying on `SCREEN_ORIENTATION_SENSOR`,
+     * and portrait/square videos (`aspect <= 1.0`) stay in `SENSOR_PORTRAIT`.
+     * When [systemAutoRotateEnabled] is `false` (system rotation lock is on), fixed `PORTRAIT` /
+     * `LANDSCAPE` constants are returned so physical device rotation never rotates the window.
      */
     fun orientationForAspect(
         aspect: Double?,
         sensorOrientation: PhysicalDeviceOrientation? = null,
+        systemAutoRotateEnabled: Boolean = true,
     ): Int? {
         if (aspect == null || !aspect.isFinite() || aspect <= 0.0) return null
+        if (!systemAutoRotateEnabled) {
+            return if (aspect > 1.0) {
+                when (sensorOrientation) {
+                    PhysicalDeviceOrientation.PORTRAIT -> FIXED_PORTRAIT
+                    PhysicalDeviceOrientation.LANDSCAPE -> FIXED_LANDSCAPE
+                    null -> null
+                }
+            } else {
+                FIXED_PORTRAIT
+            }
+        }
         return if (aspect > 1.0) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            when (sensorOrientation) {
+                PhysicalDeviceOrientation.PORTRAIT -> SENSOR_PORTRAIT
+                PhysicalDeviceOrientation.LANDSCAPE -> SENSOR_LANDSCAPE
+                null -> null
+            }
         } else {
             SENSOR_PORTRAIT
         }
@@ -239,9 +263,11 @@ object PlayerOrientationPolicy {
         height: Int,
         rotationDegrees: Int = 0,
         sensorOrientation: PhysicalDeviceOrientation? = null,
+        systemAutoRotateEnabled: Boolean = true,
     ): Int? = orientationForAspect(
         aspect = aspectFromSourceGeometry(width, height, rotationDegrees),
         sensorOrientation = sensorOrientation,
+        systemAutoRotateEnabled = systemAutoRotateEnabled,
     )
 
     /**
@@ -255,22 +281,46 @@ object PlayerOrientationPolicy {
         isAudio: Boolean = false,
         manualOverride: Int? = manualOrientation,
         sensorOrientation: PhysicalDeviceOrientation? = null,
+        systemAutoRotateEnabled: Boolean = true,
         aspectProvider: () -> Double?,
     ): Int? = when {
         isTv || isInMultiWindow || isAudio -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        manualOverride != null -> manualOverride
-        settings.autoScreenRotation -> orientationForAspect(aspectProvider(), sensorOrientation)
-        else -> fixedPreferenceOrientation(settings.screenOrientation)
+        manualOverride != null -> normalizeForLockState(
+            orientation = manualOverride,
+            allowSensor = settings.autoScreenRotation && systemAutoRotateEnabled,
+        )
+        settings.autoScreenRotation -> orientationForAspect(
+            aspect = aspectProvider(),
+            sensorOrientation = sensorOrientation,
+            systemAutoRotateEnabled = systemAutoRotateEnabled,
+        )
+        else -> fixedPreferenceOrientation(
+            rawPreference = settings.screenOrientation,
+            systemAutoRotateEnabled = systemAutoRotateEnabled,
+        )
     }
 
-    private fun fixedPreferenceOrientation(rawPreference: String): Int =
+    private fun normalizeForLockState(orientation: Int, allowSensor: Boolean): Int {
+        if (allowSensor) return orientation
+        return when {
+            isLandscapeConstant(orientation) -> FIXED_LANDSCAPE
+            isPortraitConstant(orientation) -> FIXED_PORTRAIT
+            orientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR -> FIXED_PORTRAIT
+            else -> orientation
+        }
+    }
+
+    private fun fixedPreferenceOrientation(
+        rawPreference: String,
+        systemAutoRotateEnabled: Boolean = true,
+    ): Int =
         when (rawPreference.lowercase()) {
-            "free", "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            "sensor_landscape", "landscape" -> SENSOR_LANDSCAPE
-            "sensor_portrait", "portrait" -> SENSOR_PORTRAIT
+            "free", "sensor" -> if (systemAutoRotateEnabled) ActivityInfo.SCREEN_ORIENTATION_SENSOR else FIXED_PORTRAIT
+            "sensor_landscape", "landscape" -> FIXED_LANDSCAPE
+            "sensor_portrait", "portrait" -> FIXED_PORTRAIT
             "reverse_landscape" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
             "reverse_portrait" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
-            else -> SENSOR_PORTRAIT
+            else -> FIXED_PORTRAIT
         }
 
     fun resolveIsLandscape(
@@ -299,8 +349,14 @@ object PlayerOrientationPolicy {
         else -> settings.screenOrientation.contains("landscape", ignoreCase = true)
     }
 
-    fun toggledOrientationFrom(currentIsLandscape: Boolean): Int =
+    fun toggledOrientationFrom(
+        currentIsLandscape: Boolean,
+        allowSensor: Boolean = false,
+    ): Int = if (allowSensor) {
         if (currentIsLandscape) SENSOR_PORTRAIT else SENSOR_LANDSCAPE
+    } else {
+        if (currentIsLandscape) FIXED_PORTRAIT else FIXED_LANDSCAPE
+    }
 
     fun isLandscapeConstant(orientation: Int): Boolean =
         orientation == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE ||
