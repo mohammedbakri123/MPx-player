@@ -300,6 +300,7 @@ internal fun MusicSeekSection(
     abLoopAMs: Long? = null,
     abLoopBMs: Long? = null,
     formatBadge: String? = null,
+    accentColor: Color = MpxTheme.colors.primary,
     onOpenMediaInfo: () -> Unit = {},
 ) {
     val chapterFractions = remember(chapters, durationMs) {
@@ -331,7 +332,7 @@ internal fun MusicSeekSection(
             onValueChangeFinished = onValueChangeFinished,
             isPlaying = isPlaying,
             isScrubbing = isScrubbing,
-            activeColor = MpxTheme.colors.primary,
+            activeColor = accentColor,
             inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.22f),
             bufferedFraction = if (durationMs > 0L) {
                 (bufferedPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)

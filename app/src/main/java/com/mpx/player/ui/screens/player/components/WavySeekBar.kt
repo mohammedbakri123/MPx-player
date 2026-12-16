@@ -4,14 +4,13 @@ import android.content.Context
 import android.os.PowerManager
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import com.mpx.player.ui.theme.MpxEasingStandard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -81,9 +80,9 @@ fun WavySeekBar(
     activeColor: Color,
     inactiveColor: Color,
     bufferedFraction: Float = 0f,
-    bufferedColor: Color = activeColor.copy(alpha = 0.28f),
+    bufferedColor: Color = activeColor.copy(alpha = 0.34f),
     chapterFractions: List<Float> = emptyList(),
-    chapterColor: Color = Color.White.copy(alpha = 0.88f),
+    chapterColor: Color = Color.White.copy(alpha = 0.90f),
     barStyle: SeekBarStyle = SeekBarStyle.WAVY,
     thumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     thickness: SeekBarThickness = SeekBarThickness.MEDIUM,
@@ -122,10 +121,7 @@ fun WavySeekBar(
 
     val waveAmplitudeFraction by animateFloatAsState(
         targetValue = if (animateWave) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        animationSpec = tween(durationMillis = 200, easing = MpxEasingStandard),
         label = "wavySeekAmplitude",
     )
 
@@ -145,12 +141,12 @@ fun WavySeekBar(
         0f
     }
 
-    // mpvEx Thick style contracts gently to 0.7f height when paused or scrubbing
+    // Thick style contracts smoothly to 0.72f height when paused or scrubbing (<= 250ms, no bounce)
     val thickHeightFraction by animateFloatAsState(
-        targetValue = if (barStyle == SeekBarStyle.THICK && (!isPlaying || isScrubbing)) 0.7f else 1f,
+        targetValue = if (barStyle == SeekBarStyle.THICK && (!isPlaying || isScrubbing)) 0.72f else 1f,
         animationSpec = tween(
-            durationMillis = if (!isPlaying || isScrubbing) 550 else 800,
-            easing = LinearEasing,
+            durationMillis = 220,
+            easing = MpxEasingStandard,
         ),
         label = "thickSeekHeightFraction",
     )
@@ -179,17 +175,14 @@ fun WavySeekBar(
     }
     val animatedStrokeDp by animateDpAsState(
         targetValue = targetStrokeDp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = tween(durationMillis = 180, easing = MpxEasingStandard),
         label = "seekBarStroke",
     )
 
     val thumbVisible = thumbStyle != SeekBarThumbStyle.AUTO_HIDE || isScrubbing
     val thumbAlpha by animateFloatAsState(
         targetValue = if (thumbVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 160),
+        animationSpec = tween(durationMillis = 160, easing = MpxEasingStandard),
         label = "thumbAlpha",
     )
 
@@ -200,10 +193,7 @@ fun WavySeekBar(
             thumbStyle == SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
             else -> if (isScrubbing) 24.dp else 18.dp
         },
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = tween(durationMillis = 180, easing = MpxEasingStandard),
         label = "thumbHeight",
     )
     val thumbWidth by animateDpAsState(
@@ -212,10 +202,7 @@ fun WavySeekBar(
             thumbStyle == SeekBarThumbStyle.CIRCLE -> if (isScrubbing) 16.dp else 12.dp
             else -> if (isScrubbing) 5.dp else 4.dp
         },
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = tween(durationMillis = 180, easing = MpxEasingStandard),
         label = "thumbWidth",
     )
 
@@ -316,8 +303,15 @@ fun WavySeekBar(
                     }
                 }
 
-                // 3. Played pill segment
+                // 3. Played pill segment with subtle mpvRx accent glow
                 if (playedEnd - playedStart > 0.5f) {
+                    val glowPad = 2.dp.toPx()
+                    drawRoundRect(
+                        color = activeColor.copy(alpha = 0.20f),
+                        topLeft = Offset(playedStart - glowPad * 0.5f, topY - glowPad),
+                        size = Size((playedEnd - playedStart) + glowPad, strokeWidth + glowPad * 2f),
+                        cornerRadius = CornerRadius((strokeWidth + glowPad * 2f) / 2f, (strokeWidth + glowPad * 2f) / 2f),
+                    )
                     drawRoundRect(
                         color = activeColor,
                         topLeft = Offset(playedStart, topY),
@@ -326,22 +320,26 @@ fun WavySeekBar(
                     )
                 }
 
-                // 4. Chapter markers
-                val dotRadius = (strokeWidth * 0.2f).coerceIn(1.5.dp.toPx(), 2.5.dp.toPx())
+                // 4. mpvRx-style vertical chapter tick marks
+                val tickW = 2.dp.toPx()
+                val tickH = (strokeWidth * 0.72f).coerceIn(6.dp.toPx(), 14.dp.toPx())
+                val haloPad = 0.8.dp.toPx()
                 val thumbClearancePx = 11.dp.toPx()
                 chapterFractions.forEach { frac ->
                     if (frac > 0f && frac < 1f) {
                         val cx = trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
                         if (abs(cx - thumbX) >= thumbClearancePx) {
-                            drawCircle(
-                                color = Color.Black.copy(alpha = 0.45f),
-                                radius = dotRadius + 1.dp.toPx(),
-                                center = Offset(cx, centerY),
+                            drawRoundRect(
+                                color = Color.Black.copy(alpha = 0.48f),
+                                topLeft = Offset(cx - tickW / 2f - haloPad, centerY - tickH / 2f - haloPad),
+                                size = Size(tickW + haloPad * 2f, tickH + haloPad * 2f),
+                                cornerRadius = CornerRadius(tickW / 2f + haloPad, tickW / 2f + haloPad),
                             )
-                            drawCircle(
+                            drawRoundRect(
                                 color = chapterColor,
-                                radius = dotRadius,
-                                center = Offset(cx, centerY),
+                                topLeft = Offset(cx - tickW / 2f, centerY - tickH / 2f),
+                                size = Size(tickW, tickH),
+                                cornerRadius = CornerRadius(tickW / 2f, tickW / 2f),
                             )
                         }
                     }
@@ -368,6 +366,13 @@ fun WavySeekBar(
                 val activeW = (clampedValue * trackWidth).coerceIn(0f, trackWidth)
                 if (activeW > 0.5f) {
                     val activeLeft = if (isRtl) trackEnd - activeW else trackStart
+                    val glowPad = 2.dp.toPx()
+                    drawRoundRect(
+                        color = activeColor.copy(alpha = 0.20f),
+                        topLeft = Offset(activeLeft, centerY - strokeWidth / 2f - glowPad),
+                        size = Size(activeW.coerceAtLeast(strokeWidth), strokeWidth + glowPad * 2f),
+                        cornerRadius = CornerRadius((strokeWidth + glowPad * 2f) / 2f, (strokeWidth + glowPad * 2f) / 2f),
+                    )
                     drawRoundRect(
                         color = activeColor,
                         topLeft = Offset(activeLeft, centerY - strokeWidth / 2f),
@@ -376,22 +381,26 @@ fun WavySeekBar(
                     )
                 }
 
-                // Chapter markers inside capsule
-                val dotRadius = (strokeWidth * 0.28f).coerceIn(1.5.dp.toPx(), 2.5.dp.toPx())
+                // mpvRx-style vertical chapter tick marks
+                val tickW = 2.dp.toPx()
+                val tickH = maxOf(strokeWidth + 3.dp.toPx(), 8.dp.toPx())
+                val haloPad = 0.8.dp.toPx()
                 val thumbClearancePx = 10.dp.toPx()
                 chapterFractions.forEach { frac ->
                     if (frac > 0f && frac < 1f) {
                         val cx = trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
                         if (abs(cx - thumbX) >= thumbClearancePx) {
-                            drawCircle(
-                                color = Color.Black.copy(alpha = 0.45f),
-                                radius = dotRadius + 1.dp.toPx(),
-                                center = Offset(cx, centerY),
+                            drawRoundRect(
+                                color = Color.Black.copy(alpha = 0.48f),
+                                topLeft = Offset(cx - tickW / 2f - haloPad, centerY - tickH / 2f - haloPad),
+                                size = Size(tickW + haloPad * 2f, tickH + haloPad * 2f),
+                                cornerRadius = CornerRadius(tickW / 2f + haloPad, tickW / 2f + haloPad),
                             )
-                            drawCircle(
+                            drawRoundRect(
                                 color = chapterColor,
-                                radius = dotRadius,
-                                center = Offset(cx, centerY),
+                                topLeft = Offset(cx - tickW / 2f, centerY - tickH / 2f),
+                                size = Size(tickW, tickH),
+                                cornerRadius = CornerRadius(tickW / 2f, tickW / 2f),
                             )
                         }
                     }
@@ -445,9 +454,17 @@ fun WavySeekBar(
                     }
                 }
 
-                // 3. Active track (wavy or straight)
+                // 3. Active track (wavy or straight) with subtle mpvRx accent glow
                 if (activeEnd > activeStart) {
+                    val glowWidth = strokeWidth + 3.5.dp.toPx()
                     if (amplitudePx < 0.2f) {
+                        drawLine(
+                            color = activeColor.copy(alpha = 0.22f),
+                            start = Offset(activeStart, centerY),
+                            end = Offset(activeEnd, centerY),
+                            strokeWidth = glowWidth,
+                            cap = StrokeCap.Round,
+                        )
                         drawLine(
                             color = activeColor,
                             start = Offset(activeStart, centerY),
@@ -473,6 +490,15 @@ fun WavySeekBar(
                         path.lineTo(activeEnd, centerY)
                         drawPath(
                             path = path,
+                            color = activeColor.copy(alpha = 0.22f),
+                            style = Stroke(
+                                width = glowWidth,
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round,
+                            ),
+                        )
+                        drawPath(
+                            path = path,
                             color = activeColor,
                             style = Stroke(
                                 width = strokeWidth,
@@ -483,24 +509,27 @@ fun WavySeekBar(
                     }
                 }
 
-                // 4. Circular chapter markers
-                val dotRadius = 2.25.dp.toPx()
-                val haloRadius = 3.5.dp.toPx()
+                // 4. mpvRx-style vertical chapter tick marks
+                val tickW = 2.dp.toPx()
+                val tickH = maxOf(strokeWidth + 5.dp.toPx(), 9.dp.toPx())
+                val haloPad = 0.8.dp.toPx()
                 val thumbClearancePx = 10.dp.toPx()
                 chapterFractions.forEach { frac ->
                     if (frac > 0f && frac < 1f) {
                         val cx = trackStart + (if (isRtl) 1f - frac else frac) * trackWidth
                         if (abs(cx - thumbX) >= thumbClearancePx) {
                             val cy = waveYAt(cx)
-                            drawCircle(
-                                color = Color.Black.copy(alpha = 0.45f),
-                                radius = haloRadius,
-                                center = Offset(cx, cy),
+                            drawRoundRect(
+                                color = Color.Black.copy(alpha = 0.50f),
+                                topLeft = Offset(cx - tickW / 2f - haloPad, cy - tickH / 2f - haloPad),
+                                size = Size(tickW + haloPad * 2f, tickH + haloPad * 2f),
+                                cornerRadius = CornerRadius(tickW / 2f + haloPad, tickW / 2f + haloPad),
                             )
-                            drawCircle(
+                            drawRoundRect(
                                 color = chapterColor,
-                                radius = dotRadius,
-                                center = Offset(cx, cy),
+                                topLeft = Offset(cx - tickW / 2f, cy - tickH / 2f),
+                                size = Size(tickW, tickH),
+                                cornerRadius = CornerRadius(tickW / 2f, tickW / 2f),
                             )
                         }
                     }

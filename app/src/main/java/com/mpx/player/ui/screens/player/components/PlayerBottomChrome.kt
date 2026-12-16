@@ -222,6 +222,8 @@ fun PlayerBottomChrome(
                     sliderProgress = sliderProgress,
                     bufferedPositionMs = state.bufferedPositionMs,
                     chapters = state.chapters,
+                    abLoopAMs = state.abLoopAMs,
+                    abLoopBMs = state.abLoopBMs,
                     isPlaying = state.isPlaying,
                     isScrubbingSlider = isScrubbingSlider,
                     showRemainingTime = showRemainingTime,
@@ -349,6 +351,8 @@ private fun PlayerSeekBarRow(
     sliderProgress: Float,
     bufferedPositionMs: Long,
     chapters: List<com.mpx.player.playback.ChapterInfo>,
+    abLoopAMs: Long?,
+    abLoopBMs: Long?,
     isPlaying: Boolean,
     isScrubbingSlider: Boolean,
     showRemainingTime: Boolean,
@@ -387,6 +391,16 @@ private fun PlayerSeekBarRow(
         } else {
             emptyList()
         }
+        val abLoopStartFrac = if (abLoopAMs != null && currentDuration > 0L) {
+            (abLoopAMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
+        } else {
+            null
+        }
+        val abLoopEndFrac = if (abLoopBMs != null && currentDuration > 0L) {
+            (abLoopBMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
+        } else {
+            null
+        }
 
         WavySeekBar(
             value = sliderProgress,
@@ -398,6 +412,8 @@ private fun PlayerSeekBarRow(
             inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.28f),
             bufferedFraction = bufferedFrac,
             chapterFractions = chapterFracs,
+            abLoopStartFraction = abLoopStartFrac,
+            abLoopEndFraction = abLoopEndFrac,
             barStyle = seekBarStyle,
             thumbStyle = seekBarThumbStyle,
             thickness = seekBarThickness,
