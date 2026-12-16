@@ -105,7 +105,7 @@ fun MusicPlayerView(
     onToggleFavourite: () -> Unit,
     onOpenSheet: (PlaybackSheetPage) -> Unit,
     onClose: () -> Unit,
-    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.THICK,
     seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
     showImmersiveArtwork: Boolean = true,
@@ -361,7 +361,13 @@ fun MusicPlayerView(
                 }
                 isScrubbing = false
             },
-            seekBarStyle = if (currentSettings.musicWavySeekBar) seekBarStyle else SeekBarStyle.FLAT,
+            seekBarStyle = if (!currentSettings.musicWavySeekBar && seekBarStyle == SeekBarStyle.WAVY) {
+                SeekBarStyle.FLAT
+            } else {
+                seekBarStyle
+            },
+            showWaveRibbon = currentSettings.musicWavySeekBar,
+            tertiaryAccentColor = artworkColors?.muted ?: animatedPrimaryColor.copy(alpha = 0.65f),
             seekBarThumbStyle = seekBarThumbStyle,
             seekBarThickness = seekBarThickness,
             playPauseCorner = playPauseCorner,
@@ -696,6 +702,7 @@ private fun MusicControlsColumn(
     seekBarStyle: SeekBarStyle,
     seekBarThumbStyle: SeekBarThumbStyle,
     seekBarThickness: SeekBarThickness,
+    showWaveRibbon: Boolean,
     playPauseCorner: Dp,
     showQueueSheet: Boolean,
     showLyricsSheet: Boolean,
@@ -703,6 +710,7 @@ private fun MusicControlsColumn(
     showVisualizer: Boolean,
     visualizerStyle: MusicVisualizerStyle,
     secondaryAccentColor: Color,
+    tertiaryAccentColor: Color,
     onToggleShuffle: () -> Unit,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -772,6 +780,16 @@ private fun MusicControlsColumn(
         abLoopBMs = if (showAbLoop) state.abLoopBMs else null,
         formatBadge = formatBadge,
         accentColor = accentColor,
+        showWaveRibbon = showWaveRibbon,
+        waveRibbonSecondaryColor = secondaryAccentColor,
+        waveRibbonTertiaryColor = tertiaryAccentColor,
+        isLive = isLiveMediaStream(
+            isPreparing = state.isPreparing,
+            durationMs = durationMs,
+            isPlaying = state.isPlaying,
+            positionMs = displayedPositionMs,
+            uri = item.uri,
+        ),
         onOpenMediaInfo = onOpenMediaInfo,
     )
     Spacer(Modifier.height(if (compactSpacing) 6.dp else 12.dp))

@@ -1218,4 +1218,7 @@
     <string name="music_settings_eq_classical">Clássica</string>
     <string name="music_settings_eq_electronic">Eletrônica</string>
     <string name="music_settings_eq_custom">Personalizado</string>
+    <string name="player_seekbar_style_standard">Padrão</string>
+    <string name="player_seekbar_style_slim">Fino</string>
+    <string name="player_live_badge">AO VIVO</string>
 </resources>

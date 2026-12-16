@@ -1218,4 +1218,7 @@
     <string name="music_settings_eq_classical">Классика</string>
     <string name="music_settings_eq_electronic">Электроника</string>
     <string name="music_settings_eq_custom">Свой</string>
+    <string name="player_seekbar_style_standard">Стандарт</string>
+    <string name="player_seekbar_style_slim">Тонкий</string>
+    <string name="player_live_badge">ЭФИР</string>
 </resources>

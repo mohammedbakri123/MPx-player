@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.view.KeyEvent as AndroidKeyEvent
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -104,7 +105,7 @@ fun PlayerBottomChrome(
     hideControlsBackground: Boolean = false,
     playerTransportLayout: String = DEFAULT_PLAYER_TRANSPORT_LAYOUT,
     hiddenPlayerTransportIds: String = "",
-    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.THICK,
     seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
     currentSettings: AppSettings = AppSettings(),
@@ -230,6 +231,14 @@ fun PlayerBottomChrome(
                     onToggleRemainingTime = { showRemainingTime = !showRemainingTime },
                     onSliderChange = onSliderChange,
                     onSliderChangeFinished = onSliderChangeFinished,
+                    isLandscapeOrientation = isLandscapeOrientation,
+                    isLive = isLiveMediaStream(
+                        isPreparing = state.isPreparing,
+                        durationMs = currentDuration,
+                        isPlaying = state.isPlaying,
+                        positionMs = displayedCurrentTime,
+                        uri = state.currentItem?.uri,
+                    ),
                     seekBarStyle = seekBarStyle,
                     seekBarThumbStyle = seekBarThumbStyle,
                     seekBarThickness = seekBarThickness,
@@ -359,49 +368,66 @@ private fun PlayerSeekBarRow(
     onToggleRemainingTime: () -> Unit,
     onSliderChange: (Float) -> Unit,
     onSliderChangeFinished: () -> Unit,
+    isLandscapeOrientation: Boolean,
+    isLive: Boolean,
     seekBarStyle: SeekBarStyle,
     seekBarThumbStyle: SeekBarThumbStyle,
     seekBarThickness: SeekBarThickness,
     onDpadSeek: ((SideSeekDirection) -> Unit)?,
     onSliderPositioned: (leftPx: Float, widthPx: Float) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = formatTimeMs(displayedCurrentTime),
-            color = MpxTheme.colors.textPrimary,
-            fontSize = 12.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.widthIn(min = 56.dp),
-            maxLines = 1,
-            softWrap = false,
-            textAlign = TextAlign.Start,
+    val bufferedFrac = if (currentDuration > 0L) {
+        (bufferedPositionMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val chapterFracs = if (chapters.isNotEmpty() && currentDuration > 0L) {
+        chapters.map { it.timeMs.toFloat() / currentDuration.toFloat() }
+    } else {
+        emptyList()
+    }
+    val abLoopStartFrac = if (abLoopAMs != null && currentDuration > 0L) {
+        (abLoopAMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+    val abLoopEndFrac = if (abLoopBMs != null && currentDuration > 0L) {
+        (abLoopBMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+
+    val seekBarModifierBase = Modifier
+        .mpxFocusHighlight(MpxShapes.large)
+        .then(
+            if (onDpadSeek != null) {
+                Modifier.onPreviewKeyEvent { keyEvent ->
+                    val native = keyEvent.nativeKeyEvent
+                    when (native.keyCode) {
+                        AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
+                            if (native.action == AndroidKeyEvent.ACTION_DOWN) {
+                                onDpadSeek(SideSeekDirection.BACKWARD)
+                            }
+                            true
+                        }
+                        AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            if (native.action == AndroidKeyEvent.ACTION_DOWN) {
+                                onDpadSeek(SideSeekDirection.FORWARD)
+                            }
+                            true
+                        }
+                        else -> false
+                    }
+                }
+            } else {
+                Modifier
+            },
         )
-
-        val bufferedFrac = if (currentDuration > 0L) {
-            (bufferedPositionMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
-        } else {
-            0f
-        }
-        val chapterFracs = if (chapters.isNotEmpty() && currentDuration > 0L) {
-            chapters.map { it.timeMs.toFloat() / currentDuration.toFloat() }
-        } else {
-            emptyList()
-        }
-        val abLoopStartFrac = if (abLoopAMs != null && currentDuration > 0L) {
-            (abLoopAMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
-        } else {
-            null
-        }
-        val abLoopEndFrac = if (abLoopBMs != null && currentDuration > 0L) {
-            (abLoopBMs.toFloat() / currentDuration.toFloat()).coerceIn(0f, 1f)
-        } else {
-            null
+        .onGloballyPositioned { coords ->
+            onSliderPositioned(coords.positionInRoot().x, coords.size.width.toFloat())
         }
 
+    val seekBarWidget: @Composable (Modifier) -> Unit = { barModifier ->
         WavySeekBar(
             value = sliderProgress,
             onValueChange = onSliderChange,
@@ -409,70 +435,98 @@ private fun PlayerSeekBarRow(
             isPlaying = isPlaying,
             isScrubbing = isScrubbingSlider,
             activeColor = MpxTheme.colors.primary,
-            inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.28f),
+            inactiveColor = MpxTheme.colors.primary.copy(alpha = SEEKBAR_UNPLAYED_ALPHA),
             bufferedFraction = bufferedFrac,
+            bufferedColor = MpxTheme.colors.primary.copy(alpha = SEEKBAR_BUFFERED_ALPHA),
             chapterFractions = chapterFracs,
             abLoopStartFraction = abLoopStartFrac,
             abLoopEndFraction = abLoopEndFrac,
             barStyle = seekBarStyle,
             thumbStyle = seekBarThumbStyle,
             thickness = seekBarThickness,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 4.dp)
-                .mpxFocusHighlight(MpxShapes.large)
-                .then(
-                    if (onDpadSeek != null) {
-                        Modifier.onPreviewKeyEvent { keyEvent ->
-                            val native = keyEvent.nativeKeyEvent
-                            when (native.keyCode) {
-                                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
-                                    if (native.action == AndroidKeyEvent.ACTION_DOWN) {
-                                        onDpadSeek(SideSeekDirection.BACKWARD)
-                                    }
-                                    true
-                                }
-                                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
-                                    if (native.action == AndroidKeyEvent.ACTION_DOWN) {
-                                        onDpadSeek(SideSeekDirection.FORWARD)
-                                    }
-                                    true
-                                }
-                                else -> false
-                            }
-                        }
-                    } else {
-                        Modifier
-                    },
-                )
-                .onGloballyPositioned { coords ->
-                    onSliderPositioned(coords.positionInRoot().x, coords.size.width.toFloat())
-                },
+            durationMs = currentDuration,
+            touchHeight = if (isLandscapeOrientation) 52.dp else 64.dp,
+            modifier = barModifier.then(seekBarModifierBase),
         )
+    }
 
-        Box(
-            modifier = Modifier
-                .widthIn(min = 60.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .mpxFocusHighlight(RoundedCornerShape(6.dp))
-                .clickable(onClick = onToggleRemainingTime)
-                .padding(vertical = 6.dp),
-            contentAlignment = Alignment.CenterEnd,
+    val rightTimerSlot: @Composable () -> Unit = {
+        if (isLive) {
+            Box(
+                modifier = Modifier.widthIn(min = 60.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                SeekBarLiveBadge()
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .widthIn(min = 60.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .mpxFocusHighlight(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onToggleRemainingTime)
+                    .padding(vertical = 4.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Text(
+                    text = formatDurationOrRemaining(
+                        positionMs = displayedCurrentTime,
+                        durationMs = currentDuration,
+                        showRemaining = showRemainingTime,
+                    ),
+                    color = MpxTheme.colors.textPrimary.copy(alpha = 0.78f),
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
+    }
+
+    if (isLandscapeOrientation) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = formatDurationOrRemaining(
-                    positionMs = displayedCurrentTime,
-                    durationMs = currentDuration,
-                    showRemaining = showRemainingTime,
-                ),
-                color = MpxTheme.colors.textPrimary.copy(alpha = 0.78f),
+                text = formatTimeMs(displayedCurrentTime),
+                color = MpxTheme.colors.textPrimary,
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Medium,
+                modifier = Modifier.widthIn(min = 56.dp),
                 maxLines = 1,
                 softWrap = false,
-                textAlign = TextAlign.End,
+                textAlign = TextAlign.Start,
             )
+            seekBarWidget(Modifier.weight(1f).padding(horizontal = 4.dp))
+            rightTimerSlot()
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            seekBarWidget(Modifier.fillMaxWidth())
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = formatTimeMs(displayedCurrentTime),
+                    color = MpxTheme.colors.textPrimary,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Start,
+                )
+                rightTimerSlot()
+            }
         }
     }
 }

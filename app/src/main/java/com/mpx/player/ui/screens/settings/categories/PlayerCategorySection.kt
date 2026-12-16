@@ -169,7 +169,7 @@ fun PlayerCategorySection(
                 isPlaying = true,
                 isScrubbing = previewScrubbing,
                 activeColor = MpxTheme.colors.primary,
-                inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.24f),
+                inactiveColor = MpxTheme.colors.primary.copy(alpha = 0.24f),
                 bufferedFraction = 0.78f,
                 chapterFractions = listOf(0.25f, 0.72f),
                 barStyle = activeBarStyle,
@@ -186,9 +186,11 @@ fun PlayerCategorySection(
             )
             SettingsChoicePillRow(
                 options = listOf(
+                    SeekBarStyle.THICK to stringResource(R.string.player_seekbar_style_thick),
+                    SeekBarStyle.STANDARD to stringResource(R.string.player_seekbar_style_standard),
+                    SeekBarStyle.SLIM to stringResource(R.string.player_seekbar_style_slim),
                     SeekBarStyle.WAVY to stringResource(R.string.player_seekbar_style_wavy),
                     SeekBarStyle.FLAT to stringResource(R.string.player_seekbar_style_flat),
-                    SeekBarStyle.THICK to stringResource(R.string.player_seekbar_style_thick),
                     SeekBarStyle.CAPSULE to stringResource(R.string.player_seekbar_style_capsule),
                     SeekBarStyle.MINIMAL to stringResource(R.string.player_seekbar_style_minimal),
                 ),

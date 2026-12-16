@@ -2,9 +2,11 @@ package com.mpx.player.domain.settings
 
 /** Visual track style for the player progress bar (Video & Music players). */
 enum class SeekBarStyle(val key: String) {
+    THICK("Thick"),
+    STANDARD("Standard"),
+    SLIM("Slim"),
     WAVY("Wavy"),
     FLAT("Flat"),
-    THICK("Thick"),
     CAPSULE("Capsule"),
     MINIMAL("Minimal"),
 }
@@ -24,7 +26,7 @@ enum class SeekBarThickness(val key: String) {
 }
 
 fun parseSeekBarStyle(raw: String?): SeekBarStyle =
-    SeekBarStyle.values().firstOrNull { it.key.equals(raw, ignoreCase = true) } ?: SeekBarStyle.WAVY
+    SeekBarStyle.values().firstOrNull { it.key.equals(raw, ignoreCase = true) } ?: SeekBarStyle.THICK
 
 fun parseSeekBarThumbStyle(raw: String?): SeekBarThumbStyle =
     SeekBarThumbStyle.values().firstOrNull { it.key.equals(raw, ignoreCase = true) } ?: SeekBarThumbStyle.PILL

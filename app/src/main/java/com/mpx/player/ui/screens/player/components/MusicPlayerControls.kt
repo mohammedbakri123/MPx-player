@@ -293,7 +293,7 @@ internal fun MusicSeekSection(
     onToggleRemainingTime: () -> Unit,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
-    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.THICK,
     seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
     chapters: List<ChapterInfo> = emptyList(),
@@ -301,6 +301,10 @@ internal fun MusicSeekSection(
     abLoopBMs: Long? = null,
     formatBadge: String? = null,
     accentColor: Color = MpxTheme.colors.primary,
+    showWaveRibbon: Boolean = true,
+    waveRibbonSecondaryColor: Color = accentColor.copy(alpha = 0.72f),
+    waveRibbonTertiaryColor: Color = accentColor.copy(alpha = 0.48f),
+    isLive: Boolean = false,
     onOpenMediaInfo: () -> Unit = {},
 ) {
     val chapterFractions = remember(chapters, durationMs) {
@@ -333,18 +337,24 @@ internal fun MusicSeekSection(
             isPlaying = isPlaying,
             isScrubbing = isScrubbing,
             activeColor = accentColor,
-            inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.22f),
+            inactiveColor = accentColor.copy(alpha = SEEKBAR_UNPLAYED_ALPHA),
             bufferedFraction = if (durationMs > 0L) {
                 (bufferedPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
             } else {
                 0f
             },
+            bufferedColor = accentColor.copy(alpha = SEEKBAR_BUFFERED_ALPHA),
             chapterFractions = chapterFractions,
             barStyle = seekBarStyle,
             thumbStyle = seekBarThumbStyle,
             thickness = seekBarThickness,
             abLoopStartFraction = abLoopStartFraction,
             abLoopEndFraction = abLoopEndFraction,
+            durationMs = durationMs,
+            touchHeight = if (showWaveRibbon) 64.dp else 52.dp,
+            showWaveRibbon = showWaveRibbon,
+            waveRibbonSecondaryColor = waveRibbonSecondaryColor,
+            waveRibbonTertiaryColor = waveRibbonTertiaryColor,
         )
         Row(
             modifier = Modifier
@@ -369,21 +379,25 @@ internal fun MusicSeekSection(
                     )
                 }
             }
-            val rightLabel = if (showRemainingTime && durationMs > 0L) {
-                "-${formatTimeMs((durationMs - displayedPositionMs).coerceAtLeast(0L))}"
+            if (isLive) {
+                SeekBarLiveBadge()
             } else {
-                formatTimeMs(durationMs)
+                val rightLabel = if (showRemainingTime && durationMs > 0L) {
+                    "-${formatTimeMs((durationMs - displayedPositionMs).coerceAtLeast(0L))}"
+                } else {
+                    formatTimeMs(durationMs)
+                }
+                Text(
+                    text = rightLabel,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = MpxTheme.colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onToggleRemainingTime)
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                )
             }
-            Text(
-                text = rightLabel,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-                color = MpxTheme.colors.textSecondary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onToggleRemainingTime)
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
-            )
         }
     }
 }

@@ -1255,4 +1255,7 @@
     <string name="music_settings_eq_classical">كلاسيكي</string>
     <string name="music_settings_eq_electronic">إلكتروني</string>
     <string name="music_settings_eq_custom">مخصص</string>
+    <string name="player_seekbar_style_standard">قياسي</string>
+    <string name="player_seekbar_style_slim">نحيف</string>
+    <string name="player_live_badge">مباشر</string>
 </resources>
