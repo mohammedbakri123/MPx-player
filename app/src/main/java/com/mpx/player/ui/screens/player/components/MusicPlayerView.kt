@@ -361,7 +361,7 @@ fun MusicPlayerView(
                 }
                 isScrubbing = false
             },
-            seekBarStyle = if (currentSettings.musicWavySeekBar) seekBarStyle else SeekBarStyle.LINEAR,
+            seekBarStyle = if (currentSettings.musicWavySeekBar) seekBarStyle else SeekBarStyle.FLAT,
             seekBarThumbStyle = seekBarThumbStyle,
             seekBarThickness = seekBarThickness,
             playPauseCorner = playPauseCorner,
