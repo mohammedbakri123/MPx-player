@@ -177,8 +177,8 @@ object PlayerOrientationPolicy {
         if (degrees < 0) return null
         val normalized = degrees % 360
         return when {
-            normalized <= 30 || normalized >= 330 -> PhysicalDeviceOrientation.PORTRAIT
-            normalized in 60..120 || normalized in 240..300 -> PhysicalDeviceOrientation.LANDSCAPE
+            normalized <= 35 || normalized >= 325 -> PhysicalDeviceOrientation.PORTRAIT
+            normalized in 55..125 || normalized in 235..305 -> PhysicalDeviceOrientation.LANDSCAPE
             else -> null
         }
     }
@@ -215,11 +215,12 @@ object PlayerOrientationPolicy {
     }
 
     /**
-     * Maps display aspect ratio to `SENSOR_LANDSCAPE` or `SENSOR_PORTRAIT`.
+     * Maps display aspect ratio to the target `ActivityInfo.SCREEN_ORIENTATION_*` constant.
      *
-     * Portrait/square videos (`aspect <= 1.0`) always resolve to `SENSOR_PORTRAIT`. Wide videos
-     * (`aspect > 1.0`) follow [sensorOrientation] when known, or return `null` when physical
-     * orientation is unknown so the caller keeps the current orientation instead of guessing.
+     * Portrait/square videos (`aspect <= 1.0`) resolve to `SENSOR_PORTRAIT` so vertical clips
+     * stay upright unless manually toggled. Wide videos (`aspect > 1.0`) resolve to
+     * `SCREEN_ORIENTATION_SENSOR` so Android's native sensor fusion follows physical rotation
+     * in both directions (portrait ↔ landscape) without locking the window into landscape.
      */
     fun orientationForAspect(
         aspect: Double?,
@@ -227,11 +228,7 @@ object PlayerOrientationPolicy {
     ): Int? {
         if (aspect == null || !aspect.isFinite() || aspect <= 0.0) return null
         return if (aspect > 1.0) {
-            when (sensorOrientation) {
-                PhysicalDeviceOrientation.PORTRAIT -> SENSOR_PORTRAIT
-                PhysicalDeviceOrientation.LANDSCAPE -> SENSOR_LANDSCAPE
-                null -> null
-            }
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR
         } else {
             SENSOR_PORTRAIT
         }
