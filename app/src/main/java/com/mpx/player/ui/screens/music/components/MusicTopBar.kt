@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -88,6 +89,7 @@ fun MusicTopBar(
     onOpenSortPopup: () -> Unit,
     onRefresh: () -> Unit,
     onManageTabsClick: () -> Unit,
+    onOpenMusicSettings: () -> Unit = {},
 ) {
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(isSearching) {
@@ -185,6 +187,16 @@ fun MusicTopBar(
                     Icon(
                         imageVector = Icons.Filled.Equalizer,
                         contentDescription = stringResource(R.string.music_cd_equalizer),
+                        tint = MpxTheme.colors.textPrimary,
+                    )
+                }
+                IconButton(
+                    onClick = onOpenMusicSettings,
+                    modifier = Modifier.mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.settings_category_music_player),
                         tint = MpxTheme.colors.textPrimary,
                     )
                 }

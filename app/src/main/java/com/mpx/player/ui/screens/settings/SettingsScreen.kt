@@ -88,6 +88,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
+    initialCategoryId: String? = null,
     onOpenOverlaySettings: (() -> Unit)? = null,
     onOpenAppIconSettings: (() -> Unit)? = null,
     onOpenAdvancedSettings: (() -> Unit)? = null,
@@ -114,6 +115,12 @@ fun SettingsScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(initialCategoryId) {
+        if (!initialCategoryId.isNullOrBlank()) {
+            viewModel.selectCategory(initialCategoryId)
+        }
     }
 
     val selectedId by viewModel.selectedCategoryId.collectAsState()

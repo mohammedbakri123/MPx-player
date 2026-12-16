@@ -85,6 +85,7 @@ import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetZo
 import com.mpx.player.ui.screens.player.components.playbacksheet.SubtitleSettingsSubPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.subtitleSettingsHeaderTitle
 import com.mpx.player.ui.screens.player.components.playerSheetFrostSurface
+import com.mpx.player.ui.screens.settings.categories.MusicPlayerCategorySection
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
@@ -113,6 +114,7 @@ enum class PlaybackSheetPage {
     SubtitleBrowse,
     SubtitleDelay,
     SubtitleSettings,
+    MusicSettings,
     MediaInfo,
 }
 
@@ -164,6 +166,7 @@ fun PlayerPlaybackSheet(
         PlaybackSheetPage.SubtitleBrowse -> R.string.player_subtitle_browse_title
         PlaybackSheetPage.SubtitleDelay -> R.string.subtitle_sync_header
         PlaybackSheetPage.SubtitleSettings -> R.string.playback_sheet_subtitle_settings
+        PlaybackSheetPage.MusicSettings -> R.string.settings_category_music_player
         PlaybackSheetPage.MediaInfo -> R.string.media_info_title
     }
     val subtitleReturnPage = remember {
@@ -298,7 +301,7 @@ fun PlayerPlaybackSheet(
             }
             Column(
                 modifier = Modifier
-                    .width(280.dp)
+                    .width(if (sheetState.page == PlaybackSheetPage.MusicSettings) 324.dp else 280.dp)
                     .heightIn(max = maxPopoverHeight)
                     .then(
                         if (hasLiveHaze) {
@@ -543,6 +546,11 @@ private fun PlaybackSheetPageContent(
                     onSettingsChanged = sheetState.onSettingsChanged,
                     activeSubPage = currentSubtitleSubPage,
                     onSubPageChange = onSubtitleSubPageChange,
+                )
+                PlaybackSheetPage.MusicSettings -> MusicPlayerCategorySection(
+                    settings = sheetState.currentSettings,
+                    onUpdate = sheetState.onSettingsChanged,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 PlaybackSheetPage.MediaInfo -> PlaybackSheetMediaInfoPage(
                     mediaKey = "${sheetState.state.currentItem?.id}|${sheetState.state.activeDecoderName}",
