@@ -1,7 +1,6 @@
 package com.mpx.player.ui.screens.player.components
 
 import android.graphics.Bitmap
-import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -32,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.MusicVisualizerStyle
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
@@ -79,7 +81,6 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.ui.theme.rememberReducedMotion
 import com.mpx.player.util.LyricLine
 import com.mpx.player.util.LyricsProvider
-import com.mpx.player.util.PipUtils
 import com.mpx.player.util.ThumbnailLoader
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.Dispatchers
@@ -113,6 +114,8 @@ fun MusicPlayerView(
     showFormatBadge: Boolean = true,
     showAbLoop: Boolean = true,
     showVolumeSlider: Boolean = true,
+    currentSettings: AppSettings = AppSettings(),
+    onUpdateSettings: (AppSettings) -> Unit = {},
     onMorphDragDelta: ((Float) -> Unit)? = null,
     onMorphDragEnd: ((velocityYPxPerSec: Float) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -177,19 +180,45 @@ fun MusicPlayerView(
         )
     }
 
-    LaunchedEffect(item.id, item.uri) {
-        val loaded = coverBitmap ?: withContext(Dispatchers.IO) {
-            ThumbnailLoader.loadAudioTrackThumbnail(
-                context = context,
-                trackId = item.id,
-                trackPath = item.uri,
-                width = 640,
-                height = 640,
-            )
+    val artworkSizePx = if (currentSettings.musicHighQualityArtwork) 1080 else 640
+    LaunchedEffect(item.id, item.uri, artworkSizePx) {
+        val cached = coverBitmap
+        val needsReload = cached == null || (currentSettings.musicHighQualityArtwork && cached.width < 900)
+        val loaded = if (!needsReload) {
+            cached
+        } else {
+            withContext(Dispatchers.IO) {
+                ThumbnailLoader.loadAudioTrackThumbnail(
+                    context = context,
+                    trackId = item.id,
+                    trackPath = item.uri,
+                    width = artworkSizePx,
+                    height = artworkSizePx,
+                )
+            } ?: cached
         }
         coverBitmap = loaded
         artworkColors = loaded?.let { extractMusicArtworkColors(it) }
-        ambientEdgeColors = loaded?.let { extractMusicAmbientEdgeColors(it) }
+    }
+    LaunchedEffect(
+        coverBitmap,
+        currentSettings.musicAmbientBlurSamples,
+        currentSettings.musicAmbientSatBoost,
+    ) {
+        ambientEdgeColors = coverBitmap?.let {
+            extractMusicAmbientEdgeColors(
+                bitmap = it,
+                sampleCount = currentSettings.musicAmbientBlurSamples,
+                satBoost = currentSettings.musicAmbientSatBoost,
+            )
+        }
+    }
+    LaunchedEffect(
+        currentSettings.musicEqEnabled,
+        currentSettings.musicEqBands,
+        currentSettings.musicCrossfadeSeconds,
+    ) {
+        viewModel.applyPlaybackTweaks(currentSettings)
     }
 
     LaunchedEffect(previousItem?.id, previousItem?.uri) {
@@ -332,12 +361,16 @@ fun MusicPlayerView(
                 }
                 isScrubbing = false
             },
-            seekBarStyle = seekBarStyle,
+            seekBarStyle = if (currentSettings.musicWavySeekBar) seekBarStyle else SeekBarStyle.LINEAR,
             seekBarThumbStyle = seekBarThumbStyle,
             seekBarThickness = seekBarThickness,
             playPauseCorner = playPauseCorner,
             showQueueSheet = showQueueSheet,
             showLyricsSheet = showLyricsSheet,
+            eqActive = currentSettings.musicEqEnabled,
+            showVisualizer = currentSettings.musicShowVisualizer,
+            visualizerStyle = MusicVisualizerStyle.fromId(currentSettings.musicVisualizerStyle),
+            secondaryAccentColor = artworkColors?.vibrant ?: animatedPrimaryColor,
             onToggleShuffle = { viewModel.setShuffleEnabled(!state.shuffleEnabled) },
             onPrevious = { viewModel.skipPrevious() },
             onTogglePlayPause = { viewModel.togglePlayPause() },
@@ -349,24 +382,12 @@ fun MusicPlayerView(
             onOpenMediaInfo = { onOpenSheet(PlaybackSheetPage.MediaInfo) },
             onOpenQueue = { showQueueSheet = true },
             onOpenLyrics = { showLyricsSheet = true },
-            onOpenEqualizer = {
-                if (!PipUtils.launchSystemEqualizer(context, 0)) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.equalizer_dialog_msg),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            },
+            onOpenEqualizer = { onOpenSheet(PlaybackSheetPage.MusicSettings) },
             onOpenSleepTimer = { onOpenSheet(PlaybackSheetPage.SleepTimer) },
             onOpenSpeed = { onOpenSheet(PlaybackSheetPage.Speed) },
             onOpenAudioOutput = { showAudioOutputSheet = true },
             onVisualizerClick = {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.music_visualizer_coming_soon),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                onUpdateSettings(currentSettings.copy(musicShowVisualizer = !currentSettings.musicShowVisualizer))
             },
             compactSpacing = compactSpacing,
         )
@@ -429,13 +450,35 @@ fun MusicPlayerView(
                     }
                 },
         ) {
+            val ambientConfig = remember(currentSettings) {
+                MusicAmbientConfig.fromSettings(currentSettings)
+            }
+            val visualizerStyle = MusicVisualizerStyle.fromId(currentSettings.musicVisualizerStyle)
             if (showAmbientGlow && !isMonochrome) {
                 MusicAmbientGlowBackdrop(
                     edgeColors = ambientEdgeColors,
                     fallbackColor = animatedPrimaryColor,
                     isLandscape = isLandscape,
                     isImmersiveArtwork = showImmersiveArtwork && coverBitmap != null,
+                    config = ambientConfig,
                 )
+            }
+
+            if (currentSettings.musicShowVisualizer && visualizerStyle == MusicVisualizerStyle.CIRCULAR) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(if (isLandscape) 1f else 0.56f)
+                        .align(if (isLandscape) Alignment.CenterStart else Alignment.TopCenter),
+                ) {
+                    MusicAudioVisualizer(
+                        isPlaying = state.isPlaying,
+                        playbackSpeed = state.speed,
+                        style = MusicVisualizerStyle.CIRCULAR,
+                        primaryColor = animatedPrimaryColor,
+                        secondaryColor = artworkColors?.vibrant ?: animatedPrimaryColor,
+                    )
+                }
             }
 
             ImmersiveArtworkBackground(
@@ -449,6 +492,7 @@ fun MusicPlayerView(
                 isPlaying = state.isPlaying,
                 isLandscape = isLandscape,
                 immersive = showImmersiveArtwork,
+                animatedArtwork = currentSettings.musicAnimatedArtwork,
                 onSkipNext = { viewModel.skipNext() },
                 onSkipPrevious = { viewModel.skipPrevious() },
             )
@@ -467,6 +511,7 @@ fun MusicPlayerView(
                     currentIndex = state.currentIndex,
                     onClose = onClose,
                     onOpenMediaInfo = { onOpenSheet(PlaybackSheetPage.MediaInfo) },
+                    onOpenMusicSettings = { onOpenSheet(PlaybackSheetPage.MusicSettings) },
                     onOpenMore = { onOpenSheet(PlaybackSheetPage.Main) },
                 )
 
@@ -542,6 +587,7 @@ private fun MusicPlayerTopBar(
     currentIndex: Int,
     onClose: () -> Unit,
     onOpenMediaInfo: () -> Unit,
+    onOpenMusicSettings: () -> Unit,
     onOpenMore: () -> Unit,
 ) {
     Row(
@@ -599,6 +645,18 @@ private fun MusicPlayerTopBar(
                 )
             }
             IconButton(
+                onClick = onOpenMusicSettings,
+                modifier = Modifier
+                    .size(48.dp)
+                    .mpxFocusHighlight(CircleShape),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.settings_category_music_player),
+                    tint = MpxTheme.colors.textPrimary,
+                )
+            }
+            IconButton(
                 onClick = onOpenMore,
                 modifier = Modifier
                     .size(48.dp)
@@ -641,6 +699,10 @@ private fun MusicControlsColumn(
     playPauseCorner: Dp,
     showQueueSheet: Boolean,
     showLyricsSheet: Boolean,
+    eqActive: Boolean,
+    showVisualizer: Boolean,
+    visualizerStyle: MusicVisualizerStyle,
+    secondaryAccentColor: Color,
     onToggleShuffle: () -> Unit,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -673,6 +735,22 @@ private fun MusicControlsColumn(
             accentColor = accentColor,
             onClick = onOpenLyrics,
         )
+    }
+    if (showVisualizer && visualizerStyle != MusicVisualizerStyle.CIRCULAR) {
+        Spacer(Modifier.height(if (compactSpacing) 4.dp else 8.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compactSpacing) 30.dp else 38.dp),
+        ) {
+            MusicAudioVisualizer(
+                isPlaying = state.isPlaying,
+                playbackSpeed = state.speed,
+                style = visualizerStyle,
+                primaryColor = accentColor,
+                secondaryColor = secondaryAccentColor,
+            )
+        }
     }
     Spacer(Modifier.height(if (compactSpacing) 6.dp else 10.dp))
     MusicSeekSection(
@@ -728,6 +806,8 @@ private fun MusicControlsColumn(
         state = state,
         showQueueSheet = showQueueSheet,
         showLyricsSheet = showLyricsSheet,
+        eqActive = eqActive,
+        visualizerActive = showVisualizer,
         onOpenQueue = onOpenQueue,
         onOpenLyrics = onOpenLyrics,
         onOpenEqualizer = onOpenEqualizer,

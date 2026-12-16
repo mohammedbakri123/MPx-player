@@ -132,6 +132,9 @@ internal fun MpxNavGraph(
                     permissionLauncher = launchers.musicPermissionLauncher,
                     permissionResultHandler = launchers.musicPermissionHandler,
                     onOpenPlayer = onOpenPlayer,
+                    onOpenMusicSettings = {
+                        navController.navigate(Screen.Settings.createRoute("music_player"))
+                    },
                     playbackCoordinator = playbackCoordinator,
                 )
             }
@@ -180,10 +183,21 @@ internal fun MpxNavGraph(
                 )
             }
         }
-        composable(Screen.Settings.route) {
+        composable(
+            route = Screen.Settings.ROUTE_WITH_ARG,
+            arguments = listOf(
+                navArgument("category") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { backStackEntry ->
+            val initialCategoryId = backStackEntry.arguments?.getString("category")
             Box(scaffoldRouteModifier) {
                 SettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
+                    initialCategoryId = initialCategoryId,
                     onOpenOverlaySettings = { navController.navigate(Screen.OverlaySettings.route) },
                     onOpenAppIconSettings = { navController.navigate(Screen.AppIconSettings.route) },
                     onOpenAdvancedSettings = { navController.navigate(Screen.AdvancedSettings.route) },

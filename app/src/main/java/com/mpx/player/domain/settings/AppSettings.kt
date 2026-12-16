@@ -245,6 +245,30 @@ data class AppSettings(
     val musicFormatBadge: Boolean = true,
     val musicAbLoop: Boolean = true,
     val musicVolumeSlider: Boolean = true,
+    // Music player ambient tuning (mpvRx AmbientSheet parity)
+    val musicAmbientStyle: String = "Glow", // Glow, YouTube
+    val musicAmbientBlurSamples: Int = 12, // 4..12
+    val musicAmbientMaxRadius: Float = 0.15f, // 0.05..0.35
+    val musicAmbientGlowIntensity: Float = 1.2f, // 0.2..2.0
+    val musicAmbientSatBoost: Float = 1.0f, // 0.0..2.0
+    val musicAmbientVignetteStrength: Float = 0.5f, // 0.0..1.0
+    val musicAmbientWarmth: Float = 0.0f, // -1.0..1.0
+    val musicAmbientFadeCurve: Float = 1.5f, // 0.6..3.0
+    val musicAmbientOpacity: Float = 1.0f, // 0.0..1.0
+    // Music player visualizer
+    val musicShowVisualizer: Boolean = false,
+    val musicVisualizerStyle: String = MusicVisualizerStyle.BARS.id,
+    // Music player artwork
+    val musicAnimatedArtwork: Boolean = true,
+    val musicHighQualityArtwork: Boolean = true,
+    // Music player playback
+    val musicWavySeekBar: Boolean = true,
+    val musicAudioOrientation: String = MusicAudioOrientation.AUTO.id,
+    val musicCrossfadeSeconds: Int = 0, // 0..10 (0 = off)
+    // Music player built-in libmpv 10-band equalizer
+    val musicEqEnabled: Boolean = false,
+    val musicEqPreset: String = MusicEqPreset.FLAT.id,
+    val musicEqBands: String = DEFAULT_MUSIC_EQ_BANDS,
 ) {
     /**
      * Total number of currently visible music tabs.

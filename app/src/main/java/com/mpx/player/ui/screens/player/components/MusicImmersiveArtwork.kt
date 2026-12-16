@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -63,6 +64,7 @@ import com.mpx.player.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.sin
 
 private const val IMMERSIVE_PORTRAIT_HEIGHT_FRACTION = 0.64f
 private const val IMMERSIVE_SWIPE_FLING_VELOCITY_PX = 600f
@@ -88,12 +90,34 @@ internal fun ImmersiveArtworkBackground(
     isPlaying: Boolean,
     isLandscape: Boolean,
     immersive: Boolean = true,
+    animatedArtwork: Boolean = true,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotion()
     val isDarkSurface = MpxTheme.colors.black.luminance() < 0.45f
+    var artworkBreathPhase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(animatedArtwork, isPlaying, reducedMotion) {
+        if (!animatedArtwork || !isPlaying || reducedMotion) return@LaunchedEffect
+        var lastNanos = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (lastNanos != 0L) {
+                    val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                    artworkBreathPhase += dt * 0.55f
+                }
+                lastNanos = now
+            }
+        }
+    }
+    val livingMotionBlend by animateFloatAsState(
+        targetValue = if (animatedArtwork && isPlaying && !reducedMotion) 1f else 0f,
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else MpxMotionStandard, easing = MpxEasingStandard),
+        label = "musicAnimatedArtworkBlend",
+    )
+    val livingScale = 1f + (0.025f + 0.020f * sin(artworkBreathPhase)) * livingMotionBlend
+    val livingDriftPx = (sin(artworkBreathPhase * 0.7f) * 8f) * livingMotionBlend
     val headerShadeColor = if (isDarkSurface) Color.Black else Color.White
 
     if (coverBitmap == null || !immersive) {
@@ -123,7 +147,7 @@ internal fun ImmersiveArtworkBackground(
                     MusicArtworkHeroCard(
                         item = item,
                         coverBitmap = coverBitmap,
-                        artScale = artScale,
+                        artScale = artScale * livingScale,
                         isRtl = isRtl,
                         hasNext = hasNext,
                         hasPrevious = hasPrevious,
@@ -150,7 +174,7 @@ internal fun ImmersiveArtworkBackground(
                     MusicArtworkHeroCard(
                         item = item,
                         coverBitmap = coverBitmap,
-                        artScale = artScale,
+                        artScale = artScale * livingScale,
                         isRtl = isRtl,
                         hasNext = hasNext,
                         hasPrevious = hasPrevious,
@@ -407,6 +431,11 @@ internal fun ImmersiveArtworkBackground(
                 modifier = Modifier
                     .fillMaxSize()
                     .artworkParallaxFrame(cardOffset = currentOffset)
+                    .graphicsLayer {
+                        scaleX = livingScale
+                        scaleY = livingScale
+                        translationX = livingDriftPx
+                    }
                     .clipToBounds(),
             ) {
                 val isHoldingSwipeOverride = swipeHandoffItemId != null &&

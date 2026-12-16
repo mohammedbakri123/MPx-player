@@ -128,6 +128,7 @@ internal fun MusicScreenTopBarHost(
     onOpenSortPopup: () -> Unit,
     onRefresh: () -> Unit,
     onOpenManageTabs: () -> Unit,
+    onOpenMusicSettings: () -> Unit = {},
 ) {
     if (hasActiveDetail) return
     if (isAnySelectionMode) {
@@ -161,6 +162,7 @@ internal fun MusicScreenTopBarHost(
                 }
             },
             onManageTabsClick = onOpenManageTabs,
+            onOpenMusicSettings = onOpenMusicSettings,
         )
     }
 }

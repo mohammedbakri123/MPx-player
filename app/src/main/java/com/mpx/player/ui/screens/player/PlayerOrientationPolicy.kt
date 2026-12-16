@@ -3,6 +3,7 @@ package com.mpx.player.ui.screens.player
 import android.content.pm.ActivityInfo
 import android.view.Surface
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.MusicAudioOrientation
 
 /** Coarse physical device orientation derived from accelerometer/orientation sensor degrees. */
 enum class PhysicalDeviceOrientation {
@@ -284,7 +285,12 @@ object PlayerOrientationPolicy {
         systemAutoRotateEnabled: Boolean = true,
         aspectProvider: () -> Double?,
     ): Int? = when {
-        isTv || isInMultiWindow || isAudio -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        isTv || isInMultiWindow -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        isAudio -> when (MusicAudioOrientation.fromId(settings.musicAudioOrientation)) {
+            MusicAudioOrientation.PORTRAIT -> FIXED_PORTRAIT
+            MusicAudioOrientation.LANDSCAPE -> FIXED_LANDSCAPE
+            MusicAudioOrientation.AUTO -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         manualOverride != null -> normalizeForLockState(
             orientation = manualOverride,
             allowSensor = settings.autoScreenRotation && systemAutoRotateEnabled,

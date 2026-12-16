@@ -522,6 +522,8 @@ internal fun MusicBottomPillBar(
     state: PlaybackState,
     showQueueSheet: Boolean,
     showLyricsSheet: Boolean,
+    eqActive: Boolean = false,
+    visualizerActive: Boolean = false,
     onOpenQueue: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenEqualizer: () -> Unit,
@@ -566,7 +568,7 @@ internal fun MusicBottomPillBar(
                 icon = Icons.Filled.Equalizer,
                 label = null,
                 contentDescription = stringResource(R.string.music_cd_equalizer),
-                active = false,
+                active = eqActive,
                 compact = compact,
                 onClick = onOpenEqualizer,
             )
@@ -582,7 +584,7 @@ internal fun MusicBottomPillBar(
                 icon = Icons.Filled.GraphicEq,
                 label = null,
                 contentDescription = stringResource(R.string.music_visualizer_label),
-                active = false,
+                active = visualizerActive,
                 compact = compact,
                 onClick = onVisualizerClick,
             )

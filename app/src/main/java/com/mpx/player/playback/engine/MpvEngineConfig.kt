@@ -2,6 +2,7 @@ package com.mpx.player.playback.engine
 
 import android.util.Log
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.buildMpvAudioFilterChain
 import com.mpx.player.domain.settings.SUBTITLE_LANGUAGE_OFF
 import com.mpx.player.playback.DecoderMode
 import kotlin.math.log2
@@ -134,6 +135,14 @@ internal class MpvEngineConfig(
                 }
                 if (filters.isNotEmpty() || "vf" !in userKeys) {
                     core.setRuntimeProperty("vf", filters.joinToString(","))
+                }
+                val audioFilter = buildMpvAudioFilterChain(
+                    eqEnabled = settings.musicEqEnabled,
+                    eqBandsRaw = settings.musicEqBands,
+                    crossfadeSeconds = settings.musicCrossfadeSeconds,
+                )
+                if (audioFilter.isNotEmpty() || "af" !in userKeys) {
+                    core.setRuntimeProperty("af", audioFilter)
                 }
                 if (zoomState.isZoomAspectActive) {
                     // Issue #226: ZOOM owns video-zoom (2x magnification, see

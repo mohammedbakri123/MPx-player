@@ -430,6 +430,11 @@ fun PlayerScreen(
                     showFormatBadge = currentSettings.musicFormatBadge,
                     showAbLoop = currentSettings.musicAbLoop,
                     showVolumeSlider = currentSettings.musicVolumeSlider,
+                    currentSettings = currentSettings,
+                    onUpdateSettings = { updated ->
+                        viewModel.updateSettings(updated)
+                        viewModel.applyPlaybackTweaks(updated)
+                    },
                     onMorphDragDelta = onMorphDragDelta,
                     onMorphDragEnd = onMorphDragEnd,
                 )
@@ -660,7 +665,10 @@ fun PlayerScreen(
                                 },
                                 state = state,
                                 currentSettings = currentSettings,
-                                onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
+                                onSettingsChanged = { updated ->
+                                    viewModel.updateSettings(updated)
+                                    viewModel.applyPlaybackTweaks(updated)
+                                },
                                 playbackController = viewModel,
                                 subtitleLauncher = subtitleLauncher,
                                 isFavourite = isFavourite,

@@ -17,6 +17,10 @@ import com.mpx.player.domain.settings.PlayerSeekBarPosition
 import com.mpx.player.domain.settings.TransportClusterAlignment
 import com.mpx.player.domain.settings.TransportClusterStyle
 import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
+import com.mpx.player.domain.settings.DEFAULT_MUSIC_EQ_BANDS
+import com.mpx.player.domain.settings.MusicAudioOrientation
+import com.mpx.player.domain.settings.MusicEqPreset
+import com.mpx.player.domain.settings.MusicVisualizerStyle
 
 /**
  * SharedPreferences implementation. Simple, real persistence with no
@@ -216,6 +220,25 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             musicFormatBadge = prefs.getBoolean("music_format_badge", true),
             musicAbLoop = prefs.getBoolean("music_ab_loop", true),
             musicVolumeSlider = prefs.getBoolean("music_volume_slider", true),
+            musicAmbientStyle = prefs.getString("music_ambient_style", "Glow") ?: "Glow",
+            musicAmbientBlurSamples = prefs.getInt("music_ambient_blur_samples", 12).coerceIn(4, 12),
+            musicAmbientMaxRadius = prefs.getFloat("music_ambient_max_radius", 0.15f).coerceIn(0.05f, 0.35f),
+            musicAmbientGlowIntensity = prefs.getFloat("music_ambient_glow_intensity", 1.2f).coerceIn(0.2f, 2.0f),
+            musicAmbientSatBoost = prefs.getFloat("music_ambient_sat_boost", 1.0f).coerceIn(0.0f, 2.0f),
+            musicAmbientVignetteStrength = prefs.getFloat("music_ambient_vignette_strength", 0.5f).coerceIn(0.0f, 1.0f),
+            musicAmbientWarmth = prefs.getFloat("music_ambient_warmth", 0.0f).coerceIn(-1.0f, 1.0f),
+            musicAmbientFadeCurve = prefs.getFloat("music_ambient_fade_curve", 1.5f).coerceIn(0.6f, 3.0f),
+            musicAmbientOpacity = prefs.getFloat("music_ambient_opacity", 1.0f).coerceIn(0.0f, 1.0f),
+            musicShowVisualizer = prefs.getBoolean("music_show_visualizer", false),
+            musicVisualizerStyle = prefs.getString("music_visualizer_style", MusicVisualizerStyle.BARS.id) ?: MusicVisualizerStyle.BARS.id,
+            musicAnimatedArtwork = prefs.getBoolean("music_animated_artwork", true),
+            musicHighQualityArtwork = prefs.getBoolean("music_high_quality_artwork", true),
+            musicWavySeekBar = prefs.getBoolean("music_wavy_seek_bar", true),
+            musicAudioOrientation = prefs.getString("music_audio_orientation", MusicAudioOrientation.AUTO.id) ?: MusicAudioOrientation.AUTO.id,
+            musicCrossfadeSeconds = prefs.getInt("music_crossfade_seconds", 0).coerceIn(0, 10),
+            musicEqEnabled = prefs.getBoolean("music_eq_enabled", false),
+            musicEqPreset = prefs.getString("music_eq_preset", MusicEqPreset.FLAT.id) ?: MusicEqPreset.FLAT.id,
+            musicEqBands = prefs.getString("music_eq_bands", DEFAULT_MUSIC_EQ_BANDS) ?: DEFAULT_MUSIC_EQ_BANDS,
         )
 
         // Issue #257: one-time migration of the legacy "sensor"
@@ -393,6 +416,25 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("music_format_badge", settings.musicFormatBadge)
             .putBoolean("music_ab_loop", settings.musicAbLoop)
             .putBoolean("music_volume_slider", settings.musicVolumeSlider)
+            .putString("music_ambient_style", settings.musicAmbientStyle)
+            .putInt("music_ambient_blur_samples", settings.musicAmbientBlurSamples)
+            .putFloat("music_ambient_max_radius", settings.musicAmbientMaxRadius)
+            .putFloat("music_ambient_glow_intensity", settings.musicAmbientGlowIntensity)
+            .putFloat("music_ambient_sat_boost", settings.musicAmbientSatBoost)
+            .putFloat("music_ambient_vignette_strength", settings.musicAmbientVignetteStrength)
+            .putFloat("music_ambient_warmth", settings.musicAmbientWarmth)
+            .putFloat("music_ambient_fade_curve", settings.musicAmbientFadeCurve)
+            .putFloat("music_ambient_opacity", settings.musicAmbientOpacity)
+            .putBoolean("music_show_visualizer", settings.musicShowVisualizer)
+            .putString("music_visualizer_style", settings.musicVisualizerStyle)
+            .putBoolean("music_animated_artwork", settings.musicAnimatedArtwork)
+            .putBoolean("music_high_quality_artwork", settings.musicHighQualityArtwork)
+            .putBoolean("music_wavy_seek_bar", settings.musicWavySeekBar)
+            .putString("music_audio_orientation", settings.musicAudioOrientation)
+            .putInt("music_crossfade_seconds", settings.musicCrossfadeSeconds)
+            .putBoolean("music_eq_enabled", settings.musicEqEnabled)
+            .putString("music_eq_preset", settings.musicEqPreset)
+            .putString("music_eq_bands", settings.musicEqBands)
         // Issue #191: commit = true writes synchronously (layout saves
         // only — see the interface KDoc). apply() only queues the disk
         // write, and a swipe-away right after a layout change could kill
