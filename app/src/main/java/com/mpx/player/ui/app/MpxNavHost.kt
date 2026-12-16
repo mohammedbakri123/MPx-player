@@ -132,9 +132,6 @@ internal fun MpxNavGraph(
                     permissionLauncher = launchers.musicPermissionLauncher,
                     permissionResultHandler = launchers.musicPermissionHandler,
                     onOpenPlayer = onOpenPlayer,
-                    onOpenMusicSettings = {
-                        navController.navigate(Screen.Settings.createRoute("music_player"))
-                    },
                     playbackCoordinator = playbackCoordinator,
                 )
             }

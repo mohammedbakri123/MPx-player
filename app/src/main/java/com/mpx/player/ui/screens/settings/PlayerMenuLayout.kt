@@ -3,8 +3,6 @@ package com.mpx.player.ui.screens.settings
 import com.mpx.player.R
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_HEADER_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
-import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_SECTIONS
-import com.mpx.player.domain.settings.DEFAULT_PLAYBACK_SHEET_TILES
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
 
 /**
@@ -34,12 +32,6 @@ val PLAYER_TRANSPORT_IDS: List<String> = DEFAULT_PLAYER_TRANSPORT_LAYOUT.split("
 
 /** Transport buttons that may be reordered but cannot be hidden (#540). */
 val PLAYER_TRANSPORT_REQUIRED_IDS: Set<String> = setOf("play_pause")
-
-/** All Playback Sheet section ids, in default display order. */
-val PLAYBACK_SHEET_SECTION_IDS: List<String> = DEFAULT_PLAYBACK_SHEET_SECTIONS.split(",")
-
-/** All Playback Sheet quick-action tile ids, in default display order. */
-val PLAYBACK_SHEET_TILE_IDS: List<String> = DEFAULT_PLAYBACK_SHEET_TILES.split(",")
 
 /** Returns true if a transport button is required to remain visible. */
 fun isPlayerTransportButtonRequired(id: String): Boolean = id in PLAYER_TRANSPORT_REQUIRED_IDS
@@ -113,33 +105,6 @@ fun parseHiddenPlayerTransportIds(hiddenRaw: String): List<String> =
  */
 fun parsePlayerTransportLayout(raw: String, hiddenRaw: String = ""): List<String> =
     parseButtonLayout(raw, hiddenRaw, PLAYER_TRANSPORT_IDS, PLAYER_TRANSPORT_REQUIRED_IDS)
-
-/**
- * Parses the stored hidden Playback Sheet section ids; unknown ids are dropped.
- */
-fun parseHiddenPlaybackSheetSectionIds(hiddenRaw: String): List<String> =
-    parseHiddenLayoutIds(hiddenRaw, PLAYBACK_SHEET_SECTION_IDS)
-
-/**
- * Parses the stored Playback Sheet sections layout into visible section ids in display order.
- * Guarantees at least one section remains visible so the sheet is never empty.
- */
-fun parsePlaybackSheetSectionsLayout(raw: String, hiddenRaw: String = ""): List<String> {
-    val parsed = parseButtonLayout(raw, hiddenRaw, PLAYBACK_SHEET_SECTION_IDS)
-    return parsed.ifEmpty { listOf(PLAYBACK_SHEET_SECTION_IDS.first()) }
-}
-
-/**
- * Parses the stored hidden Playback Sheet quick-tile ids; unknown ids are dropped.
- */
-fun parseHiddenPlaybackSheetTileIds(hiddenRaw: String): List<String> =
-    parseHiddenLayoutIds(hiddenRaw, PLAYBACK_SHEET_TILE_IDS)
-
-/**
- * Parses the stored Playback Sheet quick-tiles layout into visible tile ids in display order.
- */
-fun parsePlaybackSheetTilesLayout(raw: String, hiddenRaw: String = ""): List<String> =
-    parseButtonLayout(raw, hiddenRaw, PLAYBACK_SHEET_TILE_IDS)
 
 /** Label string for one Player Menu row id. */
 fun playerMenuRowLabelRes(id: String): Int = when (id) {

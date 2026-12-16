@@ -17,7 +17,6 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.MpxSlider
-import com.mpx.player.ui.screens.settings.components.MusicTabsSettingsSection
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
@@ -30,7 +29,6 @@ import kotlin.math.roundToInt
 fun ListCategorySection(
     settings: AppSettings,
     onUpdate: (AppSettings, Boolean) -> Unit,
-    onToggleTab: (tabId: String, currentVal: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -139,11 +137,5 @@ fun ListCategorySection(
             }
         }
 
-        SettingsSubheader(text = stringResource(R.string.settings_tabs_header))
-        SettingsGroupCard {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                MusicTabsSettingsSection(settings = settings, onToggleTab = onToggleTab)
-            }
-        }
     }
 }

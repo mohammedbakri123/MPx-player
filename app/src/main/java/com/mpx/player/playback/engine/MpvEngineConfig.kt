@@ -139,7 +139,6 @@ internal class MpvEngineConfig(
                 val audioFilter = buildMpvAudioFilterChain(
                     eqEnabled = settings.musicEqEnabled,
                     eqBandsRaw = settings.musicEqBands,
-                    crossfadeSeconds = settings.musicCrossfadeSeconds,
                 )
                 if (audioFilter.isNotEmpty() || "af" !in userKeys) {
                     core.setRuntimeProperty("af", audioFilter)
