@@ -60,6 +60,9 @@ class PlayerActivity : ComponentActivity() {
             playbackCoordinator = playbackCoordinator,
             isCurrentlyInPipMode = ::isCurrentlyInPipMode,
             isInMultiWindowMode = ::isInMultiWindowModeCompat,
+            currentConfigurationOrientation = {
+                liveConfiguration?.orientation ?: resources.configuration.orientation
+            },
         )
     }
 
@@ -67,6 +70,7 @@ class PlayerActivity : ComponentActivity() {
     private var isMultiWindow by mutableStateOf(false)
     private var configEpoch by mutableIntStateOf(0)
     private var liveSystemUiMode by mutableIntStateOf(Configuration.UI_MODE_NIGHT_UNDEFINED)
+    private var liveConfiguration by mutableStateOf<Configuration?>(null)
 
     private var wasInPipMode = false
     private var handledPipDismissal = false
@@ -129,6 +133,7 @@ class PlayerActivity : ComponentActivity() {
                 language = currentSettings.appLanguage,
                 configEpoch = configEpoch,
                 liveSystemUiMode = liveSystemUiMode,
+                liveConfiguration = liveConfiguration,
             ) {
                 MpxTheme(
                     settings = currentSettings,
@@ -246,6 +251,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        liveConfiguration = Configuration(newConfig)
         liveSystemUiMode = newConfig.uiMode
         isMultiWindow = isInMultiWindowModeCompat()
         configEpoch++

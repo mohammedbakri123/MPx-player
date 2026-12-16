@@ -58,6 +58,7 @@ fun MpxLocalizedCompositionHost(
     language: String,
     configEpoch: Int,
     liveSystemUiMode: Int,
+    liveConfiguration: Configuration? = null,
     content: @Composable () -> Unit,
 ) {
     val targetLocale = remember(language) {
@@ -67,8 +68,8 @@ fun MpxLocalizedCompositionHost(
         LocaleHelper.isRtl(targetLocale)
     }
     val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-    val localizedConfig = remember(activity, targetLocale, configEpoch, liveSystemUiMode) {
-        Configuration(activity.resources.configuration).apply {
+    val localizedConfig = remember(activity, targetLocale, configEpoch, liveSystemUiMode, liveConfiguration) {
+        Configuration(liveConfiguration ?: activity.resources.configuration).apply {
             setLocale(targetLocale)
             setLayoutDirection(targetLocale)
             val nightBits = liveSystemUiMode and Configuration.UI_MODE_NIGHT_MASK

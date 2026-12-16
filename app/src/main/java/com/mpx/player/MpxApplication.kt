@@ -59,7 +59,7 @@ fun applyAppThemeNightMode(context: Context): Context {
         "Light" -> Configuration.UI_MODE_NIGHT_NO
         else -> return context
     }
-    val config = Configuration(context.resources.configuration)
-    config.uiMode = config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
+    val config = Configuration()
+    config.uiMode = night
     return context.createConfigurationContext(config)
 }

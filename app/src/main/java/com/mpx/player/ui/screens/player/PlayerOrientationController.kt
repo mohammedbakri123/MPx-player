@@ -4,8 +4,12 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.view.OrientationEventListener
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
@@ -43,17 +47,22 @@ internal interface OrientationHost {
     val isInMultiWindow: Boolean
     val isInPipMode: Boolean
     val isConfigurationLandscape: Boolean
+    val isSystemAutoRotateEnabled: Boolean
     val contentResolver: ContentResolver?
     fun currentDisplayRotation(): Int?
     fun launchWhileStarted(block: suspend CoroutineScope.() -> Unit): Job
     fun launch(block: suspend CoroutineScope.() -> Unit): Job
     fun startSensorListener(onOrientationChanged: (Int) -> Unit): OrientationSensorHandle
+    fun observeSystemAutoRotate(onChanged: (Boolean) -> Unit): () -> Unit
 }
 
 private class ActivityOrientationHost(
     private val activity: ComponentActivity,
     private val isCurrentlyInPipMode: () -> Boolean,
     private val isInMultiWindowMode: () -> Boolean,
+    private val currentConfigurationOrientation: () -> Int = {
+        activity.resources.configuration.orientation
+    },
 ) : OrientationHost {
     override var requestedOrientation: Int
         get() = activity.requestedOrientation
@@ -77,7 +86,16 @@ private class ActivityOrientationHost(
         get() = isCurrentlyInPipMode()
 
     override val isConfigurationLandscape: Boolean
-        get() = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        get() = currentConfigurationOrientation() == Configuration.ORIENTATION_LANDSCAPE
+
+    override val isSystemAutoRotateEnabled: Boolean
+        get() = runCatching {
+            Settings.System.getInt(
+                activity.contentResolver,
+                Settings.System.ACCELEROMETER_ROTATION,
+                1,
+            ) != 0
+        }.getOrDefault(true)
 
     override val contentResolver: ContentResolver?
         get() = activity.contentResolver
@@ -117,6 +135,25 @@ private class ActivityOrientationHost(
             }
         }
     }
+
+    override fun observeSystemAutoRotate(onChanged: (Boolean) -> Unit): () -> Unit {
+        val resolver = activity.contentResolver ?: return {}
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                onChanged(isSystemAutoRotateEnabled)
+            }
+        }
+        val uri = Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION)
+        val registered = runCatching {
+            resolver.registerContentObserver(uri, false, observer)
+            true
+        }.getOrDefault(false)
+        return {
+            if (registered) {
+                runCatching { resolver.unregisterContentObserver(observer) }
+            }
+        }
+    }
 }
 
 /**
@@ -139,11 +176,15 @@ internal class PlayerOrientationController(
         playbackCoordinator: PlaybackCoordinator,
         isCurrentlyInPipMode: () -> Boolean,
         isInMultiWindowMode: () -> Boolean,
+        currentConfigurationOrientation: () -> Int = {
+            activity.resources.configuration.orientation
+        },
     ) : this(
         host = ActivityOrientationHost(
             activity = activity,
             isCurrentlyInPipMode = isCurrentlyInPipMode,
             isInMultiWindowMode = isInMultiWindowMode,
+            currentConfigurationOrientation = currentConfigurationOrientation,
         ),
         settingsRepository = settingsRepository,
         playbackStateSource = playbackCoordinator,
@@ -171,6 +212,7 @@ internal class PlayerOrientationController(
 
     private val adaptiveTracker = AdaptiveOrientationTracker()
     private val sensorOrientationFlow = MutableStateFlow<PhysicalDeviceOrientation?>(null)
+    private val systemAutoRotateFlow = MutableStateFlow(true)
 
     fun resetAdaptiveTrackerForFreshLaunch() {
         adaptiveTracker.reset()
@@ -196,8 +238,15 @@ internal class PlayerOrientationController(
         if (host.isTv || host.isInMultiWindow || host.isInPipMode) {
             return
         }
+        val settings = settingsRepository.load()
+        val systemAutoRotate = host.isSystemAutoRotateEnabled
+        systemAutoRotateFlow.value = systemAutoRotate
+        val allowSensor = settings.autoScreenRotation && systemAutoRotate
         val currentIsLandscape = host.isConfigurationLandscape
-        val toggled = PlayerOrientationPolicy.toggledOrientationFrom(currentIsLandscape)
+        val toggled = PlayerOrientationPolicy.toggledOrientationFrom(
+            currentIsLandscape = currentIsLandscape,
+            allowSensor = allowSensor,
+        )
         PlayerOrientationPolicy.manualOrientation = toggled
         applyOrientationIfChanged(toggled)
     }
@@ -282,23 +331,29 @@ internal class PlayerOrientationController(
             }
         }
 
+        val systemAutoRotate = host.isSystemAutoRotateEnabled
+        systemAutoRotateFlow.value = systemAutoRotate
         val initialAspect = rememberedAspect ?: PlayerOrientationPolicy.aspectFromSourceGeometry(width, height, rotation)
         lastInitialAspect = initialAspect
-        if (!isTv && !multiWindow && !isAudio) {
+        if (!isTv && !multiWindow && !isAudio && systemAutoRotate) {
             seedInitialPhysicalOrientation(
                 settings = settings,
                 videoIsLandscape = initialAspect != null && initialAspect > 1.0,
                 allowLandscape = false,
                 forceReseed = false,
+                systemAutoRotateEnabled = systemAutoRotate,
             )
         }
 
+        val initialSensor = sensorOrientationFlow.value
+            ?: currentDisplayPhysicalOrientation(allowLandscape = false)
         val target = PlayerOrientationPolicy.resolveTargetOrientation(
             settings = settings,
             isTv = isTv,
             isInMultiWindow = multiWindow,
             isAudio = isAudio,
-            sensorOrientation = sensorOrientationFlow.value,
+            sensorOrientation = initialSensor,
+            systemAutoRotateEnabled = systemAutoRotate,
             aspectProvider = { initialAspect },
         )
         applyOrientationIfChanged(target)
@@ -322,19 +377,27 @@ internal class PlayerOrientationController(
             sensorOrientationFlow.value = null
         }
         val settings = settingsRepository.load()
+        val systemAutoRotate = host.isSystemAutoRotateEnabled
+        systemAutoRotateFlow.value = systemAutoRotate
         val aspect = resolveVideoAspect(state) ?: lastInitialAspect
-        seedInitialPhysicalOrientation(
-            settings = settings,
-            videoIsLandscape = aspect != null && aspect > 1.0,
-            allowLandscape = false,
-            forceReseed = false,
-        )
+        if (systemAutoRotate) {
+            seedInitialPhysicalOrientation(
+                settings = settings,
+                videoIsLandscape = aspect != null && aspect > 1.0,
+                allowLandscape = false,
+                forceReseed = false,
+                systemAutoRotateEnabled = systemAutoRotate,
+            )
+        }
+        val effectiveSensor = sensorOrientationFlow.value
+            ?: currentDisplayPhysicalOrientation(allowLandscape = !systemAutoRotate)
         val target = PlayerOrientationPolicy.resolveTargetOrientation(
             settings = settings,
             isTv = host.isTv,
             isInMultiWindow = host.isInMultiWindow,
             isAudio = state.currentItem?.isVideo == false,
-            sensorOrientation = sensorOrientationFlow.value,
+            sensorOrientation = effectiveSensor,
+            systemAutoRotateEnabled = systemAutoRotate,
             aspectProvider = { aspect },
         )
         applyOrientationIfChanged(target)
@@ -367,22 +430,43 @@ internal class PlayerOrientationController(
             if (aspect != null) {
                 lastInitialAspect = aspect
             }
+            val systemAutoRotate = host.isSystemAutoRotateEnabled
+            systemAutoRotateFlow.value = systemAutoRotate
             val effectiveSensor = sensorOrientationFlow.value
-                ?: currentDisplayPhysicalOrientation(allowLandscape = !awaitingInitialSensorReading)
+                ?: currentDisplayPhysicalOrientation(allowLandscape = !systemAutoRotate || !awaitingInitialSensorReading)
             val target = PlayerOrientationPolicy.resolveTargetOrientation(
                 settings = settingsRepository.load(),
                 isTv = host.isTv,
                 isInMultiWindow = host.isInMultiWindow,
                 isAudio = playbackStateSource.playbackState.value.currentItem?.isVideo == false,
                 sensorOrientation = effectiveSensor,
+                systemAutoRotateEnabled = systemAutoRotate,
                 aspectProvider = { aspect },
             )
             applyOrientationIfChanged(target)
         }
     }
 
+    private data class OrientationInputs(
+        val state: PlaybackState,
+        val settings: AppSettings,
+        val sensorOrientation: PhysicalDeviceOrientation?,
+        val systemAutoRotateEnabled: Boolean,
+    )
+
     fun observeOrientationInputs(settingsFlow: StateFlow<AppSettings>): Job {
         return host.launchWhileStarted {
+            systemAutoRotateFlow.value = host.isSystemAutoRotateEnabled
+            launch {
+                val unregister = host.observeSystemAutoRotate { enabled ->
+                    systemAutoRotateFlow.value = enabled
+                }
+                try {
+                    awaitCancellation()
+                } finally {
+                    unregister()
+                }
+            }
             launch {
                 observePhysicalDeviceRotation()
             }
@@ -391,9 +475,10 @@ internal class PlayerOrientationController(
                 playbackStateSource.playbackState,
                 settingsFlow,
                 sensorOrientationFlow,
-            ) { state, settings, sensorOrientation ->
-                Triple(state, settings, sensorOrientation)
-            }.collect { (state, settings, sensorOrientation) ->
+                systemAutoRotateFlow,
+            ) { state, settings, sensorOrientation, systemAutoRotate ->
+                OrientationInputs(state, settings, sensorOrientation, systemAutoRotate)
+            }.collect { (state, settings, sensorOrientation, systemAutoRotate) ->
                 val item = state.currentItem
                 if (item?.id != lastMediaId) {
                     lastMediaId = item?.id
@@ -413,9 +498,9 @@ internal class PlayerOrientationController(
                 }
                 val currentAspect = resolveVideoAspect(state) ?: lastInitialAspect
                 val fallbackPhysical = currentDisplayPhysicalOrientation(
-                    allowLandscape = !awaitingInitialSensorReading,
+                    allowLandscape = !systemAutoRotate || !awaitingInitialSensorReading,
                 )
-                val effectiveSensorOrientation = if (item?.isVideo != false) {
+                val effectiveSensorOrientation = if (item?.isVideo != false && systemAutoRotate) {
                     adaptiveTracker.onVideoAspectChanged(currentAspect)
                     if (settings.autoScreenRotation) {
                         adaptiveTracker.syncFollowedOrientationIfKnown()
@@ -433,6 +518,7 @@ internal class PlayerOrientationController(
                             videoIsLandscape = currentAspect != null && currentAspect > 1.0,
                             hasManualOverride = currentManual != null,
                             manualOrientation = currentManual,
+                            systemAutoRotateEnabled = systemAutoRotate,
                         )
                     }
                     val nextFollowed = adaptiveTracker.followedOrientation ?: fallbackPhysical
@@ -448,6 +534,7 @@ internal class PlayerOrientationController(
                         state = state,
                         settings = settings,
                         sensorOrientation = effectiveSensorOrientation,
+                        systemAutoRotateEnabled = systemAutoRotate,
                     ),
                 )
             }
@@ -467,6 +554,12 @@ internal class PlayerOrientationController(
         var lastCommittedPhysical: PhysicalDeviceOrientation? = null
 
         val listener = host.startSensorListener { orientation ->
+            if (!host.isSystemAutoRotateEnabled) {
+                pendingPhysical = null
+                debounceJob?.cancel()
+                debounceJob = null
+                return@startSensorListener
+            }
             val physical = PlayerOrientationPolicy.physicalOrientationFromDegrees(orientation) ?: return@startSensorListener
             if (physical == lastCommittedPhysical) {
                 pendingPhysical = null
@@ -489,6 +582,14 @@ internal class PlayerOrientationController(
                 ) {
                     return@launch
                 }
+                val systemAutoRotate = host.isSystemAutoRotateEnabled
+                if (systemAutoRotateFlow.value != systemAutoRotate) {
+                    systemAutoRotateFlow.value = systemAutoRotate
+                }
+                if (!systemAutoRotate) {
+                    pendingPhysical = null
+                    return@launch
+                }
                 fallbackJob?.cancel()
                 fallbackJob = null
                 hasCommittedSensorReading = true
@@ -506,6 +607,7 @@ internal class PlayerOrientationController(
                     videoIsLandscape = isLandscapeVideo,
                     hasManualOverride = currentManual != null,
                     manualOrientation = currentManual,
+                    systemAutoRotateEnabled = systemAutoRotate,
                 )
                 if (shouldClearManual) {
                     PlayerOrientationPolicy.manualOrientation = null
@@ -521,12 +623,14 @@ internal class PlayerOrientationController(
 
         if (listener.canDetect) {
             awaitingInitialSensorReading = !hasCommittedSensorReading
-            if (currentState.currentItem?.isVideo != false) {
+            val systemAutoRotate = host.isSystemAutoRotateEnabled
+            if (currentState.currentItem?.isVideo != false && systemAutoRotate) {
                 seedInitialPhysicalOrientation(
                     settings = settingsRepository.load(),
                     videoIsLandscape = videoIsLandscape,
                     allowLandscape = false,
                     forceReseed = false,
+                    systemAutoRotateEnabled = systemAutoRotate,
                 )
             }
             if (awaitingInitialSensorReading) {
@@ -557,7 +661,9 @@ internal class PlayerOrientationController(
         videoIsLandscape: Boolean,
         allowLandscape: Boolean,
         forceReseed: Boolean,
+        systemAutoRotateEnabled: Boolean = host.isSystemAutoRotateEnabled,
     ) {
+        if (!systemAutoRotateEnabled) return
         if (!forceReseed && (sensorOrientationFlow.value != null || adaptiveTracker.hasKnownPhysical)) return
         if (host.isTv || host.isInMultiWindow) return
         val initialPhysical = currentDisplayPhysicalOrientation(allowLandscape = allowLandscape) ?: return
@@ -572,6 +678,7 @@ internal class PlayerOrientationController(
             videoIsLandscape = videoIsLandscape,
             hasManualOverride = currentManual != null,
             manualOrientation = currentManual,
+            systemAutoRotateEnabled = systemAutoRotateEnabled,
         )
         val followed = adaptiveTracker.followedOrientation
         if (followed != null && sensorOrientationFlow.value != followed) {
@@ -599,20 +706,29 @@ internal class PlayerOrientationController(
         if (host.isInPipMode || host.isFinishing || host.isDestroyed) return
         val state = playbackStateSource.playbackState.value
         val settings = settingsRepository.load()
+        val systemAutoRotate = host.isSystemAutoRotateEnabled
+        systemAutoRotateFlow.value = systemAutoRotate
         val aspect = resolveVideoAspect(state) ?: lastInitialAspect
         val videoIsLandscape = aspect != null && aspect > 1.0
-        val allowLandscapeFallback = !awaitingInitialSensorReading
-        if (reseedFromDisplay && !hasCommittedSensorReading && !host.isTv && !host.isInMultiWindow) {
+        val allowLandscapeFallback = !systemAutoRotate || !awaitingInitialSensorReading
+        if (systemAutoRotate &&
+            reseedFromDisplay &&
+            !hasCommittedSensorReading &&
+            !host.isTv &&
+            !host.isInMultiWindow
+        ) {
             seedInitialPhysicalOrientation(
                 settings = settings,
                 videoIsLandscape = videoIsLandscape,
                 allowLandscape = allowLandscapeFallback,
                 forceReseed = true,
+                systemAutoRotateEnabled = systemAutoRotate,
             )
         }
         val effectiveSensor = sensorOrientationFlow.value
             ?: currentDisplayPhysicalOrientation(allowLandscape = allowLandscapeFallback)
-        if (sensorOrientationFlow.value == null &&
+        if (systemAutoRotate &&
+            sensorOrientationFlow.value == null &&
             effectiveSensor != null &&
             !host.isTv &&
             !host.isInMultiWindow
@@ -622,6 +738,7 @@ internal class PlayerOrientationController(
                 videoIsLandscape = videoIsLandscape,
                 allowLandscape = allowLandscapeFallback,
                 forceReseed = false,
+                systemAutoRotateEnabled = systemAutoRotate,
             )
         }
         applyOrientationIfChanged(
@@ -629,6 +746,7 @@ internal class PlayerOrientationController(
                 state = state,
                 settings = settings,
                 sensorOrientation = sensorOrientationFlow.value ?: effectiveSensor,
+                systemAutoRotateEnabled = systemAutoRotate,
             ),
         )
     }
@@ -652,6 +770,7 @@ internal class PlayerOrientationController(
         state: PlaybackState,
         settings: AppSettings,
         sensorOrientation: PhysicalDeviceOrientation? = sensorOrientationFlow.value,
+        systemAutoRotateEnabled: Boolean = host.isSystemAutoRotateEnabled,
     ): Int? {
         val item = state.currentItem
         return PlayerOrientationPolicy.resolveTargetOrientation(
@@ -660,6 +779,7 @@ internal class PlayerOrientationController(
             isInMultiWindow = host.isInMultiWindow,
             isAudio = item?.isVideo == false,
             sensorOrientation = sensorOrientation,
+            systemAutoRotateEnabled = systemAutoRotateEnabled,
             aspectProvider = { resolveVideoAspect(state) ?: lastInitialAspect },
         )
     }
