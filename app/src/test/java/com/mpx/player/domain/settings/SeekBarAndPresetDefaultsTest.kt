@@ -22,25 +22,28 @@ class SeekBarAndPresetDefaultsTest {
     }
 
     @Test
-    fun `default seek bar customization values are Wavy Pill Medium`() {
+    fun `default seek bar customization values are Thick Pill Medium`() {
         val defaults = AppSettings()
-        assertEquals("Wavy", defaults.seekBarStyle)
+        assertEquals("Thick", defaults.seekBarStyle)
         assertEquals("Pill", defaults.seekBarThumbStyle)
         assertEquals("Medium", defaults.seekBarThickness)
-        assertEquals(SeekBarStyle.WAVY, parseSeekBarStyle(defaults.seekBarStyle))
+        assertEquals(SeekBarStyle.THICK, parseSeekBarStyle(defaults.seekBarStyle))
         assertEquals(SeekBarThumbStyle.PILL, parseSeekBarThumbStyle(defaults.seekBarThumbStyle))
         assertEquals(SeekBarThickness.MEDIUM, parseSeekBarThickness(defaults.seekBarThickness))
     }
 
     @Test
     fun `seek bar parsers handle all options case-insensitively with safe defaults`() {
-        assertEquals(SeekBarStyle.FLAT, parseSeekBarStyle("flat"))
         assertEquals(SeekBarStyle.THICK, parseSeekBarStyle("Thick"))
         assertEquals(SeekBarStyle.THICK, parseSeekBarStyle("thick"))
+        assertEquals(SeekBarStyle.STANDARD, parseSeekBarStyle("standard"))
+        assertEquals(SeekBarStyle.SLIM, parseSeekBarStyle("SLIM"))
+        assertEquals(SeekBarStyle.WAVY, parseSeekBarStyle("wavy"))
+        assertEquals(SeekBarStyle.FLAT, parseSeekBarStyle("flat"))
         assertEquals(SeekBarStyle.CAPSULE, parseSeekBarStyle("CAPSULE"))
         assertEquals(SeekBarStyle.MINIMAL, parseSeekBarStyle("Minimal"))
-        assertEquals(SeekBarStyle.WAVY, parseSeekBarStyle("unknown"))
-        assertEquals(SeekBarStyle.WAVY, parseSeekBarStyle(null))
+        assertEquals(SeekBarStyle.THICK, parseSeekBarStyle("unknown"))
+        assertEquals(SeekBarStyle.THICK, parseSeekBarStyle(null))
 
         assertEquals(SeekBarThumbStyle.CIRCLE, parseSeekBarThumbStyle("circle"))
         assertEquals(SeekBarThumbStyle.AUTO_HIDE, parseSeekBarThumbStyle("autohide"))

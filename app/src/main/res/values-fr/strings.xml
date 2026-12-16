@@ -1218,4 +1218,7 @@
     <string name="music_settings_eq_classical">Classique</string>
     <string name="music_settings_eq_electronic">Électro</string>
     <string name="music_settings_eq_custom">Personnalisé</string>
+    <string name="player_seekbar_style_standard">Standard</string>
+    <string name="player_seekbar_style_slim">Fin</string>
+    <string name="player_live_badge">DIRECT</string>
 </resources>

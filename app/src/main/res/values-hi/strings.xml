@@ -1218,4 +1218,7 @@
     <string name="music_settings_eq_classical">क्लासिकल</string>
     <string name="music_settings_eq_electronic">इलेक्ट्रॉनिक</string>
     <string name="music_settings_eq_custom">कस्टम</string>
+    <string name="player_seekbar_style_standard">मानक</string>
+    <string name="player_seekbar_style_slim">पतला</string>
+    <string name="player_live_badge">लाइव</string>
 </resources>

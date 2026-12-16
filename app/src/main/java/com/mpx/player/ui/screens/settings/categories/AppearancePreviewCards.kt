@@ -141,7 +141,7 @@ internal fun AppearanceLivePreviewCard(
                 isPlaying = true,
                 isScrubbing = isScrubbing,
                 activeColor = MpxTheme.colors.primary,
-                inactiveColor = MpxTheme.colors.textPrimary.copy(alpha = 0.22f),
+                inactiveColor = MpxTheme.colors.primary.copy(alpha = 0.24f),
                 bufferedFraction = 0.74f,
                 chapterFractions = listOf(0.28f, 0.68f),
                 barStyle = parseSeekBarStyle(settings.seekBarStyle),

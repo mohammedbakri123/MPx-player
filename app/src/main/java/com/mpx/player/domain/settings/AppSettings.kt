@@ -225,7 +225,7 @@ data class AppSettings(
     // Tier 3: Ambient mode glow behind letterbox bars
     val ambientModeEnabled: Boolean = false,
     // Customizable player progress bar (Video & Music players)
-    val seekBarStyle: String = "Wavy", // Wavy, Flat, Capsule, Minimal
+    val seekBarStyle: String = "Thick", // Thick, Standard, Slim, Wavy, Flat, Capsule, Minimal
     val seekBarThumbStyle: String = "Pill", // Pill, Circle, AutoHide
     val seekBarThickness: String = "Medium", // Thin, Medium, Thick
     // Player Layout Studio: cross-zone slots, transport cluster style/alignment, dropdown & chrome

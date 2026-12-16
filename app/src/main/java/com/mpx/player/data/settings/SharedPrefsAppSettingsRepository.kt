@@ -202,7 +202,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             videoFlipVertical = prefs.getBoolean("video_flip_vertical", false),
             matchDisplayRefreshRate = prefs.getBoolean("match_display_refresh_rate", false),
             ambientModeEnabled = prefs.getBoolean("ambient_mode_enabled", false),
-            seekBarStyle = prefs.getString("seek_bar_style", "Wavy") ?: "Wavy",
+            seekBarStyle = prefs.getString("seek_bar_style", "Thick") ?: "Thick",
             seekBarThumbStyle = prefs.getString("seek_bar_thumb_style", "Pill") ?: "Pill",
             seekBarThickness = prefs.getString("seek_bar_thickness", "Medium") ?: "Medium",
             playerMenuPosition = prefs.getString("player_menu_position", PlayerMenuPosition.TOP_RIGHT.id) ?: PlayerMenuPosition.TOP_RIGHT.id,
