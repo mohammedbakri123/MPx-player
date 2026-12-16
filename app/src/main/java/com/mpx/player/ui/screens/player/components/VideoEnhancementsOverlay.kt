@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -21,15 +22,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +62,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -152,9 +160,27 @@ internal fun handleVideoEnhancementsBack(
 }
 
 /**
- * Compact, translucent floating Video Enhancements overlay docked at the bottom of the player
- * with NO dark backdrop scrim, so the user sees live visual feedback on the unobstructed video
- * while adjusting Color EQ, HDR tone mapping, Deband, Mirror, Flip, and Ambient Mode.
+ * Computes a strict partial-sheet max height in dp so the Video Enhancements bottom sheet
+ * always leaves a generous scrim + video preview visible above it across both portrait
+ * and landscape phone/tablet screens.
+ */
+internal fun computeVideoEnhancementsMaxHeightDp(
+    screenHeightDp: Int,
+    isLandscape: Boolean,
+): Int {
+    val safeHeight = screenHeightDp.coerceAtLeast(240)
+    return if (isLandscape) {
+        (safeHeight * 0.60f).roundToInt().coerceAtMost(260)
+    } else {
+        (safeHeight * 0.52f).roundToInt().coerceAtMost(400)
+    }
+}
+
+/**
+ * Partial frosted bottom sheet for Video Enhancements (Hub, Color EQ, Tone mapping).
+ *
+ * Renders with a dimmed backdrop scrim so the video remains visible behind the top portion
+ * of the screen, strictly capped in height on all screen sizes and orientations.
  */
 @Composable
 internal fun BoxScope.VideoEnhancementsOverlay(
@@ -174,8 +200,8 @@ internal fun BoxScope.VideoEnhancementsOverlay(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 2 },
-        exit = fadeOut(tween(110)) + slideOutVertically(tween(140)) { it / 2 },
+        enter = fadeIn(tween(150)),
+        exit = fadeOut(tween(120)),
         modifier = Modifier.fillMaxSize(),
     ) {
         val scrollState = rememberScrollState()
@@ -183,31 +209,39 @@ internal fun BoxScope.VideoEnhancementsOverlay(
             scrollState.scrollTo(0)
         }
 
-        val panelShape = RoundedCornerShape(24.dp)
+        val configuration = LocalConfiguration.current
+        val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+        val maxPanelHeight = computeVideoEnhancementsMaxHeightDp(
+            screenHeightDp = configuration.screenHeightDp,
+            isLandscape = isLandscape,
+        ).dp
+        val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         val hasLiveHaze = LocalMpxHazeState.current != null
-        val maxPanelHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp.coerceAtMost(480.dp)
         val headerTitle = stringResource(
             activeSubPage?.titleRes ?: R.string.playback_sheet_video_filters,
         )
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Transparent tap-outside area to dismiss without dimming the video
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .consumeUnconsumedPointerEvents()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismiss,
-                    ),
-            )
-
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.38f))
+                .consumeUnconsumedPointerEvents()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                )
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
+                ),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .animateEnterExit(
+                        enter = slideInVertically(tween(180)) { it / 2 },
+                        exit = slideOutVertically(tween(140)) { it / 2 },
+                    )
                     .fillMaxWidth()
                     .widthIn(max = 520.dp)
                     .heightIn(max = maxPanelHeight)
@@ -215,17 +249,26 @@ internal fun BoxScope.VideoEnhancementsOverlay(
                         if (hasLiveHaze) {
                             Modifier
                         } else {
-                            Modifier.shadow(elevation = 16.dp, shape = panelShape, clip = false)
+                            Modifier.shadow(elevation = 16.dp, shape = sheetShape, clip = false)
                         },
                     )
-                    .playerSheetFrostSurface(shape = panelShape)
+                    .playerSheetFrostSurface(shape = sheetShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {},
                     )
+                    .navigationBarsPadding()
                     .animateContentSize(animationSpec = tween(durationMillis = 180)),
             ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 10.dp, bottom = 4.dp)
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.28f)),
+                )
                 VideoEnhancementsHeader(
                     title = headerTitle,
                     showBack = activeSubPage != null,
@@ -243,6 +286,7 @@ internal fun BoxScope.VideoEnhancementsOverlay(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f, fill = false)
                         .verticalScroll(scrollState)
                         .padding(contentPadding),
                 ) {

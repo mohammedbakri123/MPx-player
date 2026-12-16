@@ -142,4 +142,21 @@ class VideoEnhancementsOverlayTest {
         assertNull(currentSubPage)
         assertTrue(dismissed)
     }
+
+    @Test
+    fun `partial bottom sheet max height stays strictly below full screen across portrait and landscape`() {
+        val compactPortrait = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 640, isLandscape = false)
+        assertTrue(compactPortrait <= 340)
+        assertTrue(compactPortrait < 640 * 0.55f)
+
+        val tallPortrait = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 915, isLandscape = false)
+        assertEquals(400, tallPortrait)
+
+        val phoneLandscape = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 360, isLandscape = true)
+        assertTrue(phoneLandscape <= 220)
+        assertTrue(phoneLandscape < 360 * 0.65f)
+
+        val tabletLandscape = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 800, isLandscape = true)
+        assertEquals(260, tabletLandscape)
+    }
 }
