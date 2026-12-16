@@ -1,26 +1,37 @@
 package com.mpx.player.ui.screens.player.components
 
+import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxMotionStandard
 import com.mpx.player.ui.theme.rememberReducedMotion
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.pow
-import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /**
  * Ambient glow rendering mode aligned with mpvRx's `AmbientStyle`.
@@ -69,23 +80,30 @@ data class MusicAmbientConfig(
     }
 }
 
+/**
+ * Multiplicative color-temperature adjustment matching mpvRx's `apply_warmth`:
+ * preserves pure black while shifting warm/cool white-point tone.
+ */
 internal fun applyAmbientWarmth(color: Color, warmth: Float): Color {
-    val w = warmth.coerceIn(-1f, 1f)
-    if (kotlin.math.abs(w) < 0.005f) return color
-    val r = (color.red + if (w > 0f) w * 0.22f else w * 0.14f).coerceIn(0f, 1f)
-    val g = (color.green + if (w > 0f) w * 0.06f else w * 0.02f).coerceIn(0f, 1f)
-    val b = (color.blue + if (w > 0f) -w * 0.20f else -w * 0.22f).coerceIn(0f, 1f)
-    return Color(red = r, green = g, blue = b, alpha = color.alpha)
+    val rgb = applyMultiplicativeWarmth(color.red, color.green, color.blue, warmth)
+    return Color(red = rgb[0], green = rgb[1], blue = rgb[2], alpha = color.alpha)
 }
 
 /**
- * Reusable mpvRx-style ambient glow backdrop supporting both [MusicAmbientStyle.Glow]
- * (localized edge-sampled glowing orb anchored behind the album artwork) and
- * [MusicAmbientStyle.YouTube] (soft full-bleed ambient color projection), with all
- * mpvRx tuning parameters applied live.
+ * Reusable mpvRx-style ambient glow backdrop for the music player.
+ *
+ * - On Android 13+ (API 33+): renders a real-time hardware AGSL [android.graphics.RuntimeShader]
+ *   projecting per-pixel border-clamped golden-angle Poisson-disk samples of [coverBitmap]
+ *   with luma weighting, dual-phase emitter falloff, multiplicative warmth, highlight roll-off,
+ *   and multiplicative vignette (never darkening UI chrome with a black scrim).
+ * - On Android 7–12 (API 24–32): computes the identical mpvRx projection into a fast offscreen
+ *   bitmap on [Dispatchers.Default] and renders it smoothly (with hardware [Modifier.blur] on API 31–32).
+ * - Works in both framed-card mode (glow centered at `y = 25%` behind the cover borders) and
+ *   immersive-artwork mode (glow shifted to `y = 55%` radiating across `35%..100%` below the fade).
  */
 @Composable
 internal fun MusicAmbientGlowBackdrop(
+    coverBitmap: Bitmap?,
     edgeColors: MusicAmbientEdgeColors?,
     fallbackColor: Color,
     isLandscape: Boolean,
@@ -99,147 +117,114 @@ internal fun MusicAmbientGlowBackdrop(
         tween<Color>(durationMillis = animDuration, easing = MpxEasingStandard)
     }
 
-    val sampleCount = config.blurSamples.coerceIn(4, 12)
-    val animatedCore by animateColorAsState(
-        targetValue = applyAmbientWarmth(edgeColors?.core ?: fallbackColor, config.warmth),
-        animationSpec = animSpec,
-        label = "ambientGlowCore",
-    )
-    val animatedEdgeSamples = List(sampleCount) { idx ->
-        val rawTarget = edgeColors?.edgeSamples?.getOrNull(idx) ?: (edgeColors?.core ?: fallbackColor)
-        animateColorAsState(
-            targetValue = applyAmbientWarmth(rawTarget, config.warmth),
-            animationSpec = animSpec,
-            label = "ambientGlowEdge_$idx",
-        ).value
+    val useHardwareAgsl = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        coverBitmap != null &&
+        !coverBitmap.isRecycled
+
+    if (useHardwareAgsl && coverBitmap != null) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val brush = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        MusicAmbientGlowShader.createBrush(
+                            bitmap = coverBitmap,
+                            widthPx = size.width,
+                            heightPx = size.height,
+                            config = config,
+                            isLandscape = isLandscape,
+                            isImmersiveArtwork = isImmersiveArtwork,
+                        )
+                    } else {
+                        null
+                    }
+                    onDrawBehind {
+                        if (brush != null) {
+                            drawRect(brush = brush)
+                        }
+                    }
+                },
+        )
+        return
     }
 
+    // API 24–32 real blurred-artwork projection using the exact same mpvRx math
+    if (coverBitmap != null && !coverBitmap.isRecycled) {
+        var glowBitmap by remember { mutableStateOf<Bitmap?>(null) }
+        LaunchedEffect(coverBitmap, config, isLandscape, isImmersiveArtwork) {
+            val rendered = withContext(Dispatchers.Default) {
+                runCatching {
+                    renderAmbientGlowBitmap(
+                        source = coverBitmap,
+                        config = config,
+                        isLandscape = isLandscape,
+                        isImmersiveArtwork = isImmersiveArtwork,
+                    )
+                }.getOrNull()
+            }
+            glowBitmap = rendered
+        }
+        val activeGlow = glowBitmap
+        if (activeGlow != null && !activeGlow.isRecycled) {
+            val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Modifier.blur(12.dp)
+            } else {
+                Modifier
+            }
+            Canvas(
+                modifier = modifier
+                    .fillMaxSize()
+                    .then(blurModifier),
+            ) {
+                drawImage(
+                    image = activeGlow.asImageBitmap(),
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                    filterQuality = FilterQuality.High,
+                )
+            }
+            return
+        }
+    }
+
+    // Fallback when no cover bitmap is available yet: clean single-orb emitter with multiplicative warmth & dual-phase falloff
+    val targetCore = applyAmbientWarmth(edgeColors?.core ?: fallbackColor, config.warmth)
+    val animatedCore by animateColorAsState(
+        targetValue = targetCore,
+        animationSpec = animSpec,
+        label = "ambientGlowFallbackCore",
+    )
     Box(
         modifier = modifier
             .fillMaxSize()
             .drawWithCache {
+                val bounds = computeAmbientCoverBounds(isLandscape, isImmersiveArtwork)
+                val center = Offset(size.width * bounds.centerX, size.height * bounds.centerY)
                 val minDim = size.width.coerceAtMost(size.height)
                 val maxDim = size.width.coerceAtLeast(size.height)
-                val orbCenter = if (isLandscape) {
-                    Offset(
-                        x = size.width * 0.24f,
-                        y = size.height * 0.50f,
-                    )
+                val radius = if (config.style == MusicAmbientStyle.YouTube) {
+                    maxDim * (0.65f + config.maxRadius * 1.4f)
                 } else {
-                    Offset(
-                        x = size.width * 0.50f,
-                        y = size.height * if (isImmersiveArtwork) 0.30f else 0.28f,
-                    )
-                }
-
-                val intensityScale = (config.glowIntensity * config.opacity).coerceIn(0f, 2f)
-                val curve = config.fadeCurve.coerceIn(0.6f, 3.0f)
-
-                fun curvedStops(baseColor: Color, peakAlpha: Float): Array<Pair<Float, Color>> {
-                    val a0 = (peakAlpha * intensityScale).coerceIn(0f, 0.88f)
-                    val a1 = a0 * (1f - 0.32f).pow(curve)
-                    val a2 = a0 * (1f - 0.65f).pow(curve)
-                    return arrayOf(
-                        0.0f to baseColor.copy(alpha = a0),
-                        0.32f to baseColor.copy(alpha = a1),
-                        0.65f to baseColor.copy(alpha = a2),
-                        1.0f to Color.Transparent,
-                    )
-                }
-
-                val brushes = if (config.style == MusicAmbientStyle.YouTube) {
-                    // YouTube Ambient Mode: wide soft full-bleed color projection across the viewport
-                    val spread = 0.72f + config.maxRadius.coerceIn(0.05f, 0.35f) * 1.4f
-                    val wideRadius = (maxDim * spread).coerceAtLeast(1f)
-                    val topColor = animatedEdgeSamples.firstOrNull() ?: animatedCore
-                    val rightColor = animatedEdgeSamples.getOrNull(sampleCount / 4) ?: animatedCore
-                    val bottomColor = animatedEdgeSamples.getOrNull(sampleCount / 2) ?: animatedCore
-                    val leftColor = animatedEdgeSamples.getOrNull((sampleCount * 3) / 4) ?: animatedCore
-                    listOf(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to topColor.copy(alpha = (0.38f * intensityScale).coerceIn(0f, 0.78f)),
-                                0.45f to animatedCore.copy(alpha = (0.28f * intensityScale).coerceIn(0f, 0.68f)),
-                                1.0f to bottomColor.copy(alpha = (0.12f * intensityScale).coerceIn(0f, 0.40f)),
-                            ),
-                        ),
-                        Brush.radialGradient(
-                            colorStops = curvedStops(animatedCore, peakAlpha = 0.36f),
-                            center = orbCenter,
-                            radius = wideRadius,
-                        ),
-                        Brush.radialGradient(
-                            colorStops = curvedStops(leftColor, peakAlpha = 0.24f),
-                            center = Offset(size.width * 0.12f, size.height * 0.36f),
-                            radius = (wideRadius * 0.75f).coerceAtLeast(1f),
-                        ),
-                        Brush.radialGradient(
-                            colorStops = curvedStops(rightColor, peakAlpha = 0.24f),
-                            center = Offset(size.width * 0.88f, size.height * 0.36f),
-                            radius = (wideRadius * 0.75f).coerceAtLeast(1f),
-                        ),
-                    )
-                } else {
-                    // Glow (mpvRx default): localized edge-sampled orb anchored behind the artwork
-                    val baseArtworkHalf = if (isLandscape) {
-                        minDim * 0.34f
-                    } else {
-                        minDim * if (isImmersiveArtwork) 0.40f else 0.36f
-                    }
-                    val bleedPx = minDim * config.maxRadius.coerceIn(0.05f, 0.35f)
-                    val coreRadius = (baseArtworkHalf + bleedPx).coerceAtLeast(1f)
-                    val lobeOrbitRadius = baseArtworkHalf * 0.58f
-                    val lobeRadius = (baseArtworkHalf * 0.62f + bleedPx * 1.15f).coerceAtLeast(1f)
-
-                    buildList(sampleCount + 1) {
-                        add(
-                            Brush.radialGradient(
-                                colorStops = curvedStops(animatedCore, peakAlpha = 0.42f),
-                                center = orbCenter,
-                                radius = coreRadius,
-                            ),
-                        )
-                        animatedEdgeSamples.forEachIndexed { index, edgeColor ->
-                            val angle = (index.toDouble() / sampleCount.toDouble()) * 2.0 * PI - (PI / 2.0)
-                            val lobeCenter = Offset(
-                                x = orbCenter.x + (cos(angle) * lobeOrbitRadius).toFloat(),
-                                y = orbCenter.y + (sin(angle) * lobeOrbitRadius).toFloat(),
-                            )
-                            add(
-                                Brush.radialGradient(
-                                    colorStops = curvedStops(edgeColor, peakAlpha = 0.24f),
-                                    center = lobeCenter,
-                                    radius = lobeRadius,
-                                ),
-                            )
-                        }
-                    }
-                }
-
-                val vignetteAlpha = (config.vignetteStrength * 0.85f).coerceIn(0f, 0.85f)
-                val vignetteRadius = maxDim * 0.85f
-                val vignetteBrush = if (vignetteAlpha > 0.01f) {
-                    Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color.Transparent,
-                            0.46f to Color.Transparent,
-                            0.78f to Color.Black.copy(alpha = vignetteAlpha * 0.55f),
-                            1.0f to Color.Black.copy(alpha = vignetteAlpha),
-                        ),
-                        center = orbCenter,
-                        radius = vignetteRadius.coerceAtLeast(1f),
-                    )
-                } else {
-                    null
-                }
-
+                    minDim * (0.42f + config.maxRadius * 1.6f)
+                }.coerceAtLeast(1f)
+                val sat = applySaturationBoost(animatedCore.red, animatedCore.green, animatedCore.blue, config.satBoost)
+                val rolled = applyHighlightRolloff(sat[0], sat[1], sat[2], 0.55f)
+                val baseColor = Color(rolled[0].coerceIn(0f, 1f), rolled[1].coerceIn(0f, 1f), rolled[2].coerceIn(0f, 1f))
+                val peakAlpha = (0.55f * config.glowIntensity * config.opacity).coerceIn(0f, 0.90f)
+                val vigFactor = (1f - config.vignetteStrength * 0.35f).coerceIn(0.4f, 1f)
+                val brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.00f to baseColor.copy(alpha = peakAlpha),
+                        0.25f to baseColor.copy(alpha = peakAlpha * computeDualPhaseEdgeFade(0.25f, config.fadeCurve)),
+                        0.55f to baseColor.copy(alpha = peakAlpha * computeDualPhaseEdgeFade(0.55f, config.fadeCurve) * vigFactor),
+                        0.82f to baseColor.copy(alpha = peakAlpha * computeDualPhaseEdgeFade(0.82f, config.fadeCurve) * vigFactor),
+                        1.00f to Color.Transparent,
+                    ),
+                    center = center,
+                    radius = radius,
+                )
                 onDrawBehind {
-                    brushes.forEach { brush ->
-                        drawRect(brush)
-                    }
-                    if (vignetteBrush != null) {
-                        drawRect(vignetteBrush)
-                    }
+                    drawRect(brush = brush)
                 }
             },
     )

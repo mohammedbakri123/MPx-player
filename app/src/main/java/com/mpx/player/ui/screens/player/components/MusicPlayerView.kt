@@ -126,7 +126,6 @@ fun MusicPlayerView(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reducedMotion = rememberReducedMotion()
     val defaultPrimary = MpxTheme.colors.primary
-    val isMonochrome = MpxTheme.colors.isMonochrome
 
     val durationMs = state.durationMs.coerceAtLeast(0L)
     var isScrubbing by remember { mutableStateOf(false) }
@@ -259,7 +258,7 @@ fun MusicPlayerView(
     val colorAnimSpec = remember(colorAnimDuration) {
         tween<Color>(durationMillis = colorAnimDuration, easing = MpxEasingStandard)
     }
-    val paletteTarget = if (isMonochrome || !showAmbientGlow) null else artworkColors
+    val paletteTarget = if (!showAmbientGlow) null else artworkColors
     val animatedPrimaryColor by animateColorAsState(
         targetValue = paletteTarget?.primary ?: defaultPrimary,
         animationSpec = colorAnimSpec,
@@ -460,8 +459,9 @@ fun MusicPlayerView(
                 MusicAmbientConfig.fromSettings(currentSettings)
             }
             val visualizerStyle = MusicVisualizerStyle.fromId(currentSettings.musicVisualizerStyle)
-            if (showAmbientGlow && !isMonochrome) {
+            if (showAmbientGlow) {
                 MusicAmbientGlowBackdrop(
+                    coverBitmap = coverBitmap,
                     edgeColors = ambientEdgeColors,
                     fallbackColor = animatedPrimaryColor,
                     isLandscape = isLandscape,
