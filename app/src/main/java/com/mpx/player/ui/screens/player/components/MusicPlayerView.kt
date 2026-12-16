@@ -47,9 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -110,6 +107,12 @@ fun MusicPlayerView(
     seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
     seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
     seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
+    showImmersiveArtwork: Boolean = true,
+    showAmbientGlow: Boolean = true,
+    showLiveLyricStrip: Boolean = true,
+    showFormatBadge: Boolean = true,
+    showAbLoop: Boolean = true,
+    showVolumeSlider: Boolean = true,
     onMorphDragDelta: ((Float) -> Unit)? = null,
     onMorphDragEnd: ((velocityYPxPerSec: Float) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -156,6 +159,9 @@ fun MusicPlayerView(
     var artworkColors by remember(coverCacheKey) {
         mutableStateOf<MusicArtworkColors?>(null)
     }
+    var ambientEdgeColors by remember(coverCacheKey) {
+        mutableStateOf<MusicAmbientEdgeColors?>(null)
+    }
     var previousBitmap by remember(previousItem?.id, previousItem?.uri) {
         mutableStateOf(
             previousItem?.let {
@@ -183,6 +189,7 @@ fun MusicPlayerView(
         }
         coverBitmap = loaded
         artworkColors = loaded?.let { extractMusicArtworkColors(it) }
+        ambientEdgeColors = loaded?.let { extractMusicAmbientEdgeColors(it) }
     }
 
     LaunchedEffect(previousItem?.id, previousItem?.uri) {
@@ -223,29 +230,14 @@ fun MusicPlayerView(
     val colorAnimSpec = remember(colorAnimDuration) {
         tween<Color>(durationMillis = colorAnimDuration, easing = MpxEasingStandard)
     }
-    val paletteTarget = if (isMonochrome) null else artworkColors
+    val paletteTarget = if (isMonochrome || !showAmbientGlow) null else artworkColors
     val animatedPrimaryColor by animateColorAsState(
         targetValue = paletteTarget?.primary ?: defaultPrimary,
         animationSpec = colorAnimSpec,
         label = "musicPrimaryColor",
     )
-    val animatedVibrantColor by animateColorAsState(
-        targetValue = paletteTarget?.vibrant ?: defaultPrimary,
-        animationSpec = colorAnimSpec,
-        label = "musicVibrantColor",
-    )
-    val animatedDarkVibrantColor by animateColorAsState(
-        targetValue = paletteTarget?.darkVibrant ?: MpxTheme.colors.surfaceElevated,
-        animationSpec = colorAnimSpec,
-        label = "musicDarkVibrantColor",
-    )
-    val animatedMutedColor by animateColorAsState(
-        targetValue = paletteTarget?.muted ?: MpxTheme.colors.surface,
-        animationSpec = colorAnimSpec,
-        label = "musicMutedColor",
-    )
     val targetSurface = if (paletteTarget != null) {
-        lerp(MpxTheme.colors.surface, paletteTarget.primary, 0.10f)
+        lerp(MpxTheme.colors.black, paletteTarget.darkVibrant, 0.14f)
     } else {
         MpxTheme.colors.black
     }
@@ -320,7 +312,10 @@ fun MusicPlayerView(
             onAddToPlaylist = { viewModel.showAddToPlaylist(item) },
             lyricLines = lyricsResult?.lines.orEmpty(),
             accentColor = animatedPrimaryColor,
-            formatBadge = formatBadge,
+            formatBadge = if (showFormatBadge) formatBadge else null,
+            showLiveLyricStrip = showLiveLyricStrip,
+            showAbLoop = showAbLoop,
+            showVolumeSlider = showVolumeSlider,
             sliderProgress = sliderProgress,
             displayedPositionMs = displayedPositionMs,
             durationMs = durationMs,
@@ -377,7 +372,6 @@ fun MusicPlayerView(
         )
     }
 
-    val hasCoverArt = coverBitmap != null
     val hazeState = LocalMpxHazeState.current
     Box(modifier = modifier.fillMaxSize()) {
         Box(
@@ -386,32 +380,6 @@ fun MusicPlayerView(
                 .then(if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier)
                 .offset { IntOffset(0, animatedDismissOffsetY.roundToInt()) }
                 .drawBehind { drawRect(animatedSurfaceColor) }
-                .drawWithCache {
-                    val topColor = animatedVibrantColor.copy(alpha = if (hasCoverArt) 0.46f else 0.36f)
-                    val midColor = animatedDarkVibrantColor.copy(alpha = if (hasCoverArt) 0.30f else 0.24f)
-                    val tailColor = animatedMutedColor.copy(alpha = 0.12f)
-                    val radialGradient = Brush.radialGradient(
-                        colors = listOf(topColor, midColor, tailColor, Color.Transparent),
-                        center = Offset(
-                            x = size.width * 0.5f,
-                            y = size.height * if (hasCoverArt) 0.55f else 0.25f,
-                        ),
-                        radius = size.width.coerceAtLeast(size.height) * 1.15f,
-                    )
-                    val linearGradient = Brush.verticalGradient(
-                        colors = listOf(
-                            topColor.copy(alpha = topColor.alpha * 0.65f),
-                            midColor.copy(alpha = midColor.alpha * 0.40f),
-                            Color.Transparent,
-                        ),
-                        startY = if (hasCoverArt) size.height * 0.35f else 0f,
-                        endY = size.height * if (hasCoverArt) 1f else 0.80f,
-                    )
-                    onDrawBehind {
-                        drawRect(radialGradient)
-                        drawRect(linearGradient)
-                    }
-                }
                 .pointerInput(onMorphDragDelta, onMorphDragEnd) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = true)
@@ -461,6 +429,15 @@ fun MusicPlayerView(
                     }
                 },
         ) {
+            if (showAmbientGlow && !isMonochrome) {
+                MusicAmbientGlowBackdrop(
+                    edgeColors = ambientEdgeColors,
+                    fallbackColor = animatedPrimaryColor,
+                    isLandscape = isLandscape,
+                    isImmersiveArtwork = showImmersiveArtwork && coverBitmap != null,
+                )
+            }
+
             ImmersiveArtworkBackground(
                 item = item,
                 coverBitmap = coverBitmap,
@@ -471,6 +448,7 @@ fun MusicPlayerView(
                 isRtl = isRtl,
                 isPlaying = state.isPlaying,
                 isLandscape = isLandscape,
+                immersive = showImmersiveArtwork,
                 onSkipNext = { viewModel.skipNext() },
                 onSkipPrevious = { viewModel.skipPrevious() },
             )
@@ -646,6 +624,9 @@ private fun MusicControlsColumn(
     lyricLines: List<LyricLine>,
     accentColor: Color,
     formatBadge: String?,
+    showLiveLyricStrip: Boolean,
+    showAbLoop: Boolean,
+    showVolumeSlider: Boolean,
     sliderProgress: Float,
     displayedPositionMs: Long,
     durationMs: Long,
@@ -684,13 +665,15 @@ private fun MusicControlsColumn(
         onToggleFavourite = onToggleFavourite,
         onAddToPlaylist = onAddToPlaylist,
     )
-    Spacer(Modifier.height(if (compactSpacing) 4.dp else 6.dp))
-    LiveLyricStrip(
-        lines = lyricLines,
-        currentPositionMs = displayedPositionMs,
-        accentColor = accentColor,
-        onClick = onOpenLyrics,
-    )
+    if (showLiveLyricStrip) {
+        Spacer(Modifier.height(if (compactSpacing) 4.dp else 6.dp))
+        LiveLyricStrip(
+            lines = lyricLines,
+            currentPositionMs = displayedPositionMs,
+            accentColor = accentColor,
+            onClick = onOpenLyrics,
+        )
+    }
     Spacer(Modifier.height(if (compactSpacing) 6.dp else 10.dp))
     MusicSeekSection(
         sliderProgress = sliderProgress,
@@ -707,9 +690,10 @@ private fun MusicControlsColumn(
         seekBarThumbStyle = seekBarThumbStyle,
         seekBarThickness = seekBarThickness,
         chapters = state.chapters,
-        abLoopAMs = state.abLoopAMs,
-        abLoopBMs = state.abLoopBMs,
+        abLoopAMs = if (showAbLoop) state.abLoopAMs else null,
+        abLoopBMs = if (showAbLoop) state.abLoopBMs else null,
         formatBadge = formatBadge,
+        accentColor = accentColor,
         onOpenMediaInfo = onOpenMediaInfo,
     )
     Spacer(Modifier.height(if (compactSpacing) 6.dp else 12.dp))
@@ -733,9 +717,12 @@ private fun MusicControlsColumn(
         onSwitchToVideo = onSwitchToVideo,
         onToggleFavourite = onToggleFavourite,
         onAddToPlaylist = onAddToPlaylist,
+        showAbLoop = showAbLoop,
     )
-    Spacer(Modifier.height(if (compactSpacing) 4.dp else 8.dp))
-    MusicVolumeSlider()
+    if (showVolumeSlider) {
+        Spacer(Modifier.height(if (compactSpacing) 4.dp else 8.dp))
+        MusicVolumeSlider()
+    }
     Spacer(Modifier.height(if (compactSpacing) 6.dp else 12.dp))
     MusicBottomPillBar(
         state = state,

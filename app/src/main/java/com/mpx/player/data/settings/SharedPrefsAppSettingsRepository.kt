@@ -210,6 +210,12 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             playerSeekBarPosition = prefs.getString("player_seek_bar_position", PlayerSeekBarPosition.ABOVE_CONTROLS.id) ?: PlayerSeekBarPosition.ABOVE_CONTROLS.id,
             playerControlsBackdrop = prefs.getString("player_controls_backdrop", PlayerControlsBackdrop.MINIMAL.id) ?: PlayerControlsBackdrop.MINIMAL.id,
             controlsAutoHideSeconds = prefs.getInt("controls_auto_hide_seconds", 3),
+            musicImmersiveArtwork = prefs.getBoolean("music_immersive_artwork", true),
+            musicAmbientGlow = prefs.getBoolean("music_ambient_glow", true),
+            musicLiveLyricStrip = prefs.getBoolean("music_live_lyric_strip", true),
+            musicFormatBadge = prefs.getBoolean("music_format_badge", true),
+            musicAbLoop = prefs.getBoolean("music_ab_loop", true),
+            musicVolumeSlider = prefs.getBoolean("music_volume_slider", true),
         )
 
         // Issue #257: one-time migration of the legacy "sensor"
@@ -381,6 +387,12 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("player_seek_bar_position", settings.playerSeekBarPosition)
             .putString("player_controls_backdrop", settings.playerControlsBackdrop)
             .putInt("controls_auto_hide_seconds", settings.controlsAutoHideSeconds)
+            .putBoolean("music_immersive_artwork", settings.musicImmersiveArtwork)
+            .putBoolean("music_ambient_glow", settings.musicAmbientGlow)
+            .putBoolean("music_live_lyric_strip", settings.musicLiveLyricStrip)
+            .putBoolean("music_format_badge", settings.musicFormatBadge)
+            .putBoolean("music_ab_loop", settings.musicAbLoop)
+            .putBoolean("music_volume_slider", settings.musicVolumeSlider)
         // Issue #191: commit = true writes synchronously (layout saves
         // only — see the interface KDoc). apply() only queues the disk
         // write, and a swipe-away right after a layout change could kill

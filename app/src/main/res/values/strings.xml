@@ -1483,4 +1483,22 @@
     <string name="music_info_cd">Media info</string>
     <string name="music_lyrics_tap_hint">Tap for full lyrics</string>
     <string name="music_mini_dismiss_cd">Dismiss mini player</string>
+
+    <!-- Music Player Settings -->
+    <string name="settings_category_music_player">Music player</string>
+    <string name="settings_category_music_player_sub">Artwork, ambient glow, lyrics, controls</string>
+    <string name="music_settings_section_visuals">Now playing visuals</string>
+    <string name="music_settings_section_controls">Now playing controls</string>
+    <string name="music_settings_immersive_artwork">Immersive artwork</string>
+    <string name="music_settings_immersive_artwork_desc">Full-bleed album cover with smooth fade</string>
+    <string name="music_settings_ambient_glow">Ambient glow</string>
+    <string name="music_settings_ambient_glow_desc">Edge-sampled artwork glow orb behind the cover</string>
+    <string name="music_settings_live_lyric_strip">Live lyric strip</string>
+    <string name="music_settings_live_lyric_strip_desc">Show synced lyric preview above the progress bar</string>
+    <string name="music_settings_format_badge">Format badge</string>
+    <string name="music_settings_format_badge_desc">Show audio format pill under the progress bar</string>
+    <string name="music_settings_ab_loop">A–B loop</string>
+    <string name="music_settings_ab_loop_desc">Show A–B loop quick controls and seekbar markers</string>
+    <string name="music_settings_volume_slider">Volume slider</string>
+    <string name="music_settings_volume_slider_desc">Show inline volume slider on the now-playing screen</string>
 </resources>

@@ -141,12 +141,54 @@ class PlayerOrientationControllerTest {
             "Upright launch must never request SENSOR_LANDSCAPE, history=${host.requestedHistory}",
             host.requestedHistory.any { PlayerOrientationPolicy.isLandscapeConstant(it) },
         )
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, host.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
         job.cancel()
     }
 
     @Test
-    fun `stale pre-onCreate landscape display rotation never opens sideways and corrects after onCreate`() {
+    fun `wide video portrait to landscape and back to portrait never locks into landscape`() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val scope = TestScope(dispatcher)
+        val host = FakeOrientationHost(scope, displayRotation = Surface.ROTATION_0)
+        val (controller, settingsFlow) = createController(host)
+
+        controller.resetAdaptiveTrackerForFreshLaunch()
+        controller.applyInitialOrientation(null)
+        controller.revalidateInitialOrientationAfterCreate()
+        val job = controller.observeOrientationInputs(settingsFlow)
+        scope.runCurrent()
+
+        // Upright portrait -> rotate to landscape -> rotate back to portrait.
+        host.sendSensorDegrees(0)
+        scope.advanceTimeBy(PlayerOrientationController.SENSOR_ROTATION_DEBOUNCE_MS + 20)
+        scope.runCurrent()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
+
+        host.displayRotation = Surface.ROTATION_90
+        host.isConfigurationLandscape = true
+        host.sendSensorDegrees(90)
+        scope.advanceTimeBy(PlayerOrientationController.SENSOR_ROTATION_DEBOUNCE_MS + 20)
+        scope.runCurrent()
+        controller.onConfigurationChanged()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
+        assertFalse(
+            "Auto rotation must never lock to SENSOR_LANDSCAPE",
+            host.requestedHistory.any { PlayerOrientationPolicy.isLandscapeConstant(it) },
+        )
+
+        host.displayRotation = Surface.ROTATION_0
+        host.isConfigurationLandscape = false
+        host.sendSensorDegrees(0)
+        scope.advanceTimeBy(PlayerOrientationController.SENSOR_ROTATION_DEBOUNCE_MS + 20)
+        scope.runCurrent()
+        controller.onConfigurationChanged()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
+        job.cancel()
+    }
+
+    @Test
+    fun `stale pre-onCreate landscape display rotation never opens sideways`() {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val scope = TestScope(dispatcher)
@@ -157,21 +199,19 @@ class PlayerOrientationControllerTest {
         controller.resetAdaptiveTrackerForFreshLaunch()
         controller.applyInitialOrientation(null)
         assertFalse(
-            "Pre-onCreate must not guess SENSOR_LANDSCAPE from stale display rotation",
+            "Pre-onCreate must not force SENSOR_LANDSCAPE from stale display rotation",
             host.requestedHistory.any { PlayerOrientationPolicy.isLandscapeConstant(it) },
         )
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, host.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
 
-        // After super.onCreate(), display reports actual portrait ROTATION_0.
         host.displayRotation = Surface.ROTATION_0
         controller.revalidateInitialOrientationAfterCreate()
-
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, host.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
         assertFalse(host.requestedHistory.any { PlayerOrientationPolicy.isLandscapeConstant(it) })
     }
 
     @Test
-    fun `stale manual landscape override is cleared by stable portrait sensor reading without transition`() {
+    fun `stale manual landscape override is cleared by stable portrait sensor reading back to sensor`() {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val scope = TestScope(dispatcher)
@@ -185,7 +225,7 @@ class PlayerOrientationControllerTest {
         controller.syncOrientationFromLiveState()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, host.requestedOrientation)
 
-        // Live sensor starts and commits stable PORTRAIT (0 deg) even though lastPhysical was already PORTRAIT.
+        // Live sensor starts and commits stable PORTRAIT (0 deg), clearing the manual lock.
         val job = controller.observeOrientationInputs(settingsFlow)
         scope.runCurrent()
         host.sendSensorDegrees(0)
@@ -193,49 +233,16 @@ class PlayerOrientationControllerTest {
         scope.runCurrent()
 
         assertNull(PlayerOrientationPolicy.manualOrientation)
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, host.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
         job.cancel()
     }
 
     @Test
-    fun `display-rotation fallback applies when sensor is unavailable or silent and re-seeds on config change`() {
+    fun `manual rotation button locks orientation and physical rotation restores sensor`() {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val scope = TestScope(dispatcher)
-        val host = FakeOrientationHost(
-            scope,
-            displayRotation = Surface.ROTATION_90,
-            canDetectSensor = false,
-        )
-        val (controller, settingsFlow) = createController(host)
-
-        controller.resetAdaptiveTrackerForFreshLaunch()
-        // Pre-onCreate does not guess landscape; once live observation sees !canDetectSensor,
-        // display-rotation fallback resolves LANDSCAPE.
-        controller.applyInitialOrientation(null)
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, host.requestedOrientation)
-
-        val job = controller.observeOrientationInputs(settingsFlow)
-        scope.runCurrent()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, host.requestedOrientation)
-
-        // Configuration change to portrait re-seeds from display rotation when sensor is silent.
-        host.displayRotation = Surface.ROTATION_0
-        controller.onConfigurationChanged()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, host.requestedOrientation)
-        job.cancel()
-    }
-
-    @Test
-    fun `display-rotation fallback recovers when sensor can detect but never emits`() {
-        val dispatcher = StandardTestDispatcher()
-        Dispatchers.setMain(dispatcher)
-        val scope = TestScope(dispatcher)
-        val host = FakeOrientationHost(
-            scope,
-            displayRotation = Surface.ROTATION_90,
-            canDetectSensor = true,
-        )
+        val host = FakeOrientationHost(scope, displayRotation = Surface.ROTATION_0)
         val (controller, settingsFlow) = createController(host)
 
         controller.resetAdaptiveTrackerForFreshLaunch()
@@ -243,13 +250,20 @@ class PlayerOrientationControllerTest {
         val job = controller.observeOrientationInputs(settingsFlow)
         scope.runCurrent()
 
-        // During initial sensor probe window, must not prematurely flip to landscape.
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, host.requestedOrientation)
-
-        // Sensor never fires; after fallback timeout, display rotation applies.
-        scope.advanceTimeBy(PlayerOrientationController.SENSOR_FALLBACK_TIMEOUT_MS + 20)
+        host.sendSensorDegrees(0)
+        scope.advanceTimeBy(PlayerOrientationController.SENSOR_ROTATION_DEBOUNCE_MS + 20)
         scope.runCurrent()
+
+        // Tap manual rotate button while in portrait -> locks to SENSOR_LANDSCAPE.
+        controller.togglePlayerRotation()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, host.requestedOrientation)
+
+        // Physically rotate phone to landscape -> clears manual override and restores SCREEN_ORIENTATION_SENSOR.
+        host.sendSensorDegrees(90)
+        scope.advanceTimeBy(PlayerOrientationController.SENSOR_ROTATION_DEBOUNCE_MS + 20)
+        scope.runCurrent()
+        assertNull(PlayerOrientationPolicy.manualOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
         job.cancel()
     }
 }
