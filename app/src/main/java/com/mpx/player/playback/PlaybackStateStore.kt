@@ -152,6 +152,7 @@ class PlaybackStateStore(
                 abLoopAMs = null,
                 abLoopBMs = null,
                 selectedSecondarySubtitleTrackIndex = -1,
+                hasVideoTrack = false,
             )
         }
     }
@@ -268,6 +269,7 @@ class PlaybackStateStore(
                 playbackState = PlayerEngine.STATE_IDLE,
                 videoWidth = 0,
                 videoHeight = 0,
+                hasVideoTrack = if (it.currentItem?.uri != item?.uri) false else it.hasVideoTrack,
             )
         }
     }

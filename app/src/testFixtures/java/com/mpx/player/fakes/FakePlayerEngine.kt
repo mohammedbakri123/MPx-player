@@ -41,6 +41,7 @@ class FakePlayerEngine : PlayerEngine {
     var metricsToReturn: EnginePlaybackMetrics? = null
     var loadStageToReturn: MpvLoadStage? = null
     var mediaInfoToReturn: MediaInfo? = null
+    var hasVideoTrackToReturn: Boolean = false
 
     var playCalls: Int = 0
     var pauseCalls: Int = 0
@@ -154,6 +155,7 @@ class FakePlayerEngine : PlayerEngine {
 
     override fun getAudioTracks(): List<AudioTrackInfo> = audioTracksToReturn
     override fun getSubtitleTracks(): List<SubtitleTrackInfo> = subtitleTracksToReturn
+    override fun hasVideoTrack(): Boolean = hasVideoTrackToReturn
 
     override fun applyPlaybackTweaks(settings: AppSettings) {
         appliedPlaybackTweaks.add(settings)

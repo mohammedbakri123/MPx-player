@@ -104,7 +104,7 @@ internal class MpvTrackSelection(
                 // Video track selection (multi-angle / multi-quality files):
                 // same id scheme as audio — "group:track" or a plain ordinal
                 // among video tracks — driving mpv's "vid" property.
-                if (id == null || id == "-1" || id.isBlank()) {
+                if (id == null || id == "-1" || id.isBlank() || id.equals("auto", ignoreCase = true)) {
                     try { port.setPropertyString("vid", "auto") } catch (_: Exception) {}
                 } else {
                     val videoIds = getVideoTrackIds()
@@ -216,6 +216,20 @@ internal class MpvTrackSelection(
             }
         }
         return ids
+    }
+
+    /** True when mpv track-list contains at least one non-albumart video track. */
+    fun hasVideoTrack(): Boolean {
+        val count = port.getPropertyInt("track-list/count") ?: 0
+        for (i in 0 until count) {
+            val type = port.getPropertyString("track-list/$i/type")
+            if (type.equals("video", ignoreCase = true) &&
+                port.getPropertyBoolean("track-list/$i/albumart") != true
+            ) {
+                return true
+            }
+        }
+        return false
     }
 
     fun getAudioTracks(): List<AudioTrackInfo> {

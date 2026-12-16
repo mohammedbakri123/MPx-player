@@ -60,6 +60,7 @@ class FakePlaybackStateSource(
     var detachSurfaceCalls = 0
     val surfaceChangedCalls = mutableListOf<Pair<Int, Int>>()
     var mediaInfoToReturn: MediaInfo? = null
+    var switchToVideoCalls = 0
 
     override fun restorePersistedQueueIfEmpty(): Boolean {
         restoreCalls++
@@ -110,6 +111,7 @@ class FakePlaybackStateSource(
     }
 
     override fun getMediaInfo(): MediaInfo? = mediaInfoToReturn
+    override fun switchToVideo() { switchToVideoCalls++ }
 
     override val videoWidth: Int = 1920
     override val videoHeight: Int = 1080

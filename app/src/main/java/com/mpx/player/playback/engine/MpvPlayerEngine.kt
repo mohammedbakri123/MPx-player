@@ -565,6 +565,8 @@ class MpvPlayerEngine internal constructor(
 
     override fun getSubtitleTracks(): List<SubtitleTrackInfo> = tracks.getSubtitleTracks()
 
+    override fun hasVideoTrack(): Boolean = tracks.hasVideoTrack()
+
     override fun getChapters(): List<ChapterInfo> = tracks.getChapters()
 
     override fun getMediaInfo(): MediaInfo? {

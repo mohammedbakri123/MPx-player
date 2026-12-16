@@ -431,7 +431,7 @@ private fun RenderDropdownItem(
             active = state.shuffleEnabled,
             onClick = { playbackController.setShuffleEnabled(!state.shuffleEnabled) },
         )
-        "ab_loop" -> if (isVideo) {
+        "ab_loop" -> {
             val abValue = when {
                 state.abLoopAMs != null && state.abLoopBMs != null -> "A↔B"
                 state.abLoopAMs != null -> "A → ?"
@@ -493,14 +493,12 @@ private fun RenderDropdownItem(
                 onClick = onLanCastClick,
             )
         }
-        "media_info" -> if (isVideo) {
-            DropdownMenuRow(
-                icon = Icons.Filled.Info,
-                title = stringResource(R.string.media_info_title),
-                showChevron = true,
-                onClick = { onPageChange(PlaybackSheetPage.MediaInfo) },
-            )
-        }
+        "media_info" -> DropdownMenuRow(
+            icon = Icons.Filled.Info,
+            title = stringResource(R.string.media_info_title),
+            showChevron = true,
+            onClick = { onPageChange(PlaybackSheetPage.MediaInfo) },
+        )
         "tutorial" -> DropdownMenuRow(
             icon = Icons.Filled.Info,
             title = stringResource(R.string.player_menu_tutorial),

@@ -1137,4 +1137,22 @@
     <string name="thumbnail_size_medium">Mediano</string>
     <string name="thumbnail_size_large">Grande</string>
     <string name="subtitle_preview_sample">Texto de subtítulo de ejemplo</string>
+
+    <!-- Music Player Phase 1 -->
+    <string name="music_switch_to_video">Cambiar a video</string>
+    <string name="music_audio_output_title">Salida de audio</string>
+    <string name="music_audio_output_system">Salida del sistema</string>
+    <string name="music_audio_output_change">Cambiar salida</string>
+    <string name="music_audio_output_current">Activo</string>
+    <string name="music_audio_output_empty">No se detectaron dispositivos de audio externos</string>
+    <string name="music_visualizer_label">Visualizador</string>
+    <string name="music_visualizer_coming_soon">Visualizador próximamente</string>
+    <string name="music_ab_loop_set_a">Fijar A</string>
+    <string name="music_ab_loop_set_b">Fijar B</string>
+    <string name="music_ab_loop_clear">Borrar A–B</string>
+    <string name="music_ab_loop_active">Bucle A–B</string>
+    <string name="music_volume_cd">Volumen</string>
+    <string name="music_info_cd">Información multimedia</string>
+    <string name="music_lyrics_tap_hint">Toca para ver la letra completa</string>
+    <string name="music_mini_dismiss_cd">Cerrar minireproductor</string>
 </resources>

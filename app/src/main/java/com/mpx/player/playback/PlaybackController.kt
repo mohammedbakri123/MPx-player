@@ -61,6 +61,7 @@ interface PlaybackController {
     fun takeScreenshot(filePath: String): Boolean = false
     fun getVideoFps(): Double? = null
     fun applyMpvConf(confText: String) = Unit
+    fun switchToVideo() = Unit
 
     val videoWidth: Int
     val videoHeight: Int

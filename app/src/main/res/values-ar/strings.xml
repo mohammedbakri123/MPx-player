@@ -1174,4 +1174,22 @@
     <string name="thumbnail_size_medium">متوسط</string>
     <string name="thumbnail_size_large">كبير</string>
     <string name="subtitle_preview_sample">نص ترجمة تجريبي</string>
+
+    <!-- Music Player Phase 1 -->
+    <string name="music_switch_to_video">التبديل إلى الفيديو</string>
+    <string name="music_audio_output_title">مخرج الصوت</string>
+    <string name="music_audio_output_system">مخرج النظام</string>
+    <string name="music_audio_output_change">تغيير المخرج</string>
+    <string name="music_audio_output_current">نشط</string>
+    <string name="music_audio_output_empty">لم يتم اكتشاف أجهزة صوت خارجية</string>
+    <string name="music_visualizer_label">المُظهر البصري</string>
+    <string name="music_visualizer_coming_soon">المُظهر البصري قريباً</string>
+    <string name="music_ab_loop_set_a">تعيين A</string>
+    <string name="music_ab_loop_set_b">تعيين B</string>
+    <string name="music_ab_loop_clear">مسح A–B</string>
+    <string name="music_ab_loop_active">تكرار A–B</string>
+    <string name="music_volume_cd">مستوى الصوت</string>
+    <string name="music_info_cd">معلومات الوسائط</string>
+    <string name="music_lyrics_tap_hint">انقر لعرض الكلمات كاملة</string>
+    <string name="music_mini_dismiss_cd">إغلاق المشغل المصغر</string>
 </resources>

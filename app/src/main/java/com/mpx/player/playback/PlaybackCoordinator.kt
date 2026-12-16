@@ -457,6 +457,43 @@ class PlaybackCoordinator(
     override fun getVideoFps(): Double? = engine.getVideoFps()
     override fun applyMpvConf(confText: String) = engine.applyMpvConf(confText)
 
+    override fun switchToVideo() {
+        val current = _playbackState.value.currentItem ?: return
+        if (current.isVideo) return
+        val updatedItem = current.copy(isVideo = true)
+        val stateIndex = _playbackState.value.currentIndex
+        val queueIndex = if (stateIndex in playbackQueue.items.indices &&
+            playbackQueue.items[stateIndex].id == current.id &&
+            playbackQueue.items[stateIndex].uri == current.uri
+        ) {
+            stateIndex
+        } else {
+            playbackQueue.items.indexOfFirst { it.id == current.id && it.uri == current.uri }
+        }
+        if (queueIndex >= 0) {
+            playbackQueue.replaceItem(queueIndex, updatedItem)
+            playbackQueue.persistQueue(queueIndex)
+        }
+        engine.selectTrack(TrackType.VIDEO, "auto")
+        _playbackState.update { state ->
+            val updatedQueue = if (playbackQueue.items.isNotEmpty()) {
+                playbackQueue.items
+            } else {
+                state.queue.mapIndexed { idx, item ->
+                    if (idx == state.currentIndex || (item.id == current.id && item.uri == current.uri)) {
+                        updatedItem
+                    } else {
+                        item
+                    }
+                }
+            }
+            state.copy(
+                currentItem = updatedItem,
+                queue = updatedQueue,
+            )
+        }
+    }
+
     override fun loadExternalSubtitle(uri: Uri, displayName: String, mimeType: String): Boolean =
         subtitleManager.loadExternalSubtitle(uri.toString(), displayName, mimeType)
 
@@ -611,6 +648,7 @@ class PlaybackCoordinator(
                 isPreparing = false,
                 playbackMetrics = null,
                 mpvLoadStage = null,
+                hasVideoTrack = false,
             )
         }
     }
@@ -686,6 +724,7 @@ class PlaybackCoordinator(
                 selectedSubtitleTrackIndex = selectedSubtitleTrackIndex,
                 selectedSecondarySubtitleTrackIndex = secondaryIdx,
                 chapters = chapters,
+                hasVideoTrack = engine.hasVideoTrack(),
             )
         }
     }

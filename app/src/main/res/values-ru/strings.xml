@@ -1137,4 +1137,22 @@
     <string name="thumbnail_size_medium">Средний</string>
     <string name="thumbnail_size_large">Крупный</string>
     <string name="subtitle_preview_sample">Пример текста субтитров</string>
+
+    <!-- Music Player Phase 1 -->
+    <string name="music_switch_to_video">Переключить на видео</string>
+    <string name="music_audio_output_title">Аудиовыход</string>
+    <string name="music_audio_output_system">Системный выход</string>
+    <string name="music_audio_output_change">Сменить выход</string>
+    <string name="music_audio_output_current">Активно</string>
+    <string name="music_audio_output_empty">Внешние аудиоустройства не обнаружены</string>
+    <string name="music_visualizer_label">Визуализатор</string>
+    <string name="music_visualizer_coming_soon">Визуализатор скоро появится</string>
+    <string name="music_ab_loop_set_a">Задать A</string>
+    <string name="music_ab_loop_set_b">Задать B</string>
+    <string name="music_ab_loop_clear">Сбросить A–B</string>
+    <string name="music_ab_loop_active">Повтор A–B</string>
+    <string name="music_volume_cd">Громкость</string>
+    <string name="music_info_cd">Информация о медиа</string>
+    <string name="music_lyrics_tap_hint">Нажмите для полного текста</string>
+    <string name="music_mini_dismiss_cd">Закрыть мини-плеер</string>
 </resources>

@@ -312,6 +312,10 @@ class MpvTrackSelectionTest {
 
         trackSelection.selectTrack(TrackType.VIDEO, "")
         assertEquals("auto", fakePort.recordedProperties["vid"])
+
+        fakePort.recordedProperties["vid"] = "no"
+        trackSelection.selectTrack(TrackType.VIDEO, "auto")
+        assertEquals("auto", fakePort.recordedProperties["vid"])
     }
 
     @Test
@@ -339,6 +343,22 @@ class MpvTrackSelectionTest {
         // Out of range ordinal -> ignored
         trackSelection.selectTrack(TrackType.VIDEO, "99")
         assertEquals("3", fakePort.recordedProperties["vid"])
+    }
+
+    @Test
+    fun `hasVideoTrack ignores albumart and detects non-albumart video tracks`() {
+        // Audio + albumart cover only -> false
+        fakePort.recordedProperties["track-list/count"] = 2
+        fakePort.recordedProperties["track-list/0/type"] = "audio"
+        fakePort.recordedProperties["track-list/1/type"] = "video"
+        fakePort.recordedProperties["track-list/1/albumart"] = true
+        assertFalse(trackSelection.hasVideoTrack())
+
+        // Real video track (albumart unset / false) -> true
+        fakePort.recordedProperties["track-list/count"] = 3
+        fakePort.recordedProperties["track-list/2/type"] = "video"
+        fakePort.recordedProperties["track-list/2/albumart"] = false
+        assertTrue(trackSelection.hasVideoTrack())
     }
 
     // --- Test helpers ---
