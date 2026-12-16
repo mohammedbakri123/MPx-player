@@ -301,9 +301,6 @@ internal fun MusicSeekSection(
     abLoopBMs: Long? = null,
     formatBadge: String? = null,
     accentColor: Color = MpxTheme.colors.primary,
-    showWaveRibbon: Boolean = true,
-    waveRibbonSecondaryColor: Color = accentColor.copy(alpha = 0.72f),
-    waveRibbonTertiaryColor: Color = accentColor.copy(alpha = 0.48f),
     isLive: Boolean = false,
     onOpenMediaInfo: () -> Unit = {},
 ) {
@@ -351,10 +348,7 @@ internal fun MusicSeekSection(
             abLoopStartFraction = abLoopStartFraction,
             abLoopEndFraction = abLoopEndFraction,
             durationMs = durationMs,
-            touchHeight = if (showWaveRibbon) 64.dp else 52.dp,
-            showWaveRibbon = showWaveRibbon,
-            waveRibbonSecondaryColor = waveRibbonSecondaryColor,
-            waveRibbonTertiaryColor = waveRibbonTertiaryColor,
+            touchHeight = 52.dp,
         )
         Row(
             modifier = Modifier
