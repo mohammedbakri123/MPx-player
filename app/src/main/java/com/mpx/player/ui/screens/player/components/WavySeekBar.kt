@@ -74,7 +74,7 @@ import kotlin.math.sin
  * thumbless breathing pill, [SeekBarStyle.WAVY] 5dp squiggly, [SeekBarStyle.FLAT],
  * [SeekBarStyle.CAPSULE], and [SeekBarStyle.MINIMAL]), segmented chapter gaps,
  * stacked-layer buffered progress with rounded caps, amber A-B loop spans,
- * and <= 250ms no-bounce transitions.
+ * optional fused One UI wave ribbon overlay, and <= 250ms no-bounce transitions.
  */
 @Composable
 fun WavySeekBar(
@@ -98,6 +98,9 @@ fun WavySeekBar(
     abLoopColor: Color = SEEKBAR_AB_LOOP_COLOR,
     durationMs: Long = 0L,
     touchHeight: Dp = 48.dp,
+    showWaveRibbon: Boolean = false,
+    waveRibbonSecondaryColor: Color = activeColor.copy(alpha = 0.72f),
+    waveRibbonTertiaryColor: Color = activeColor.copy(alpha = 0.48f),
     modifier: Modifier = Modifier,
 ) {
     val clampedValue = value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
@@ -147,7 +150,9 @@ fun WavySeekBar(
     }
     val displayedValue = if (isScrubbing) clampedValue else animatedProgress.value
 
+    // When the fused One UI wave ribbon is active, flatten the WAVY stroke just like mpvRx.
     val animateWave = barStyle == SeekBarStyle.WAVY &&
+        !showWaveRibbon &&
         isPlaying &&
         !isScrubbing &&
         isResumed &&
@@ -286,6 +291,7 @@ fun WavySeekBar(
     )
 
     val insetDp = 10.dp
+    val effectiveTouchHeight = if (showWaveRibbon && touchHeight < 64.dp) 64.dp else touchHeight
     val wavyPath = remember { Path() }
 
     fun offsetXToFraction(x: Float, widthPx: Float, insetPx: Float): Float {
@@ -297,7 +303,7 @@ fun WavySeekBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(touchHeight)
+            .height(effectiveTouchHeight)
             .focusable()
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(displayedValue, 0f..1f)
@@ -326,6 +332,22 @@ fun WavySeekBar(
             },
         contentAlignment = Alignment.Center,
     ) {
+        if (showWaveRibbon) {
+            SeekBarWaveRibbonOverlay(
+                progressProvider = { displayedValue },
+                isPlaying = isPlaying && isResumed && !isPowerSaveMode,
+                isScrubbing = isScrubbing,
+                trackHeight = animatedStrokeDp,
+                insetDp = insetDp,
+                primaryColor = activeColor,
+                secondaryColor = waveRibbonSecondaryColor,
+                tertiaryColor = waveRibbonTertiaryColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .matchParentSize(),
+            )
+        }
+
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
