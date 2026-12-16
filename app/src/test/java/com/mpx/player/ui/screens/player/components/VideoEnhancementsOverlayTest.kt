@@ -144,19 +144,34 @@ class VideoEnhancementsOverlayTest {
     }
 
     @Test
-    fun `partial bottom sheet max height stays strictly below full screen across portrait and landscape`() {
+    fun `partial bottom sheet max height stays compact across portrait landscape and multi-window`() {
         val compactPortrait = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 640, isLandscape = false)
-        assertTrue(compactPortrait <= 340)
-        assertTrue(compactPortrait < 640 * 0.55f)
+        assertEquals(256, compactPortrait)
+        assertTrue(compactPortrait <= 640 * 0.40f)
+        assertTrue(compactPortrait <= 320)
 
-        val tallPortrait = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 915, isLandscape = false)
-        assertEquals(400, tallPortrait)
+        val tallPhonePortrait = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 895, isLandscape = false)
+        assertEquals(320, tallPhonePortrait)
+        assertTrue(tallPhonePortrait <= 895 * 0.40f)
 
-        val phoneLandscape = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 360, isLandscape = true)
-        assertTrue(phoneLandscape <= 220)
-        assertTrue(phoneLandscape < 360 * 0.65f)
+        val extraTallPortrait = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 915, isLandscape = false)
+        assertEquals(320, extraTallPortrait)
+
+        val compactLandscape = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 360, isLandscape = true)
+        assertEquals(162, compactLandscape)
+        assertTrue(compactLandscape <= 360 * 0.45f)
+        assertTrue(compactLandscape <= 200)
+
+        val tallPhoneLandscape = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 393, isLandscape = true)
+        assertEquals(176, tallPhoneLandscape)
+        assertTrue(tallPhoneLandscape <= 393 * 0.45f)
+        assertTrue(tallPhoneLandscape <= 200)
 
         val tabletLandscape = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 800, isLandscape = true)
-        assertEquals(260, tabletLandscape)
+        assertEquals(200, tabletLandscape)
+
+        val splitScreenLandscape = computeVideoEnhancementsMaxHeightDp(screenHeightDp = 240, isLandscape = true)
+        assertEquals(108, splitScreenLandscape)
+        assertTrue(splitScreenLandscape <= 240 * 0.45f)
     }
 }

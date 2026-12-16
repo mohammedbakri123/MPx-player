@@ -18,6 +18,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -65,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -168,11 +168,11 @@ internal fun computeVideoEnhancementsMaxHeightDp(
     screenHeightDp: Int,
     isLandscape: Boolean,
 ): Int {
-    val safeHeight = screenHeightDp.coerceAtLeast(240)
+    val safeHeight = screenHeightDp.coerceAtLeast(160)
     return if (isLandscape) {
-        (safeHeight * 0.60f).roundToInt().coerceAtMost(260)
+        (safeHeight * 0.45f).toInt().coerceAtMost(200)
     } else {
-        (safeHeight * 0.52f).roundToInt().coerceAtMost(400)
+        (safeHeight * 0.40f).toInt().coerceAtMost(320)
     }
 }
 
@@ -209,19 +209,13 @@ internal fun BoxScope.VideoEnhancementsOverlay(
             scrollState.scrollTo(0)
         }
 
-        val configuration = LocalConfiguration.current
-        val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
-        val maxPanelHeight = computeVideoEnhancementsMaxHeightDp(
-            screenHeightDp = configuration.screenHeightDp,
-            isLandscape = isLandscape,
-        ).dp
         val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         val hasLiveHaze = LocalMpxHazeState.current != null
         val headerTitle = stringResource(
             activeSubPage?.titleRes ?: R.string.playback_sheet_video_filters,
         )
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.38f))
@@ -236,14 +230,22 @@ internal fun BoxScope.VideoEnhancementsOverlay(
                 ),
             contentAlignment = Alignment.BottomCenter,
         ) {
+            val containerWidthDp = maxWidth.value.roundToInt()
+            val containerHeightDp = maxHeight.value.roundToInt()
+            val isLandscape = containerWidthDp > containerHeightDp
+            val maxPanelHeight = computeVideoEnhancementsMaxHeightDp(
+                screenHeightDp = containerHeightDp,
+                isLandscape = isLandscape,
+            ).dp
+
             Column(
                 modifier = Modifier
                     .animateEnterExit(
                         enter = slideInVertically(tween(180)) { it / 2 },
                         exit = slideOutVertically(tween(140)) { it / 2 },
                     )
-                    .fillMaxWidth()
                     .widthIn(max = 520.dp)
+                    .fillMaxWidth()
                     .heightIn(max = maxPanelHeight)
                     .then(
                         if (hasLiveHaze) {
