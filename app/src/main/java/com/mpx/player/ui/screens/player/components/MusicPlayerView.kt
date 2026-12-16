@@ -186,7 +186,7 @@ fun MusicPlayerView(
     } else {
         tween(durationMillis = MpxMotionStandard, easing = MpxEasingStandard)
     }
-    val targetTopBackdrop = artworkColors?.let { lerp(it.dominant, WarmFallbackSurface, 0.30f) } ?: WarmFallbackTop
+    val targetTopBackdrop = artworkColors?.let { lerp(it.darkVibrant, WarmFallbackSurface, 0.30f) } ?: WarmFallbackTop
     val targetBottomBackdrop = artworkColors?.let { lerp(it.muted, WarmFallbackSurface, 0.65f) } ?: WarmFallbackBottom
     val targetAccent = artworkColors?.vibrant ?: defaultPrimary
     val targetBlobPrimary = artworkColors?.vibrant ?: WarmBlobPrimary
@@ -357,7 +357,7 @@ fun MusicPlayerView(
             showLyricsSheet = showLyricsSheet,
             eqActive = currentSettings.musicEqEnabled,
             visualizerActive = showVisualizer,
-            onToggleShuffle = { viewModel.toggleShuffle() },
+            onToggleShuffle = { viewModel.setShuffleEnabled(!state.shuffleEnabled) },
             onPrevious = { viewModel.skipPrevious() },
             onTogglePlayPause = { viewModel.togglePlayPause() },
             onNext = { viewModel.skipNext() },
@@ -519,11 +519,11 @@ fun MusicPlayerView(
         if (showQueueSheet) {
             MusicQueueBottomSheet(
                 state = state,
-                onDismiss = { showQueueSheet = false },
-                onSelectIndex = { index ->
-                    viewModel.skipToQueueIndex(index)
+                onSelectQueueItem = { index ->
+                    viewModel.playLiveQueueItem(index)
                     showQueueSheet = false
                 },
+                onDismiss = { showQueueSheet = false },
             )
         }
 
@@ -531,8 +531,7 @@ fun MusicPlayerView(
             MusicLyricsBottomSheet(
                 item = item,
                 currentPositionMs = state.currentPositionMs,
-                lyricsResult = lyricsResult,
-                onLyricsLoaded = { lyricsResult = it },
+                durationMs = durationMs,
                 onSeekTo = { positionMs -> viewModel.seekTo(positionMs) },
                 onDismiss = { showLyricsSheet = false },
             )
@@ -540,6 +539,10 @@ fun MusicPlayerView(
 
         if (showAudioOutputSheet) {
             MusicAudioOutputBottomSheet(
+                onOpenAudioInfo = {
+                    showAudioOutputSheet = false
+                    onOpenSheet(PlaybackSheetPage.MediaInfo)
+                },
                 onDismiss = { showAudioOutputSheet = false },
             )
         }
@@ -702,7 +705,13 @@ private fun MusicControlsColumn(
         showWaveRibbon = showWaveRibbon,
         waveRibbonSecondaryColor = accentColor.copy(alpha = 0.70f),
         waveRibbonTertiaryColor = tertiaryAccentColor.copy(alpha = 0.50f),
-        isLive = state.isLiveStream,
+        isLive = isLiveMediaStream(
+            isPreparing = state.isPreparing,
+            durationMs = durationMs,
+            isPlaying = state.isPlaying,
+            positionMs = displayedPositionMs,
+            uri = item.uri,
+        ),
         onOpenMediaInfo = onOpenMediaInfo,
     )
     Spacer(Modifier.height(if (compactSpacing) 8.dp else 16.dp))

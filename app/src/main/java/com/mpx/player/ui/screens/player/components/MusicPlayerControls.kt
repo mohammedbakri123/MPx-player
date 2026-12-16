@@ -243,7 +243,7 @@ internal fun MusicTitleAndMetadataBlock(
             .widthIn(max = 480.dp),
     ) {
         Text(
-            text = item.displayName,
+            text = item.title,
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 21.sp,
