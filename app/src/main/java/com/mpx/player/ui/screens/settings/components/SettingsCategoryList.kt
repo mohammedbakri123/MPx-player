@@ -96,7 +96,7 @@ fun SettingsCategoryList(
         item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_playback)) }
         item {
             PreferenceCategoryCard(
-                categories = listOf("player", "gestures", "pip").mapNotNull { id -> categories.find { it.id == id } },
+                categories = listOf("player", "music_player", "gestures", "pip").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }

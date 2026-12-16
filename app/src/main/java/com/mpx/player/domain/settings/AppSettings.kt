@@ -238,6 +238,13 @@ data class AppSettings(
     val playerSeekBarPosition: String = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
     val playerControlsBackdrop: String = PlayerControlsBackdrop.MINIMAL.id,
     val controlsAutoHideSeconds: Int = 3, // 2, 3, 5, or 0 (manual)
+    // Music player now-playing customization
+    val musicImmersiveArtwork: Boolean = true,
+    val musicAmbientGlow: Boolean = true,
+    val musicLiveLyricStrip: Boolean = true,
+    val musicFormatBadge: Boolean = true,
+    val musicAbLoop: Boolean = true,
+    val musicVolumeSlider: Boolean = true,
 ) {
     /**
      * Total number of currently visible music tabs.

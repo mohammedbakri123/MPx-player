@@ -78,6 +78,7 @@ internal fun MusicQuickActionsRow(
     onSwitchToVideo: () -> Unit,
     onToggleFavourite: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    showAbLoop: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotion()
@@ -104,9 +105,10 @@ internal fun MusicQuickActionsRow(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
                 .widthIn(min = maxWidth),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = if (showAbLoop) Arrangement.SpaceBetween else Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (showAbLoop) {
             AnimatedContent(
                 targetState = showExpandedAb,
                 transitionSpec = {
@@ -140,6 +142,7 @@ internal fun MusicQuickActionsRow(
                         onClick = { abExpanded = true },
                     )
                 }
+            }
             }
 
             Row(

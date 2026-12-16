@@ -87,6 +87,7 @@ internal fun ImmersiveArtworkBackground(
     isRtl: Boolean,
     isPlaying: Boolean,
     isLandscape: Boolean,
+    immersive: Boolean = true,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
     modifier: Modifier = Modifier,
@@ -95,7 +96,7 @@ internal fun ImmersiveArtworkBackground(
     val isDarkSurface = MpxTheme.colors.black.luminance() < 0.45f
     val headerShadeColor = if (isDarkSurface) Color.Black else Color.White
 
-    if (coverBitmap == null) {
+    if (coverBitmap == null || !immersive) {
         val artScale by animateFloatAsState(
             targetValue = if (isPlaying || reducedMotion) 1.0f else 0.94f,
             animationSpec = if (reducedMotion) {
@@ -121,7 +122,7 @@ internal fun ImmersiveArtworkBackground(
                 ) {
                     MusicArtworkHeroCard(
                         item = item,
-                        coverBitmap = null,
+                        coverBitmap = coverBitmap,
                         artScale = artScale,
                         isRtl = isRtl,
                         hasNext = hasNext,
@@ -148,7 +149,7 @@ internal fun ImmersiveArtworkBackground(
                 ) {
                     MusicArtworkHeroCard(
                         item = item,
-                        coverBitmap = null,
+                        coverBitmap = coverBitmap,
                         artScale = artScale,
                         isRtl = isRtl,
                         hasNext = hasNext,

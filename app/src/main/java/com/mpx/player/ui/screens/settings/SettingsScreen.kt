@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Subtitles
@@ -67,6 +68,7 @@ import com.mpx.player.ui.screens.settings.categories.DecoderCategorySection
 import com.mpx.player.ui.screens.settings.categories.GesturesCategorySection
 import com.mpx.player.ui.screens.settings.categories.LanguageCategorySection
 import com.mpx.player.ui.screens.settings.categories.ListCategorySection
+import com.mpx.player.ui.screens.settings.categories.MusicPlayerCategorySection
 import com.mpx.player.ui.screens.settings.categories.PipCategorySection
 import com.mpx.player.ui.screens.settings.categories.PlayerCategorySection
 import com.mpx.player.ui.screens.settings.categories.SubtitleCategorySection
@@ -198,6 +200,7 @@ fun SettingsScreen(
         SettingCategory("language", stringResource(R.string.settings_category_language), languageSubtitle, Icons.Filled.Language),
         SettingCategory("tabs", stringResource(R.string.settings_category_tabs), stringResource(R.string.settings_category_tabs_sub), Icons.Filled.Tab),
         SettingCategory("player", stringResource(R.string.settings_category_player), stringResource(R.string.pref_player_summary), Icons.Filled.PlayCircleOutline),
+        SettingCategory("music_player", stringResource(R.string.settings_category_music_player), stringResource(R.string.settings_category_music_player_sub), Icons.Filled.MusicNote),
         SettingCategory("gestures", stringResource(R.string.pref_gestures_title), stringResource(R.string.pref_gestures_summary), Icons.Filled.TouchApp),
         SettingCategory("pip", stringResource(R.string.settings_category_pip), stringResource(R.string.settings_category_pip_sub), Icons.Filled.PictureInPictureAlt),
         SettingCategory("folders", stringResource(R.string.pref_folders_title), stringResource(R.string.pref_folders_summary), Icons.Filled.Folder),
@@ -355,6 +358,10 @@ fun SettingsScreen(
                                         settings = settings,
                                         onUpdate = ::update,
                                         onStopBackgroundPlayback = ::stopBackgroundPlayback,
+                                    )
+                                    "music_player" -> MusicPlayerCategorySection(
+                                        settings = settings,
+                                        onUpdate = ::update,
                                     )
                                     "decoder" -> DecoderCategorySection(
                                         settings = settings,
