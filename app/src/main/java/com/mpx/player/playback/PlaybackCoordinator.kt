@@ -366,14 +366,15 @@ class PlaybackCoordinator(
 
     override fun setDecoderMode(mode: DecoderMode) {
         if (_playbackState.value.decoderMode == mode) return
-        engine.setDecoderMode(mode)
         _playbackState.update {
             it.copy(
                 decoderMode = mode,
                 activeDecoderName = null,
                 decoderFallbackNote = null,
+                unsupportedDecoderModes = it.unsupportedDecoderModes - mode,
             )
         }
+        engine.setDecoderMode(mode)
     }
 
     override fun setLocked(locked: Boolean) {

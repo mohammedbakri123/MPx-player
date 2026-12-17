@@ -128,7 +128,9 @@ internal class MpvEventDispatcher(
                     core.notifyVideoSizeIfChanged()
                 }
                 "hwdec-current", "video-codec" -> {
-                    decoderFallback.notifyDecoderChanged()
+                    if (core.fileLoadedForCurrentItem) {
+                        decoderFallback.notifyDecoderChanged(expectedGeneration = core.loadGeneration)
+                    }
                 }
                 "track-list" -> {
                     host.onTrackListChanged()
@@ -177,7 +179,9 @@ internal class MpvEventDispatcher(
                     core.lastMpvEvent = "VIDEO_RECONFIG"
                     metricsTracker.recordFirstFrame()
                     core.notifyVideoSizeIfChanged()
-                    decoderFallback.notifyDecoderChanged()
+                    if (core.fileLoadedForCurrentItem) {
+                        decoderFallback.notifyDecoderChanged(expectedGeneration = core.loadGeneration)
+                    }
                 }
                 MpvPort.MPV_EVENT_END_FILE -> {
                     handleEndFile(endFile)
@@ -237,9 +241,10 @@ internal class MpvEventDispatcher(
         host.onFileLoaded()
         core.notifyVideoSizeIfChanged()
         mainHandler.post {
+            if (core.isReleased || gen != core.loadGeneration) return@post
             core.listener?.onPlaybackStateChanged(PlayerEngine.STATE_READY)
             core.listener?.onTracksChanged()
-            decoderFallback.notifyDecoderChanged()
+            decoderFallback.notifyDecoderChanged(expectedGeneration = gen)
         }
     }
 

@@ -87,6 +87,7 @@ internal class MpvCoreEngine(
         mainHandler = mainHandler,
         metricsTracker = metricsTracker,
         listenerProvider = { engineListener },
+        loadGenerationProvider = { loadGeneration },
     )
 
     internal var currentDecoderStage: DecoderStage

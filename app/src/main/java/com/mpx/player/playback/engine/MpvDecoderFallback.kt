@@ -15,6 +15,7 @@ internal class MpvDecoderFallback(
     private val mainHandler: EngineHandler,
     private val metricsTracker: MpvMetricsTracker,
     private val listenerProvider: () -> PlayerEngine.Listener?,
+    private val loadGenerationProvider: () -> Long = { 0L },
 ) {
     companion object {
         private const val TAG = "MpvPlayerEngine"
@@ -52,14 +53,23 @@ internal class MpvDecoderFallback(
         return stage
     }
 
-    fun notifyDecoderChanged() {
-        val hwdec = port.getPropertyString("hwdec-current") ?: ""
-        val codec = port.getPropertyString("video-codec") ?: ""
+    fun notifyDecoderChanged(expectedGeneration: Long? = null) {
+        if (expectedGeneration != null && expectedGeneration != loadGenerationProvider()) {
+            return
+        }
+        val hwdec = port.getPropertyString("hwdec-current")?.trim() ?: ""
+        val codec = port.getPropertyString("video-codec")?.trim() ?: ""
+        // Skip pre-init, teardown, or audio-only states where no video codec or hwdec
+        // property has been populated yet (libmpv reports "no" for active SW decoding, not blank).
+        if (codec.isEmpty() || hwdec.isEmpty()) return
         activeHwdec = hwdec
         activeVideoCodec = codec
 
         val decoderName = buildActiveDecoderName(hwdec, codec)
         mainHandler.post {
+            if (expectedGeneration != null && expectedGeneration != loadGenerationProvider()) {
+                return@post
+            }
             listenerProvider()?.onVideoDecoderInitialized(decoderName)
         }
     }
