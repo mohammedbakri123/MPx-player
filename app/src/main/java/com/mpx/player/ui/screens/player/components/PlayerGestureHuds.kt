@@ -3,7 +3,6 @@ package com.mpx.player.ui.screens.player.components
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -13,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,25 +46,22 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,12 +69,11 @@ import com.mpx.player.R
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.screens.player.state.PlayerGestureState
-import com.mpx.player.ui.screens.player.state.PlayerGestureThresholds
 import com.mpx.player.ui.screens.player.state.SideSeekDirection
-import com.mpx.player.ui.screens.player.state.formatMultiplier
+import com.mpx.player.ui.screens.player.state.formatSpeedNumber
+import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
-import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -306,58 +301,77 @@ internal fun BoxScope.PlayerGestureHuds(
         )
     }
 
-    // 4. Minimal Long-Press Speed HUD
-    var showFullSpeedTrack by remember { mutableStateOf(false) }
-    LaunchedEffect(gestureState.isLongPress2x, gestureState.isLongPressSpeedSwiping, gestureState.longPressSpeed) {
-        if (!gestureState.isLongPress2x) {
-            showFullSpeedTrack = false
-        } else if (gestureState.isLongPressSpeedSwiping) {
-            showFullSpeedTrack = true
-            delay(1500)
-            showFullSpeedTrack = false
-        } else {
-            showFullSpeedTrack = false
-        }
-    }
+    // 4. Bare Long-Press Speed Pill HUD (mpvRx style, Haze frost surface)
+    val speedLockFeedback = gestureState.speedLockFeedbackText
+    val speedPillVisible = !isInPipMode && (gestureState.isLongPress2x || speedLockFeedback != null)
     AnimatedVisibility(
-        visible = !isInPipMode && gestureState.isLongPress2x,
-        enter = fadeIn(tween(110)) + scaleIn(initialScale = 0.94f, animationSpec = tween(120)),
-        exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.96f, animationSpec = tween(130)),
+        visible = speedPillVisible,
+        enter = fadeIn(tween(110, easing = MpxEasingStandard)) +
+            scaleIn(initialScale = 0.92f, animationSpec = tween(120, easing = MpxEasingStandard)),
+        exit = fadeOut(tween(130, easing = MpxEasingStandard)) +
+            scaleOut(targetScale = 0.95f, animationSpec = tween(130, easing = MpxEasingStandard)),
         modifier = Modifier
             .align(Alignment.TopCenter)
             .statusBarsPadding()
             .padding(top = PlayerChromeLayoutMetrics.speedHudTopOffset(controlsVisible), start = 16.dp, end = 16.dp),
     ) {
-        AnimatedContent(
-            targetState = showFullSpeedTrack,
-            transitionSpec = { fadeIn(tween(110)) togetherWith fadeOut(tween(90)) },
-            label = "longPressSpeedHud",
-            modifier = Modifier.animateContentSize(),
-        ) { expanded ->
-            if (!expanded) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier
-                        .minimalHudSurface(CircleShape)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.FastForward,
-                        contentDescription = null,
-                        tint = MpxTheme.colors.textPrimary.copy(alpha = 0.85f),
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = formatMultiplier(gestureState.longPressSpeed),
-                        color = MpxTheme.colors.textPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 13.sp,
-                    )
-                }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .playerSheetFrostSurface(CircleShape)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        ) {
+            if (speedLockFeedback != null) {
+                Text(
+                    text = speedLockFeedback,
+                    color = MpxTheme.colors.textPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
             } else {
-                LongPressSpeedTrack(longPressSpeed = gestureState.longPressSpeed)
+                val speedNumber = remember(gestureState.longPressSpeed) {
+                    formatSpeedNumber(gestureState.longPressSpeed)
+                }
+                AnimatedContent(
+                    targetState = speedNumber,
+                    contentAlignment = Alignment.Center,
+                    transitionSpec = {
+                        (fadeIn(tween(110, easing = MpxEasingStandard)) +
+                            scaleIn(initialScale = 0.88f, animationSpec = tween(120, easing = MpxEasingStandard)))
+                            .togetherWith(
+                                fadeOut(tween(90, easing = MpxEasingStandard)) +
+                                    scaleOut(targetScale = 1.06f, animationSpec = tween(90, easing = MpxEasingStandard)),
+                            )
+                    },
+                    label = "longPressSpeedNumber",
+                    modifier = Modifier.widthIn(min = 44.dp),
+                ) { targetSpeed ->
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = targetSpeed,
+                            color = MpxTheme.colors.textPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            textAlign = TextAlign.Center,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = "x",
+                            color = MpxTheme.colors.textPrimary.copy(alpha = 0.7f),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(start = 1.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
@@ -438,73 +452,6 @@ internal fun BoxScope.PlayerGestureHuds(
                 fontSize = 13.sp,
                 maxLines = 1,
             )
-        }
-    }
-}
-
-@Composable
-private fun LongPressSpeedTrack(longPressSpeed: Float) {
-    val presets = PlayerGestureThresholds.LONG_PRESS_SPEED_PRESETS
-    val currentIndex = presets.indexOfFirst {
-        abs(it - longPressSpeed) < 0.05f
-    }.coerceIn(0, presets.lastIndex)
-    val primaryColor = MpxTheme.colors.primary
-    val textPrimary = MpxTheme.colors.textPrimary
-    Column(
-        modifier = Modifier
-            .minimalHudSurface(RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            modifier = Modifier.width(240.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            presets.forEach { preset ->
-                val isActive = abs(preset - longPressSpeed) < 0.05f
-                Text(
-                    text = formatMultiplier(preset),
-                    color = if (isActive) primaryColor else textPrimary.copy(alpha = 0.6f),
-                    fontSize = if (isActive) 12.sp else 10.sp,
-                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                    fontFamily = FontFamily.Monospace,
-                )
-            }
-        }
-        Canvas(
-            modifier = Modifier
-                .width(240.dp)
-                .height(6.dp),
-        ) {
-            val trackWidth = size.width
-            val centerY = size.height / 2f
-            val strokePx = 2.5.dp.toPx()
-            val segmentWidth = trackWidth / (presets.size - 1)
-            drawLine(
-                color = textPrimary.copy(alpha = 0.22f),
-                start = Offset(0f, centerY),
-                end = Offset(trackWidth, centerY),
-                strokeWidth = strokePx,
-                cap = StrokeCap.Round,
-            )
-            val progressX = currentIndex * segmentWidth
-            drawLine(
-                color = primaryColor,
-                start = Offset(0f, centerY),
-                end = Offset(progressX, centerY),
-                strokeWidth = strokePx,
-                cap = StrokeCap.Round,
-            )
-            presets.forEachIndexed { index, _ ->
-                val tickX = index * segmentWidth
-                drawCircle(
-                    color = if (index <= currentIndex) primaryColor else textPrimary.copy(alpha = 0.55f),
-                    radius = if (index == currentIndex) 2.75.dp.toPx() else 1.75.dp.toPx(),
-                    center = Offset(tickX, centerY),
-                )
-            }
         }
     }
 }

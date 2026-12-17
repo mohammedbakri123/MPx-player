@@ -1262,6 +1262,9 @@
     <string name="player_layout_sheet_tile_screenshot">Screenshot</string>
     <string name="pref_gesture_seek_title">Double-tap seek</string>
     <string name="pref_gesture_seek_seconds">%1$d seconds</string>
+    <string name="pref_gesture_hold_speed_title">Long-press speed</string>
+    <string name="player_speed_gesture_locked">Speed locked</string>
+    <string name="player_speed_gesture_restored">Original speed restored</string>
     <string name="pref_gesture_note">Double-tap left or right to seek, drag horizontally to seek, drag the left side for brightness and the right side for volume.</string>
     <string name="pref_folders_select_all">Select all</string>
     <string name="pref_folders_deselect_all">Deselect all</string>

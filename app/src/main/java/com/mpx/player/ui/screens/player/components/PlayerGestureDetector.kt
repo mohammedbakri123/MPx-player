@@ -93,7 +93,7 @@ fun Modifier.playerGestureDetector(
         when (val firstOutcome = awaitInitialOutcome(down, viewConfiguration.touchSlop)) {
             InitialPointerOutcome.Cancelled -> return@awaitEachGesture
             InitialPointerOutcome.LongPressTimeout -> {
-                if (!firstInDragEdge) {
+                if (!firstInDragEdge && viewModel.settings.value.holdForMultipleSpeed > 0f) {
                     runLongPress2x(anchorDown = down, env = env)
                 } else {
                     waitForUpOrCancellation()
@@ -127,7 +127,11 @@ fun Modifier.playerGestureDetector(
                 when (val secondOutcome = awaitInitialOutcome(secondDown, viewConfiguration.touchSlop)) {
                     InitialPointerOutcome.Cancelled -> return@awaitEachGesture
                     InitialPointerOutcome.LongPressTimeout -> {
-                        runLongPress2x(anchorDown = secondDown, env = env)
+                        if (viewModel.settings.value.holdForMultipleSpeed > 0f) {
+                            runLongPress2x(anchorDown = secondDown, env = env)
+                        } else {
+                            waitForUpOrCancellation()
+                        }
                     }
                     is InitialPointerOutcome.PinchStart -> {
                         runDragAndPinchLoop(anchorDown = secondDown, env = env, initialPinchPressed = secondOutcome.pressed)

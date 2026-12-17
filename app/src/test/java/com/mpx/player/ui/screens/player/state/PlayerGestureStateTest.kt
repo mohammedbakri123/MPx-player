@@ -329,4 +329,22 @@ class PlayerGestureStateTest {
         assertEquals(0L, state.sideSeekDeltaMs)
         assertEquals(0L, state.sideSeekTargetMs)
     }
+
+    @Test
+    fun `nearestLongPressSpeedIndex snaps to closest preset`() {
+        val presets = PlayerGestureThresholds.LONG_PRESS_SPEED_PRESETS
+        assertEquals(2.0f, presets[nearestLongPressSpeedIndex(2.0f)])
+        assertEquals(1.5f, presets[nearestLongPressSpeedIndex(1.6f)])
+        assertEquals(3.0f, presets[nearestLongPressSpeedIndex(3.1f)])
+        assertEquals(4.0f, presets[nearestLongPressSpeedIndex(5.0f)])
+        assertEquals(0.25f, presets[nearestLongPressSpeedIndex(0.1f)])
+    }
+
+    @Test
+    fun `formatSpeedNumber omits trailing zero and x suffix`() {
+        assertEquals("2", formatSpeedNumber(2.0f))
+        assertEquals("1.5", formatSpeedNumber(1.5f))
+        assertEquals("0.25", formatSpeedNumber(0.25f))
+        assertEquals("2×", formatMultiplier(2.0f))
+    }
 }
