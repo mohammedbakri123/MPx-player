@@ -403,6 +403,7 @@ class PlaybackCoordinatorTest {
         assertEquals(DecoderMode.SW, f.coordinator.playbackState.value.decoderMode)
         assertNull(f.coordinator.playbackState.value.activeDecoderName)
         assertNull(f.coordinator.playbackState.value.decoderFallbackNote)
+        assertFalse(DecoderMode.SW in f.coordinator.playbackState.value.unsupportedDecoderModes)
     }
 
     @Test

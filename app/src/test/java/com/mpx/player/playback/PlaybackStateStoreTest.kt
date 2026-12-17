@@ -189,6 +189,28 @@ class PlaybackStateStoreTest {
     }
 
     @Test
+    fun `publishDecoderInitialized self-heals when HW succeeds after transient software event`() {
+        val store = PlaybackStateStore()
+        // Transient SW fallback marks only HW unsupported, leaving HW+ and SW usable
+        store.publishDecoderInitialized("software (H.264)", "fallback")
+        assertEquals(setOf(DecoderMode.HW), store.state.unsupportedDecoderModes)
+
+        // Subsequent successful HW init clears HW from unsupportedDecoderModes
+        store.publishDecoderInitialized("mediacodec (H.264)", null)
+        assertEquals(emptySet<DecoderMode>(), store.state.unsupportedDecoderModes)
+        assertNull(store.state.decoderFallbackNote)
+    }
+
+    @Test
+    fun `publishDecoderInitialized never locks out the active fallback mode`() {
+        val store = PlaybackStateStore()
+        store.update { it.copy(decoderMode = DecoderMode.SW, unsupportedDecoderModes = setOf(DecoderMode.HW, DecoderMode.HW_PLUS)) }
+        store.publishDecoderInitialized("mediacodec (H.264)", "fallback")
+        assertEquals(setOf(DecoderMode.HW_PLUS, DecoderMode.SW), store.state.unsupportedDecoderModes)
+        assertFalse(DecoderMode.HW in store.state.unsupportedDecoderModes)
+    }
+
+    @Test
     fun `publishEngineError updates state notification and dispatches event`() {
         val strings = FakeStrings()
         val store = PlaybackStateStore(strings = strings)

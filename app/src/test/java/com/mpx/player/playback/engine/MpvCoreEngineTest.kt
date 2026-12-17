@@ -662,6 +662,38 @@ class MpvCoreEngineTest {
         assertTrue(fakeListener.videoDecoderInitialized?.contains("mediacodec") == true)
     }
 
+    @Test
+    fun `pre-load and blank hwdec property updates do not emit fake software decoder`() {
+        val engine = createEngine(initialDecoderMode = DecoderMode.HW)
+        engine.attachSurface(surface)
+
+        // Initial property observation before any file is loaded
+        fakePort.emitProperty("hwdec-current", "")
+        fakePort.emitProperty("video-codec", "")
+        assertNull(fakeListener.videoDecoderInitialized)
+
+        val media = PlayableMedia(id = "1", uri = "http://localhost/1.mp4", title = "1")
+        fakeHost.queue.add(media)
+        engine.load(media, 0L)
+
+        // Pre-FILE_LOADED property update with blank hwdec must not emit "software"
+        fakePort.emitProperty("video-codec", "h264")
+        fakePort.emitProperty("hwdec-current", "")
+        assertNull(fakeListener.videoDecoderInitialized)
+
+        // Audio-only / blank video-codec after FILE_LOADED must not emit "software"
+        fakePort.recordedProperties["path"] = "http://localhost/1.mp4"
+        fakePort.recordedProperties["video-codec"] = ""
+        fakePort.recordedProperties["hwdec-current"] = "no"
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+        assertNull(fakeListener.videoDecoderInitialized)
+
+        // Genuine SW video decoding (hwdec-current="no" + non-empty video-codec) DOES emit
+        fakePort.recordedProperties["video-codec"] = "h264"
+        fakePort.emitProperty("hwdec-current", "no")
+        assertEquals("software (H.264)", fakeListener.videoDecoderInitialized)
+    }
+
     // --- Path match tests (preserved) ---
 
     @Test

@@ -286,16 +286,32 @@ class PlaybackStateStore(
         update { state ->
             val isSoftware = MpxMediaCodecSelector.isSoftwareCodecName(decoderName)
             val isHwPlus = decoderName.startsWith("mediacodec-copy")
+            val isHw = !isSoftware && !isHwPlus
             val newlyUnsupported = buildSet {
                 addAll(state.unsupportedDecoderModes)
                 when {
-                    state.decoderMode == DecoderMode.HW && isHwPlus -> add(DecoderMode.HW)
+                    // Self-heal when the requested mode initializes cleanly.
+                    state.decoderMode == DecoderMode.HW && isHw -> remove(DecoderMode.HW)
+                    state.decoderMode == DecoderMode.HW_PLUS && isHwPlus -> remove(DecoderMode.HW_PLUS)
+                    state.decoderMode == DecoderMode.SW && isSoftware -> remove(DecoderMode.SW)
+                    // Genuine fallback: mark only the requested mode unsupported and keep
+                    // the active fallback target enabled so all modes can never lock out.
+                    state.decoderMode == DecoderMode.HW && isHwPlus -> {
+                        add(DecoderMode.HW)
+                        remove(DecoderMode.HW_PLUS)
+                    }
                     state.decoderMode == DecoderMode.HW && isSoftware -> {
                         add(DecoderMode.HW)
-                        add(DecoderMode.HW_PLUS)
+                        remove(DecoderMode.SW)
                     }
-                    state.decoderMode == DecoderMode.HW_PLUS && isSoftware -> add(DecoderMode.HW_PLUS)
-                    state.decoderMode == DecoderMode.SW && !isSoftware -> add(DecoderMode.SW)
+                    state.decoderMode == DecoderMode.HW_PLUS && isSoftware -> {
+                        add(DecoderMode.HW_PLUS)
+                        remove(DecoderMode.SW)
+                    }
+                    state.decoderMode == DecoderMode.SW && !isSoftware -> {
+                        add(DecoderMode.SW)
+                        if (isHwPlus) remove(DecoderMode.HW_PLUS) else remove(DecoderMode.HW)
+                    }
                 }
             }
             state.copy(
