@@ -4,16 +4,33 @@ import android.content.pm.ActivityInfo
 import com.mpx.player.ui.screens.player.PlayerOrientationPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MusicPlayerPreferencesTest {
 
     @Test
-    fun `default AppSettings has clean equalizer defaults`() {
+    fun `default AppSettings matches v2_8_18 music player defaults`() {
         val defaults = AppSettings()
+        assertTrue(defaults.musicShowVisualizer)
+        assertEquals(MusicVisualizerStyle.BLOB.id, defaults.musicVisualizerStyle)
+        assertTrue(defaults.musicLiveLyricStrip)
+        assertFalse(defaults.musicVolumeSlider)
+        assertTrue(defaults.musicWavySeekBar)
         assertFalse(defaults.musicEqEnabled)
         assertEquals(MusicEqPreset.FLAT.id, defaults.musicEqPreset)
         assertEquals(DEFAULT_MUSIC_EQ_BANDS, defaults.musicEqBands)
+    }
+
+    @Test
+    fun `MusicVisualizerStyle parses all five styles and falls back to BLOB`() {
+        assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId("blob"))
+        assertEquals(MusicVisualizerStyle.BARS, MusicVisualizerStyle.fromId("Bars"))
+        assertEquals(MusicVisualizerStyle.WAVE, MusicVisualizerStyle.fromId("WAVE"))
+        assertEquals(MusicVisualizerStyle.CIRCULAR, MusicVisualizerStyle.fromId("circular"))
+        assertEquals(MusicVisualizerStyle.PULSE, MusicVisualizerStyle.fromId("pulse"))
+        assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId("unknown"))
+        assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId(null))
     }
 
     @Test

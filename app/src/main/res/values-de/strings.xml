@@ -1166,4 +1166,20 @@
     <string name="player_seekbar_style_standard">Standard</string>
     <string name="player_seekbar_style_slim">Schmal</string>
     <string name="player_live_badge">LIVE</string>
+    <string name="settings_category_music_player">Musikplayer</string>
+    <string name="settings_category_music_player_sub">Visualizer, Liedtexte, Lautstärke, Fortschrittsleiste</string>
+    <string name="music_settings_show_visualizer">Visualizer</string>
+    <string name="music_settings_show_visualizer_desc">Animierten Visualizer anstelle des Albumcovers anzeigen</string>
+    <string name="music_settings_visualizer_style">Visualizer-Stil</string>
+    <string name="music_settings_vis_blob">Blob</string>
+    <string name="music_settings_vis_bars">Balken</string>
+    <string name="music_settings_vis_wave">Welle</string>
+    <string name="music_settings_vis_circular">Kreis</string>
+    <string name="music_settings_vis_pulse">Puls</string>
+    <string name="music_settings_live_lyric_strip">Live-Liedtextzeile</string>
+    <string name="music_settings_live_lyric_strip_desc">Aktuelle synchronisierte Liedtextzeile über der Leiste anzeigen</string>
+    <string name="music_settings_volume_slider">Lautstärkeregler</string>
+    <string name="music_settings_volume_slider_desc">Medienlautstärkeregler im Wiedergabebildschirm anzeigen</string>
+    <string name="music_settings_wavy_seekbar">Wellen-Fortschrittsleiste</string>
+    <string name="music_settings_wavy_seekbar_desc">Gewellte Fortschrittsleiste statt einer flachen Leiste verwenden</string>
 </resources>
