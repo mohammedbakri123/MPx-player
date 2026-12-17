@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.MusicVisualizerStyle
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
@@ -139,7 +140,13 @@ fun MusicPlayerView(
     val durationMs = state.durationMs.coerceAtLeast(0L)
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubFraction by remember { mutableFloatStateOf(0f) }
-    var showVisualizer by rememberSaveable { mutableStateOf(true) }
+    var showVisualizer by rememberSaveable { mutableStateOf(currentSettings.musicShowVisualizer) }
+    LaunchedEffect(currentSettings.musicShowVisualizer) {
+        showVisualizer = currentSettings.musicShowVisualizer
+    }
+    val visualizerStyle = remember(currentSettings.musicVisualizerStyle) {
+        MusicVisualizerStyle.fromId(currentSettings.musicVisualizerStyle)
+    }
     var showQueueSheet by remember { mutableStateOf(false) }
     var showLyricsSheet by remember { mutableStateOf(false) }
     var showAudioOutputSheet by remember { mutableStateOf(false) }
@@ -296,12 +303,13 @@ fun MusicPlayerView(
                 contentAlignment = Alignment.Center,
             ) {
                 if (visualizerOn) {
-                    MusicBlobVisualizer(
+                    MusicHeroVisualizer(
+                        style = visualizerStyle,
                         isPlaying = state.isPlaying,
                         playbackSpeed = state.speed,
                         primaryColor = animatedBlobPrimary,
                         secondaryColor = animatedBlobSecondary,
-                        onClick = { showVisualizer = false },
+                        onBlobClick = { showVisualizer = false },
                         modifier = Modifier.size(if (isLandscape) 240.dp else 284.dp),
                     )
                 } else {
@@ -347,8 +355,10 @@ fun MusicPlayerView(
                 }
                 isScrubbing = false
             },
-            seekBarStyle = seekBarStyle,
-            showWaveRibbon = true,
+            showLiveLyricStrip = currentSettings.musicLiveLyricStrip,
+            showVolumeSlider = currentSettings.musicVolumeSlider,
+            seekBarStyle = if (currentSettings.musicWavySeekBar) SeekBarStyle.WAVY else SeekBarStyle.FLAT,
+            showWaveRibbon = currentSettings.musicWavySeekBar,
             tertiaryAccentColor = artworkColors?.muted ?: animatedAccentColor.copy(alpha = 0.65f),
             seekBarThumbStyle = seekBarThumbStyle,
             seekBarThickness = seekBarThickness,
@@ -629,6 +639,8 @@ private fun MusicControlsColumn(
     lyricLines: List<LyricLine>,
     accentColor: Color,
     formatBadge: String?,
+    showLiveLyricStrip: Boolean,
+    showVolumeSlider: Boolean,
     sliderProgress: Float,
     displayedPositionMs: Long,
     durationMs: Long,
@@ -676,12 +688,14 @@ private fun MusicControlsColumn(
         onToggleFavourite = onToggleFavourite,
         onAddToPlaylist = onAddToPlaylist,
     )
-    Spacer(Modifier.height(if (compactSpacing) 4.dp else 8.dp))
-    LiveLyricStrip(
-        lines = lyricLines,
-        currentPositionMs = displayedPositionMs,
-        onClick = onOpenLyrics,
-    )
+    if (showLiveLyricStrip) {
+        Spacer(Modifier.height(if (compactSpacing) 4.dp else 8.dp))
+        LiveLyricStrip(
+            lines = lyricLines,
+            currentPositionMs = displayedPositionMs,
+            onClick = onOpenLyrics,
+        )
+    }
     Spacer(Modifier.height(if (compactSpacing) 4.dp else 6.dp))
     MusicSeekBarSection(
         sliderProgress = sliderProgress,
@@ -723,6 +737,10 @@ private fun MusicControlsColumn(
         onTogglePlayPause = onTogglePlayPause,
         onNext = onNext,
     )
+    if (showVolumeSlider) {
+        Spacer(Modifier.height(if (compactSpacing) 8.dp else 12.dp))
+        MusicVolumeSlider()
+    }
     Spacer(Modifier.height(if (compactSpacing) 10.dp else 18.dp))
     MusicBottomActionRow(
         state = state,

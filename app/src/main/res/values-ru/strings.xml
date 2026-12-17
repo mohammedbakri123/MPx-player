@@ -1166,4 +1166,20 @@
     <string name="player_seekbar_style_standard">Стандарт</string>
     <string name="player_seekbar_style_slim">Тонкий</string>
     <string name="player_live_badge">ЭФИР</string>
+    <string name="settings_category_music_player">Музыкальный плеер</string>
+    <string name="settings_category_music_player_sub">Визуализатор, тексты, громкость, полоса прогресса</string>
+    <string name="music_settings_show_visualizer">Визуализатор</string>
+    <string name="music_settings_show_visualizer_desc">Показывать анимированный визуализатор вместо обложки альбома</string>
+    <string name="music_settings_visualizer_style">Стиль визуализатора</string>
+    <string name="music_settings_vis_blob">Сфера</string>
+    <string name="music_settings_vis_bars">Полосы</string>
+    <string name="music_settings_vis_wave">Волна</string>
+    <string name="music_settings_vis_circular">Круг</string>
+    <string name="music_settings_vis_pulse">Пульс</string>
+    <string name="music_settings_live_lyric_strip">Строка текста</string>
+    <string name="music_settings_live_lyric_strip_desc">Показывать текущую строку синхронизированного текста над полосой</string>
+    <string name="music_settings_volume_slider">Ползунок громкости</string>
+    <string name="music_settings_volume_slider_desc">Показывать ползунок громкости на экране «Сейчас играет»</string>
+    <string name="music_settings_wavy_seekbar">Волновая полоса</string>
+    <string name="music_settings_wavy_seekbar_desc">Использовать волновую полосу прогресса вместо плоской</string>
 </resources>

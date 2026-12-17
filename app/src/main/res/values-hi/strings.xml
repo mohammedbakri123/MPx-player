@@ -1166,4 +1166,20 @@
     <string name="player_seekbar_style_standard">मानक</string>
     <string name="player_seekbar_style_slim">पतला</string>
     <string name="player_live_badge">लाइव</string>
+    <string name="settings_category_music_player">म्यूजिक प्लेयर</string>
+    <string name="settings_category_music_player_sub">विज़ुअलाइज़र, लिरिक्स, वॉल्यूम, सीकबार</string>
+    <string name="music_settings_show_visualizer">विज़ुअलाइज़र</string>
+    <string name="music_settings_show_visualizer_desc">एल्बम कवर के बजाय एनिमेटेड विज़ुअलाइज़र दिखाएँ</string>
+    <string name="music_settings_visualizer_style">विज़ुअलाइज़र शैली</string>
+    <string name="music_settings_vis_blob">ब्लॉब</string>
+    <string name="music_settings_vis_bars">बार्स</string>
+    <string name="music_settings_vis_wave">वेव</string>
+    <string name="music_settings_vis_circular">गोलाकार</string>
+    <string name="music_settings_vis_pulse">पल्स</string>
+    <string name="music_settings_live_lyric_strip">लाइव लिरिक स्ट्रिप</string>
+    <string name="music_settings_live_lyric_strip_desc">सीकबार के ऊपर सक्रिय सिंक की गई लिरिक पंक्ति दिखाएँ</string>
+    <string name="music_settings_volume_slider">वॉल्यूम स्लाइडर</string>
+    <string name="music_settings_volume_slider_desc">नाउ प्लेइंग स्क्रीन पर मीडिया वॉल्यूम स्लाइडर दिखाएँ</string>
+    <string name="music_settings_wavy_seekbar">वेवी सीकबार</string>
+    <string name="music_settings_wavy_seekbar_desc">सपाट बार के बजाय लहराते प्रोग्रेस बार का उपयोग करें</string>
 </resources>

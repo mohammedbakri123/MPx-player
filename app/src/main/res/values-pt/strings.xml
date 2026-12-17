@@ -1166,4 +1166,20 @@
     <string name="player_seekbar_style_standard">Padrão</string>
     <string name="player_seekbar_style_slim">Fino</string>
     <string name="player_live_badge">AO VIVO</string>
+    <string name="settings_category_music_player">Reprodutor de música</string>
+    <string name="settings_category_music_player_sub">Visualizador, letras, volume, barra de progresso</string>
+    <string name="music_settings_show_visualizer">Visualizador</string>
+    <string name="music_settings_show_visualizer_desc">Mostrar visualizador animado no lugar da capa do álbum</string>
+    <string name="music_settings_visualizer_style">Estilo do visualizador</string>
+    <string name="music_settings_vis_blob">Esfera</string>
+    <string name="music_settings_vis_bars">Barras</string>
+    <string name="music_settings_vis_wave">Onda</string>
+    <string name="music_settings_vis_circular">Circular</string>
+    <string name="music_settings_vis_pulse">Pulso</string>
+    <string name="music_settings_live_lyric_strip">Faixa de letra ao vivo</string>
+    <string name="music_settings_live_lyric_strip_desc">Mostrar a linha de letra sincronizada acima da barra de progresso</string>
+    <string name="music_settings_volume_slider">Controle de volume</string>
+    <string name="music_settings_volume_slider_desc">Mostrar o controle deslizante de volume na tela Tocando agora</string>
+    <string name="music_settings_wavy_seekbar">Barra ondulada</string>
+    <string name="music_settings_wavy_seekbar_desc">Usar a barra de progresso ondulada em vez de uma barra plana</string>
 </resources>

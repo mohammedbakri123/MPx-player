@@ -1203,4 +1203,20 @@
     <string name="player_seekbar_style_standard">قياسي</string>
     <string name="player_seekbar_style_slim">نحيف</string>
     <string name="player_live_badge">مباشر</string>
+    <string name="settings_category_music_player">مشغل الموسيقى</string>
+    <string name="settings_category_music_player_sub">المُصوّر الصوتي، الكلمات، مستوى الصوت، شريط التقدم</string>
+    <string name="music_settings_show_visualizer">المُصوّر الصوتي</string>
+    <string name="music_settings_show_visualizer_desc">عرض مُصوّر صوتي متحرك بدلاً من غلاف الألبوم</string>
+    <string name="music_settings_visualizer_style">نمط المُصوّر الصوتي</string>
+    <string name="music_settings_vis_blob">كرة شبكية</string>
+    <string name="music_settings_vis_bars">أشرطة</string>
+    <string name="music_settings_vis_wave">موجة</string>
+    <string name="music_settings_vis_circular">دائري</string>
+    <string name="music_settings_vis_pulse">نبض</string>
+    <string name="music_settings_live_lyric_strip">شريط الكلمات المباشر</string>
+    <string name="music_settings_live_lyric_strip_desc">عرض سطر الكلمات المتزامن فوق شريط التقدم</string>
+    <string name="music_settings_volume_slider">شريط مستوى الصوت</string>
+    <string name="music_settings_volume_slider_desc">عرض شريط مستوى الصوت في شاشة التشغيل الآن</string>
+    <string name="music_settings_wavy_seekbar">شريط تقدم متموج</string>
+    <string name="music_settings_wavy_seekbar_desc">استخدام شريط التقدم المتموج بدلاً من الشريط المسطح</string>
 </resources>

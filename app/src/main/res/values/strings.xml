@@ -1501,4 +1501,20 @@
     <string name="music_ab_loop_cd">A–B loop</string>
     <string name="music_action_eq">Equalizer</string>
     <string name="music_unknown_artist">Unknown artist</string>
+    <string name="settings_category_music_player">Music player</string>
+    <string name="settings_category_music_player_sub">Visualizer, lyrics, volume, seekbar</string>
+    <string name="music_settings_show_visualizer">Visualizer</string>
+    <string name="music_settings_show_visualizer_desc">Show animated visualizer instead of album artwork</string>
+    <string name="music_settings_visualizer_style">Visualizer style</string>
+    <string name="music_settings_vis_blob">Blob</string>
+    <string name="music_settings_vis_bars">Bars</string>
+    <string name="music_settings_vis_wave">Wave</string>
+    <string name="music_settings_vis_circular">Circular</string>
+    <string name="music_settings_vis_pulse">Pulse</string>
+    <string name="music_settings_live_lyric_strip">Live lyric strip</string>
+    <string name="music_settings_live_lyric_strip_desc">Show the active synced lyric line above the seekbar</string>
+    <string name="music_settings_volume_slider">Volume slider</string>
+    <string name="music_settings_volume_slider_desc">Show the media volume slider on the Now Playing screen</string>
+    <string name="music_settings_wavy_seekbar">Wavy seekbar</string>
+    <string name="music_settings_wavy_seekbar_desc">Use the wavy progress bar instead of a flat bar</string>
 </resources>

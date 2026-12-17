@@ -17,6 +17,7 @@ import com.mpx.player.domain.settings.TransportClusterStyle
 import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
 import com.mpx.player.domain.settings.DEFAULT_MUSIC_EQ_BANDS
 import com.mpx.player.domain.settings.MusicEqPreset
+import com.mpx.player.domain.settings.MusicVisualizerStyle
 
 /**
  * SharedPreferences implementation. Simple, real persistence with no
@@ -204,6 +205,11 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             playerSeekBarPosition = prefs.getString("player_seek_bar_position", PlayerSeekBarPosition.ABOVE_CONTROLS.id) ?: PlayerSeekBarPosition.ABOVE_CONTROLS.id,
             playerControlsBackdrop = prefs.getString("player_controls_backdrop", PlayerControlsBackdrop.MINIMAL.id) ?: PlayerControlsBackdrop.MINIMAL.id,
             controlsAutoHideSeconds = prefs.getInt("controls_auto_hide_seconds", 3),
+            musicShowVisualizer = prefs.getBoolean("music_show_visualizer", true),
+            musicVisualizerStyle = prefs.getString("music_visualizer_style", MusicVisualizerStyle.BLOB.id) ?: MusicVisualizerStyle.BLOB.id,
+            musicLiveLyricStrip = prefs.getBoolean("music_live_lyric_strip", true),
+            musicVolumeSlider = prefs.getBoolean("music_volume_slider", false),
+            musicWavySeekBar = prefs.getBoolean("music_wavy_seekbar", true),
             musicEqEnabled = prefs.getBoolean("music_eq_enabled", false),
             musicEqPreset = prefs.getString("music_eq_preset", MusicEqPreset.FLAT.id) ?: MusicEqPreset.FLAT.id,
             musicEqBands = prefs.getString("music_eq_bands", DEFAULT_MUSIC_EQ_BANDS) ?: DEFAULT_MUSIC_EQ_BANDS,
@@ -372,6 +378,11 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("player_seek_bar_position", settings.playerSeekBarPosition)
             .putString("player_controls_backdrop", settings.playerControlsBackdrop)
             .putInt("controls_auto_hide_seconds", settings.controlsAutoHideSeconds)
+            .putBoolean("music_show_visualizer", settings.musicShowVisualizer)
+            .putString("music_visualizer_style", settings.musicVisualizerStyle)
+            .putBoolean("music_live_lyric_strip", settings.musicLiveLyricStrip)
+            .putBoolean("music_volume_slider", settings.musicVolumeSlider)
+            .putBoolean("music_wavy_seekbar", settings.musicWavySeekBar)
             .putBoolean("music_eq_enabled", settings.musicEqEnabled)
             .putString("music_eq_preset", settings.musicEqPreset)
             .putString("music_eq_bands", settings.musicEqBands)

@@ -7,6 +7,20 @@ import java.util.Locale
  * and `af` audio filter chain construction.
  */
 
+enum class MusicVisualizerStyle(val id: String) {
+    BLOB("blob"),
+    BARS("bars"),
+    WAVE("wave"),
+    CIRCULAR("circular"),
+    PULSE("pulse"),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): MusicVisualizerStyle =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: BLOB
+    }
+}
+
 val MUSIC_EQ_FREQUENCIES_HZ: List<Int> = listOf(
     31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000,
 )

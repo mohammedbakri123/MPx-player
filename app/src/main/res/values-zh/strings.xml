@@ -1166,4 +1166,20 @@
     <string name="player_seekbar_style_standard">标准</string>
     <string name="player_seekbar_style_slim">纤细</string>
     <string name="player_live_badge">直播</string>
+    <string name="settings_category_music_player">音乐播放器</string>
+    <string name="settings_category_music_player_sub">可视化、歌词、音量、进度条</string>
+    <string name="music_settings_show_visualizer">音频可视化</string>
+    <string name="music_settings_show_visualizer_desc">显示动态可视化效果以替代专辑封面</string>
+    <string name="music_settings_visualizer_style">可视化样式</string>
+    <string name="music_settings_vis_blob">网格球</string>
+    <string name="music_settings_vis_bars">频谱柱</string>
+    <string name="music_settings_vis_wave">波形</string>
+    <string name="music_settings_vis_circular">环形</string>
+    <string name="music_settings_vis_pulse">脉冲</string>
+    <string name="music_settings_live_lyric_strip">实时歌词条</string>
+    <string name="music_settings_live_lyric_strip_desc">在进度条上方显示当前同步歌词</string>
+    <string name="music_settings_volume_slider">音量滑块</string>
+    <string name="music_settings_volume_slider_desc">在正在播放页面显示媒体音量滑块</string>
+    <string name="music_settings_wavy_seekbar">波浪进度条</string>
+    <string name="music_settings_wavy_seekbar_desc">使用波浪进度条而不是平滑直线进度条</string>
 </resources>

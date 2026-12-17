@@ -1166,4 +1166,20 @@
     <string name="player_seekbar_style_standard">Estándar</string>
     <string name="player_seekbar_style_slim">Delgado</string>
     <string name="player_live_badge">EN VIVO</string>
+    <string name="settings_category_music_player">Reproductor de música</string>
+    <string name="settings_category_music_player_sub">Visualizador, letras, volumen, barra de progreso</string>
+    <string name="music_settings_show_visualizer">Visualizador</string>
+    <string name="music_settings_show_visualizer_desc">Mostrar el visualizador animado en lugar de la carátula</string>
+    <string name="music_settings_visualizer_style">Estilo del visualizador</string>
+    <string name="music_settings_vis_blob">Esfera</string>
+    <string name="music_settings_vis_bars">Barras</string>
+    <string name="music_settings_vis_wave">Onda</string>
+    <string name="music_settings_vis_circular">Circular</string>
+    <string name="music_settings_vis_pulse">Pulso</string>
+    <string name="music_settings_live_lyric_strip">Línea de letra en vivo</string>
+    <string name="music_settings_live_lyric_strip_desc">Mostrar la línea de letra sincronizada sobre la barra de progreso</string>
+    <string name="music_settings_volume_slider">Control de volumen</string>
+    <string name="music_settings_volume_slider_desc">Mostrar el control deslizante de volumen en la pantalla de reproducción</string>
+    <string name="music_settings_wavy_seekbar">Barra ondulada</string>
+    <string name="music_settings_wavy_seekbar_desc">Usar la barra de progreso ondulada en lugar de una barra plana</string>
 </resources>

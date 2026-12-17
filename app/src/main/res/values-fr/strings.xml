@@ -1166,4 +1166,20 @@
     <string name="player_seekbar_style_standard">Standard</string>
     <string name="player_seekbar_style_slim">Fin</string>
     <string name="player_live_badge">DIRECT</string>
+    <string name="settings_category_music_player">Lecteur de musique</string>
+    <string name="settings_category_music_player_sub">Visualiseur, paroles, volume, barre de progression</string>
+    <string name="music_settings_show_visualizer">Visualiseur</string>
+    <string name="music_settings_show_visualizer_desc">Afficher le visualiseur animé à la place de la pochette</string>
+    <string name="music_settings_visualizer_style">Style du visualiseur</string>
+    <string name="music_settings_vis_blob">Sphère</string>
+    <string name="music_settings_vis_bars">Barres</string>
+    <string name="music_settings_vis_wave">Onde</string>
+    <string name="music_settings_vis_circular">Circulaire</string>
+    <string name="music_settings_vis_pulse">Impulsion</string>
+    <string name="music_settings_live_lyric_strip">Bandeau de paroles</string>
+    <string name="music_settings_live_lyric_strip_desc">Afficher la ligne de paroles synchronisée au-dessus de la barre</string>
+    <string name="music_settings_volume_slider">Curseur de volume</string>
+    <string name="music_settings_volume_slider_desc">Afficher le curseur de volume dans l\'écran Lecture en cours</string>
+    <string name="music_settings_wavy_seekbar">Barre ondulée</string>
+    <string name="music_settings_wavy_seekbar_desc">Utiliser la barre de progression ondulée au lieu d\'une barre plate</string>
 </resources>
