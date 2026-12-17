@@ -46,7 +46,22 @@ internal object PlayerGestureThresholds {
     const val VERTICAL_DOMINANCE_RATIO = 1.25f
     const val HORIZONTAL_SEEK_MS_PER_DP = 200f
     const val MIN_COMMIT_SEEK_DELTA_MS = 250L
+    const val SPEED_LOCK_THRESHOLD_DP = 60f
     val LONG_PRESS_SPEED_PRESETS = listOf(0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f)
+}
+
+fun nearestLongPressSpeedIndex(speed: Float): Int {
+    val presets = PlayerGestureThresholds.LONG_PRESS_SPEED_PRESETS
+    var bestIndex = 0
+    var bestDiff = Float.MAX_VALUE
+    for (i in presets.indices) {
+        val diff = abs(presets[i] - speed)
+        if (diff < bestDiff) {
+            bestDiff = diff
+            bestIndex = i
+        }
+    }
+    return bestIndex
 }
 
 fun resolvePlayerTapZone(x: Float, width: Float): PlayerTapZone {
@@ -176,10 +191,12 @@ fun setMediaVolume(audioManager: AudioManager?, targetVolume: Int, minVolume: In
     }
 }
 
-fun formatMultiplier(value: Float): String {
+fun formatSpeedNumber(value: Float): String {
     val rounded = (value * 100).roundToInt() / 100f
-    return rounded.toString().removeSuffix(".0") + "×"
+    return rounded.toString().removeSuffix(".0")
 }
+
+fun formatMultiplier(value: Float): String = formatSpeedNumber(value) + "×"
 
 /**
  * State holder for player touch, drag, and pinch gestures (§6).
@@ -219,6 +236,9 @@ class PlayerGestureState(
     var isLongPress2x by mutableStateOf(false)
     var longPressSpeed by mutableFloatStateOf(2.0f)
     var isLongPressSpeedSwiping by mutableStateOf(false)
+    var isLongPressSpeedLocked by mutableStateOf(false)
+    var speedLockFeedbackText by mutableStateOf<String?>(null)
+    var hideSpeedLockFeedbackJob by mutableStateOf<Job?>(null)
 
     var showZoomIndicator by mutableStateOf(false)
     var zoomDisplayText by mutableStateOf("")

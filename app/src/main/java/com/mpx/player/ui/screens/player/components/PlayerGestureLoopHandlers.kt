@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.unit.dp
+import com.mpx.player.R
 import com.mpx.player.ui.screens.player.PlayerViewModel
 import com.mpx.player.ui.screens.player.state.DragGestureMode
 import com.mpx.player.ui.screens.player.state.PlayerGestureState
@@ -19,6 +20,7 @@ import com.mpx.player.ui.screens.player.state.formatMultiplier
 import com.mpx.player.ui.screens.player.state.getScreenBrightness
 import com.mpx.player.ui.screens.player.state.isInEdgeExclusionZone
 import com.mpx.player.ui.screens.player.state.isValidDoubleTapPair
+import com.mpx.player.ui.screens.player.state.nearestLongPressSpeedIndex
 import com.mpx.player.ui.screens.player.state.resolvePlayerTapZone
 import com.mpx.player.ui.screens.player.state.triggerSideSeek
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +53,18 @@ internal data class GestureEnv(
     val doubleTapSlopPx: Float,
 )
 
+private fun showSpeedLockFeedback(message: String, env: GestureEnv) {
+    val gestureState = env.gestureState
+    gestureState.hideSpeedLockFeedbackJob?.cancel()
+    gestureState.speedLockFeedbackText = message
+    if (env.scope.isActive) {
+        gestureState.hideSpeedLockFeedbackJob = env.scope.launch {
+            delay(1200)
+            gestureState.speedLockFeedbackText = null
+        }
+    }
+}
+
 internal suspend fun AwaitPointerEventScope.runLongPress2x(
     anchorDown: PointerInputChange,
     env: GestureEnv,
@@ -58,8 +72,11 @@ internal suspend fun AwaitPointerEventScope.runLongPress2x(
     val width = size.width.toFloat()
     val height = size.height.toFloat()
     val liveState = env.viewModel.playbackState.value
+    val liveSettings = env.viewModel.settings.value
+    val holdSpeed = liveSettings.holdForMultipleSpeed
     val inDragEdge = isInEdgeExclusionZone(anchorDown.position, width, height, env.dragEdgeMarginPx)
-    if (!env.viewModel.settings.value.gesturesEnabled ||
+    if (!liveSettings.gesturesEnabled ||
+        holdSpeed <= 0f ||
         inDragEdge ||
         liveState.currentItem == null ||
         liveState.isPreparing
@@ -68,17 +85,25 @@ internal suspend fun AwaitPointerEventScope.runLongPress2x(
         return
     }
     env.gestureState.clearSideSeek()
+    env.gestureState.hideSpeedLockFeedbackJob?.cancel()
+    env.gestureState.speedLockFeedbackText = null
+
     val previousSpeed = liveState.speed
     val presets = PlayerGestureThresholds.LONG_PRESS_SPEED_PRESETS
-    val startIndex = presets.indexOfFirst { kotlin.math.abs(it - 2.0f) < 0.01f }.coerceAtLeast(0)
+    val startIndex = nearestLongPressSpeedIndex(holdSpeed)
     var currentSpeed = presets[startIndex]
     val startX = anchorDown.position.x
+    val startY = anchorDown.position.y
     val swipeActivationPx = 12.dp.toPx()
     val stepWidthPx = 44.dp.toPx()
+    val speedLockThresholdPx = PlayerGestureThresholds.SPEED_LOCK_THRESHOLD_DP.dp.toPx()
+    var isSpeedLocked = false
+    var lockPeakY = startY
 
     env.viewModel.setSpeed(currentSpeed)
     env.gestureState.longPressSpeed = currentSpeed
     env.gestureState.isLongPressSpeedSwiping = false
+    env.gestureState.isLongPressSpeedLocked = false
     env.gestureState.isLongPress2x = true
     try {
         while (true) {
@@ -88,6 +113,32 @@ internal suspend fun AwaitPointerEventScope.runLongPress2x(
                 break
             }
             val deltaX = change.position.x - startX
+            val deltaY = change.position.y - startY
+
+            if (!isSpeedLocked && deltaY < -speedLockThresholdPx) {
+                isSpeedLocked = true
+                lockPeakY = change.position.y
+                env.gestureState.isLongPressSpeedLocked = true
+                showSpeedLockFeedback(
+                    env.context.getString(R.string.player_speed_gesture_locked),
+                    env,
+                )
+            } else if (isSpeedLocked) {
+                lockPeakY = minOf(lockPeakY, change.position.y)
+                if (change.position.y - lockPeakY > speedLockThresholdPx) {
+                    isSpeedLocked = false
+                    env.gestureState.isLongPressSpeedLocked = false
+                    env.viewModel.setSpeed(previousSpeed)
+                    showSpeedLockFeedback(
+                        env.context.getString(R.string.player_speed_gesture_restored),
+                        env,
+                    )
+                    change.consume()
+                    awaitUpOrCancel(anchorDown.id)
+                    break
+                }
+            }
+
             if (!env.gestureState.isLongPressSpeedSwiping && kotlin.math.abs(deltaX) >= swipeActivationPx) {
                 env.gestureState.isLongPressSpeedSwiping = true
             }
@@ -99,15 +150,22 @@ internal suspend fun AwaitPointerEventScope.runLongPress2x(
                     currentSpeed = targetSpeed
                     env.viewModel.setSpeed(currentSpeed)
                     env.gestureState.longPressSpeed = currentSpeed
+                    if (env.gestureState.speedLockFeedbackText != null) {
+                        env.gestureState.hideSpeedLockFeedbackJob?.cancel()
+                        env.gestureState.speedLockFeedbackText = null
+                    }
                 }
             }
             change.consume()
         }
     } finally {
-        env.viewModel.setSpeed(previousSpeed)
+        if (!isSpeedLocked) {
+            env.viewModel.setSpeed(previousSpeed)
+        }
         env.gestureState.isLongPress2x = false
         env.gestureState.isLongPressSpeedSwiping = false
-        env.gestureState.longPressSpeed = 2.0f
+        env.gestureState.isLongPressSpeedLocked = false
+        env.gestureState.longPressSpeed = presets[startIndex]
     }
 }
 

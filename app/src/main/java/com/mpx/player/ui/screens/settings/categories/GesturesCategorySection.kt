@@ -15,7 +15,9 @@ import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.SettingsSubheader
 import com.mpx.player.ui.screens.settings.components.ToggleRow
+import com.mpx.player.ui.screens.player.state.formatMultiplier
 import com.mpx.player.ui.theme.MpxTheme
+import kotlin.math.abs
 
 @Composable
 fun GesturesCategorySection(
@@ -54,6 +56,28 @@ fun GesturesCategorySection(
                 },
                 selected = settings.doubleTapSeekSeconds,
                 onSelect = { seconds -> onUpdate(settings.copy(doubleTapSeekSeconds = seconds)) },
+            )
+        }
+
+        val holdSpeedOptions = listOf(0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f)
+        val selectedHoldSpeed = if (settings.holdForMultipleSpeed <= 0f) {
+            0f
+        } else {
+            holdSpeedOptions.filter { it > 0f }.minByOrNull { abs(it - settings.holdForMultipleSpeed) } ?: 2.0f
+        }
+        SettingsSubheader(text = stringResource(R.string.pref_gesture_hold_speed_title))
+        SettingsGroupCard {
+            SettingsChoicePillRow(
+                options = holdSpeedOptions.map { speed ->
+                    val label = if (speed <= 0f) {
+                        stringResource(R.string.player_state_off)
+                    } else {
+                        formatMultiplier(speed)
+                    }
+                    speed to label
+                },
+                selected = selectedHoldSpeed,
+                onSelect = { speed -> onUpdate(settings.copy(holdForMultipleSpeed = speed)) },
             )
         }
 

@@ -172,6 +172,8 @@ data class AppSettings(
     val hiddenPlayerTransportIds: String = "",
     // Double-tap seek amount in seconds (#158, mpvEx parity): 5/10/15/30.
     val doubleTapSeekSeconds: Int = 10,
+    // Long-press hold speed multiplier (0f = Off, default 2.0f).
+    val holdForMultipleSpeed: Float = 2.0f,
     // Issue #430-433: Advanced settings (mpvEx parity) — the picked
     // mpv config folder URI, the cached mpv.conf/input.conf editor
     // text, and the Lua scripts toggle (on = mpv default).
