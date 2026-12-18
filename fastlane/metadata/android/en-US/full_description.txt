@@ -2,7 +2,8 @@ MPx Player is a free, open-source media player for Android, built
 in native Kotlin with Jetpack Compose and powered by mpv for
 playback.
 
-No ads. No tracking. Your files stay on your device.
+No ads. No tracking. Local playback works completely offline;
+network features are optional and only active when you use them.
 
 Features:
 - Local video and music, folders, playlists, history and favourites
@@ -11,5 +12,10 @@ Features:
 - Media Information: codec, resolution, FPS, bitrate, audio and
   subtitle tracks, from the player or by long-pressing a video
 - Picture-in-Picture, double-tap to skip, resume where you left off
-- Play a video straight from a pasted URL
 - True-black dark theme + light theme, translated into 9 languages
+
+Optional network features:
+- Play YouTube videos and direct stream URLs
+- Browse WebDAV and plain HTTP(S) folders in the Network tab
+- Fetch online synced lyrics from LRCLIB
+- Stream local media to other devices on your local network (LAN casting)

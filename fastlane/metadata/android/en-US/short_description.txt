@@ -1,1 +1,1 @@
-Free, open-source media player for Android, powered by mpv.
+Free, open-source local & network media player for Android, powered by mpv.

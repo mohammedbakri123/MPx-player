@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -174,6 +175,27 @@ android {
     }
     lint {
         checkReleaseBuilds = false
+    }
+}
+
+// Per-ABI versionCode offsets so both armeabi-v7a and arm64-v8a split APKs
+// ship with distinct, strictly increasing versionCodes (base * 10 + offset):
+// armeabi-v7a -> +1, arm64-v8a -> +2 (arm64-v8a stays higher so 64-bit devices
+// always prefer it over 32-bit). Matches mpvKt's AGP 9 androidComponents pattern.
+val abiVersionOffsets = mapOf(
+    "armeabi-v7a" to 1,
+    "arm64-v8a" to 2,
+)
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters
+                .find { it.filterType == FilterConfiguration.FilterType.ABI }
+                ?.identifier
+            val baseCode = output.versionCode.orNull ?: releaseVersionCode
+            val offset = abiVersionOffsets[abi] ?: 0
+            output.versionCode.set(baseCode * 10 + offset)
+        }
     }
 }
 

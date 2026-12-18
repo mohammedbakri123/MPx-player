@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import android.view.Surface
 import com.mpx.player.playback.MpvFdOpener
+import com.mpx.player.network.YouTubeStreamExtractor
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.util.SubtitleUtils
 
@@ -172,8 +173,24 @@ internal class MpvMediaLoader(
         }
     }
 
+    private fun applyStreamHttpHeaders(uri: String) {
+        val isGoogleVideo = uri.contains(".googlevideo.com", ignoreCase = true)
+        try {
+            if (isGoogleVideo) {
+                port.setPropertyString("user-agent", YouTubeStreamExtractor.USER_AGENT)
+                port.setPropertyString("referrer", "https://www.youtube.com/")
+            } else {
+                port.setPropertyString("user-agent", "")
+                port.setPropertyString("referrer", "")
+            }
+        } catch (_: Exception) {
+            // Non-fatal on mocked/uninitialized ports
+        }
+    }
+
     private fun issueLoadFileCommand(uri: String, resumeMs: Long) {
         try {
+            applyStreamHttpHeaders(uri)
             port.command("playlist-clear")
             if (resumeMs > 0L) {
                 val startSec = (resumeMs / 1000.0).toString()

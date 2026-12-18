@@ -1,0 +1,5 @@
+- Replaced MANAGE_EXTERNAL_STORAGE with a one-time Storage Access Framework folder grant for automatic subtitle detection and in-app subtitle browsing
+- Fixed automatic sibling subtitle detection on Android 10 (scoped storage)
+- Improved YouTube stream playback headers in mpv to prevent googlevideo.com HTTP 403 errors
+- Added distinct per-ABI versionCodes so both arm64-v8a and 32-bit armeabi-v7a APKs ship on F-Droid
+- Updated F-Droid store description and added launcher icon metadata

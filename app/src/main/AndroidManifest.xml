@@ -18,14 +18,9 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-    <!-- Subtitle auto-detect + in-app subtitle browser: on Android 11+
-         listing a folder only sees subtitle files with All files
-         access — the same access MX Player asks for to find subtitles
-         next to videos. The user grants it in Settings (there is no
-         runtime prompt for it); without it the folder scan finds
-         nothing and the manual system picker still works. MPx is
-         distributed from GitHub, not the Play Store. -->
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- Subtitle auto-detect + in-app subtitle browser on Android 10+ uses
+         a one-time Storage Access Framework folder grant (ACTION_OPEN_DOCUMENT_TREE)
+         rather than MANAGE_EXTERNAL_STORAGE. -->
 
     <!-- Android TV support: allow installation on non-touch TV devices and
          declare optional Leanback launcher compatibility. -->

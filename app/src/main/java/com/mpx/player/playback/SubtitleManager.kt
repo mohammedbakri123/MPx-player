@@ -262,16 +262,25 @@ class SubtitleManager(
         if (!fileAccess.hasAllFilesAccess()) return
         if (!autoDetectAttemptedIds.add(item.id)) return
         scope.launch(ioDispatcher) {
-            val siblings = fileAccess.findSiblings(videoPath)
-            if (siblings.isEmpty()) return@launch
+            val uriFinder = fileAccess.findSiblingUris
+            val uriValidator = fileAccess.validateSiblingUri
+            val validatedList = if (uriFinder != null && uriValidator != null) {
+                val uris = uriFinder(videoPath)
+                if (uris.isEmpty()) return@launch
+                uris.asReversed().mapNotNull { uriValidator(it) }
+            } else {
+                val siblings = fileAccess.findSiblings(videoPath)
+                if (siblings.isEmpty()) return@launch
+                siblings.asReversed().mapNotNull { fileAccess.validateSibling(it) }
+            }
+            if (validatedList.isEmpty()) return@launch
             withContext(Dispatchers.Main) {
                 val current = host.currentItem ?: return@withContext
                 if (current.id != item.id) return@withContext
                 if (current.externalSubtitles.isNotEmpty()) return@withContext
                 // Worst-first: the engine selects the last sub-added
                 // track, so the best match must be added last.
-                for (file in siblings.asReversed()) {
-                    val validated = fileAccess.validateSibling(file) ?: continue
+                for (validated in validatedList) {
                     loadExternalSubtitle(
                         uriString = validated.first,
                         displayName = validated.second,
@@ -393,10 +402,23 @@ class SubtitleManager(
                 detectCodepage = { uriString ->
                     SubtitleUtils.detectSubtitleCodepage(context, Uri.parse(uriString))
                 },
-                hasAllFilesAccess = { SubtitleSiblingFinder.hasAllFilesAccess(context) },
+                hasAllFilesAccess = { SubtitleSiblingFinder.hasAnySubtitleFolderGrant(context) },
                 findSiblings = SubtitleSiblingFinder::findSiblings,
                 validateSibling = { file ->
                     val uri = Uri.fromFile(file)
+                    when (val validation = SubtitleUtils.validateSubtitleFile(context, uri)) {
+                        is SubtitleValidationResult.Supported -> Triple(
+                            validation.uri.toString(),
+                            validation.displayName,
+                            validation.mimeType,
+                        )
+                        is SubtitleValidationResult.Unsupported -> null
+                    }
+                },
+                findSiblingUris = { videoPath ->
+                    SubtitleSiblingFinder.findSiblingUris(context, videoPath)
+                },
+                validateSiblingUri = { uri ->
                     when (val validation = SubtitleUtils.validateSubtitleFile(context, uri)) {
                         is SubtitleValidationResult.Supported -> Triple(
                             validation.uri.toString(),
@@ -420,5 +442,7 @@ class SubtitleManager(
         val hasAllFilesAccess: () -> Boolean,
         val findSiblings: (videoPath: String) -> List<File>,
         val validateSibling: (file: File) -> Triple<String, String, String>?,
+        val findSiblingUris: ((videoPath: String) -> List<Uri>)? = null,
+        val validateSiblingUri: ((uri: Uri) -> Triple<String, String, String>?)? = null,
     )
 }
