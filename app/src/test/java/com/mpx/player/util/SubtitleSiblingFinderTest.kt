@@ -100,4 +100,39 @@ class SubtitleSiblingFinderTest {
         val missing = File(tempDir, "MissingDir")
         assertNull(SubtitleSiblingFinder.listSubtitleDir(missing))
     }
+
+    @Test
+    fun `toExternalStorageDocumentId maps primary and removable storage paths`() {
+        assertEquals(
+            "primary:",
+            SubtitleSiblingFinder.toExternalStorageDocumentId("/storage/emulated/0"),
+        )
+        assertEquals(
+            "primary:Movies/Anime",
+            SubtitleSiblingFinder.toExternalStorageDocumentId("/storage/emulated/0/Movies/Anime/"),
+        )
+        assertEquals(
+            "1A2B-3C4D:Videos",
+            SubtitleSiblingFinder.toExternalStorageDocumentId("/storage/1A2B-3C4D/Videos"),
+        )
+        assertNull(SubtitleSiblingFinder.toExternalStorageDocumentId("/data/local/tmp"))
+    }
+
+    @Test
+    fun `treeCoversDocumentId matches exact folder, subfolders, and volume root`() {
+        assertTrue(SubtitleSiblingFinder.treeCoversDocumentId("primary:Movies", "primary:Movies"))
+        assertTrue(SubtitleSiblingFinder.treeCoversDocumentId("primary:Movies", "primary:Movies/Anime"))
+        assertTrue(SubtitleSiblingFinder.treeCoversDocumentId("primary:", "primary:Download"))
+        assertFalse(SubtitleSiblingFinder.treeCoversDocumentId("primary:Movies", "primary:Movies2"))
+        assertFalse(SubtitleSiblingFinder.treeCoversDocumentId("primary:Movies", "1A2B-3C4D:Movies"))
+    }
+
+    @Test
+    fun `isSubtitleName matches supported subtitle extensions`() {
+        assertTrue(SubtitleSiblingFinder.isSubtitleName("video.srt"))
+        assertTrue(SubtitleSiblingFinder.isSubtitleName("video.en.ASS"))
+        assertTrue(SubtitleSiblingFinder.isSubtitleName("video.vtt"))
+        assertFalse(SubtitleSiblingFinder.isSubtitleName("video.mp4"))
+        assertFalse(SubtitleSiblingFinder.isSubtitleName(".srt"))
+    }
 }

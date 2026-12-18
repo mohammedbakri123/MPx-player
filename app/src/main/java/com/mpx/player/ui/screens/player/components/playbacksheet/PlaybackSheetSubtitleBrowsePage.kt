@@ -1,13 +1,12 @@
 package com.mpx.player.ui.screens.player.components.playbacksheet
 
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.Lifecycle
-import androidx.compose.runtime.DisposableEffect
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings
+import android.os.Build
+import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,13 +56,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * MX-style subtitle file browser: lists the subtitle files in the
- * current video's folder (starting there, like MX's Open), with
- * subfolders to walk into and a ".." row to go up. Tapping a file
- * loads it exactly like a system-picker pick. When the folder cannot
- * be listed (no All files access on Android 11+) the page says so and
- * offers the grant; the system picker stays as the fallback at the
- * bottom for subtitles living anywhere else.
+ * MX-style subtitle file browser: lists subtitle files in the current video's folder,
+ * with subfolders to walk into and a ".." row to go up.
+ *
+ * On Android 10+ (API 29+), uses a one-time Storage Access Framework folder grant
+ * (`ACTION_OPEN_DOCUMENT_TREE`) so MPx can list and auto-detect `.srt`/`.ass`/`.vtt`
+ * files without `MANAGE_EXTERNAL_STORAGE`. On Android 9 and below, lists via `java.io.File`.
  */
 @Composable
 internal fun PlaybackSheetSubtitleBrowsePage(
@@ -72,49 +71,84 @@ internal fun PlaybackSheetSubtitleBrowsePage(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val useSaf = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
     val startDir = remember(state.currentItem?.id) {
         state.currentItem?.filePath?.let { File(it).parentFile }
     }
+    var grantRevision by remember { mutableIntStateOf(0) }
+
+    // Legacy File browsing state (API < 29)
     var currentDir by remember(state.currentItem?.id) { mutableStateOf(startDir) }
-    var entries by remember { mutableStateOf<List<SubtitleSiblingFinder.BrowserEntry>?>(null) }
+    var fileEntries by remember { mutableStateOf<List<SubtitleSiblingFinder.BrowserEntry>?>(null) }
+
+    // SAF browsing state (API 29+)
+    var activeTreeUri by remember(state.currentItem?.id) { mutableStateOf<Uri?>(null) }
+    var treeRootDocId by remember(state.currentItem?.id) { mutableStateOf<String?>(null) }
+    var currentSafDocId by remember(state.currentItem?.id) { mutableStateOf<String?>(null) }
+    var safEntries by remember { mutableStateOf<List<SubtitleSiblingFinder.SafBrowserEntry>?>(null) }
     var loading by remember { mutableStateOf(true) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var hasAccess by remember { mutableStateOf(SubtitleSiblingFinder.hasAllFilesAccess(context)) }
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasAccess = SubtitleSiblingFinder.hasAllFilesAccess(context)
+
+    val treeLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { treeUri ->
+        if (treeUri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    treeUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
             }
+            val rootId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+            activeTreeUri = treeUri
+            treeRootDocId = rootId
+            currentSafDocId = startDir?.absolutePath
+                ?.let { SubtitleSiblingFinder.findMatchingTreeUri(context, it)?.second }
+                ?: rootId
+            grantRevision++
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(currentDir, hasAccess) {
-        val dir = currentDir
+    // Resolve an existing persisted SAF grant covering the video's folder
+    LaunchedEffect(state.currentItem?.id, grantRevision) {
+        if (useSaf && activeTreeUri == null) {
+            val match = startDir?.absolutePath?.let { SubtitleSiblingFinder.findMatchingTreeUri(context, it) }
+            if (match != null) {
+                activeTreeUri = match.first
+                treeRootDocId = runCatching { DocumentsContract.getTreeDocumentId(match.first) }.getOrNull()
+                currentSafDocId = match.second
+            }
+        }
+    }
+
+    val hasAccess = if (useSaf) {
+        activeTreeUri != null && currentSafDocId != null
+    } else {
+        true
+    }
+
+    LaunchedEffect(useSaf, currentDir, activeTreeUri, currentSafDocId, grantRevision) {
         loading = true
-        entries = withContext(Dispatchers.IO) {
-            dir?.let { SubtitleSiblingFinder.listSubtitleDir(it) }
+        if (useSaf) {
+            val tree = activeTreeUri
+            val docId = currentSafDocId
+            safEntries = if (tree != null && docId != null) {
+                withContext(Dispatchers.IO) {
+                    SubtitleSiblingFinder.listSafSubtitleDir(context, tree, docId)
+                }
+            } else {
+                null
+            }
+        } else {
+            val dir = currentDir
+            fileEntries = withContext(Dispatchers.IO) {
+                dir?.let { SubtitleSiblingFinder.listSubtitleDir(it) }
+            }
         }
         loading = false
     }
 
-    fun openAllFilesSettings() {
-        try {
-            context.startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                    Uri.parse("package:${context.packageName}"),
-                ),
-            )
-        } catch (_: Exception) {
-            // A ROM without that settings page: the system picker
-            // below still works, so there is nothing else to do.
-        }
-    }
-
-    fun pickFile(file: File) {
-        when (val validation = SubtitleUtils.validateSubtitleFile(context, Uri.fromFile(file))) {
+    fun pickUri(uri: Uri) {
+        when (val validation = SubtitleUtils.validateSubtitleFile(context, uri)) {
             is SubtitleValidationResult.Supported -> {
                 playbackController.loadExternalSubtitle(
                     uri = validation.uri,
@@ -129,9 +163,15 @@ internal fun PlaybackSheetSubtitleBrowsePage(
         }
     }
 
+    val headerPath = if (useSaf) {
+        currentSafDocId?.substringAfter(':', "")?.ifEmpty { "/" } ?: (startDir?.absolutePath ?: "")
+    } else {
+        currentDir?.absolutePath ?: ""
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = currentDir?.absolutePath ?: "",
+            text = headerPath,
             style = MaterialTheme.typography.bodySmall,
             color = MpxTheme.colors.textSecondary,
             maxLines = 1,
@@ -160,7 +200,14 @@ internal fun PlaybackSheetSubtitleBrowsePage(
                         lineHeight = 18.sp,
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedButton(onClick = { openAllFilesSettings() }) {
+                    OutlinedButton(
+                        onClick = {
+                            val initialUri = startDir?.absolutePath?.let {
+                                SubtitleSiblingFinder.buildInitialTreeUri(it)
+                            }
+                            treeLauncher.launch(initialUri)
+                        },
+                    ) {
                         Text(
                             text = stringResource(R.string.player_subtitle_all_files_allow),
                             fontWeight = FontWeight.Bold,
@@ -177,72 +224,155 @@ internal fun PlaybackSheetSubtitleBrowsePage(
                 color = MpxTheme.colors.textSecondary,
                 fontSize = 12.sp,
             )
-        } else if (entries == null) {
-            Text(
-                text = stringResource(R.string.player_subtitle_browse_unavailable),
-                color = MpxTheme.colors.textSecondary,
-                fontSize = 12.sp,
-            )
-        } else {
-            val listed = entries ?: emptyList()
-            if (currentDir?.parentFile != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { currentDir = currentDir?.parentFile }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowUpward,
-                        contentDescription = null,
-                        tint = MpxTheme.colors.textSecondary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
+        } else if (useSaf) {
+            val listed = safEntries
+            if (listed == null) {
+                if (hasAccess) {
                     Text(
-                        text = "..",
-                        color = MpxTheme.colors.textPrimary,
-                        fontWeight = FontWeight.Bold,
+                        text = stringResource(R.string.player_subtitle_browse_unavailable),
+                        color = MpxTheme.colors.textSecondary,
+                        fontSize = 12.sp,
                     )
                 }
-            }
-            if (listed.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.player_subtitle_browse_empty),
-                    color = MpxTheme.colors.textSecondary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
             } else {
-                listed.forEach { entry ->
+                val docId = currentSafDocId
+                val rootId = treeRootDocId
+                val canGoUp = docId != null && rootId != null && !docId.equals(rootId, ignoreCase = true)
+                if (canGoUp && docId != null) {
+                    val parentDocId = if (docId.contains('/')) {
+                        docId.substringBeforeLast('/')
+                    } else {
+                        rootId
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                if (entry.isDirectory) {
-                                    currentDir = entry.file
-                                } else {
-                                    pickFile(entry.file)
-                                }
-                            }
+                            .clickable { currentSafDocId = parentDocId }
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = if (entry.isDirectory) Icons.Filled.Folder else Icons.Filled.Description,
+                            imageVector = Icons.Filled.ArrowUpward,
                             contentDescription = null,
-                            tint = if (entry.isDirectory) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
+                            tint = MpxTheme.colors.textSecondary,
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = entry.file.name,
+                            text = "..",
                             color = MpxTheme.colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                            fontWeight = FontWeight.Bold,
                         )
+                    }
+                }
+                if (listed.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.player_subtitle_browse_empty),
+                        color = MpxTheme.colors.textSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                } else {
+                    listed.forEach { entry ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (entry.isDirectory) {
+                                        currentSafDocId = entry.documentId
+                                    } else {
+                                        pickUri(entry.uri)
+                                    }
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = if (entry.isDirectory) Icons.Filled.Folder else Icons.Filled.Description,
+                                contentDescription = null,
+                                tint = if (entry.isDirectory) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = entry.name,
+                                color = MpxTheme.colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            val listed = fileEntries
+            if (listed == null) {
+                Text(
+                    text = stringResource(R.string.player_subtitle_browse_unavailable),
+                    color = MpxTheme.colors.textSecondary,
+                    fontSize = 12.sp,
+                )
+            } else {
+                if (currentDir?.parentFile != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { currentDir = currentDir?.parentFile }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowUpward,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.textSecondary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "..",
+                            color = MpxTheme.colors.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                if (listed.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.player_subtitle_browse_empty),
+                        color = MpxTheme.colors.textSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                } else {
+                    listed.forEach { entry ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (entry.isDirectory) {
+                                        currentDir = entry.file
+                                    } else {
+                                        pickUri(Uri.fromFile(entry.file))
+                                    }
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = if (entry.isDirectory) Icons.Filled.Folder else Icons.Filled.Description,
+                                contentDescription = null,
+                                tint = if (entry.isDirectory) MpxTheme.colors.primary else MpxTheme.colors.textSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = entry.file.name,
+                                color = MpxTheme.colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
@@ -261,14 +391,12 @@ internal fun PlaybackSheetSubtitleBrowsePage(
             Icon(
                 imageVector = Icons.Filled.FileUpload,
                 contentDescription = null,
-                tint = MpxTheme.colors.primary,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.player_subtitle_browse_system_picker),
-                color = MpxTheme.colors.primary,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
             )
         }
     }
