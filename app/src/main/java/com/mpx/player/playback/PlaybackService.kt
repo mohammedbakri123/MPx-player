@@ -35,6 +35,7 @@ class PlaybackService : Service(), KoinComponent {
     private lateinit var artworkLoader: PlaybackArtworkLoader
 
     private var isForegroundActive = false
+    private var isMinimalForeground = false
     private var lastNotificationSnapshot: NotificationSnapshot? = null
     private var lastMediaSessionPositionMs: Long = -1L
     private var lastMediaSessionElapsedMs: Long = 0L
@@ -56,10 +57,19 @@ class PlaybackService : Service(), KoinComponent {
                     MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS,
             )
             setCallback(object : MediaSessionCompat.Callback() {
-                override fun onPlay() = playbackCoordinator.play()
+                override fun onPlay() {
+                    playbackCoordinator.play()
+                    promoteToForegroundIfNeeded()
+                }
                 override fun onPause() = playbackCoordinator.pause()
-                override fun onSkipToNext() = playbackCoordinator.skipNext()
-                override fun onSkipToPrevious() = playbackCoordinator.skipPrevious()
+                override fun onSkipToNext() {
+                    playbackCoordinator.skipNext()
+                    promoteToForegroundIfNeeded()
+                }
+                override fun onSkipToPrevious() {
+                    playbackCoordinator.skipPrevious()
+                    promoteToForegroundIfNeeded()
+                }
                 override fun onSeekTo(pos: Long) = playbackCoordinator.seekTo(pos)
                 override fun onStop() = stopPlaybackAndService()
             })
@@ -74,7 +84,7 @@ class PlaybackService : Service(), KoinComponent {
     }
 
     private fun promoteToForegroundIfNeeded() {
-        if (!isForegroundActive) {
+        if (!isForegroundActive || isMinimalForeground) {
             updateSessionAndNotification(
                 playbackCoordinator.playbackState.value,
                 forceForegroundIfStarting = true,
@@ -91,6 +101,7 @@ class PlaybackService : Service(), KoinComponent {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        ensureForegroundStarted()
         MediaButtonReceiver.handleIntent(mediaSession, intent)
 
         when (intent?.action) {
@@ -123,22 +134,26 @@ class PlaybackService : Service(), KoinComponent {
                         forceForegroundIfStarting = true,
                     )
                 } else {
-                    ensureForegroundBeforeStop()
                     stopForegroundInternal(removeNotification = true)
                     stopSelf()
                 }
             }
         }
+        if (isMinimalForeground) {
+            updateSessionAndNotification(playbackCoordinator.playbackState.value)
+        }
         return START_NOT_STICKY
     }
 
-    private fun ensureForegroundBeforeStop() {
+    private fun ensureForegroundStarted() {
         if (isForegroundActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         try {
             startForegroundWithMediaType(notificationHelper.buildMinimalForegroundNotification())
             isForegroundActive = true
+            isMinimalForeground = true
+            lastNotificationSnapshot = null
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to promote minimal PlaybackService before stop", e)
+            Log.w(TAG, "Unable to promote minimal PlaybackService to foreground", e)
         }
     }
 
@@ -147,7 +162,7 @@ class PlaybackService : Service(), KoinComponent {
         forceForegroundIfStarting: Boolean = false,
     ) {
         if (!playbackCoordinator.isBackgroundPlayEnabled()) {
-            if (forceForegroundIfStarting) ensureForegroundBeforeStop()
+            if (forceForegroundIfStarting) ensureForegroundStarted()
             stopForegroundInternal(removeNotification = true)
             stopSelf()
             return
@@ -155,7 +170,7 @@ class PlaybackService : Service(), KoinComponent {
 
         val currentItem = state.currentItem
         if (currentItem == null) {
-            if (forceForegroundIfStarting) ensureForegroundBeforeStop()
+            if (forceForegroundIfStarting) ensureForegroundStarted()
             if (!state.isPlaying) {
                 stopForegroundInternal(removeNotification = true)
                 stopSelf()
@@ -173,7 +188,7 @@ class PlaybackService : Service(), KoinComponent {
             hasArtwork = artwork != null,
         )
         val nowElapsed = SystemClock.elapsedRealtime()
-        val needsFullRebuild = snapshot != lastNotificationSnapshot || (forceForegroundIfStarting && !isForegroundActive)
+        val needsFullRebuild = snapshot != lastNotificationSnapshot || isMinimalForeground || (forceForegroundIfStarting && !isForegroundActive)
 
         if (!needsFullRebuild) {
             val expectedPosMs = if (lastMediaSessionPositionMs >= 0L && state.isPlaying) {
@@ -192,10 +207,11 @@ class PlaybackService : Service(), KoinComponent {
         notificationHelper.updateMediaSessionMetadata(mediaSession, currentItem, state.durationMs, artwork)
         val notification = notificationHelper.buildPlaybackNotification(mediaSession, currentItem, state.isPlaying, artwork)
 
-        if (state.isPlaying || (forceForegroundIfStarting && !isForegroundActive)) {
+        if (state.isPlaying || (forceForegroundIfStarting && (!isForegroundActive || isMinimalForeground))) {
             try {
                 startForegroundWithMediaType(notification)
                 isForegroundActive = true
+                isMinimalForeground = false
             } catch (e: Exception) {
                 Log.w(TAG, "Unable to promote PlaybackService to foreground", e)
             }
@@ -240,6 +256,7 @@ class PlaybackService : Service(), KoinComponent {
             manager.cancel(NOTIFICATION_ID)
         }
         isForegroundActive = false
+        isMinimalForeground = false
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
