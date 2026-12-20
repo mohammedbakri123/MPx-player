@@ -106,6 +106,7 @@ class MpvCoreEngineEventsAndPropertiesTest {
     private fun createEngine(
         initialDecoderMode: DecoderMode = DecoderMode.HW,
         port: MpvPort = fakePort,
+        speedExecutor: java.util.concurrent.Executor? = null,
     ): MpvCoreEngine {
         val engine = MpvCoreEngine(
             context = testContext,
@@ -113,6 +114,7 @@ class MpvCoreEngineEventsAndPropertiesTest {
             host = fakeHost,
             port = port,
             mainHandler = directHandler,
+            speedExecutor = speedExecutor,
         )
         engine.setListener(fakeListener)
         return engine
@@ -438,6 +440,24 @@ class MpvCoreEngineEventsAndPropertiesTest {
         engine.setSpeed(2.0f)
 
         assertEquals(1.2, (fakePort.recordedProperties["speed"] as Number).toDouble(), 0.001)
+    }
+
+    @Test
+    fun `setSpeed dispatches asynchronously and coalesces rapid updates to latest value`() {
+        val queued = mutableListOf<Runnable>()
+        val engine = createEngine(speedExecutor = java.util.concurrent.Executor { queued.add(it) })
+
+        engine.setSpeed(2.0f)
+        engine.setSpeed(2.5f)
+        engine.setSpeed(3.0f)
+
+        assertEquals(3.0f, engine.cachedSpeed)
+        assertEquals(3.0f, fakeListener.speed)
+        assertNull(fakePort.recordedProperties["speed"])
+        assertEquals(1, queued.size)
+
+        queued.removeAt(0).run()
+        assertEquals(3.0, (fakePort.recordedProperties["speed"] as Number).toDouble(), 0.001)
     }
 
     @Test

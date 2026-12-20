@@ -2,6 +2,7 @@ package com.mpx.player.playback.engine
 
 import com.mpx.player.playback.DecoderMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -85,5 +86,66 @@ class MpvEngineConfigTest {
     @Test
     fun `above-range zoom clamps to double size`() {
         assertEquals(1.0, MpvEngineConfig.mpvVideoZoom(3.0f), 1e-9)
+    }
+
+    // --- buildEffectiveAudioFilter ---
+
+    @Test
+    fun `pitch correction keeps scaletempo2 warm when no EQ or mpv conf override`() {
+        assertEquals(
+            "scaletempo2",
+            MpvEngineConfig.buildEffectiveAudioFilter(
+                eqFilter = "",
+                audioPitchCorrection = true,
+                userKeys = emptySet(),
+            ),
+        )
+    }
+
+    @Test
+    fun `pitch correction appends scaletempo2 after EQ filter`() {
+        assertEquals(
+            "lavfi=[equalizer=f=60:t=q:w=1.41:g=3.0],scaletempo2",
+            MpvEngineConfig.buildEffectiveAudioFilter(
+                eqFilter = "lavfi=[equalizer=f=60:t=q:w=1.41:g=3.0]",
+                audioPitchCorrection = true,
+                userKeys = emptySet(),
+            ),
+        )
+    }
+
+    @Test
+    fun `disabled pitch correction omits scaletempo2`() {
+        assertEquals(
+            "",
+            MpvEngineConfig.buildEffectiveAudioFilter(
+                eqFilter = "",
+                audioPitchCorrection = false,
+                userKeys = emptySet(),
+            ),
+        )
+    }
+
+    @Test
+    fun `user af override in mpv conf is respected when EQ is inactive`() {
+        assertNull(
+            MpvEngineConfig.buildEffectiveAudioFilter(
+                eqFilter = "",
+                audioPitchCorrection = true,
+                userKeys = setOf("af"),
+            ),
+        )
+    }
+
+    @Test
+    fun `audio-spdif in mpv conf skips scaletempo2 so passthrough is preserved`() {
+        assertEquals(
+            "",
+            MpvEngineConfig.buildEffectiveAudioFilter(
+                eqFilter = "",
+                audioPitchCorrection = true,
+                userKeys = setOf("audio-spdif"),
+            ),
+        )
     }
 }

@@ -102,6 +102,7 @@ class MpvLifecycleManagerTest {
         assertEquals("yes", optionsMap["config"])
         assertEquals("yes", optionsMap["idle"])
         assertEquals("mediacodec", optionsMap["hwdec"])
+        assertEquals("0.05", optionsMap["audio-buffer"])
 
         // Verify runtime force-window set to no
         assertEquals("no", fakePort.recordedProperties["force-window"])

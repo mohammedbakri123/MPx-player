@@ -88,8 +88,12 @@ internal class MpvLifecycleManager(
             if ("gpu-context" !in userKeys) setOption("gpu-context", "android")
             if ("opengl-es" !in userKeys) setOption("opengl-es", "yes")
             if ("ao" !in userKeys) setOption("ao", "audiotrack,opensles")
-            // Keep mpv's native audio-buffer default (0.2s) instead of 0.5s — a 500ms buffer causes a
-            // noticeable freeze when switching 1x <-> 2x while scaletempo2 reinits and drains audio.
+            // Shrink mpv's soft audio-buffer from its 0.2s default to 0.05s (50ms). Under
+            // video-sync=audio, switching 1x -> 2x jumps time_frame by ~0.5 * buffered_audio
+            // (player/video.c), freezing video until the old 1x buffer drains. AudioTrack keeps
+            // its own hardware buffer underneath, so 50ms avoids underruns while eliminating
+            // the visible stall on long-press 2x.
+            if ("audio-buffer" !in userKeys) setOption("audio-buffer", "0.05")
             if ("volume-max" !in userKeys) setOption("volume-max", "200")
             setOption("keep-open", "yes")
             setOption("ytdl", "no")

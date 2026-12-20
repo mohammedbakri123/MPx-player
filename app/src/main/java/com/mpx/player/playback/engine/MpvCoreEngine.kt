@@ -10,6 +10,10 @@ import com.mpx.player.playback.EnginePlaybackMetrics
 import com.mpx.player.playback.MpvFdOpener
 import com.mpx.player.playback.MpvLoadStage
 import com.mpx.player.playback.PlayableMedia
+import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Core playback engine driving native libmpv through the [MpvPort] abstraction.
@@ -25,6 +29,7 @@ internal class MpvCoreEngine(
     private val host: Host,
     internal val port: MpvPort = RealMpvPort(),
     internal val mainHandler: EngineHandler = RealEngineHandler(),
+    speedExecutor: Executor? = null,
 ) {
 
     interface Host {
@@ -56,6 +61,15 @@ internal class MpvCoreEngine(
     }
 
     private val appContext: Context = context.applicationContext
+    private val ownedSpeedExecutor: ExecutorService? = if (speedExecutor == null && port is RealMpvPort) {
+        Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "mpx-mpv-speed").apply { isDaemon = true }
+        }
+    } else {
+        null
+    }
+    private val speedExecutor: Executor = speedExecutor ?: ownedSpeedExecutor ?: Executor { it.run() }
+    private val pendingSpeed = AtomicReference<Float?>(null)
     private val surfaceManager = MpvSurfaceManager(port)
     private val metricsTracker = MpvMetricsTracker()
 
@@ -496,12 +510,30 @@ internal class MpvCoreEngine(
 
     internal fun setSpeed(speed: Float) {
         if (isReleased) return
-        try {
-            port.setPropertyDouble("speed", speed.toDouble())
-            cachedSpeed = speed
-            mainHandler.post { engineListener?.onPlaybackParametersChanged(speed) }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error setting playback speed in MPV", e)
+        cachedSpeed = speed
+        mainHandler.post { engineListener?.onPlaybackParametersChanged(speed) }
+        val hadPending = pendingSpeed.getAndSet(speed) != null
+        if (!hadPending) {
+            try {
+                speedExecutor.execute { flushPendingSpeed() }
+            } catch (e: Exception) {
+                pendingSpeed.set(null)
+                Log.e(TAG, "Error scheduling playback speed in MPV", e)
+            }
+        }
+    }
+
+    private fun flushPendingSpeed() {
+        while (!isReleased) {
+            val target = pendingSpeed.getAndSet(null) ?: return
+            try {
+                synchronized(eventLock) {
+                    if (isReleased) return
+                    port.setPropertyDouble("speed", target.toDouble())
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error setting playback speed in MPV", e)
+            }
         }
     }
 
@@ -557,6 +589,8 @@ internal class MpvCoreEngine(
     internal fun release() {
         if (isReleased) return
         lifecycleManager.release {
+            pendingSpeed.set(null)
+            ownedSpeedExecutor?.shutdown()
             mediaLoader.clearPendingLoad()
             pendingSeekMs = null
             playRequested = false
