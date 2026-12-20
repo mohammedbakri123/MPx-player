@@ -136,12 +136,16 @@ internal class MpvEngineConfig(
                 if (filters.isNotEmpty() || "vf" !in userKeys) {
                     core.setRuntimeProperty("vf", filters.joinToString(","))
                 }
-                val audioFilter = buildMpvAudioFilterChain(
+                val eqFilter = buildMpvAudioFilterChain(
                     eqEnabled = settings.musicEqEnabled,
                     eqBandsRaw = settings.musicEqBands,
                 )
-                if (audioFilter.isNotEmpty() || "af" !in userKeys) {
-                    core.setRuntimeProperty("af", audioFilter)
+                buildEffectiveAudioFilter(
+                    eqFilter = eqFilter,
+                    audioPitchCorrection = settings.audioPitchCorrection,
+                    userKeys = userKeys,
+                )?.let { effectiveAf ->
+                    core.setRuntimeProperty("af", effectiveAf)
                 }
                 if (zoomState.isZoomAspectActive) {
                     // Issue #226: ZOOM owns video-zoom (2x magnification, see
@@ -180,6 +184,34 @@ internal class MpvEngineConfig(
          * Pure logic, kept in the companion object so it is
          * unit-testable without mpv (see MpvEngineConfigTest).
          */
+        /**
+         * Computes the mpv `af` property value to apply, or `null` when the
+         * user's `mpv.conf` owns `af` and no in-app EQ filter is active.
+         *
+         * When [audioPitchCorrection] is enabled (and neither `af` nor
+         * `audio-spdif` is set by `mpv.conf`), keeps `scaletempo2` pre-inserted
+         * in the filter chain. At 1.0x `scaletempo2` takes a fast single-copy
+         * pass-through path, while switching 1x <-> 2x updates its speed in O(1)
+         * instead of dynamically creating/draining the filter and renegotiating
+         * `AF_FORMAT_FLOATP` on every long-press 2x.
+         */
+        internal fun buildEffectiveAudioFilter(
+            eqFilter: String,
+            audioPitchCorrection: Boolean,
+            userKeys: Set<String>,
+        ): String? {
+            val userOwnsAf = "af" in userKeys
+            if (userOwnsAf) {
+                return eqFilter.takeIf { it.isNotEmpty() }
+            }
+            val keepScaletempo2Warm = audioPitchCorrection && "audio-spdif" !in userKeys
+            return when {
+                keepScaletempo2Warm && eqFilter.isNotEmpty() -> "$eqFilter,scaletempo2"
+                keepScaletempo2Warm -> "scaletempo2"
+                else -> eqFilter
+            }
+        }
+
         internal fun mpvVideoZoom(mpxZoom: Float): Double =
             log2(mpxZoom.coerceIn(0.5f, 2.0f).toDouble())
 
