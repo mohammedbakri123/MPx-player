@@ -1,9 +1,13 @@
 # MPx Player
 
 [![Latest release](https://img.shields.io/github/v/release/mohammedbakri123/MPx-player)](https://github.com/mohammedbakri123/MPx-player/releases/latest)
-[![F-Droid](https://img.shields.io/f-droid/v/com.mpx.player)](https://f-droid.org/en/packages/com.mpx.player/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/mohammedbakri123/MPx-player)](https://github.com/mohammedbakri123/MPx-player/stargazers)
+
+<p align="center">
+  <a href="https://f-droid.org/en/packages/com.mpx.player/"
+  ><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" width="25%" /></a>
+</p>
 
 A free, open-source media player for Android — built in native Kotlin with Jetpack Compose, powered by **mpv** for playback.
 
