@@ -50,18 +50,18 @@ Download the APK from [Releases](https://github.com/mohammedbakri123/MPx-player/
 
 ## Screenshots
 
-Real phone screenshots from v0.4.76. The same images are the F-Droid store listing screenshots (`fastlane/metadata/android/en-US/images/phoneScreenshots/`).
+Real phone screenshots from v2.8.24. The same images are the F-Droid store listing screenshots (`fastlane/metadata/android/en-US/images/phoneScreenshots/`).
 
 | | |
 | --- | --- |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-home-dark.jpg" width="270" alt="Home, dark theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-player.jpg" width="270" alt="Video player"> |
-| Home, dark theme | Video player |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-home.jpg" width="270" alt="Home"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-player.jpg" width="270" alt="Video player"> |
+| Home | Video player |
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-music-player.jpg" width="270" alt="Music player"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-music.jpg" width="270" alt="Music library"> |
 | Music player | Music library |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-me.jpg" width="270" alt="Me tab"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-preferences.jpg" width="270" alt="Preferences"> |
-| Me tab | Preferences |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07-home-light.jpg" width="270" alt="Home, light theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-network.jpg" width="270" alt="Network stream"> |
-| Home, light theme | Network stream |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-me.jpg" width="270" alt="Me tab"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-appearance.jpg" width="270" alt="Appearance"> |
+| Me tab | Appearance |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07-appearance-settings.jpg" width="270" alt="Appearance settings"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-network.jpg" width="270" alt="Network stream"> |
+| Appearance settings | Network stream |
 
 ## Community
 
