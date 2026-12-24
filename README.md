@@ -1,6 +1,7 @@
 # MPx Player
 
 [![Latest release](https://img.shields.io/github/v/release/mohammedbakri123/MPx-player)](https://github.com/mohammedbakri123/MPx-player/releases/latest)
+[![F-Droid](https://img.shields.io/f-droid/v/com.mpx.player)](https://f-droid.org/en/packages/com.mpx.player/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/mohammedbakri123/MPx-player)](https://github.com/mohammedbakri123/MPx-player/stargazers)
 
@@ -10,7 +11,9 @@ No ads. No tracking. Your files stay on your device.
 
 ## Download
 
-**Latest: [v2.8.10](https://github.com/mohammedbakri123/MPx-player/releases/tag/v2.8.10)**
+**Latest: [v2.8.24](https://github.com/mohammedbakri123/MPx-player/releases/tag/v2.8.24)**
+
+Get it on [F-Droid](https://f-droid.org/en/packages/com.mpx.player/) — the F-Droid build has no in-app update check.
 
 Download the APK from [Releases](https://github.com/mohammedbakri123/MPx-player/releases/latest) — `arm64` for most modern phones, `armv7` for older 32-bit phones — then open it on your phone. Android will ask once to allow installs from your browser — that's normal for apps installed outside the Play Store.
 
@@ -47,18 +50,18 @@ Download the APK from [Releases](https://github.com/mohammedbakri123/MPx-player/
 
 ## Screenshots
 
-Real phone screenshots from v0.4.76. The same images are the F-Droid store listing screenshots (`fastlane/metadata/android/en-US/images/phoneScreenshots/`).
+Real phone screenshots from v2.8.24. The same images are the F-Droid store listing screenshots (`fastlane/metadata/android/en-US/images/phoneScreenshots/`).
 
 | | |
 | --- | --- |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-home-dark.jpg" width="270" alt="Home, dark theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-player.jpg" width="270" alt="Video player"> |
-| Home, dark theme | Video player |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-home.jpg" width="270" alt="Home"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-player.jpg" width="270" alt="Video player"> |
+| Home | Video player |
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-music-player.jpg" width="270" alt="Music player"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-music.jpg" width="270" alt="Music library"> |
 | Music player | Music library |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-me.jpg" width="270" alt="Me tab"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-preferences.jpg" width="270" alt="Preferences"> |
-| Me tab | Preferences |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07-home-light.jpg" width="270" alt="Home, light theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-network.jpg" width="270" alt="Network stream"> |
-| Home, light theme | Network stream |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-me.jpg" width="270" alt="Me tab"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-appearance.jpg" width="270" alt="Appearance"> |
+| Me tab | Appearance |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07-appearance-settings.jpg" width="270" alt="Appearance settings"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-network.jpg" width="270" alt="Network stream"> |
+| Appearance settings | Network stream |
 
 ## Community
 
@@ -94,7 +97,7 @@ Full contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - Smoother scrolling on Library / Music
 - More theme / accent colours
-- F-Droid listing — submitted as [fdroid/fdroiddata!57521](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/57521), awaiting a reviewer merge; the submitted metadata already tracks v2.8.10
+- F-Droid listing — live on [F-Droid](https://f-droid.org/en/packages/com.mpx.player/) (submitted as [fdroid/fdroiddata!57521](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/57521), merged 2026-12-19)
 
 Recently shipped, so no longer on this list: the rotation fix (the player now runs in its own PlayerActivity, v2.8.4, with the landscape fixes in v2.8.6–v2.8.9) and the landscape player controls (landscape-aware quick menu, compact quick strip).
 
