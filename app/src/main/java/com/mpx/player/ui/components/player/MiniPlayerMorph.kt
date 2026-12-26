@@ -9,8 +9,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mpx.player.domain.settings.BottomDockStyle
 
 /**
  * Critically damped spring parameters for the mini-player <-> full audio player morph.
@@ -31,8 +36,65 @@ const val MiniPlayerMorphFullContentStartFraction = 0.25f
 /** Vertical rise distance as full-player content fades into place. */
 val MiniPlayerMorphFullContentSettleDp = 24.dp
 
-/** Mini-player card corner radius that lerps smoothly down to 0 dp when expanded. */
-val MiniPlayerMorphCornerRadiusDp = 18.dp
+/**
+ * Container geometry for [MiniPlayer] and [com.mpx.player.ui.app.AudioMiniPlayerMorphOverlay],
+ * mirroring [com.mpx.player.ui.components.MpxBottomBar] for each [BottomDockStyle].
+ */
+internal data class MiniPlayerDockSpec(
+    val dockStyle: BottomDockStyle,
+    val isFloating: Boolean,
+    val horizontalMargin: Dp,
+    val topPadding: Dp,
+    val height: Dp?,
+    val cornerRadius: Dp,
+    val shape: Shape,
+)
+
+internal fun resolveMiniPlayerDockSpec(
+    dockStyle: BottomDockStyle,
+    isTv: Boolean = false,
+): MiniPlayerDockSpec {
+    if (isTv || dockStyle == BottomDockStyle.DOCKED) {
+        return MiniPlayerDockSpec(
+            dockStyle = BottomDockStyle.DOCKED,
+            isFloating = false,
+            horizontalMargin = 0.dp,
+            topPadding = 0.dp,
+            height = null,
+            cornerRadius = 0.dp,
+            shape = RectangleShape,
+        )
+    }
+    return when (dockStyle) {
+        BottomDockStyle.FLOATING -> MiniPlayerDockSpec(
+            dockStyle = BottomDockStyle.FLOATING,
+            isFloating = true,
+            horizontalMargin = 16.dp,
+            topPadding = 4.dp,
+            height = 60.dp,
+            cornerRadius = 30.dp,
+            shape = CircleShape,
+        )
+        BottomDockStyle.COMPACT -> MiniPlayerDockSpec(
+            dockStyle = BottomDockStyle.COMPACT,
+            isFloating = true,
+            horizontalMargin = 24.dp,
+            topPadding = 4.dp,
+            height = 52.dp,
+            cornerRadius = 26.dp,
+            shape = CircleShape,
+        )
+        BottomDockStyle.DOCKED -> MiniPlayerDockSpec(
+            dockStyle = BottomDockStyle.DOCKED,
+            isFloating = false,
+            horizontalMargin = 0.dp,
+            topPadding = 0.dp,
+            height = null,
+            cornerRadius = 0.dp,
+            shape = RectangleShape,
+        )
+    }
+}
 
 /** Non-morph (video) predictive-back visual preview parameters. */
 const val VideoPredictiveBackMinScale = 0.955f

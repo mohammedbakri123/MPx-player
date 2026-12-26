@@ -25,12 +25,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import androidx.compose.ui.util.lerp
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.parseBottomDockStyle
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.components.player.MiniPlayerCardContent
-import com.mpx.player.ui.components.player.MiniPlayerMorphCornerRadiusDp
+import com.mpx.player.ui.components.player.resolveMiniPlayerDockSpec
 import com.mpx.player.ui.components.player.MiniPlayerMorphFullContentSettleDp
 import com.mpx.player.ui.components.player.MiniPlayerMorphState
 import com.mpx.player.ui.components.player.fullContentAlpha
@@ -94,9 +95,12 @@ internal fun AudioMiniPlayerMorphOverlay(
     val topPx = lerp(startRect.top, 0f, f)
     val widthPx = lerp(startRect.width, rootWidthPx, f)
     val heightPx = lerp(startRect.height, rootHeightPx, f)
-    val isFloatingMini = !isTv && !appearanceSettings.bottomDockStyle.equals("Docked", ignoreCase = true)
-    val startCornerRadius = if (isFloatingMini) MiniPlayerMorphCornerRadiusDp else 0.dp
-    val startSurface = if (isFloatingMini) MpxTheme.colors.surfaceElevated else MpxTheme.colors.surfaceRaised
+    val miniSpec = resolveMiniPlayerDockSpec(
+        dockStyle = parseBottomDockStyle(appearanceSettings.bottomDockStyle),
+        isTv = isTv,
+    )
+    val startCornerRadius = miniSpec.cornerRadius
+    val startSurface = if (miniSpec.isFloating) MpxTheme.colors.surfaceElevated else MpxTheme.colors.surfaceRaised
     val cornerRadius = lerpDp(startCornerRadius, 0.dp, f)
     val sheetBg = lerpColor(startSurface, MpxTheme.colors.black, f)
     val miniAlpha = miniContentAlpha(f)
@@ -162,7 +166,7 @@ internal fun AudioMiniPlayerMorphOverlay(
                     state = playbackState,
                     displayItem = activePlaybackItem,
                     playbackCoordinator = playbackCoordinator,
-                    isFloatingCard = isFloatingMini,
+                    dockSpec = miniSpec,
                     showBorder = false,
                     backgroundColor = Color.Transparent,
                 )
