@@ -101,6 +101,18 @@ const val VideoPredictiveBackMinScale = 0.955f
 const val VideoPredictiveBackShiftFraction = 0.04f
 const val VideoPredictiveBackMaxControlsFade = 0.20f
 
+/**
+ * Whether [com.mpx.player.ui.app.AudioMiniPlayerMorphOverlay] should render.
+ *
+ * On routes without a bottom dock (e.g. Settings), the collapsed mini player must hide
+ * while an already-expanded full audio player stays visible.
+ */
+internal fun shouldShowAudioMorphOverlay(
+    isVisible: Boolean,
+    isExpandedOrExpanding: Boolean,
+    hasDock: Boolean,
+): Boolean = isVisible && (hasDock || isExpandedOrExpanding)
+
 /** Mini content fades out quickly across [0f, 0.5f]. */
 fun miniContentAlpha(fraction: Float): Float =
     (1f - fraction.coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)

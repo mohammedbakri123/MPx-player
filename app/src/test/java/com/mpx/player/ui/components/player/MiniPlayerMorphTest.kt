@@ -106,4 +106,19 @@ class MiniPlayerMorphTest {
         assertEquals(0.dp, tvFloating.cornerRadius)
         assertEquals(RectangleShape, tvFloating.shape)
     }
+
+    @Test
+    fun `audio morph overlay hides collapsed mini player on routes without a dock`() {
+        // Hidden when morph itself is not visible.
+        assertFalse(shouldShowAudioMorphOverlay(isVisible = false, isExpandedOrExpanding = false, hasDock = true))
+        assertFalse(shouldShowAudioMorphOverlay(isVisible = false, isExpandedOrExpanding = false, hasDock = false))
+
+        // On tab routes (hasDock = true), visible whenever morph is visible.
+        assertTrue(shouldShowAudioMorphOverlay(isVisible = true, isExpandedOrExpanding = false, hasDock = true))
+        assertTrue(shouldShowAudioMorphOverlay(isVisible = true, isExpandedOrExpanding = true, hasDock = true))
+
+        // On no-dock routes (e.g. Settings), collapsed mini state hides, expanded player stays visible.
+        assertFalse(shouldShowAudioMorphOverlay(isVisible = true, isExpandedOrExpanding = false, hasDock = false))
+        assertTrue(shouldShowAudioMorphOverlay(isVisible = true, isExpandedOrExpanding = true, hasDock = false))
+    }
 }
