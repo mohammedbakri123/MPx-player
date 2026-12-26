@@ -4,12 +4,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,30 +13,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Title
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,7 +40,7 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 internal fun isSortAscending(field: SortField, sortReverse: Boolean): Boolean =
     if (field == SortField.NAME) !sortReverse else sortReverse
 
-private fun sortReverseFor(field: SortField, ascending: Boolean): Boolean =
+internal fun sortReverseFor(field: SortField, ascending: Boolean): Boolean =
     if (field == SortField.NAME) !ascending else ascending
 
 internal fun orderLabelRes(field: SortField, ascending: Boolean): Int = when (field) {
@@ -72,21 +50,9 @@ internal fun orderLabelRes(field: SortField, ascending: Boolean): Int = when (fi
     else -> if (ascending) R.string.sort_direction_ascending else R.string.sort_direction_descending
 }
 
-private fun sortFieldIcon(field: SortField): ImageVector = when (field) {
-    SortField.NAME -> Icons.Filled.Title
-    SortField.DATE, SortField.DATE_DURATION -> Icons.Filled.DateRange
-    SortField.SIZE -> Icons.Filled.Sort
-    SortField.COUNT -> Icons.Filled.FormatListNumbered
-    SortField.DURATION -> Icons.Filled.Timer
-    SortField.RESOLUTION_FRAMERATE -> Icons.Filled.AspectRatio
-    SortField.STATUS_TYPE_LOCATION -> Icons.Filled.Tune
-    SortField.NONE -> Icons.Filled.Close
-}
-
 /**
  * Local/Music "Sort & View Options" popup (#156, #185, #232, #309, #322).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LocalSortPopup(
     isFolderScope: Boolean,
@@ -125,7 +91,6 @@ fun LocalSortPopup(
     onDismiss: () -> Unit,
 ) {
     var fieldsExpanded by remember { mutableStateOf(false) }
-    val ascending = isSortAscending(currentSort, sortReverse)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -144,157 +109,20 @@ fun LocalSortPopup(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.sort_popup_sort_by),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MpxTheme.colors.textPrimary,
-                    )
-                    val standard = listOf(SortField.NAME, SortField.DATE, SortField.SIZE)
-                    val sortTilesToShow = if (currentSort in standard) standard else standard + currentSort
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        sortTilesToShow.forEach { field ->
-                            SortTile(
-                                icon = sortFieldIcon(field),
-                                label = when (field) {
-                                    SortField.NAME -> stringResource(R.string.sort_popup_sort_title)
-                                    SortField.DATE -> stringResource(R.string.sort_popup_sort_date)
-                                    SortField.SIZE -> stringResource(R.string.sort_popup_sort_size)
-                                    else -> stringResource(field.labelRes)
-                                },
-                                selected = currentSort == field,
-                                onClick = { onSortChange(field) },
-                            )
-                        }
-                    }
-                }
+                SortByAndDirectionSection(
+                    currentSort = currentSort,
+                    onSortChange = onSortChange,
+                    sortReverse = sortReverse,
+                    onSortReverseChange = onSortReverseChange,
+                )
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val labels = listOf(
-                        stringResource(orderLabelRes(currentSort, true)),
-                        stringResource(orderLabelRes(currentSort, false)),
-                    )
-                    labels.forEachIndexed { index, label ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = labels.size,
-                            ),
-                            onClick = {
-                                onSortReverseChange(sortReverseFor(currentSort, index == 0))
-                            },
-                            selected = (index == 0) == ascending,
-                            icon = {
-                                Icon(
-                                    if (index == 0) Icons.Filled.KeyboardArrowUp
-                                    else Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = MpxTheme.colors.primary,
-                                activeContentColor = MpxTheme.colors.onPrimary,
-                                activeBorderColor = MpxTheme.colors.primary,
-                                inactiveContainerColor = MpxTheme.colors.surfaceVariant,
-                                inactiveContentColor = MpxTheme.colors.textSecondary,
-                                inactiveBorderColor = MpxTheme.colors.border,
-                            ),
-                        ) {
-                            Text(label)
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    if (showTreeMode) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sort_popup_view_mode),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MpxTheme.colors.textPrimary,
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.Top,
-                            ) {
-                                ModeTile(
-                                    icon = Icons.Filled.Folder,
-                                    label = stringResource(R.string.sort_popup_view_folder),
-                                    selected = !isTreeMode || currentView == ViewMode.GRID,
-                                    onClick = { onTreeModeChange(false) },
-                                )
-                                ModeTile(
-                                    icon = Icons.Filled.AccountTree,
-                                    label = stringResource(R.string.view_mode_tree),
-                                    selected = isTreeMode && currentView == ViewMode.LIST,
-                                    onClick = {
-                                        onTreeModeChange(true)
-                                        if (currentView != ViewMode.LIST) {
-                                            onViewChange(ViewMode.LIST)
-                                        }
-                                    },
-                                )
-                            }
-                        }
-
-                        VerticalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            color = MpxTheme.colors.border,
-                            thickness = MpxHairline,
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.sort_popup_layout),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = MpxTheme.colors.textPrimary,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            ModeTile(
-                                icon = Icons.AutoMirrored.Filled.ViewList,
-                                label = stringResource(R.string.sort_popup_layout_list),
-                                selected = currentView == ViewMode.LIST,
-                                onClick = { onViewChange(ViewMode.LIST) },
-                            )
-                            ModeTile(
-                                icon = Icons.Filled.GridView,
-                                label = stringResource(R.string.sort_popup_layout_grid),
-                                selected = currentView == ViewMode.GRID,
-                                onClick = {
-                                    if (showTreeMode && isTreeMode) {
-                                        onTreeModeChange(false)
-                                    }
-                                    onViewChange(ViewMode.GRID)
-                                },
-                            )
-                        }
-                    }
-                }
+                SortViewModeAndLayoutSection(
+                    currentView = currentView,
+                    onViewChange = onViewChange,
+                    isTreeMode = isTreeMode,
+                    onTreeModeChange = onTreeModeChange,
+                    showTreeMode = showTreeMode,
+                )
 
                 if (showGridColumns) {
                     SortPopupGridAndThumbnailSection(

@@ -49,7 +49,7 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 import kotlin.math.roundToInt
 
 @Composable
-internal fun SortPopupGridAndThumbnailSection(
+fun SortPopupGridAndThumbnailSection(
     showFolderGridColumns: Boolean,
     folderGridColumns: Int,
     onFolderGridColumnsChange: (Int) -> Unit,
@@ -148,7 +148,7 @@ private fun GridColumnSlider(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SortPopupFieldsSection(
+fun SortPopupFieldsSection(
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
     showFullName: Boolean,
