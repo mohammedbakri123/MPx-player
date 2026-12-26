@@ -3,13 +3,18 @@ package com.mpx.player.ui.screens.settings.categories
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
@@ -38,7 +44,6 @@ import com.mpx.player.playback.subtitleScaleFactor
 import com.mpx.player.playback.subtitleSpeedClamped
 import com.mpx.player.playback.withSmartAssOverride
 import com.mpx.player.ui.components.StepperRow
-import com.mpx.player.ui.screens.settings.components.ChoiceRow
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
@@ -345,6 +350,7 @@ enum class SubtitleChoiceField(
  * Settings → Subtitle. Every option list, mutation, and timing stepper is backed
  * by [SubtitleSettingsSpec] and [SubtitleChoiceField], shared with the playback sheet.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubtitleSettingsRows(
     settings: AppSettings,
@@ -352,22 +358,136 @@ fun SubtitleSettingsRows(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        // Explicit ASS/SSA Subtitles Override toggle
+        // 1. Style card: preset, size, scale, typeface, bold, shadow, alignment, padding
+        SettingsSubheader(text = subtitleSettingsCleanHeader(R.string.subtitle_style_header))
+        SettingsGroupCard {
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.Preset,
+                settings = settings,
+                onUpdate = onUpdate,
+                topPadding = 12.dp,
+            )
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.Size,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.Scale,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.Typeface,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+            SettingsGroupDivider()
+            ToggleRow(stringResource(R.string.subtitle_bold_label), settings.subtitleBold) {
+                onUpdate(SubtitleSettingsSpec.applyBold(settings, it))
+            }
+            SettingsGroupDivider()
+            ToggleRow(stringResource(R.string.subtitle_shadow_label), settings.subtitleShadow) {
+                onUpdate(SubtitleSettingsSpec.applyShadow(settings, it))
+            }
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.Alignment,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.Padding,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+        }
+
+        // 2. Colours card: text colour, background colour, border colour, border thickness
+        SettingsSubheader(text = subtitleSettingsCleanHeader(R.string.subtitle_text_color_header))
+        SettingsGroupCard {
+            val currentTextColor = SubtitleChoiceField.TextColor.currentValue(settings)
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                SubtitleChoiceField.TextColor.options.forEach { option ->
+                    val selected = currentTextColor.equals(option.value, ignoreCase = true)
+                    FilterChip(
+                        selected = selected,
+                        onClick = {
+                            onUpdate(SubtitleChoiceField.TextColor.applyValue(settings, option.value))
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(option.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        },
+                        shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MpxTheme.colors.primary,
+                            selectedLabelColor = MpxTheme.colors.onPrimary,
+                            containerColor = MpxTheme.colors.surfaceVariant,
+                            labelColor = MpxTheme.colors.textSecondary,
+                        ),
+                    )
+                }
+            }
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.BackgroundColor,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.BorderColor,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+            SettingsGroupDivider()
+            SubtitleLabeledChoicePillGroup(
+                field = SubtitleChoiceField.BorderThickness,
+                settings = settings,
+                onUpdate = onUpdate,
+            )
+        }
+
+        // 3. Timing card: delay + speed
+        SettingsSubheader(text = stringResource(R.string.subtitle_sync_header))
+        SettingsGroupCard {
+            SubtitleDelayStepperRow(
+                settings = settings,
+                onUpdate = onUpdate,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            SettingsGroupDivider()
+            SubtitleSpeedStepperRow(
+                settings = settings,
+                onUpdate = onUpdate,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
+
+        // 4. ASS/SSA Override card
         val assOverrideEnabled = SubtitleSettingsSpec.isAssOverrideEnabled(settings)
-        SettingsSubheader(text = stringResource(R.string.subtitle_ass_override_toggle_title))
+        SettingsSubheader(text = subtitleSettingsCleanHeader(R.string.subtitle_ass_header))
         SettingsGroupCard {
             ToggleRow(
                 label = stringResource(R.string.subtitle_ass_override_toggle_title),
+                subtitle = stringResource(R.string.subtitle_ass_override_toggle_desc),
                 checked = assOverrideEnabled,
                 onChange = { enabled ->
                     onUpdate(SubtitleSettingsSpec.applyAssOverrideToggle(settings, enabled))
                 },
-            )
-            Text(
-                text = stringResource(R.string.subtitle_ass_override_toggle_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MpxTheme.colors.textMuted,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
             )
             if (assOverrideEnabled) {
                 SettingsGroupDivider()
@@ -382,132 +502,27 @@ fun SubtitleSettingsRows(
                 )
             }
         }
-
-        // Size & Typeface
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_size_header,
-            field = SubtitleChoiceField.Size,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-
-        SettingsSubheader(text = stringResource(R.string.subtitle_typeface_header))
-        SettingsGroupCard {
-            SettingsChoicePillRow(
-                options = SubtitleChoiceField.Typeface.options.map {
-                    it.value to stringResource(it.labelRes)
-                },
-                selected = SubtitleChoiceField.Typeface.currentValue(settings),
-                onSelect = { face ->
-                    onUpdate(SubtitleChoiceField.Typeface.applyValue(settings, face))
-                },
-            )
-            SettingsGroupDivider()
-            ToggleRow(stringResource(R.string.subtitle_bold_label), settings.subtitleBold) {
-                onUpdate(SubtitleSettingsSpec.applyBold(settings, it))
-            }
-            SettingsGroupDivider()
-            ToggleRow(stringResource(R.string.subtitle_shadow_label), settings.subtitleShadow) {
-                onUpdate(SubtitleSettingsSpec.applyShadow(settings, it))
-            }
-        }
-
-        // Style preset & Text color
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_style_header,
-            field = SubtitleChoiceField.Preset,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-
-        SettingsSubheader(text = stringResource(R.string.subtitle_text_color_header))
-        SettingsGroupCard {
-            val textColors = SubtitleChoiceField.TextColor.options
-            val currentTextColor = SubtitleChoiceField.TextColor.currentValue(settings)
-            textColors.forEachIndexed { index, option ->
-                ChoiceRow(
-                    label = stringResource(option.labelRes),
-                    selected = currentTextColor.equals(option.value, ignoreCase = true),
-                ) {
-                    onUpdate(SubtitleChoiceField.TextColor.applyValue(settings, option.value))
-                }
-                if (index < textColors.lastIndex) SettingsGroupDivider()
-            }
-        }
-
-        // Background & Border
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_bg_header,
-            field = SubtitleChoiceField.BackgroundColor,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_border_color_header,
-            field = SubtitleChoiceField.BorderColor,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_border_thickness_header,
-            field = SubtitleChoiceField.BorderThickness,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-
-        // Position & Scale
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_alignment_header,
-            field = SubtitleChoiceField.Alignment,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_padding_header,
-            field = SubtitleChoiceField.Padding,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-        SubtitleChoicePillCard(
-            headerRes = R.string.subtitle_scale_header,
-            field = SubtitleChoiceField.Scale,
-            settings = settings,
-            onUpdate = onUpdate,
-        )
-
-        // Sync & Speed
-        Spacer(Modifier.height(16.dp))
-        SettingsGroupCard {
-            SubtitleDelayStepperRow(
-                settings = settings,
-                onUpdate = onUpdate,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-            SettingsGroupDivider()
-            SubtitleSpeedStepperRow(
-                settings = settings,
-                onUpdate = onUpdate,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-        }
     }
 }
 
 @Composable
-private fun SubtitleChoicePillCard(
-    @StringRes headerRes: Int,
+private fun SubtitleLabeledChoicePillGroup(
     field: SubtitleChoiceField,
     settings: AppSettings,
     onUpdate: (AppSettings) -> Unit,
+    topPadding: Dp = 10.dp,
 ) {
-    SettingsSubheader(text = stringResource(headerRes))
-    SettingsGroupCard {
-        SettingsChoicePillRow(
-            options = field.options.map { it.value to stringResource(it.labelRes) },
-            selected = field.currentValue(settings),
-            onSelect = { value -> onUpdate(field.applyValue(settings, value)) },
-        )
-    }
+    Text(
+        text = subtitleSettingsCleanHeader(field.titleRes),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+        color = MpxTheme.colors.textMuted,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = topPadding),
+    )
+    SettingsChoicePillRow(
+        options = field.options.map { it.value to stringResource(it.labelRes) },
+        selected = field.currentValue(settings),
+        onSelect = { value -> onUpdate(field.applyValue(settings, value)) },
+    )
 }
 
 /**
