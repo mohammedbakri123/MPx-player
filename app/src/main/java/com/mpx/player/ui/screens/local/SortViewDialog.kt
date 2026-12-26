@@ -261,69 +261,21 @@ fun SortViewDialog(
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
 
-                val advParts = buildList {
-                    if (sortReverse) add(stringResource(R.string.sort_advanced_reverse_order))
-                    if (sortNumeric) add(stringResource(R.string.sort_advanced_numeric))
-                    if (sortCaseSensitive) add(stringResource(R.string.sort_advanced_case_sensitive))
-                    if (sortIgnoreExtension && isFileView) add(stringResource(R.string.sort_advanced_ignore_extension))
-                    if (sortSecondaryReverse) add(stringResource(R.string.sort_advanced_secondary_reverse))
-                }
-                SortCollapsibleHeader(
-                    title = stringResource(R.string.sort_section_advanced),
-                    summary = if (advParts.isEmpty()) stringResource(R.string.sort_advanced_summary_default)
-                    else advParts.joinToString(", "),
+                SortAdvancedOptionsSection(
                     expanded = advancedExpanded,
-                    onToggle = { advancedExpanded = !advancedExpanded },
+                    onToggleExpanded = { advancedExpanded = !advancedExpanded },
+                    isFileView = isFileView,
+                    sortReverse = sortReverse,
+                    onSortReverseChange = onSortReverseChange,
+                    sortNumeric = sortNumeric,
+                    onSortNumericChange = onSortNumericChange,
+                    sortCaseSensitive = sortCaseSensitive,
+                    onSortCaseSensitiveChange = onSortCaseSensitiveChange,
+                    sortIgnoreExtension = sortIgnoreExtension,
+                    onSortIgnoreExtensionChange = onSortIgnoreExtensionChange,
+                    sortSecondaryReverse = sortSecondaryReverse,
+                    onSortSecondaryReverseChange = onSortSecondaryReverseChange,
                 )
-
-                if (advancedExpanded) {
-                    Spacer(Modifier.height(4.dp))
-                    if (onSortReverseChange != null) {
-                        SortSwitchRow(
-                            checked = sortReverse,
-                            onCheckedChange = onSortReverseChange,
-                            title = stringResource(R.string.sort_advanced_reverse_order),
-                            description = stringResource(R.string.sort_advanced_reverse_order_desc),
-                            titleFontSizeSp = 13f,
-                        )
-                    }
-                    if (onSortNumericChange != null) {
-                        SortSwitchRow(
-                            checked = sortNumeric,
-                            onCheckedChange = onSortNumericChange,
-                            title = stringResource(R.string.sort_advanced_numeric),
-                            description = stringResource(R.string.sort_advanced_numeric_desc),
-                            titleFontSizeSp = 13f,
-                        )
-                    }
-                    if (onSortCaseSensitiveChange != null) {
-                        SortSwitchRow(
-                            checked = sortCaseSensitive,
-                            onCheckedChange = onSortCaseSensitiveChange,
-                            title = stringResource(R.string.sort_advanced_case_sensitive),
-                            description = stringResource(R.string.sort_advanced_case_sensitive_desc),
-                            titleFontSizeSp = 13f,
-                        )
-                    }
-                    if (isFileView && onSortIgnoreExtensionChange != null) {
-                        SortSwitchRow(
-                            checked = sortIgnoreExtension,
-                            onCheckedChange = onSortIgnoreExtensionChange,
-                            title = stringResource(R.string.sort_advanced_ignore_extension),
-                            description = stringResource(R.string.sort_advanced_ignore_extension_desc),
-                            titleFontSizeSp = 13f,
-                        )
-                    }
-                    if (onSortSecondaryReverseChange != null) {
-                        SortSwitchRow(
-                            checked = sortSecondaryReverse,
-                            onCheckedChange = onSortSecondaryReverseChange,
-                            title = stringResource(R.string.sort_advanced_secondary_reverse),
-                            description = stringResource(R.string.sort_advanced_secondary_reverse_desc),
-                            titleFontSizeSp = 13f,
-                        )
-                    }
-                }
 
                 if (onShowAllFoldersChange != null) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MpxTheme.colors.border)
