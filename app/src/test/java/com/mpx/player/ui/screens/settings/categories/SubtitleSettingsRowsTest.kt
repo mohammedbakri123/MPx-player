@@ -30,7 +30,7 @@ class SubtitleSettingsRowsTest {
     fun `SubtitleSettingsSubPage maps 1-to-1 to SubtitleChoiceField`() {
         assertEquals(
             SubtitleChoiceField.entries,
-            SubtitleSettingsSubPage.entries.map { it.field },
+            SubtitleSettingsSubPage.entries.map { it.choiceField },
         )
     }
 

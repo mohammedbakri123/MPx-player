@@ -57,7 +57,7 @@ import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
-internal enum class SubtitleSettingsSubPage(val field: SubtitleChoiceField) {
+internal enum class SubtitleSettingsSubPage(val choiceField: SubtitleChoiceField) {
     Preset(SubtitleChoiceField.Preset),
     Size(SubtitleChoiceField.Size),
     Scale(SubtitleChoiceField.Scale),
@@ -71,7 +71,7 @@ internal enum class SubtitleSettingsSubPage(val field: SubtitleChoiceField) {
     AssOverride(SubtitleChoiceField.AssOverride),
     ;
 
-    val titleRes: Int get() = field.titleRes
+    val titleRes: Int get() = choiceField.titleRes
 }
 
 /**
@@ -272,7 +272,7 @@ private fun SubtitleSettingsSubPageContent(
     currentSettings: AppSettings,
     onSettingsChanged: (AppSettings) -> Unit,
 ) {
-    val field = subPage.field
+    val choiceField = subPage.choiceField
     Column(modifier = Modifier.fillMaxWidth()) {
         if (subPage != SubtitleSettingsSubPage.AssOverride) {
             SubtitleStylePreviewCard(settings = currentSettings)
@@ -280,12 +280,12 @@ private fun SubtitleSettingsSubPageContent(
         }
 
         SubtitleRadioOptionList(
-            options = field.options,
-            selectedValue = field.currentValue(currentSettings),
-            swatchHexForValue = field.swatchHex?.let { resolver ->
+            options = choiceField.options,
+            selectedValue = choiceField.currentValue(currentSettings),
+            swatchHexForValue = choiceField.swatchHex?.let { resolver ->
                 { value -> resolver(currentSettings, value) }
             },
-            onSelect = { value -> onSettingsChanged(field.applyValue(currentSettings, value)) },
+            onSelect = { value -> onSettingsChanged(choiceField.applyValue(currentSettings, value)) },
         )
 
         if (subPage == SubtitleSettingsSubPage.AssOverride) {
