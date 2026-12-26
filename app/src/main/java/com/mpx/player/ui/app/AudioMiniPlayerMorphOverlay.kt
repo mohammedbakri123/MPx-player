@@ -37,6 +37,7 @@ import com.mpx.player.ui.components.player.MiniPlayerMorphState
 import com.mpx.player.ui.components.player.fullContentAlpha
 import com.mpx.player.ui.components.player.fullContentTranslationY
 import com.mpx.player.ui.components.player.miniContentAlpha
+import com.mpx.player.ui.components.player.shouldShowAudioMorphOverlay
 import com.mpx.player.ui.screens.player.PlayerScreen
 import com.mpx.player.ui.theme.MpxTheme
 import kotlinx.coroutines.CancellationException
@@ -56,6 +57,7 @@ internal fun AudioMiniPlayerMorphOverlay(
     appearanceSettings: AppSettings,
     subtitleLauncher: ActivityResultLauncher<Array<String>>,
     subtitleHandler: ActivityResultHandler<Uri?>,
+    hasDock: Boolean,
     isTv: Boolean,
     reducedMotion: Boolean,
     morphScope: CoroutineScope,
@@ -66,7 +68,12 @@ internal fun AudioMiniPlayerMorphOverlay(
     fallbackMiniHeightPx: Float,
     morphDragRangePx: Float,
 ) {
-    if (!audioMorphState.isVisible || activePlaybackItem == null || activePlaybackItem.isVideo) {
+    val showOverlay = shouldShowAudioMorphOverlay(
+        isVisible = audioMorphState.isVisible,
+        isExpandedOrExpanding = audioMorphState.isExpandedOrExpanding,
+        hasDock = hasDock,
+    )
+    if (!showOverlay || activePlaybackItem == null || activePlaybackItem.isVideo) {
         return
     }
 
@@ -155,7 +162,7 @@ internal fun AudioMiniPlayerMorphOverlay(
             }
         }
 
-        if (miniAlpha > 0.001f) {
+        if (hasDock && miniAlpha > 0.001f) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

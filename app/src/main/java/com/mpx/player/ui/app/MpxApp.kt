@@ -387,6 +387,7 @@ fun MpxApp(
             appearanceSettings = appearanceSettings,
             subtitleLauncher = launchers.subtitleLauncher,
             subtitleHandler = launchers.subtitleHandler,
+            hasDock = showDock,
             isTv = isTv,
             reducedMotion = reducedMotion,
             morphScope = morphScope,
