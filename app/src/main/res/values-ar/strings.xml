@@ -1205,6 +1205,7 @@
     <string name="player_live_badge">مباشر</string>
     <string name="settings_category_music_player">مشغل الموسيقى</string>
     <string name="settings_category_music_player_sub">المُصوّر الصوتي، الكلمات، مستوى الصوت، شريط التقدم</string>
+    <string name="player_menu_music_settings">إعدادات الموسيقى</string>
     <string name="music_settings_show_visualizer">المُصوّر الصوتي</string>
     <string name="music_settings_show_visualizer_desc">عرض مُصوّر صوتي متحرك بدلاً من غلاف الألبوم</string>
     <string name="music_settings_visualizer_style">نمط المُصوّر الصوتي</string>

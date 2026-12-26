@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ internal data class QuickStripDisplayState(
 internal fun isQuickStripActionSupported(id: String, isVideo: Boolean): Boolean = when (id) {
     "audio", "favourite", "shuffle", "repeat", "background", "speed", "sleep", "playlist" -> true
     "subtitles", "pip", "aspect" -> isVideo
+    "music_settings" -> !isVideo
     else -> false
 }
 
@@ -102,6 +104,7 @@ fun PlayerTopBarActions(
     onEnterPip: () -> Unit,
     onToggleBackgroundPlay: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    onOpenMusicSettings: () -> Unit = {},
     playbackController: PlaybackController,
     displayedIds: List<String>? = null,
 ) {
@@ -132,6 +135,7 @@ fun PlayerTopBarActions(
                 onEnterPip = onEnterPip,
                 onToggleBackgroundPlay = onToggleBackgroundPlay,
                 onAddToPlaylist = onAddToPlaylist,
+                onOpenMusicSettings = onOpenMusicSettings,
                 playbackController = playbackController,
             )
         }
@@ -149,6 +153,7 @@ fun PlayerTopBarActionItem(
     onEnterPip: () -> Unit,
     onToggleBackgroundPlay: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    onOpenMusicSettings: () -> Unit = {},
     playbackController: PlaybackController,
 ) {
     val context = LocalContext.current
@@ -229,6 +234,12 @@ fun PlayerTopBarActionItem(
             contentDescription = stringResource(R.string.player_menu_add_playlist),
             active = false,
             onClick = onAddToPlaylist,
+        )
+        "music_settings" -> if (state.currentItem?.isVideo == false) PlayerTopBarActionButton(
+            icon = Icons.Filled.Tune,
+            contentDescription = stringResource(R.string.player_menu_music_settings),
+            active = false,
+            onClick = onOpenMusicSettings,
         )
         else -> {}
     }

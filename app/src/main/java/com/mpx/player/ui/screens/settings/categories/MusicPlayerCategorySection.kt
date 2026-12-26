@@ -47,67 +47,85 @@ fun MusicPlayerCategorySection(
 ) {
     Column(modifier = modifier) {
         SettingsGroupCard {
-            // 1. Visualizer (hero swap between visualizer and framed artwork)
-            ToggleRow(
-                label = stringResource(R.string.music_settings_show_visualizer),
-                subtitle = stringResource(R.string.music_settings_show_visualizer_desc),
-                checked = settings.musicShowVisualizer,
-            ) { enabled ->
-                onUpdate(settings.copy(musicShowVisualizer = enabled))
-            }
-
-            SettingsGroupDivider()
-
-            // 2. Visualizer style (dimmed & disabled when Visualizer is OFF)
-            val activeStyle = MusicVisualizerStyle.fromId(settings.musicVisualizerStyle)
-            MusicVisualizerStyleSelectorRow(
-                label = stringResource(R.string.music_settings_visualizer_style),
-                options = listOf(
-                    MusicVisualizerStyle.BLOB.id to stringResource(R.string.music_settings_vis_blob),
-                    MusicVisualizerStyle.BARS.id to stringResource(R.string.music_settings_vis_bars),
-                    MusicVisualizerStyle.WAVE.id to stringResource(R.string.music_settings_vis_wave),
-                    MusicVisualizerStyle.CIRCULAR.id to stringResource(R.string.music_settings_vis_circular),
-                    MusicVisualizerStyle.PULSE.id to stringResource(R.string.music_settings_vis_pulse),
-                ),
-                selectedId = activeStyle.id,
-                enabled = settings.musicShowVisualizer,
-                onSelect = { styleId ->
-                    onUpdate(settings.copy(musicVisualizerStyle = styleId))
-                },
+            MusicPlayerSettingsRows(
+                settings = settings,
+                onUpdate = onUpdate,
             )
+        }
+    }
+}
 
-            SettingsGroupDivider()
+/**
+ * Shared five-row Music Player settings UI used in both Settings → Playback → Music player
+ * and the in-player Music Settings bottom sheet.
+ */
+@Composable
+fun MusicPlayerSettingsRows(
+    settings: AppSettings,
+    onUpdate: (AppSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        // 1. Visualizer (hero swap between visualizer and framed artwork)
+        ToggleRow(
+            label = stringResource(R.string.music_settings_show_visualizer),
+            subtitle = stringResource(R.string.music_settings_show_visualizer_desc),
+            checked = settings.musicShowVisualizer,
+        ) { enabled ->
+            onUpdate(settings.copy(musicShowVisualizer = enabled))
+        }
 
-            // 3. Live lyric strip
-            ToggleRow(
-                label = stringResource(R.string.music_settings_live_lyric_strip),
-                subtitle = stringResource(R.string.music_settings_live_lyric_strip_desc),
-                checked = settings.musicLiveLyricStrip,
-            ) { enabled ->
-                onUpdate(settings.copy(musicLiveLyricStrip = enabled))
-            }
+        SettingsGroupDivider()
 
-            SettingsGroupDivider()
+        // 2. Visualizer style (dimmed & disabled when Visualizer is OFF)
+        val activeStyle = MusicVisualizerStyle.fromId(settings.musicVisualizerStyle)
+        MusicVisualizerStyleSelectorRow(
+            label = stringResource(R.string.music_settings_visualizer_style),
+            options = listOf(
+                MusicVisualizerStyle.BLOB.id to stringResource(R.string.music_settings_vis_blob),
+                MusicVisualizerStyle.BARS.id to stringResource(R.string.music_settings_vis_bars),
+                MusicVisualizerStyle.WAVE.id to stringResource(R.string.music_settings_vis_wave),
+                MusicVisualizerStyle.CIRCULAR.id to stringResource(R.string.music_settings_vis_circular),
+                MusicVisualizerStyle.PULSE.id to stringResource(R.string.music_settings_vis_pulse),
+            ),
+            selectedId = activeStyle.id,
+            enabled = settings.musicShowVisualizer,
+            onSelect = { styleId ->
+                onUpdate(settings.copy(musicVisualizerStyle = styleId))
+            },
+        )
 
-            // 4. Volume slider
-            ToggleRow(
-                label = stringResource(R.string.music_settings_volume_slider),
-                subtitle = stringResource(R.string.music_settings_volume_slider_desc),
-                checked = settings.musicVolumeSlider,
-            ) { enabled ->
-                onUpdate(settings.copy(musicVolumeSlider = enabled))
-            }
+        SettingsGroupDivider()
 
-            SettingsGroupDivider()
+        // 3. Live lyric strip
+        ToggleRow(
+            label = stringResource(R.string.music_settings_live_lyric_strip),
+            subtitle = stringResource(R.string.music_settings_live_lyric_strip_desc),
+            checked = settings.musicLiveLyricStrip,
+        ) { enabled ->
+            onUpdate(settings.copy(musicLiveLyricStrip = enabled))
+        }
 
-            // 5. Wavy seekbar (ON = WAVY wave ribbon, OFF = FLAT bar)
-            ToggleRow(
-                label = stringResource(R.string.music_settings_wavy_seekbar),
-                subtitle = stringResource(R.string.music_settings_wavy_seekbar_desc),
-                checked = settings.musicWavySeekBar,
-            ) { enabled ->
-                onUpdate(settings.copy(musicWavySeekBar = enabled))
-            }
+        SettingsGroupDivider()
+
+        // 4. Volume slider
+        ToggleRow(
+            label = stringResource(R.string.music_settings_volume_slider),
+            subtitle = stringResource(R.string.music_settings_volume_slider_desc),
+            checked = settings.musicVolumeSlider,
+        ) { enabled ->
+            onUpdate(settings.copy(musicVolumeSlider = enabled))
+        }
+
+        SettingsGroupDivider()
+
+        // 5. Wavy seekbar (ON = WAVY wave ribbon, OFF = FLAT bar)
+        ToggleRow(
+            label = stringResource(R.string.music_settings_wavy_seekbar),
+            subtitle = stringResource(R.string.music_settings_wavy_seekbar_desc),
+            checked = settings.musicWavySeekBar,
+        ) { enabled ->
+            onUpdate(settings.copy(musicWavySeekBar = enabled))
         }
     }
 }

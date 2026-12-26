@@ -1168,6 +1168,7 @@
     <string name="player_live_badge">直播</string>
     <string name="settings_category_music_player">音乐播放器</string>
     <string name="settings_category_music_player_sub">可视化、歌词、音量、进度条</string>
+    <string name="player_menu_music_settings">音乐设置</string>
     <string name="music_settings_show_visualizer">音频可视化</string>
     <string name="music_settings_show_visualizer_desc">显示动态可视化效果以替代专辑封面</string>
     <string name="music_settings_visualizer_style">可视化样式</string>

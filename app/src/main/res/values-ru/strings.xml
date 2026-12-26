@@ -1168,6 +1168,7 @@
     <string name="player_live_badge">ЭФИР</string>
     <string name="settings_category_music_player">Музыкальный плеер</string>
     <string name="settings_category_music_player_sub">Визуализатор, тексты, громкость, полоса прогресса</string>
+    <string name="player_menu_music_settings">Настройки музыки</string>
     <string name="music_settings_show_visualizer">Визуализатор</string>
     <string name="music_settings_show_visualizer_desc">Показывать анимированный визуализатор вместо обложки альбома</string>
     <string name="music_settings_visualizer_style">Стиль визуализатора</string>

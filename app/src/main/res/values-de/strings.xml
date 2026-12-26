@@ -1168,6 +1168,7 @@
     <string name="player_live_badge">LIVE</string>
     <string name="settings_category_music_player">Musikplayer</string>
     <string name="settings_category_music_player_sub">Visualizer, Liedtexte, Lautstärke, Fortschrittsleiste</string>
+    <string name="player_menu_music_settings">Musikeinstellungen</string>
     <string name="music_settings_show_visualizer">Visualizer</string>
     <string name="music_settings_show_visualizer_desc">Animierten Visualizer anstelle des Albumcovers anzeigen</string>
     <string name="music_settings_visualizer_style">Visualizer-Stil</string>

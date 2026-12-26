@@ -64,6 +64,7 @@ private val DROPDOWN_ITEM_LABELS = mapOf(
     "aspect" to "Aspect Ratio",
     "decoder" to "Decoder",
     "sleep" to "Sleep Timer",
+    "music_settings" to "Music Settings",
     "filters" to "Video Filters",
     "zoom" to "Zoom",
     "pip" to "PiP",

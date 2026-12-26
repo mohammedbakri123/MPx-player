@@ -146,6 +146,7 @@ data class PlaybackSheetState(
     val onToggleBackgroundPlay: () -> Unit,
     val onReplayTutorial: () -> Unit,
     val onAddToPlaylist: () -> Unit,
+    val onOpenMusicSettings: () -> Unit = {},
     val sheetState: SheetState,
     val getMediaInfo: () -> MediaInfo? = { null },
 )
@@ -539,6 +540,7 @@ private fun PlaybackSheetPageContent(
                     onToggleBackgroundPlay = sheetState.onToggleBackgroundPlay,
                     onReplayTutorial = sheetState.onReplayTutorial,
                     onAddToPlaylist = sheetState.onAddToPlaylist,
+                    onOpenMusicSettings = sheetState.onOpenMusicSettings,
                 )
                 PlaybackSheetPage.More -> PlaybackSheetMorePage(
                     state = sheetState.state,
@@ -551,6 +553,7 @@ private fun PlaybackSheetPageContent(
                     onToggleBackgroundPlay = sheetState.onToggleBackgroundPlay,
                     onReplayTutorial = sheetState.onReplayTutorial,
                     onAddToPlaylist = sheetState.onAddToPlaylist,
+                    onOpenMusicSettings = sheetState.onOpenMusicSettings,
                 )
                 PlaybackSheetPage.Speed -> PlaybackSheetSpeedPage(
                     state = sheetState.state,

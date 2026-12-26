@@ -323,7 +323,7 @@ class SettingsViewModelTest {
         // No-ops at the ends: the stored layout is untouched.
         val before = settingsRepo.stored.playerMenuLayout
         viewModel.moveMenuItemUp("decoder")
-        viewModel.moveMenuItemDown("playlist")
+        viewModel.moveMenuItemDown(PLAYER_MENU_IDS.last())
         assertEquals(before, settingsRepo.stored.playerMenuLayout)
     }
 
@@ -333,7 +333,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         viewModel.hideMenuItem("pip")
         viewModel.moveMenuItemDown("decoder")
-        assertEquals(12, viewModel.visibleMenuItems.value.size)
+        assertEquals(PLAYER_MENU_IDS.size - 1, viewModel.visibleMenuItems.value.size)
 
         viewModel.resetMenuLayout()
 

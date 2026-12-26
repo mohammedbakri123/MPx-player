@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,9 +66,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.AsyncThumbnail
+import com.mpx.player.ui.screens.settings.categories.MusicPlayerSettingsRows
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxMotionFast
 import com.mpx.player.ui.theme.MpxShapes
@@ -339,6 +343,37 @@ internal fun MusicLyricsBottomSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun MusicSettingsBottomSheet(
+    settings: AppSettings,
+    onUpdate: (AppSettings) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FrostedBottomSheetOverlay(
+        onDismiss = onDismiss,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.player_menu_music_settings),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MpxTheme.colors.textPrimary,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            MusicPlayerSettingsRows(
+                settings = settings,
+                onUpdate = onUpdate,
+            )
         }
     }
 }

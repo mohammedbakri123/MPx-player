@@ -30,11 +30,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -589,6 +591,7 @@ private fun MusicTopActionBar(
                 modifier = Modifier.size(28.dp),
             )
         }
+        Spacer(Modifier.width(44.dp))
 
         Box(
             modifier = Modifier.weight(1f),
@@ -622,6 +625,20 @@ private fun MusicTopActionBar(
             Icon(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = stringResource(R.string.music_info_cd),
+                tint = MpxTheme.colors.textPrimary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+
+        IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier
+                .size(44.dp)
+                .mpxFocusHighlight(CircleShape),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.player_cd_more),
                 tint = MpxTheme.colors.textPrimary,
                 modifier = Modifier.size(22.dp),
             )

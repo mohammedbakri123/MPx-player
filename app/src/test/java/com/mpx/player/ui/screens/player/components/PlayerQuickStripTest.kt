@@ -72,7 +72,9 @@ class PlayerQuickStripTest {
         assertFalse(expandedAudio.displayedIds.contains("subtitles"))
         assertFalse(expandedAudio.displayedIds.contains("pip"))
         assertFalse(expandedAudio.displayedIds.contains("aspect"))
-        assertTrue(expandedAudio.displayedIds.containsAll(listOf("audio", "favourite", "shuffle", "repeat", "background", "speed", "sleep", "playlist")))
+        assertTrue(expandedAudio.displayedIds.containsAll(listOf("audio", "favourite", "shuffle", "repeat", "background", "speed", "sleep", "playlist", "music_settings")))
+        assertFalse(isQuickStripActionSupported("music_settings", isVideo = true))
+        assertTrue(isQuickStripActionSupported("music_settings", isVideo = false))
     }
 
     @Test
