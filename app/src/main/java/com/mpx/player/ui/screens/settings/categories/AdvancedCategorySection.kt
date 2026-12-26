@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mpx.player.BuildConfig
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlaybackState
@@ -29,7 +29,10 @@ import com.mpx.player.ui.screens.settings.PreferenceRow
 import com.mpx.player.ui.screens.settings.components.DevDiagnosticsData
 import com.mpx.player.ui.screens.settings.components.DevelopmentSettingsSection
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
+import com.mpx.player.ui.screens.settings.components.ToggleRow
 import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.update.AppUpdateChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -64,6 +67,25 @@ fun AdvancedCategorySection(
             Spacer(Modifier.height(14.dp))
         }
 
+        if (BuildConfig.SELF_UPDATE_ENABLED) {
+            SettingsGroupCard {
+                ToggleRow(
+                    label = stringResource(R.string.app_update_auto_check),
+                    checked = settings.appUpdateAutoCheck,
+                ) {
+                    onUpdate(settings.copy(appUpdateAutoCheck = it), false)
+                }
+                SettingsGroupDivider()
+                ToggleRow(
+                    label = stringResource(R.string.app_update_include_beta),
+                    checked = settings.appUpdateIncludeBeta || AppUpdateChecker.isBetaBuild(),
+                ) {
+                    onUpdate(settings.copy(appUpdateIncludeBeta = it), false)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+
         SettingsGroupCard {
             Column(modifier = Modifier.padding(16.dp)) {
                 OutlinedButton(
@@ -72,12 +94,6 @@ fun AdvancedCategorySection(
                 ) {
                     Text(stringResource(R.string.general_reset_button), color = MpxTheme.colors.primary)
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.general_language_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MpxTheme.colors.textMuted,
-                )
             }
         }
 

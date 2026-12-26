@@ -57,7 +57,6 @@ import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.SettingsSubheader
-import com.mpx.player.ui.screens.settings.components.ToggleRow
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxPaletteFor
 import kotlinx.coroutines.CoroutineScope
@@ -261,27 +260,6 @@ fun AppearanceCategorySection(
                 ),
                 selected = activePlayerPillStyle,
                 onSelect = { pill -> onUpdate(settings.copy(playerPillStyle = pill.key)) },
-            )
-            SettingsGroupDivider()
-            ToggleRow(
-                label = stringResource(R.string.appearance_continue_watching_label),
-                subtitle = stringResource(R.string.appearance_continue_watching_desc),
-                checked = settings.showContinueWatching,
-                onChange = { enabled -> onUpdate(settings.copy(showContinueWatching = enabled)) },
-            )
-            SettingsGroupDivider()
-            ToggleRow(
-                label = stringResource(R.string.appearance_dim_watched_label),
-                subtitle = stringResource(R.string.appearance_dim_watched_desc),
-                checked = settings.dimWatchedVideos,
-                onChange = { enabled -> onUpdate(settings.copy(dimWatchedVideos = enabled)) },
-            )
-            SettingsGroupDivider()
-            ToggleRow(
-                label = stringResource(R.string.appearance_mark_new_label),
-                subtitle = stringResource(R.string.appearance_mark_new_desc),
-                checked = settings.markNewVideos,
-                onChange = { enabled -> onUpdate(settings.copy(markNewVideos = enabled)) },
             )
         }
 

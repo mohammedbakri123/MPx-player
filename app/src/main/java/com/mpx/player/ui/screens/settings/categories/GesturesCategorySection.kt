@@ -31,10 +31,6 @@ fun GesturesCategorySection(
                 onUpdate(settings.copy(gesturesEnabled = it))
             }
             SettingsGroupDivider()
-            ToggleRow(stringResource(R.string.pref_volume_boost_title), settings.volumeBoostEnabled) {
-                onUpdate(settings.copy(volumeBoostEnabled = it))
-            }
-            SettingsGroupDivider()
             ToggleRow(stringResource(R.string.pref_remember_brightness_title), settings.rememberBrightness) {
                 onUpdate(settings.copy(rememberBrightness = it))
             }

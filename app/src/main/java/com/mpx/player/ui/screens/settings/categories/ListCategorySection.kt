@@ -78,6 +78,30 @@ fun ListCategorySection(
             }
         }
 
+        Spacer(Modifier.height(14.dp))
+        SettingsGroupCard {
+            ToggleRow(
+                label = stringResource(R.string.appearance_continue_watching_label),
+                subtitle = stringResource(R.string.appearance_continue_watching_desc),
+                checked = settings.showContinueWatching,
+                onChange = { enabled -> onUpdate(settings.copy(showContinueWatching = enabled), false) },
+            )
+            SettingsGroupDivider()
+            ToggleRow(
+                label = stringResource(R.string.appearance_dim_watched_label),
+                subtitle = stringResource(R.string.appearance_dim_watched_desc),
+                checked = settings.dimWatchedVideos,
+                onChange = { enabled -> onUpdate(settings.copy(dimWatchedVideos = enabled), false) },
+            )
+            SettingsGroupDivider()
+            ToggleRow(
+                label = stringResource(R.string.appearance_mark_new_label),
+                subtitle = stringResource(R.string.appearance_mark_new_desc),
+                checked = settings.markNewVideos,
+                onChange = { enabled -> onUpdate(settings.copy(markNewVideos = enabled), false) },
+            )
+        }
+
         SettingsSubheader(text = stringResource(R.string.list_thumbnail_size))
         val activeThumbSize = parseThumbnailSize(settings.thumbnailSize)
         SettingsGroupCard {
