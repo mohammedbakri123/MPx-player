@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.ui.components.MpxListRow
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxTheme
 
@@ -184,7 +185,7 @@ fun PreferencesSearchScreen(
             } else {
                 item { Spacer(modifier = Modifier.height(8.dp)) }
                 items(results, key = { "${it.targetCategory}:${it.titleRes}" }) { entry ->
-                    PreferenceCard {
+                    SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
                         MpxListRow(
                             title = stringResource(entry.titleRes),
                             subtitle = entry.subtitleRes?.let { stringResource(it) },

@@ -65,6 +65,9 @@ import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.ui.components.MpxFilterChip
 import com.mpx.player.ui.components.MpxSecondaryButton
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
+import com.mpx.player.ui.screens.settings.components.SettingsSubheader
 import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxTheme
@@ -212,8 +215,8 @@ private fun PlayerLayoutSectionEditor(
     }
 
     if (visibleIds.isNotEmpty()) {
-        PreferenceSectionHeader(text = visibleHeader)
-        PreferenceCard {
+        SettingsSubheader(modifier = Modifier.padding(horizontal = MpxSpaceL), text = visibleHeader)
+        SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
             visibleIds.forEachIndexed { index, id ->
                 val required = isRequired(id)
                 Row(
@@ -278,7 +281,7 @@ private fun PlayerLayoutSectionEditor(
                         )
                     }
                 }
-                if (index < visibleIds.lastIndex) PreferenceDivider()
+                if (index < visibleIds.lastIndex) SettingsGroupDivider()
             }
         }
     }
@@ -287,8 +290,8 @@ private fun PlayerLayoutSectionEditor(
         if (visibleIds.isNotEmpty()) {
             Spacer(modifier = Modifier.height(MpxSpaceL))
         }
-        PreferenceSectionHeader(text = stringResource(R.string.pref_layout_hidden_header))
-        PreferenceCard {
+        SettingsSubheader(modifier = Modifier.padding(horizontal = MpxSpaceL), text = stringResource(R.string.pref_layout_hidden_header))
+        SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
             hiddenIds.forEachIndexed { index, id ->
                 Row(
                     modifier = Modifier
@@ -319,7 +322,7 @@ private fun PlayerLayoutSectionEditor(
                         )
                     }
                 }
-                if (index < hiddenIds.lastIndex) PreferenceDivider()
+                if (index < hiddenIds.lastIndex) SettingsGroupDivider()
             }
         }
     }

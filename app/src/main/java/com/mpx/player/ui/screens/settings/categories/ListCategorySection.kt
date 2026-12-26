@@ -19,7 +19,7 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.MpxSlider
-import com.mpx.player.ui.screens.settings.PreferenceRow
+import com.mpx.player.ui.screens.settings.components.SettingsNavigationRow
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
@@ -37,7 +37,7 @@ fun ListCategorySection(
 ) {
     Column(modifier = modifier) {
         SettingsGroupCard {
-            PreferenceRow(
+            SettingsNavigationRow(
                 title = stringResource(R.string.pref_folders_title),
                 subtitle = stringResource(R.string.pref_folders_summary),
                 icon = Icons.Filled.Folder,

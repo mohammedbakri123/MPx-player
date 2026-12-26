@@ -41,6 +41,8 @@ import com.mpx.player.R
 import com.mpx.player.ui.components.MpxDialog
 import com.mpx.player.ui.components.MpxPrimaryButton
 import com.mpx.player.ui.components.MpxSecondaryButton
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxTheme
@@ -90,7 +92,7 @@ fun FoldersBlacklistScreen(
                 modifier = Modifier.padding(horizontal = MpxSpaceL),
             )
         } else {
-            PreferenceCard {
+            SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
                 blacklisted.forEachIndexed { index, path ->
                     Row(
                         modifier = Modifier
@@ -131,7 +133,7 @@ fun FoldersBlacklistScreen(
                             )
                         }
                     }
-                    if (index < blacklisted.lastIndex) PreferenceDivider()
+                    if (index < blacklisted.lastIndex) SettingsGroupDivider()
                 }
             }
             Spacer(modifier = Modifier.height(MpxSpaceL))

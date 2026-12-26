@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +36,9 @@ import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.ui.components.MpxSecondaryButton
-import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsSubheader
+import com.mpx.player.ui.screens.settings.components.ToggleRow
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.util.PipUtils
@@ -133,23 +134,19 @@ fun OverlaySettingsScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(20.dp))
             }
 
             item {
-                OverlaySectionHeader(stringResource(R.string.overlay_section_trigger))
-                OverlayToggleRow(
-                    title = stringResource(R.string.pip_auto_title),
-                    subtitle = stringResource(R.string.pip_auto_desc),
-                    checked = settings.popupPlayEnabled,
-                    enabled = isSupported,
-                    onCheckedChange = { update(settings.copy(popupPlayEnabled = it)) },
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MpxTheme.colors.border,
-                    thickness = MpxHairline,
-                )
+                SettingsSubheader(text = stringResource(R.string.overlay_section_trigger))
+                SettingsGroupCard {
+                    ToggleRow(
+                        label = stringResource(R.string.pip_auto_title),
+                        subtitle = stringResource(R.string.pip_auto_desc),
+                        checked = settings.popupPlayEnabled,
+                        enabled = isSupported,
+                        onChange = { update(settings.copy(popupPlayEnabled = it)) },
+                    )
+                }
             }
 
             item {
@@ -257,6 +254,7 @@ fun OverlaySettingsScreen(
             }
 
             item {
+                Spacer(Modifier.height(18.dp))
                 PipPlatformLimitsCard()
                 Spacer(Modifier.height(32.dp))
             }

@@ -25,7 +25,7 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.MpxDialog
 import com.mpx.player.ui.screens.settings.DiagnosticsMediaCounts
-import com.mpx.player.ui.screens.settings.PreferenceRow
+import com.mpx.player.ui.screens.settings.components.SettingsNavigationRow
 import com.mpx.player.ui.screens.settings.components.DevDiagnosticsData
 import com.mpx.player.ui.screens.settings.components.DevelopmentSettingsSection
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
@@ -57,7 +57,7 @@ fun AdvancedCategorySection(
     Column(modifier = modifier) {
         if (onOpenAdvancedSettings != null) {
             SettingsGroupCard {
-                PreferenceRow(
+                SettingsNavigationRow(
                     title = stringResource(R.string.adv_open_title),
                     subtitle = stringResource(R.string.adv_open_summary),
                     icon = Icons.Filled.Tune,
