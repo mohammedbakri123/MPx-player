@@ -25,7 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.mpx.player.BuildConfig
 import com.mpx.player.R
 import com.mpx.player.ui.screens.settings.AppUpdateDialog
-import com.mpx.player.ui.screens.settings.PreferenceRow
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsNavigationRow
 import com.mpx.player.ui.screens.settings.SettingsViewModel
 import com.mpx.player.ui.screens.settings.UpdateCheckStatus
 import com.mpx.player.ui.theme.MpxShapes
@@ -72,8 +73,9 @@ fun AboutCategorySection(
         }
         if (BuildConfig.SELF_UPDATE_ENABLED) {
             Spacer(Modifier.height(16.dp))
-            PreferenceRow(
-                title = stringResource(R.string.app_update_check_title),
+            SettingsGroupCard {
+                SettingsNavigationRow(
+                    title = stringResource(R.string.app_update_check_title),
                 subtitle = when (updateStatus) {
                     UpdateCheckStatus.IDLE -> stringResource(
                         R.string.app_update_current_version,
@@ -89,7 +91,7 @@ fun AboutCategorySection(
                 },
                 icon = Icons.Filled.Update,
                 onClick = {
-                    if (updateStatus == UpdateCheckStatus.CHECKING) return@PreferenceRow
+                    if (updateStatus == UpdateCheckStatus.CHECKING) return@SettingsNavigationRow
                     viewModel.checkForUpdate { result ->
                         when (result) {
                             is AppUpdateChecker.CheckResult.UpToDate -> {
@@ -112,7 +114,8 @@ fun AboutCategorySection(
                         }
                     }
                 },
-            )
+                )
+            }
             if (showUpdateDialog) {
                 availableRelease?.let { release ->
                     AppUpdateDialog(

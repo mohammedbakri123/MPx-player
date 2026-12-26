@@ -28,8 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,11 +48,7 @@ import com.mpx.player.playback.engine.MpvConfigPreset
 import com.mpx.player.playback.engine.MpvConfigPresets
 import com.mpx.player.playback.engine.MpvConfigSync
 import com.mpx.player.ui.components.MpxDialog
-import com.mpx.player.ui.theme.MpxShapes
-import com.mpx.player.ui.theme.MpxSpaceL
-import com.mpx.player.ui.theme.MpxSpaceM
 import com.mpx.player.ui.theme.MpxTheme
-import com.mpx.player.ui.theme.mpxFocusHighlight
 import java.io.File
 
 @Composable
@@ -338,41 +332,3 @@ private fun AdvancedInfoDialog(
     }
 }
 
-@Composable
-internal fun AdvancedToggleRow(
-    title: String,
-    summary: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .mpxFocusHighlight(MpxShapes.small)
-            .clickable { onChange(!checked) }
-            .padding(horizontal = MpxSpaceL, vertical = MpxSpaceM),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MpxTheme.colors.textPrimary,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MpxTheme.colors.textMuted,
-            )
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MpxTheme.colors.primary,
-                checkedTrackColor = MpxTheme.colors.primary.copy(alpha = 0.4f),
-            ),
-        )
-    }
-}

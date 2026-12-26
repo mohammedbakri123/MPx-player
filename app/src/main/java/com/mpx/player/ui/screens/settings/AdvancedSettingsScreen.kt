@@ -56,6 +56,12 @@ import com.mpx.player.playback.PlaybackController
 import com.mpx.player.playback.engine.MpvConfigPresets
 import com.mpx.player.playback.engine.MpvConfigSync
 import com.mpx.player.ui.ActivityResultHandler
+import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
+import com.mpx.player.ui.screens.settings.components.SettingsNavigationRow
+import com.mpx.player.ui.screens.settings.components.SettingsSubheader
+import com.mpx.player.ui.screens.settings.components.ToggleRow
+import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import kotlinx.coroutines.Dispatchers
@@ -233,17 +239,17 @@ fun AdvancedSettingsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
-            item { PreferenceSectionHeader(text = stringResource(R.string.adv_section_backup_restore)) }
+            item { SettingsSubheader(modifier = Modifier.padding(horizontal = MpxSpaceL), text = stringResource(R.string.adv_section_backup_restore)) }
             item {
-                PreferenceCard {
-                    PreferenceRow(
+                SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
+                    SettingsNavigationRow(
                         title = stringResource(R.string.adv_export_settings),
                         subtitle = stringResource(R.string.adv_export_settings_summary),
                         icon = Icons.Filled.Upload,
                         onClick = { settingsExportLauncher?.launch(SettingsBackup.defaultExportFilename()) },
                     )
-                    PreferenceDivider()
-                    PreferenceRow(
+                    SettingsGroupDivider()
+                    SettingsNavigationRow(
                         title = stringResource(R.string.adv_import_settings),
                         subtitle = stringResource(R.string.adv_import_settings_summary),
                         icon = Icons.Filled.Download,
@@ -251,7 +257,7 @@ fun AdvancedSettingsScreen(
                     )
                 }
             }
-            item { PreferenceSectionHeader(text = stringResource(R.string.adv_section_mpv_config)) }
+            item { SettingsSubheader(modifier = Modifier.padding(horizontal = MpxSpaceL), text = stringResource(R.string.adv_section_mpv_config)) }
             item {
                 val allPresets = remember(customProfiles) { customProfiles + MpvConfigPresets.builtIn }
                 val activePresetId = remember(settings.mpvConf, allPresets) {
@@ -283,8 +289,8 @@ fun AdvancedSettingsScreen(
                 )
             }
             item {
-                PreferenceCard {
-                    PreferenceRow(
+                SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
+                    SettingsNavigationRow(
                         title = stringResource(R.string.adv_config_folder_title),
                         subtitle = MpvConfigSync.folderDisplayName(context, settings.mpvConfStorageUri)
                             ?: stringResource(R.string.adv_config_folder_none),
@@ -304,16 +310,16 @@ fun AdvancedSettingsScreen(
                             }
                         },
                     )
-                    PreferenceDivider()
-                    PreferenceRow(
+                    SettingsGroupDivider()
+                    SettingsNavigationRow(
                         title = stringResource(R.string.adv_edit_mpv_conf),
                         subtitle = settings.mpvConf.lines().firstOrNull { it.isNotBlank() }?.trim()
                             ?: stringResource(R.string.adv_edit_tap_hint),
                         icon = Icons.Filled.Description,
                         onClick = { editing = MpvConfigType.MPV_CONF },
                     )
-                    PreferenceDivider()
-                    PreferenceRow(
+                    SettingsGroupDivider()
+                    SettingsNavigationRow(
                         title = stringResource(R.string.adv_edit_input_conf),
                         subtitle = settings.inputConf.lines().firstOrNull { it.isNotBlank() }?.trim()
                             ?: stringResource(R.string.adv_edit_tap_hint),
@@ -331,12 +337,12 @@ fun AdvancedSettingsScreen(
                     modifier = Modifier.padding(horizontal = 32.dp),
                 )
             }
-            item { PreferenceSectionHeader(text = stringResource(R.string.adv_section_scripts)) }
+            item { SettingsSubheader(modifier = Modifier.padding(horizontal = MpxSpaceL), text = stringResource(R.string.adv_section_scripts)) }
             item {
-                PreferenceCard {
-                    AdvancedToggleRow(
-                        title = stringResource(R.string.adv_lua_title),
-                        summary = stringResource(R.string.adv_lua_summary),
+                SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
+                    ToggleRow(
+                        label = stringResource(R.string.adv_lua_title),
+                        subtitle = stringResource(R.string.adv_lua_summary),
                         checked = settings.enableLuaScripts,
                         onChange = { update(settings.copy(enableLuaScripts = it)) },
                     )

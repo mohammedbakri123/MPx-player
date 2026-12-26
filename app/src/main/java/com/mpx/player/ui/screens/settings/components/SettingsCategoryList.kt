@@ -29,9 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.model.SettingCategory
-import com.mpx.player.ui.screens.settings.PreferenceCategoryCard
-import com.mpx.player.ui.screens.settings.PreferenceSectionHeader
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxSpaceL
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
@@ -53,7 +52,7 @@ fun SettingsCategoryList(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = MpxSpaceL)
                     .defaultMinSize(minHeight = 50.dp)
                     .clip(searchShape)
                     .mpxFocusHighlight(searchShape)
@@ -86,40 +85,58 @@ fun SettingsCategoryList(
             }
             Spacer(Modifier.height(4.dp))
         }
-        item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_appearance)) }
+        item { SettingsSubheader(text = stringResource(R.string.pref_section_appearance), modifier = Modifier.padding(horizontal = MpxSpaceL)) }
         item {
-            PreferenceCategoryCard(
+            SettingsCategoryCard(
                 categories = listOf("appearance", "layout", "tabs").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }
-        item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_playback)) }
+        item { SettingsSubheader(text = stringResource(R.string.pref_section_playback), modifier = Modifier.padding(horizontal = MpxSpaceL)) }
         item {
-            PreferenceCategoryCard(
+            SettingsCategoryCard(
                 categories = listOf("player", "music_player", "gestures", "pip").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }
-        item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_files)) }
+        item { SettingsSubheader(text = stringResource(R.string.pref_section_files), modifier = Modifier.padding(horizontal = MpxSpaceL)) }
         item {
-            PreferenceCategoryCard(
+            SettingsCategoryCard(
                 categories = listOf("list").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }
-        item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_media)) }
+        item { SettingsSubheader(text = stringResource(R.string.pref_section_media), modifier = Modifier.padding(horizontal = MpxSpaceL)) }
         item {
-            PreferenceCategoryCard(
+            SettingsCategoryCard(
                 categories = listOf("subtitle").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }
-        item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_advanced)) }
+        item { SettingsSubheader(text = stringResource(R.string.pref_section_advanced), modifier = Modifier.padding(horizontal = MpxSpaceL)) }
         item {
-            PreferenceCategoryCard(
+            SettingsCategoryCard(
                 categories = listOf("advanced", "about").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
+        }
+    }
+}
+
+@Composable
+private fun SettingsCategoryCard(
+    categories: List<SettingCategory>,
+    onSelect: (String) -> Unit,
+) {
+    SettingsGroupCard(modifier = Modifier.padding(horizontal = MpxSpaceL)) {
+        categories.forEachIndexed { index, category ->
+            SettingsNavigationRow(
+                title = category.title,
+                subtitle = category.subtitle,
+                icon = category.icon,
+                onClick = { onSelect(category.id) },
+            )
+            if (index < categories.lastIndex) SettingsGroupDivider()
         }
     }
 }

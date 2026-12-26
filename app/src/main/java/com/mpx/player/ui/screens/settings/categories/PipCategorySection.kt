@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
-import com.mpx.player.ui.screens.settings.PreferenceRow
+import com.mpx.player.ui.screens.settings.components.SettingsNavigationRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.util.PipUtils
@@ -28,7 +28,7 @@ fun PipCategorySection(
     Column(modifier = modifier) {
         if (onOpenOverlaySettings != null) {
             SettingsGroupCard {
-                PreferenceRow(
+                SettingsNavigationRow(
                     title = stringResource(R.string.overlay_settings_title),
                     subtitle = null,
                     icon = Icons.Filled.PictureInPictureAlt,
