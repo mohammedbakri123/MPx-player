@@ -1,4 +1,4 @@
-package com.mpx.player.ui.screens.player.components
+package com.mpx.player.ui.screens.player.components.playbacksheet
 
 import com.mpx.player.domain.settings.AppSettings
 import org.junit.Assert.assertEquals
@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class VideoEnhancementsOverlayTest {
+class PlaybackSheetVideoFiltersPageTest {
 
     @Test
     fun `subpages expose distinct non-zero title resources`() {

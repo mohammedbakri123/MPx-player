@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
@@ -83,11 +86,17 @@ import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetSu
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetVideoFiltersPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetZoomPage
 import com.mpx.player.ui.screens.player.components.playbacksheet.SubtitleSettingsSubPage
+import com.mpx.player.ui.screens.player.components.playbacksheet.VideoEnhancementsSubPage
+import com.mpx.player.ui.screens.player.components.playbacksheet.computeVideoEnhancementsMaxHeightDp
+import com.mpx.player.ui.screens.player.components.playbacksheet.handleVideoEnhancementsBack
+import com.mpx.player.ui.screens.player.components.playbacksheet.hasResettableVideoEnhancements
+import com.mpx.player.ui.screens.player.components.playbacksheet.resetVideoEnhancements
 import com.mpx.player.ui.screens.player.components.playbacksheet.subtitleSettingsHeaderTitle
 import com.mpx.player.ui.screens.player.components.playerSheetFrostSurface
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetEqualizerPage
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxHairline
+import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
@@ -180,10 +189,30 @@ fun PlayerPlaybackSheet(
     } else {
         null
     }
+    var videoFiltersSubPage by remember {
+        mutableStateOf<VideoEnhancementsSubPage?>(null)
+    }
+    val activeVideoFiltersSubPage = if (sheetState.page == PlaybackSheetPage.VideoFilters) {
+        videoFiltersSubPage
+    } else {
+        null
+    }
 
     val navigateBack: () -> Unit = {
         if (sheetState.page == PlaybackSheetPage.SubtitleSettings && subtitleSubPage != null) {
             subtitleSubPage = null
+        } else if (sheetState.page == PlaybackSheetPage.VideoFilters) {
+            handleVideoEnhancementsBack(
+                activeSubPage = videoFiltersSubPage,
+                onSubPageChange = { videoFiltersSubPage = it },
+                onDismiss = {
+                    if (openedDirectlyOnSubPage && sheetState.page == initialPage) {
+                        dismiss()
+                    } else {
+                        sheetState.onPageChange(PlaybackSheetPage.Main)
+                    }
+                },
+            )
         } else {
             when (sheetState.page) {
                 PlaybackSheetPage.SubtitleBrowse -> sheetState.onPageChange(PlaybackSheetPage.SubtitleTracks)
@@ -213,7 +242,7 @@ fun PlayerPlaybackSheet(
         }
     }
     BackHandler(enabled = visible) {
-        if (activeSubtitleSubPage != null) {
+        if (activeSubtitleSubPage != null || activeVideoFiltersSubPage != null) {
             navigateBack()
         } else if (sheetState.page != PlaybackSheetPage.Main &&
             !(openedDirectlyOnSubPage && sheetState.page == initialPage)
@@ -229,15 +258,26 @@ fun PlayerPlaybackSheet(
         if (sheetState.page != PlaybackSheetPage.SubtitleSettings) {
             subtitleSubPage = null
         }
+        if (sheetState.page != PlaybackSheetPage.VideoFilters) {
+            videoFiltersSubPage = null
+        }
         if (sheetState.page == PlaybackSheetPage.Main || sheetState.page == PlaybackSheetPage.SubtitleTracks) {
             subtitleReturnPage.value = PlaybackSheetPage.Main
         }
     }
-    LaunchedEffect(sheetState.page, activeSubtitleSubPage) {
+    LaunchedEffect(sheetState.page, activeSubtitleSubPage, activeVideoFiltersSubPage) {
         scrollState.scrollTo(0)
     }
 
-    val maxPopoverHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp.coerceAtMost(460.dp)
+    val configuration = LocalConfiguration.current
+    val maxPopoverHeight = if (sheetState.page == PlaybackSheetPage.VideoFilters) {
+        computeVideoEnhancementsMaxHeightDp(
+            screenHeightDp = configuration.screenHeightDp,
+            isLandscape = configuration.screenWidthDp > configuration.screenHeightDp,
+        ).dp
+    } else {
+        (configuration.screenHeightDp * 0.80f).dp.coerceAtMost(460.dp)
+    }
     val menuPosition = PlayerMenuPosition.fromId(sheetState.currentSettings.playerMenuPosition)
     val popoverAlignment = when (menuPosition) {
         PlayerMenuPosition.TOP_RIGHT -> Alignment.TopEnd
@@ -294,11 +334,13 @@ fun PlayerPlaybackSheet(
         ) {
             val popoverShape = RoundedCornerShape(20.dp)
             val hasLiveHaze = LocalMpxHazeState.current != null
-            val headerTitle = if (activeSubtitleSubPage != null) {
-                subtitleSettingsHeaderTitle(activeSubtitleSubPage.titleRes)
-            } else {
-                stringResource(titleRes)
+            val headerTitle = when {
+                activeSubtitleSubPage != null -> subtitleSettingsHeaderTitle(activeSubtitleSubPage.titleRes)
+                activeVideoFiltersSubPage != null -> stringResource(activeVideoFiltersSubPage.titleRes)
+                else -> stringResource(titleRes)
             }
+            val showVideoFiltersReset = sheetState.page == PlaybackSheetPage.VideoFilters &&
+                hasResettableVideoEnhancements(sheetState.currentSettings)
             Column(
                 modifier = Modifier
                     .width(if (sheetState.page == PlaybackSheetPage.Equalizer) 324.dp else 280.dp)
@@ -326,10 +368,17 @@ fun PlayerPlaybackSheet(
                 if (sheetState.page != PlaybackSheetPage.Main) {
                     val showBack = !(openedDirectlyOnSubPage &&
                         sheetState.page == initialPage &&
-                        activeSubtitleSubPage == null)
+                        activeSubtitleSubPage == null &&
+                        activeVideoFiltersSubPage == null)
                     DropdownSubHeader(
                         title = headerTitle,
                         showBack = showBack,
+                        showReset = showVideoFiltersReset,
+                        onReset = {
+                            sheetState.onSettingsChanged(
+                                resetVideoEnhancements(sheetState.currentSettings),
+                            )
+                        },
                         onBack = navigateBack,
                         onDismiss = dismiss,
                     )
@@ -339,7 +388,11 @@ fun PlayerPlaybackSheet(
                     )
                 }
 
-                val contentPadding = if (sheetState.page == PlaybackSheetPage.Main || sheetState.page == PlaybackSheetPage.More) {
+                val contentPadding = if (
+                    sheetState.page == PlaybackSheetPage.Main ||
+                    sheetState.page == PlaybackSheetPage.More ||
+                    (sheetState.page == PlaybackSheetPage.VideoFilters && activeVideoFiltersSubPage == null)
+                ) {
                     6.dp
                 } else {
                     12.dp
@@ -354,6 +407,8 @@ fun PlayerPlaybackSheet(
                         sheetState = sheetState,
                         subtitleSubPage = activeSubtitleSubPage,
                         onSubtitleSubPageChange = { subtitleSubPage = it },
+                        videoFiltersSubPage = activeVideoFiltersSubPage,
+                        onVideoFiltersSubPageChange = { videoFiltersSubPage = it },
                         dismiss = dismiss,
                         onSetSubtitleReturnPage = { subtitleReturnPage.value = it },
                     )
@@ -367,6 +422,8 @@ fun PlayerPlaybackSheet(
 private fun DropdownSubHeader(
     title: String,
     showBack: Boolean,
+    showReset: Boolean = false,
+    onReset: () -> Unit = {},
     onBack: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -402,8 +459,22 @@ private fun DropdownSubHeader(
             fontWeight = FontWeight.SemiBold,
             color = MpxTheme.colors.textPrimary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (showReset) {
+            TextButton(
+                onClick = onReset,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.mpxFocusHighlight(MpxShapes.medium),
+            ) {
+                Text(
+                    text = stringResource(R.string.subtitle_timing_reset),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MpxTheme.colors.primary,
+                )
+            }
+        }
         IconButton(
             onClick = onDismiss,
             modifier = Modifier
@@ -426,16 +497,21 @@ private fun PlaybackSheetPageContent(
     sheetState: PlaybackSheetState,
     subtitleSubPage: SubtitleSettingsSubPage?,
     onSubtitleSubPageChange: (SubtitleSettingsSubPage?) -> Unit,
+    videoFiltersSubPage: VideoEnhancementsSubPage?,
+    onVideoFiltersSubPageChange: (VideoEnhancementsSubPage?) -> Unit,
     dismiss: () -> Unit,
     onSetSubtitleReturnPage: (PlaybackSheetPage) -> Unit,
 ) {
     AnimatedContent(
-        targetState = sheetState.page to subtitleSubPage,
+        targetState = Triple(sheetState.page, subtitleSubPage, videoFiltersSubPage),
         transitionSpec = {
             val forward = when {
                 initialState.first == PlaybackSheetPage.SubtitleSettings &&
                     targetState.first == PlaybackSheetPage.SubtitleSettings ->
                     targetState.second != null
+                initialState.first == PlaybackSheetPage.VideoFilters &&
+                    targetState.first == PlaybackSheetPage.VideoFilters ->
+                    targetState.third != null
                 else ->
                     targetState.first != PlaybackSheetPage.Main &&
                         !(initialState.first == PlaybackSheetPage.SubtitleBrowse && targetState.first == PlaybackSheetPage.SubtitleTracks) &&
@@ -449,7 +525,7 @@ private fun PlaybackSheetPageContent(
                 )
         },
         label = "playbackDropdownPageTransition",
-    ) { (currentPage, currentSubtitleSubPage) ->
+    ) { (currentPage, currentSubtitleSubPage, currentVideoFiltersSubPage) ->
         Column(modifier = Modifier.fillMaxWidth()) {
             when (currentPage) {
                 PlaybackSheetPage.Main -> PlaybackSheetMainPage(
@@ -504,6 +580,8 @@ private fun PlaybackSheetPageContent(
                 PlaybackSheetPage.VideoFilters -> PlaybackSheetVideoFiltersPage(
                     currentSettings = sheetState.currentSettings,
                     onSettingsChanged = sheetState.onSettingsChanged,
+                    activeSubPage = currentVideoFiltersSubPage,
+                    onSubPageChange = onVideoFiltersSubPageChange,
                 )
                 PlaybackSheetPage.AudioTracks -> PlaybackSheetAudioTracksPage(
                     state = sheetState.state,
