@@ -1,6 +1,10 @@
 package com.mpx.player.ui.components.player
 
 import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.dp
+import com.mpx.player.domain.settings.BottomDockStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -69,5 +73,37 @@ class MiniPlayerMorphTest {
         assertEquals(-20f, rightHalf.translationX, 0.0001f)
         assertEquals(1f, rightHalf.pivotX, 0.0001f)
         assertEquals(0.90f, rightHalf.controlsAlpha, 0.0001f)
+    }
+
+    @Test
+    fun `mini player dock spec matches each bottom dock style`() {
+        val floating = resolveMiniPlayerDockSpec(BottomDockStyle.FLOATING, isTv = false)
+        assertTrue(floating.isFloating)
+        assertEquals(16.dp, floating.horizontalMargin)
+        assertEquals(4.dp, floating.topPadding)
+        assertEquals(60.dp, floating.height)
+        assertEquals(30.dp, floating.cornerRadius)
+        assertEquals(CircleShape, floating.shape)
+
+        val compact = resolveMiniPlayerDockSpec(BottomDockStyle.COMPACT, isTv = false)
+        assertTrue(compact.isFloating)
+        assertEquals(24.dp, compact.horizontalMargin)
+        assertEquals(4.dp, compact.topPadding)
+        assertEquals(52.dp, compact.height)
+        assertEquals(26.dp, compact.cornerRadius)
+        assertEquals(CircleShape, compact.shape)
+
+        val docked = resolveMiniPlayerDockSpec(BottomDockStyle.DOCKED, isTv = false)
+        assertFalse(docked.isFloating)
+        assertEquals(0.dp, docked.horizontalMargin)
+        assertEquals(0.dp, docked.topPadding)
+        assertEquals(null, docked.height)
+        assertEquals(0.dp, docked.cornerRadius)
+        assertEquals(RectangleShape, docked.shape)
+
+        val tvFloating = resolveMiniPlayerDockSpec(BottomDockStyle.FLOATING, isTv = true)
+        assertFalse(tvFloating.isFloating)
+        assertEquals(0.dp, tvFloating.cornerRadius)
+        assertEquals(RectangleShape, tvFloating.shape)
     }
 }

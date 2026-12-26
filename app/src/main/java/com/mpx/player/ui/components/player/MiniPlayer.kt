@@ -118,8 +118,8 @@ fun formatTimeMs(millis: Long): String {
 
 /**
  * Persistent mini-player bar directly wired to the mpv engine via [PlaybackCoordinator].
- * Matches the active [BottomDockStyle] (floating rounded card above Floating/Compact docks,
- * or full-width bar above Docked) with clean Play/Pause, Next, and Close controls.
+ * Matches the active [BottomDockStyle] (60dp capsule above Floating dock, 52dp compact pill
+ * above Compact dock, or full-width bar above Docked) with Play/Pause, Next, and Close controls.
  */
 @Composable
 fun MiniPlayer(
@@ -138,8 +138,10 @@ fun MiniPlayer(
     if (item != null) lastItem = item
     val isTv = LocalIsTv.current
     val reducedMotion = rememberReducedMotion()
-    val dockStyle = MpxTheme.appearance.bottomDockStyle
-    val isFloatingCard = !isTv && dockStyle != BottomDockStyle.DOCKED
+    val dockSpec = resolveMiniPlayerDockSpec(
+        dockStyle = MpxTheme.appearance.bottomDockStyle,
+        isTv = isTv,
+    )
     var dismissedBySwipe by remember { mutableStateOf(false) }
 
     val miniInsets = WindowInsets.navigationBars
@@ -323,11 +325,15 @@ fun MiniPlayer(
             Modifier
         }
 
-        val outerModifier = if (isFloatingCard) {
+        val outerModifier = if (dockSpec.isFloating) {
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(miniInsets)
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+                .padding(
+                    start = dockSpec.horizontalMargin,
+                    end = dockSpec.horizontalMargin,
+                    top = dockSpec.topPadding,
+                )
         } else {
             Modifier
                 .fillMaxWidth()
@@ -358,7 +364,7 @@ fun MiniPlayer(
                     state = state,
                     displayItem = displayItem,
                     playbackCoordinator = playbackCoordinator,
-                    isFloatingCard = isFloatingCard,
+                    dockSpec = dockSpec,
                     onOpenPlayer = { if (!isDismissing) onOpenPlayer() },
                     modifier = cardModifier,
                 )
@@ -372,7 +378,7 @@ internal fun MiniPlayerCardContent(
     state: PlaybackState,
     displayItem: PlayableMedia,
     playbackCoordinator: PlaybackCoordinator,
-    isFloatingCard: Boolean = true,
+    dockSpec: MiniPlayerDockSpec = resolveMiniPlayerDockSpec(BottomDockStyle.FLOATING),
     showBorder: Boolean = true,
     onOpenPlayer: () -> Unit = {},
     backgroundColor: Color = Color.Unspecified,
@@ -384,7 +390,9 @@ internal fun MiniPlayerCardContent(
         0f
     }
 
-    val shape: Shape = if (isFloatingCard) RoundedCornerShape(MiniPlayerMorphCornerRadiusDp) else RoundedCornerShape(0.dp)
+    val isFloatingCard = dockSpec.isFloating
+    val isCompactPill = dockSpec.dockStyle == BottomDockStyle.COMPACT && isFloatingCard
+    val shape: Shape = dockSpec.shape
     val useCustomSurface = backgroundColor == Color.Unspecified
     val borderStroke = if (!useCustomSurface && isFloatingCard && showBorder) {
         BorderStroke(MpxHairline, MpxTheme.colors.borderSubtle)
@@ -423,9 +431,19 @@ internal fun MiniPlayerCardContent(
                 )
             }
 
+            val rowHeightModifier = dockSpec.height?.let { Modifier.height(it) } ?: Modifier
+            val rowPaddingModifier = when {
+                isCompactPill -> Modifier.padding(start = 8.dp, end = 4.dp)
+                isFloatingCard -> Modifier.padding(start = 10.dp, end = 6.dp)
+                else -> Modifier.padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
+            }
+            val coverSize = if (isCompactPill) 36.dp else 42.dp
+            val coverShape = if (isFloatingCard) CircleShape else RoundedCornerShape(10.dp)
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(rowHeightModifier)
                     .drawBehind {
                         if (progress > 0f) {
                             val playedWidth = (size.width * progress).coerceIn(0f, size.width)
@@ -441,14 +459,14 @@ internal fun MiniPlayerCardContent(
                             )
                         }
                     }
-                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    .then(rowPaddingModifier),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val context = LocalContext.current
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(coverSize)
+                        .clip(coverShape)
                         .background(MpxTheme.colors.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -482,38 +500,38 @@ internal fun MiniPlayerCardContent(
                     }
                 }
 
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(if (isCompactPill) 10.dp else 12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayItem.title,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
+                            fontSize = if (isCompactPill) 13.sp else 14.sp,
                         ),
                         color = MpxTheme.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(if (isCompactPill) 1.dp else 2.dp))
                     val secondaryLine = displayItem.subtitle.ifBlank {
                         "${formatTimeMs(state.currentPositionMs)} / ${formatTimeMs(state.durationMs)}"
                     }
                     Text(
                         text = secondaryLine,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = if (isCompactPill) 11.sp else 11.5.sp),
                         color = MpxTheme.colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(if (isCompactPill) 4.dp else 6.dp))
 
                 IconButton(
                     onClick = { playbackCoordinator.togglePlayPause() },
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(if (isCompactPill) 36.dp else 40.dp)
                         .clip(CircleShape)
                         .background(MpxTheme.colors.primary.copy(alpha = 0.14f))
                         .mpxFocusHighlight(CircleShape),
@@ -526,7 +544,7 @@ internal fun MiniPlayerCardContent(
                             stringResource(R.string.mini_player_play)
                         },
                         tint = MpxTheme.colors.primary,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(if (isCompactPill) 20.dp else 22.dp),
                     )
                 }
 
@@ -536,7 +554,7 @@ internal fun MiniPlayerCardContent(
                     onClick = { playbackCoordinator.skipNext() },
                     enabled = state.hasNext,
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(if (isCompactPill) 34.dp else 38.dp)
                         .mpxFocusHighlight(CircleShape),
                 ) {
                     Icon(
@@ -547,21 +565,21 @@ internal fun MiniPlayerCardContent(
                         } else {
                             MpxTheme.colors.textPrimary.copy(alpha = 0.3f)
                         },
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(if (isCompactPill) 18.dp else 20.dp),
                     )
                 }
 
                 IconButton(
                     onClick = { playbackCoordinator.stop() },
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(if (isCompactPill) 32.dp else 36.dp)
                         .mpxFocusHighlight(CircleShape),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.music_mini_dismiss_cd),
                         tint = MpxTheme.colors.textMuted,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(if (isCompactPill) 16.dp else 18.dp),
                     )
                 }
             }
