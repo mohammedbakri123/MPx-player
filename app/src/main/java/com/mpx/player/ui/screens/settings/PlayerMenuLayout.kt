@@ -121,6 +121,7 @@ fun playerMenuRowLabelRes(id: String): Int = when (id) {
     "rotation" -> R.string.player_layout_row_rotation
     "sleep" -> R.string.player_layout_row_sleep
     "playlist" -> R.string.player_layout_row_playlist
+    "music_settings" -> R.string.player_menu_music_settings
     else -> R.string.player_layout_row_decoder
 }
 

@@ -35,6 +35,8 @@ class PlayerLayoutPreferencesTest {
             listOf("audio", "filters", "ab_loop"),
             parseDropdownMainItems("audio, filters, ab_loop, bogus, audio"),
         )
+        assertTrue("music_settings" in PLAYER_DROPDOWN_ITEM_IDS)
+        assertTrue("music_settings" in parseDropdownMainItems(""))
     }
 
     @Test

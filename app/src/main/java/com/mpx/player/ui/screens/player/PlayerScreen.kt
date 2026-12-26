@@ -59,6 +59,7 @@ import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.components.player.computeVideoPredictiveBackTransform
 import com.mpx.player.ui.screens.player.components.AmbientLetterboxOverlay
 import com.mpx.player.ui.screens.player.components.MusicPlayerView
+import com.mpx.player.ui.screens.player.components.MusicSettingsBottomSheet
 import com.mpx.player.ui.screens.player.components.PlayerBottomChrome
 import com.mpx.player.ui.screens.player.components.PlayerChromeLayoutMetrics
 import com.mpx.player.ui.screens.player.components.PlayerDialogs
@@ -118,6 +119,10 @@ fun PlayerScreen(
     var subtitleErrorDialogText by remember { mutableStateOf<String?>(null) }
     var controlsVisible by remember { mutableStateOf(true) }
     var playbackSheetPage by remember { mutableStateOf<PlaybackSheetPage?>(null) }
+    var showMusicSettingsSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(isAudioMode) {
+        if (!isAudioMode) showMusicSettingsSheet = false
+    }
     val playbackSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var showTutorial by remember { mutableStateOf(false) }
@@ -323,7 +328,7 @@ fun PlayerScreen(
                     keyEvent = keyEvent,
                     controlsVisible = controlsVisible,
                     isLocked = state.isLocked,
-                    isSheetOrDialogOpen = playbackSheetPage != null || hasActiveDialog,
+                    isSheetOrDialogOpen = playbackSheetPage != null || showMusicSettingsSheet || hasActiveDialog,
                     showTutorial = showTutorial,
                     tutorialStep = tutorialStep,
                     currentDuration = currentDuration,
@@ -414,6 +419,13 @@ fun PlayerScreen(
                     onMorphDragDelta = onMorphDragDelta,
                     onMorphDragEnd = onMorphDragEnd,
                 )
+                if (showMusicSettingsSheet) {
+                    MusicSettingsBottomSheet(
+                        settings = currentSettings,
+                        onUpdate = { updated -> viewModel.updateSettings(updated) },
+                        onDismiss = { showMusicSettingsSheet = false },
+                    )
+                }
             } else {
                 var videoFrameTick by remember { mutableLongStateOf(0L) }
                 val shouldTrackVideoFrames = useFrostedPills &&
@@ -509,6 +521,7 @@ fun PlayerScreen(
                         onEnterPip = enterPip,
                         onToggleBackgroundPlay = toggleBackgroundPlay,
                         onAddToPlaylist = { state.currentItem?.let { viewModel.showAddToPlaylist(it) } },
+                        onOpenMusicSettings = { showMusicSettingsSheet = true },
                         viewModel = viewModel,
                         isStripExpanded = isTopStripExpanded,
                         onStripExpandedChange = { isTopStripExpanded = it },
@@ -638,6 +651,7 @@ fun PlayerScreen(
                                     showTutorial = true
                                 },
                                 onAddToPlaylist = { state.currentItem?.let { viewModel.showAddToPlaylist(it) } },
+                                onOpenMusicSettings = { showMusicSettingsSheet = true },
                                 sheetState = playbackSheetState,
                                 getMediaInfo = { viewModel.getMediaInfo() },
                             ),

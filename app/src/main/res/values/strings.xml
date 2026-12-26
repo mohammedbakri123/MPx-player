@@ -1506,6 +1506,7 @@
     <string name="music_unknown_artist">Unknown artist</string>
     <string name="settings_category_music_player">Music player</string>
     <string name="settings_category_music_player_sub">Visualizer, lyrics, volume, seekbar</string>
+    <string name="player_menu_music_settings">Music settings</string>
     <string name="music_settings_show_visualizer">Visualizer</string>
     <string name="music_settings_show_visualizer_desc">Show animated visualizer instead of album artwork</string>
     <string name="music_settings_visualizer_style">Visualizer style</string>

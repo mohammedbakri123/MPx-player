@@ -1168,6 +1168,7 @@
     <string name="player_live_badge">EN VIVO</string>
     <string name="settings_category_music_player">Reproductor de música</string>
     <string name="settings_category_music_player_sub">Visualizador, letras, volumen, barra de progreso</string>
+    <string name="player_menu_music_settings">Ajustes de música</string>
     <string name="music_settings_show_visualizer">Visualizador</string>
     <string name="music_settings_show_visualizer_desc">Mostrar el visualizador animado en lugar de la carátula</string>
     <string name="music_settings_visualizer_style">Estilo del visualizador</string>

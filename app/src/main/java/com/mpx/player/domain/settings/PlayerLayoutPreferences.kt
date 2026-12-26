@@ -9,7 +9,7 @@ package com.mpx.player.domain.settings
 
 const val DEFAULT_BOTTOM_LEFT_SLOTS = "lock"
 const val DEFAULT_BOTTOM_RIGHT_SLOTS = "rotation"
-const val DEFAULT_DROPDOWN_MAIN_ITEMS = "audio,subtitles,speed,aspect,decoder,sleep"
+const val DEFAULT_DROPDOWN_MAIN_ITEMS = "audio,subtitles,speed,aspect,decoder,sleep,music_settings"
 
 /** Actions that can be assigned to Bottom Left / Bottom Right utility slots. */
 val PLAYER_BOTTOM_SLOT_IDS: List<String> = listOf(
@@ -31,6 +31,7 @@ val PLAYER_DROPDOWN_ITEM_IDS: List<String> = listOf(
     "aspect",
     "decoder",
     "sleep",
+    "music_settings",
     "filters",
     "zoom",
     "pip",

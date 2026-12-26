@@ -1168,6 +1168,7 @@
     <string name="player_live_badge">AO VIVO</string>
     <string name="settings_category_music_player">Reprodutor de música</string>
     <string name="settings_category_music_player_sub">Visualizador, letras, volume, barra de progresso</string>
+    <string name="player_menu_music_settings">Configurações de música</string>
     <string name="music_settings_show_visualizer">Visualizador</string>
     <string name="music_settings_show_visualizer_desc">Mostrar visualizador animado no lugar da capa do álbum</string>
     <string name="music_settings_visualizer_style">Estilo do visualizador</string>

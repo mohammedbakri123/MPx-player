@@ -8,7 +8,7 @@ package com.mpx.player.domain.settings
 
 /** Default Player Menu layout (#158): visible row ids in display order. */
 const val DEFAULT_PLAYER_MENU_LAYOUT =
-    "decoder,audio,subtitles,favourite,shuffle,repeat,pip,background,speed,aspect,rotation,sleep,playlist"
+    "decoder,audio,subtitles,favourite,shuffle,repeat,pip,background,speed,aspect,rotation,sleep,playlist,music_settings"
 
 /** Default Player Header layout (#540): visible top header item ids in display order. */
 const val DEFAULT_PLAYER_HEADER_LAYOUT =

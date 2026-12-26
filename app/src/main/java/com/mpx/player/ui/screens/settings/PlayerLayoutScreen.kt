@@ -367,6 +367,7 @@ private fun menuRowIcon(id: String): ImageVector = when (id) {
     "rotation" -> Icons.Filled.ScreenRotation
     "sleep" -> Icons.Filled.Timer
     "playlist" -> Icons.AutoMirrored.Filled.PlaylistAdd
+    "music_settings" -> Icons.Filled.Tune
     else -> Icons.Filled.Memory
 }
 
