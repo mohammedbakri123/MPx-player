@@ -53,17 +53,20 @@ import com.mpx.player.domain.settings.parsePlayerPillStyle
 import com.mpx.player.domain.settings.parseSurfaceDepth
 import com.mpx.player.domain.settings.parseUiDensity
 import com.mpx.player.ui.components.MpxPalettePicker
+import com.mpx.player.ui.screens.settings.components.ChoiceRowWithSubtitle
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.SettingsSubheader
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxPaletteFor
+import com.mpx.player.util.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
 fun AppearanceCategorySection(
+    activeLanguage: String,
     settings: AppSettings,
     onUpdate: (AppSettings) -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -289,6 +292,27 @@ fun AppearanceCategorySection(
                 onSelect = { density -> onUpdate(settings.copy(uiDensity = density.key)) },
             )
         }
+
+        SettingsSubheader(text = stringResource(R.string.settings_category_language))
+        val languageOptions = LocaleHelper.SUPPORTED_LANGUAGES
+        SettingsGroupCard {
+            languageOptions.forEachIndexed { index, option ->
+                ChoiceRowWithSubtitle(
+                    title = stringResource(option.titleRes),
+                    subtitle = stringResource(option.descRes),
+                    selected = activeLanguage.equals(option.code, ignoreCase = true),
+                ) {
+                    onUpdate(settings.copy(appLanguage = option.code))
+                }
+                if (index < languageOptions.lastIndex) SettingsGroupDivider()
+            }
+        }
+        Text(
+            stringResource(R.string.lang_settings_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpxTheme.colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+        )
     }
 }
 

@@ -214,6 +214,28 @@ fun PlayerCategorySection(
             }
         }
 
+        // Decoder mode (HW / HW+ / SW)
+        val decoderModes = listOf(
+            "HW" to stringResource(R.string.decoder_hw),
+            "HW+" to stringResource(R.string.decoder_hw_plus),
+            "SW" to stringResource(R.string.decoder_sw),
+        )
+        SettingsSubheader(text = stringResource(R.string.decoder_mode_title))
+        SettingsGroupCard {
+            decoderModes.forEachIndexed { index, (mode, label) ->
+                ChoiceRow(label, settings.decoderMode == mode) {
+                    onUpdate(settings.copy(decoderMode = mode))
+                }
+                if (index < decoderModes.lastIndex) SettingsGroupDivider()
+            }
+        }
+        Text(
+            stringResource(R.string.decoder_explanation),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpxTheme.colors.textMuted,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+        )
+
         // Screen Orientation group
         Spacer(Modifier.height(16.dp))
         SettingsGroupCard {
