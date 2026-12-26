@@ -89,7 +89,7 @@ fun SettingsCategoryList(
         item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_appearance)) }
         item {
             PreferenceCategoryCard(
-                categories = listOf("appearance", "layout", "language", "tabs").mapNotNull { id -> categories.find { it.id == id } },
+                categories = listOf("appearance", "layout", "tabs").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }
@@ -103,14 +103,14 @@ fun SettingsCategoryList(
         item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_files)) }
         item {
             PreferenceCategoryCard(
-                categories = listOf("folders", "list").mapNotNull { id -> categories.find { it.id == id } },
+                categories = listOf("list").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }
         item { PreferenceSectionHeader(text = stringResource(R.string.pref_section_media)) }
         item {
             PreferenceCategoryCard(
-                categories = listOf("decoder", "subtitle").mapNotNull { id -> categories.find { it.id == id } },
+                categories = listOf("subtitle").mapNotNull { id -> categories.find { it.id == id } },
                 onSelect = onSelectCategory,
             )
         }

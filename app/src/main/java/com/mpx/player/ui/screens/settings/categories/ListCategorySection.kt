@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.ThumbnailSize
 import com.mpx.player.domain.settings.parseThumbnailSize
 import com.mpx.player.ui.components.MpxSlider
+import com.mpx.player.ui.screens.settings.PreferenceRow
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
@@ -29,12 +32,21 @@ import kotlin.math.roundToInt
 fun ListCategorySection(
     settings: AppSettings,
     onUpdate: (AppSettings, Boolean) -> Unit,
+    onOpenFoldersBlacklist: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
+        SettingsGroupCard {
+            PreferenceRow(
+                title = stringResource(R.string.pref_folders_title),
+                subtitle = stringResource(R.string.pref_folders_summary),
+                icon = Icons.Filled.Folder,
+                onClick = onOpenFoldersBlacklist,
+            )
+        }
+
         SettingsSubheader(
             text = stringResource(R.string.pref_default_folder_view_mode),
-            modifier = Modifier.padding(top = 0.dp),
         )
         SettingsGroupCard {
             SettingsChoicePillRow(

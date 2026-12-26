@@ -14,10 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.DeveloperMode
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayCircleOutline
@@ -41,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -64,9 +62,7 @@ import com.mpx.player.playback.PlaybackService
 import com.mpx.player.ui.screens.settings.categories.AboutCategorySection
 import com.mpx.player.ui.screens.settings.categories.AdvancedCategorySection
 import com.mpx.player.ui.screens.settings.categories.AppearanceCategorySection
-import com.mpx.player.ui.screens.settings.categories.DecoderCategorySection
 import com.mpx.player.ui.screens.settings.categories.GesturesCategorySection
-import com.mpx.player.ui.screens.settings.categories.LanguageCategorySection
 import com.mpx.player.ui.screens.settings.categories.ListCategorySection
 import com.mpx.player.ui.screens.settings.categories.MusicPlayerCategorySection
 import com.mpx.player.ui.screens.settings.categories.PipCategorySection
@@ -80,7 +76,6 @@ import com.mpx.player.ui.theme.mpxDrillTransform
 import com.mpx.player.ui.theme.mpxFastFadeTransform
 import com.mpx.player.ui.theme.mpxFocusHighlight
 import com.mpx.player.ui.theme.mpxPaletteFor
-import com.mpx.player.util.LocaleHelper
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -126,9 +121,14 @@ fun SettingsScreen(
     val selectedId by viewModel.selectedCategoryId.collectAsState()
     val isSearching by viewModel.isSearching.collectAsState()
     val settingsSearchQuery by viewModel.searchQuery.collectAsState()
+    var showFoldersBlacklist by rememberSaveable { mutableStateOf(false) }
 
-    BackHandler(enabled = isSearching || selectedId != null) {
-        viewModel.handleBack()
+    BackHandler(enabled = isSearching || showFoldersBlacklist || selectedId != null) {
+        if (showFoldersBlacklist) {
+            showFoldersBlacklist = false
+        } else {
+            viewModel.handleBack()
+        }
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -191,7 +191,6 @@ fun SettingsScreen(
     }
 
     val activeLanguage = viewModel.activeLanguage(currentLanguage)
-    val languageSubtitle = stringResource(LocaleHelper.languageTitleRes(activeLanguage))
 
     val themeSubtitle = when (settings.appTheme) {
         "Light" -> stringResource(R.string.theme_option_light)
@@ -204,15 +203,12 @@ fun SettingsScreen(
     val categories = listOf(
         SettingCategory("appearance", stringResource(R.string.pref_appearance_title), appearanceSubtitle, Icons.Filled.ColorLens),
         SettingCategory("layout", stringResource(R.string.pref_layout_title), stringResource(R.string.pref_layout_summary), Icons.Filled.DashboardCustomize),
-        SettingCategory("language", stringResource(R.string.settings_category_language), languageSubtitle, Icons.Filled.Language),
         SettingCategory("tabs", stringResource(R.string.settings_category_tabs), stringResource(R.string.settings_category_tabs_sub), Icons.Filled.Tab),
         SettingCategory("player", stringResource(R.string.settings_category_player), stringResource(R.string.pref_player_summary), Icons.Filled.PlayCircleOutline),
         SettingCategory("music_player", stringResource(R.string.settings_category_music_player), stringResource(R.string.settings_category_music_player_sub), Icons.Filled.MusicNote),
         SettingCategory("gestures", stringResource(R.string.pref_gestures_title), stringResource(R.string.pref_gestures_summary), Icons.Filled.TouchApp),
         SettingCategory("pip", stringResource(R.string.settings_category_pip), stringResource(R.string.settings_category_pip_sub), Icons.Filled.PictureInPictureAlt),
-        SettingCategory("folders", stringResource(R.string.pref_folders_title), stringResource(R.string.pref_folders_summary), Icons.Filled.Folder),
         SettingCategory("list", stringResource(R.string.settings_category_list), stringResource(R.string.settings_category_list_sub), Icons.AutoMirrored.Filled.FormatListBulleted),
-        SettingCategory("decoder", stringResource(R.string.settings_category_decoder), stringResource(R.string.settings_category_decoder_sub), Icons.Filled.Memory),
         SettingCategory("subtitle", stringResource(R.string.settings_category_subtitle), stringResource(R.string.settings_category_subtitle_sub), Icons.Filled.Subtitles),
         SettingCategory("advanced", stringResource(R.string.pref_advanced_title), stringResource(R.string.settings_category_development_sub), Icons.Filled.DeveloperMode),
         SettingCategory("about", stringResource(R.string.settings_category_about), stringResource(R.string.settings_category_about_sub, BuildConfig.VERSION_NAME), Icons.Filled.Info),
@@ -227,7 +223,11 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val topBarTitle = selectedCategory?.title ?: stringResource(R.string.pref_preferences)
+                    val topBarTitle = if (showFoldersBlacklist) {
+                        stringResource(R.string.pref_folders_title)
+                    } else {
+                        selectedCategory?.title ?: stringResource(R.string.pref_preferences)
+                    }
                     AnimatedContent(
                         targetState = topBarTitle,
                         transitionSpec = { mpxFastFadeTransform() },
@@ -243,7 +243,11 @@ fun SettingsScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            if (!viewModel.handleBack()) onNavigateBack()
+                            if (showFoldersBlacklist) {
+                                showFoldersBlacklist = false
+                            } else if (!viewModel.handleBack()) {
+                                onNavigateBack()
+                            }
                         },
                         modifier = Modifier.mpxFocusHighlight(CircleShape),
                     ) {
@@ -259,6 +263,7 @@ fun SettingsScreen(
         val slide24Px = with(density) { 24.dp.roundToPx() }
         val paneState: SettingsPaneState = when {
             isSearching -> SettingsPaneState.Search
+            showFoldersBlacklist -> SettingsPaneState.FoldersBlacklist
             selectedCategory == null -> SettingsPaneState.Root
             else -> SettingsPaneState.Category(selectedCategory.id)
         }
@@ -268,6 +273,7 @@ fun SettingsScreen(
                 when (state) {
                     SettingsPaneState.Search -> "search"
                     SettingsPaneState.Root -> "root"
+                    SettingsPaneState.FoldersBlacklist -> "folders_blacklist"
                     is SettingsPaneState.Category -> "cat:${state.categoryId}"
                 }
             },
@@ -275,8 +281,13 @@ fun SettingsScreen(
                 if (initialState is SettingsPaneState.Search || targetState is SettingsPaneState.Search) {
                     mpxFastFadeTransform()
                 } else {
+                    val forward = when {
+                        targetState is SettingsPaneState.FoldersBlacklist -> true
+                        initialState is SettingsPaneState.FoldersBlacklist -> false
+                        else -> targetState is SettingsPaneState.Category
+                    }
                     mpxDrillTransform(
-                        forward = targetState is SettingsPaneState.Category,
+                        forward = forward,
                         slidePx = slide24Px,
                         isRtl = isRtl,
                     )
@@ -312,12 +323,12 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                is SettingsPaneState.Category -> when (activePane.categoryId) {
-                    "folders" -> {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            FoldersBlacklistScreen(viewModel = viewModel)
-                        }
+                SettingsPaneState.FoldersBlacklist -> {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        FoldersBlacklistScreen(viewModel = viewModel)
                     }
+                }
+                is SettingsPaneState.Category -> when (activePane.categoryId) {
                     "layout" -> {
                         Box(modifier = Modifier.fillMaxSize()) {
                             PlayerLayoutScreen(viewModel = viewModel)
@@ -330,12 +341,8 @@ fun SettingsScreen(
                         ) {
                             item {
                                 when (activePane.categoryId) {
-                                    "language" -> LanguageCategorySection(
-                                        activeLanguage = activeLanguage,
-                                        settings = settings,
-                                        onUpdate = ::update,
-                                    )
                                     "appearance" -> AppearanceCategorySection(
+                                        activeLanguage = activeLanguage,
                                         settings = settings,
                                         onUpdate = ::update,
                                         snackbarHostState = snackbarHostState,
@@ -357,6 +364,7 @@ fun SettingsScreen(
                                     "list" -> ListCategorySection(
                                         settings = settings,
                                         onUpdate = ::update,
+                                        onOpenFoldersBlacklist = { showFoldersBlacklist = true },
                                     )
                                     "player" -> PlayerCategorySection(
                                         settings = settings,
@@ -364,10 +372,6 @@ fun SettingsScreen(
                                         onStopBackgroundPlayback = ::stopBackgroundPlayback,
                                     )
                                     "music_player" -> MusicPlayerCategorySection(
-                                        settings = settings,
-                                        onUpdate = ::update,
-                                    )
-                                    "decoder" -> DecoderCategorySection(
                                         settings = settings,
                                         onUpdate = ::update,
                                     )
@@ -408,6 +412,7 @@ fun SettingsScreen(
 private sealed interface SettingsPaneState {
     data object Search : SettingsPaneState
     data object Root : SettingsPaneState
+    data object FoldersBlacklist : SettingsPaneState
     data class Category(val categoryId: String) : SettingsPaneState
 }
 
