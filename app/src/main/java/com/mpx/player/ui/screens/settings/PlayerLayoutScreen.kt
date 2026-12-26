@@ -113,8 +113,8 @@ fun PlayerLayoutScreen(
         ) {
             items(sections) { section ->
                 val label = when (section) {
-                    PlayerLayoutSection.STUDIO -> "Studio"
-                    PlayerLayoutSection.DROPDOWN -> "Dropdown"
+                    PlayerLayoutSection.STUDIO -> stringResource(R.string.pref_layout_tab_studio)
+                    PlayerLayoutSection.DROPDOWN -> stringResource(R.string.pref_layout_tab_dropdown)
                     PlayerLayoutSection.TRANSPORT -> stringResource(R.string.pref_layout_tab_transport)
                     PlayerLayoutSection.HEADER -> stringResource(R.string.pref_layout_tab_header)
                     PlayerLayoutSection.MENU -> stringResource(R.string.pref_layout_tab_menu)
