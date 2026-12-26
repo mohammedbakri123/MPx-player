@@ -66,9 +66,6 @@ import com.mpx.player.ui.screens.player.components.PlayerOverlays
 import com.mpx.player.ui.screens.player.components.PlayerTopChrome
 import com.mpx.player.ui.screens.player.components.PlayerTutorialOverlay
 import com.mpx.player.ui.screens.player.components.PlayerVideoSurface
-import com.mpx.player.ui.screens.player.components.VideoEnhancementsOverlay
-import com.mpx.player.ui.screens.player.components.VideoEnhancementsSubPage
-import com.mpx.player.ui.screens.player.components.handleVideoEnhancementsBack
 import com.mpx.player.ui.screens.player.components.playerChromeEnterTransition
 import com.mpx.player.ui.screens.player.components.playerChromeExitTransition
 import com.mpx.player.ui.screens.player.components.playerGestureDetector
@@ -121,17 +118,7 @@ fun PlayerScreen(
     var subtitleErrorDialogText by remember { mutableStateOf<String?>(null) }
     var controlsVisible by remember { mutableStateOf(true) }
     var playbackSheetPage by remember { mutableStateOf<PlaybackSheetPage?>(null) }
-    var showVideoEnhancements by remember { mutableStateOf(false) }
-    var videoEnhancementsSubPage by remember { mutableStateOf<VideoEnhancementsSubPage?>(null) }
     val playbackSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    BackHandler(enabled = showVideoEnhancements && !isInPipMode) {
-        handleVideoEnhancementsBack(
-            activeSubPage = videoEnhancementsSubPage,
-            onSubPageChange = { videoEnhancementsSubPage = it },
-            onDismiss = { showVideoEnhancements = false },
-        )
-    }
 
     var showTutorial by remember { mutableStateOf(false) }
     var tutorialStep by remember { mutableIntStateOf(0) }
@@ -215,7 +202,7 @@ fun PlayerScreen(
     var topStripBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
     var collapsedStripOnDown by remember { mutableStateOf(false) }
 
-    val hasActiveDialog = showAddToPlaylistDialog || showCreatePlaylistDialog || subtitleErrorDialogText != null || showVideoEnhancements
+    val hasActiveDialog = showAddToPlaylistDialog || showCreatePlaylistDialog || subtitleErrorDialogText != null
 
     val reducedMotion = rememberReducedMotion()
     val predictiveBackProgress = remember { Animatable(0f) }
@@ -223,7 +210,6 @@ fun PlayerScreen(
     val videoPredictiveBackEnabled = !isAudioMode &&
         !isInPipMode &&
         !state.isLocked &&
-        !showVideoEnhancements &&
         playbackSheetPage == null &&
         !showTutorial &&
         !hasActiveDialog
@@ -432,7 +418,7 @@ fun PlayerScreen(
                 var videoFrameTick by remember { mutableLongStateOf(0L) }
                 val shouldTrackVideoFrames = useFrostedPills &&
                     !isInPipMode &&
-                    (controlsVisible || playbackSheetPage != null || showVideoEnhancements)
+                    (controlsVisible || playbackSheetPage != null)
 
                 LaunchedEffect(shouldTrackVideoFrames) {
                     if (shouldTrackVideoFrames) {
@@ -494,7 +480,7 @@ fun PlayerScreen(
 
                 val density = LocalDensity.current
                 val chromeSlidePx = with(density) { PlayerChromeLayoutMetrics.ChromeSlideDistance.roundToPx() }
-                val chromeVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked && !showVideoEnhancements
+                val chromeVisible = controlsVisible && !isInPipMode && !state.isPreparing && !state.isLocked
 
                 LaunchedEffect(chromeVisible) {
                     if (!chromeVisible) {
@@ -600,17 +586,6 @@ fun PlayerScreen(
                 }
             }
 
-            if (!isInPipMode && !isAudioMode) {
-                VideoEnhancementsOverlay(
-                    visible = showVideoEnhancements,
-                    currentSettings = currentSettings,
-                    onSettingsChanged = { updated -> viewModel.updateSettings(updated) },
-                    activeSubPage = videoEnhancementsSubPage,
-                    onSubPageChange = { videoEnhancementsSubPage = it },
-                    onDismiss = { showVideoEnhancements = false },
-                )
-            }
-
             if (showTutorial && !isInPipMode && !isAudioMode) {
                 PlayerTutorialOverlay(
                     step = tutorialStep,
@@ -644,14 +619,7 @@ fun PlayerScreen(
                             sheetState = PlaybackSheetState(
                                 page = sheetPage,
                                 onPageChange = { targetPage ->
-                                    if (targetPage == PlaybackSheetPage.VideoFilters) {
-                                        playbackSheetPage = null
-                                        controlsVisible = false
-                                        videoEnhancementsSubPage = null
-                                        showVideoEnhancements = true
-                                    } else {
-                                        playbackSheetPage = targetPage
-                                    }
+                                    playbackSheetPage = targetPage
                                 },
                                 state = state,
                                 currentSettings = currentSettings,

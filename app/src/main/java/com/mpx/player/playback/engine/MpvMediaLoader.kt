@@ -115,7 +115,7 @@ internal class MpvMediaLoader(
         surfaceManager.restoreVoIfNull("before loadfile")
 
         pendingAudioUri = resolvedTarget.audioUri
-        issueLoadFileCommand(resolvedTarget.uri, resumeMs)
+        issueLoadFileCommand(resolvedTarget.uri, resumeMs, isPlaylist = resolvedTarget.isPlaylist)
 
         mainHandler.post {
             core.listener?.onMediaItemTransition(targetIndex)
@@ -188,11 +188,14 @@ internal class MpvMediaLoader(
         }
     }
 
-    private fun issueLoadFileCommand(uri: String, resumeMs: Long) {
+    private fun issueLoadFileCommand(uri: String, resumeMs: Long, isPlaylist: Boolean = false) {
         try {
             applyStreamHttpHeaders(uri)
             port.command("playlist-clear")
-            if (resumeMs > 0L) {
+            if (isPlaylist) {
+                core.activeLoadRedirected = true
+                port.command("loadlist", uri, "replace")
+            } else if (resumeMs > 0L) {
                 val startSec = (resumeMs / 1000.0).toString()
                 core.cachedPositionMs = resumeMs
                 port.command("loadfile", uri, "replace", "-1", "start=$startSec")

@@ -84,6 +84,7 @@ data class PlayableMedia(
     val widthPx: Int = 0,
     val heightPx: Int = 0,
     val rotationDegrees: Int = 0,
+    val isPlaylist: Boolean = false,
 )
 
 data class AudioTrackInfo(

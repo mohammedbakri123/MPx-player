@@ -197,7 +197,7 @@ internal class MpvEventDispatcher(
             return
         }
         val loadedPath = try { port.getPropertyString("path") } catch (_: Exception) { null }
-        val isStale = if (!loadedPath.isNullOrBlank() && !core.activeMediaUri.isNullOrBlank()) {
+        val isStale = if (!core.activeLoadRedirected && !loadedPath.isNullOrBlank() && !core.activeMediaUri.isNullOrBlank()) {
             !MpvCoreEngine.isPathMatch(loadedPath, core.activeMediaUri)
         } else {
             false
@@ -205,6 +205,9 @@ internal class MpvEventDispatcher(
         if (isStale) {
             Log.w(TAG, "Ignoring stale FILE_LOADED for $loadedPath; currently loading ${core.activeMediaUri}")
             return
+        }
+        if (core.activeLoadRedirected && !loadedPath.isNullOrBlank()) {
+            core.activeMediaUri = loadedPath
         }
         if (gen != core.loadGeneration) {
             Log.w(TAG, "Ignoring FILE_LOADED superseded during check (gen=$gen, current=${core.loadGeneration})")
@@ -254,7 +257,11 @@ internal class MpvEventDispatcher(
         if (!core.fileLoadedForCurrentItem) {
             val reason = endFile?.reason
             val errCode = endFile?.error
-            val isBenignStop = reason == "stop" || (reason in setOf("quit", "eof", "redirect") && (errCode == null || errCode == 0L))
+            if (reason == "redirect" && (errCode == null || errCode == 0L)) {
+                core.activeLoadRedirected = true
+                return
+            }
+            val isBenignStop = reason == "stop" || (reason in setOf("quit", "eof") && (errCode == null || errCode == 0L))
             if (isBenignStop) return
             decoderFallback.fallbackReloadPending = false
             core.loadFailedForCurrentItem = true

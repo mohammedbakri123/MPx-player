@@ -237,6 +237,8 @@ class PlaybackCoordinator(
 
     override fun playStream(url: String) {
         val streamTitle = url.substringAfterLast("/").substringBefore("?").ifBlank { "Network Stream" }
+        val cleanPath = url.substringBefore("?").substringBefore("#")
+        val isM3uPlaylist = cleanPath.substringAfterLast('.', "").equals("m3u", ignoreCase = true)
         playQueue(
             listOf(
                 PlayableMedia(
@@ -246,6 +248,7 @@ class PlaybackCoordinator(
                     uri = url,
                     isVideo = true,
                     durationMs = 0L,
+                    isPlaylist = isM3uPlaylist,
                 ),
             ),
         )

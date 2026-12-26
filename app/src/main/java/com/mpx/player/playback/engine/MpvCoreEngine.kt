@@ -170,6 +170,9 @@ internal class MpvCoreEngine(
     internal var loadIssued: Boolean = false
 
     @Volatile
+    internal var activeLoadRedirected: Boolean = false
+
+    @Volatile
     internal var loadGeneration: Long = 0L
 
     @Volatile
@@ -339,6 +342,7 @@ internal class MpvCoreEngine(
         seekInFlight = false
         loadFailedForCurrentItem = false
         loadIssued = false
+        activeLoadRedirected = false
         lastMpvEvent = "none"
     }
 
@@ -348,6 +352,7 @@ internal class MpvCoreEngine(
         activeMediaId = null
         activeMediaUri = null
         loadIssued = false
+        activeLoadRedirected = false
         lastMpvEvent = "none"
         val gen = ++loadGeneration
         currentLoadGeneration = 0L

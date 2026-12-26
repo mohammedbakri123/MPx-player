@@ -33,7 +33,7 @@ object WebDavBrowser {
     private const val KEY_SERVERS = "servers_json"
 
     private val MEDIA_EXTENSIONS = setOf(
-        "mp4", "mkv", "avi", "webm", "mov", "m4v", "ts", "m2ts", "flv", "wmv", "3gp", "m3u8", "mpd",
+        "mp4", "mkv", "avi", "webm", "mov", "m4v", "ts", "m2ts", "flv", "wmv", "3gp", "m3u", "m3u8", "mpd",
         "mp3", "flac", "opus", "ogg", "m4a", "aac", "wav", "wma", "alac",
     )
 
@@ -157,7 +157,7 @@ object WebDavBrowser {
         }
     }
 
-    private fun parseWebDavXml(baseUrl: String, xml: String): List<NetworkDirectoryEntry> {
+    internal fun parseWebDavXml(baseUrl: String, xml: String): List<NetworkDirectoryEntry> {
         val baseUri = URI(baseUrl)
         val basePath = baseUri.path.trimEnd('/')
         val responseRegex = Regex("""<[^>]*response[^>]*>(.*?)</[^>]*response>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
@@ -189,7 +189,7 @@ object WebDavBrowser {
         return entries.sortedWith(compareByDescending<NetworkDirectoryEntry> { it.isDirectory }.thenBy { it.name.lowercase() })
     }
 
-    private fun parseHtmlIndex(baseUrl: String, html: String): List<NetworkDirectoryEntry> {
+    internal fun parseHtmlIndex(baseUrl: String, html: String): List<NetworkDirectoryEntry> {
         val baseUri = URI(baseUrl)
         val linkRegex = Regex("""href\s*=\s*["']([^"'#?]+)["']""", RegexOption.IGNORE_CASE)
         val seen = HashSet<String>()
@@ -219,7 +219,7 @@ object WebDavBrowser {
         return entries.sortedWith(compareByDescending<NetworkDirectoryEntry> { it.isDirectory }.thenBy { it.name.lowercase() })
     }
 
-    private fun isMediaFile(name: String): Boolean {
+    internal fun isMediaFile(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase()
         return ext in MEDIA_EXTENSIONS
     }
