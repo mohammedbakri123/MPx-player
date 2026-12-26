@@ -168,6 +168,11 @@ internal fun AudioMiniPlayerMorphOverlay(
                     playbackCoordinator = playbackCoordinator,
                     dockSpec = miniSpec,
                     showBorder = false,
+                    onOpenPlayer = {
+                        morphScope.launch {
+                            audioMorphState.expand(reducedMotion = reducedMotion)
+                        }
+                    },
                     backgroundColor = Color.Transparent,
                 )
             }
