@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.AppSettingsRepository
 import com.mpx.player.network.SharedLink
+import com.mpx.player.playback.ExternalMediaIntent
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
 import com.mpx.player.ui.ActivityResultHandler
@@ -243,15 +244,21 @@ class MainActivity : ComponentActivity() {
             openPlayerOnStart = true
         }
         // Issue #416: a link shared to the app (ACTION_SEND text or
-        // ACTION_VIEW http/https). No link in the shared text -> the
-        // app just opens normally, with a toast saying so (Seal's
-        // share-fail toast). The Network tab takes the URL (#435).
+        // ACTION_VIEW http/https) lands in the Network tab (#435).
+        // Local file / playlist intents (ACTION_VIEW content/file) open
+        // directly in the player.
         if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_VIEW) {
-            val sharedUrl = SharedLink.urlFromIntent(intent)
-            if (sharedUrl != null) {
-                sharedNetworkUrlOnStart = sharedUrl
+            val externalMedia = ExternalMediaIntent.fromIntent(this, intent)
+            if (externalMedia != null) {
+                playbackCoordinator.load(externalMedia)
+                openPlayerOnStart = true
             } else {
-                Toast.makeText(this, getString(R.string.share_no_link), Toast.LENGTH_SHORT).show()
+                val sharedUrl = SharedLink.urlFromIntent(intent)
+                if (sharedUrl != null) {
+                    sharedNetworkUrlOnStart = sharedUrl
+                } else {
+                    Toast.makeText(this, getString(R.string.share_no_link), Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
