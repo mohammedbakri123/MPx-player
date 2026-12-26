@@ -24,20 +24,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mpx.player.BuildConfig
 import com.mpx.player.R
-import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.ui.screens.settings.AppUpdateDialog
 import com.mpx.player.ui.screens.settings.PreferenceRow
 import com.mpx.player.ui.screens.settings.SettingsViewModel
 import com.mpx.player.ui.screens.settings.UpdateCheckStatus
-import com.mpx.player.ui.screens.settings.components.ToggleRow
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.update.AppUpdateChecker
 
 @Composable
 fun AboutCategorySection(
-    settings: AppSettings,
-    onUpdate: (AppSettings) -> Unit,
     viewModel: SettingsViewModel,
     onOpenAboutBeta: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -124,15 +120,6 @@ fun AboutCategorySection(
                         onDismiss = { viewModel.dismissUpdateDialog() },
                     )
                 }
-            }
-            ToggleRow(stringResource(R.string.app_update_auto_check), settings.appUpdateAutoCheck) {
-                onUpdate(settings.copy(appUpdateAutoCheck = it))
-            }
-            ToggleRow(
-                stringResource(R.string.app_update_include_beta),
-                settings.appUpdateIncludeBeta || AppUpdateChecker.isBetaBuild(),
-            ) {
-                onUpdate(settings.copy(appUpdateIncludeBeta = it))
             }
         }
     }

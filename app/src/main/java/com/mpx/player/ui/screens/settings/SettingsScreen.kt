@@ -392,8 +392,6 @@ fun SettingsScreen(
                                         )
                                     }
                                     "about" -> AboutCategorySection(
-                                        settings = settings,
-                                        onUpdate = ::update,
                                         viewModel = viewModel,
                                         onOpenAboutBeta = onOpenAboutBeta,
                                     )
