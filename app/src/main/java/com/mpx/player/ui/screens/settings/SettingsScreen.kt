@@ -347,8 +347,6 @@ fun SettingsScreen(
                                         onUpdate = ::update,
                                     )
                                     "pip" -> PipCategorySection(
-                                        settings = settings,
-                                        onUpdate = ::update,
                                         onOpenOverlaySettings = onOpenOverlaySettings,
                                     )
                                     "tabs" -> TabsCategorySection(
