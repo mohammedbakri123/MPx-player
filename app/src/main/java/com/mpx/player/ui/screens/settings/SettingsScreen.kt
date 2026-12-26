@@ -201,17 +201,17 @@ fun SettingsScreen(
     val appearanceSubtitle = "$paletteName · $themeSubtitle"
 
     val categories = listOf(
-        SettingCategory("appearance", stringResource(R.string.pref_appearance_title), appearanceSubtitle, Icons.Filled.ColorLens),
-        SettingCategory("layout", stringResource(R.string.pref_layout_title), stringResource(R.string.pref_layout_summary), Icons.Filled.DashboardCustomize),
-        SettingCategory("tabs", stringResource(R.string.settings_category_tabs), stringResource(R.string.settings_category_tabs_sub), Icons.Filled.Tab),
-        SettingCategory("player", stringResource(R.string.settings_category_player), stringResource(R.string.pref_player_summary), Icons.Filled.PlayCircleOutline),
-        SettingCategory("music_player", stringResource(R.string.settings_category_music_player), stringResource(R.string.settings_category_music_player_sub), Icons.Filled.MusicNote),
-        SettingCategory("gestures", stringResource(R.string.pref_gestures_title), stringResource(R.string.pref_gestures_summary), Icons.Filled.TouchApp),
-        SettingCategory("pip", stringResource(R.string.settings_category_pip), stringResource(R.string.settings_category_pip_sub), Icons.Filled.PictureInPictureAlt),
-        SettingCategory("list", stringResource(R.string.settings_category_list), stringResource(R.string.settings_category_list_sub), Icons.AutoMirrored.Filled.FormatListBulleted),
-        SettingCategory("subtitle", stringResource(R.string.settings_category_subtitle), stringResource(R.string.settings_category_subtitle_sub), Icons.Filled.Subtitles),
-        SettingCategory("advanced", stringResource(R.string.pref_advanced_title), stringResource(R.string.settings_category_development_sub), Icons.Filled.DeveloperMode),
-        SettingCategory("about", stringResource(R.string.settings_category_about), stringResource(R.string.settings_category_about_sub, BuildConfig.VERSION_NAME), Icons.Filled.Info),
+        SettingCategory(SettingsDestination.APPEARANCE, stringResource(R.string.pref_appearance_title), appearanceSubtitle, Icons.Filled.ColorLens),
+        SettingCategory(SettingsDestination.LAYOUT, stringResource(R.string.pref_layout_title), stringResource(R.string.pref_layout_summary), Icons.Filled.DashboardCustomize),
+        SettingCategory(SettingsDestination.TABS, stringResource(R.string.settings_category_tabs), stringResource(R.string.settings_category_tabs_sub), Icons.Filled.Tab),
+        SettingCategory(SettingsDestination.PLAYER, stringResource(R.string.settings_category_player), stringResource(R.string.pref_player_summary), Icons.Filled.PlayCircleOutline),
+        SettingCategory(SettingsDestination.MUSIC_PLAYER, stringResource(R.string.settings_category_music_player), stringResource(R.string.settings_category_music_player_sub), Icons.Filled.MusicNote),
+        SettingCategory(SettingsDestination.GESTURES, stringResource(R.string.pref_gestures_title), stringResource(R.string.pref_gestures_summary), Icons.Filled.TouchApp),
+        SettingCategory(SettingsDestination.PIP, stringResource(R.string.settings_category_pip), stringResource(R.string.settings_category_pip_sub), Icons.Filled.PictureInPictureAlt),
+        SettingCategory(SettingsDestination.LIST, stringResource(R.string.settings_category_list), stringResource(R.string.settings_category_list_sub), Icons.AutoMirrored.Filled.FormatListBulleted),
+        SettingCategory(SettingsDestination.SUBTITLE, stringResource(R.string.settings_category_subtitle), stringResource(R.string.settings_category_subtitle_sub), Icons.Filled.Subtitles),
+        SettingCategory(SettingsDestination.ADVANCED, stringResource(R.string.pref_advanced_title), stringResource(R.string.settings_category_development_sub), Icons.Filled.DeveloperMode),
+        SettingCategory(SettingsDestination.ABOUT, stringResource(R.string.settings_category_about), stringResource(R.string.settings_category_about_sub, BuildConfig.VERSION_NAME), Icons.Filled.Info),
     )
 
     val selectedCategory = categories.find { it.id == selectedId }
@@ -307,8 +307,10 @@ fun SettingsScreen(
                             onOpenCategory = { id ->
                                 viewModel.setSearching(false)
                                 when (id) {
-                                    "advanced_settings" -> onOpenAdvancedSettings?.invoke()
-                                    "app_icon_settings" -> onOpenAppIconSettings?.invoke()
+                                    SettingsDestination.ADVANCED_SETTINGS -> onOpenAdvancedSettings?.invoke()
+                                    SettingsDestination.APP_ICON_SETTINGS -> onOpenAppIconSettings?.invoke()
+                                    SettingsDestination.OVERLAY_SETTINGS ->
+                                        onOpenOverlaySettings?.invoke() ?: viewModel.selectCategory(SettingsDestination.PIP)
                                     else -> viewModel.selectCategory(id)
                                 }
                             },
@@ -329,7 +331,7 @@ fun SettingsScreen(
                     }
                 }
                 is SettingsPaneState.Category -> when (activePane.categoryId) {
-                    "layout" -> {
+                    SettingsDestination.LAYOUT -> {
                         Box(modifier = Modifier.fillMaxSize()) {
                             PlayerLayoutScreen(viewModel = viewModel)
                         }
@@ -341,7 +343,7 @@ fun SettingsScreen(
                         ) {
                             item {
                                 when (activePane.categoryId) {
-                                    "appearance" -> AppearanceCategorySection(
+                                    SettingsDestination.APPEARANCE -> AppearanceCategorySection(
                                         activeLanguage = activeLanguage,
                                         settings = settings,
                                         onUpdate = ::update,
@@ -349,37 +351,37 @@ fun SettingsScreen(
                                         scope = scope,
                                         onOpenAppIconSettings = onOpenAppIconSettings,
                                     )
-                                    "gestures" -> GesturesCategorySection(
+                                    SettingsDestination.GESTURES -> GesturesCategorySection(
                                         settings = settings,
                                         onUpdate = ::update,
                                     )
-                                    "pip" -> PipCategorySection(
+                                    SettingsDestination.PIP -> PipCategorySection(
                                         onOpenOverlaySettings = onOpenOverlaySettings,
                                     )
-                                    "tabs" -> TabsCategorySection(
+                                    SettingsDestination.TABS -> TabsCategorySection(
                                         settings = settings,
                                         onToggleMainTab = ::toggleMainTab,
                                         onToggleTab = ::toggleMusicTab,
                                     )
-                                    "list" -> ListCategorySection(
+                                    SettingsDestination.LIST -> ListCategorySection(
                                         settings = settings,
                                         onUpdate = ::update,
                                         onOpenFoldersBlacklist = { showFoldersBlacklist = true },
                                     )
-                                    "player" -> PlayerCategorySection(
+                                    SettingsDestination.PLAYER -> PlayerCategorySection(
                                         settings = settings,
                                         onUpdate = ::update,
                                         onStopBackgroundPlayback = ::stopBackgroundPlayback,
                                     )
-                                    "music_player" -> MusicPlayerCategorySection(
+                                    SettingsDestination.MUSIC_PLAYER -> MusicPlayerCategorySection(
                                         settings = settings,
                                         onUpdate = ::update,
                                     )
-                                    "subtitle" -> SubtitleCategorySection(
+                                    SettingsDestination.SUBTITLE -> SubtitleCategorySection(
                                         settings = settings,
                                         onUpdate = ::update,
                                     )
-                                    "advanced" -> {
+                                    SettingsDestination.ADVANCED -> {
                                         val playbackState by playbackCoordinator.playbackState.collectAsState()
                                         AdvancedCategorySection(
                                             settings = settings,
@@ -395,7 +397,7 @@ fun SettingsScreen(
                                             scope = scope,
                                         )
                                     }
-                                    "about" -> AboutCategorySection(
+                                    SettingsDestination.ABOUT -> AboutCategorySection(
                                         viewModel = viewModel,
                                         onOpenAboutBeta = onOpenAboutBeta,
                                     )
