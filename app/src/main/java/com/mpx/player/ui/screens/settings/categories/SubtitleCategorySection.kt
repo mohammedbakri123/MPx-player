@@ -14,16 +14,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.PREFERRED_AUDIO_LANGUAGE_OPTIONS
 import com.mpx.player.domain.settings.PREFERRED_SUBTITLE_LANGUAGE_OPTIONS
+import com.mpx.player.domain.settings.TrackLanguageOption
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
+import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.SettingsSubheader
 import com.mpx.player.ui.theme.MpxTheme
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubtitleCategorySection(
     settings: AppSettings,
@@ -31,78 +34,89 @@ fun SubtitleCategorySection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        // Default preferred subtitle language (Settings-only; mpv slang / Off)
-        SettingsSubheader(text = stringResource(R.string.subtitle_preferred_lang_header))
+        // Preferred subtitle & audio languages grouped together at the top
+        SettingsSubheader(
+            text = stringResource(R.string.subtitle_preferred_lang_header),
+            modifier = Modifier.padding(top = 0.dp),
+        )
         SettingsGroupCard {
-            Text(
-                text = stringResource(R.string.subtitle_preferred_lang_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MpxTheme.colors.textMuted,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
+            PreferredLanguageChipGroup(
+                title = null,
+                description = stringResource(R.string.subtitle_preferred_lang_desc),
+                options = PREFERRED_SUBTITLE_LANGUAGE_OPTIONS,
+                selectedCodes = settings.preferredSubtitleLanguage,
+                onSelect = { codes -> onUpdate(settings.copy(preferredSubtitleLanguage = codes)) },
+                topPadding = 12.dp,
             )
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                PREFERRED_SUBTITLE_LANGUAGE_OPTIONS.forEach { option ->
-                    val selected = settings.preferredSubtitleLanguage.equals(option.codes, ignoreCase = true)
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onUpdate(settings.copy(preferredSubtitleLanguage = option.codes)) },
-                        label = { Text(option.label, style = MaterialTheme.typography.labelMedium) },
-                        shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MpxTheme.colors.primary,
-                            selectedLabelColor = MpxTheme.colors.onPrimary,
-                            containerColor = MpxTheme.colors.surfaceVariant,
-                            labelColor = MpxTheme.colors.textSecondary,
-                        ),
-                    )
-                }
-            }
+            SettingsGroupDivider()
+            PreferredLanguageChipGroup(
+                title = stringResource(R.string.player_preferred_audio_lang_header),
+                description = stringResource(R.string.player_preferred_audio_lang_desc),
+                options = PREFERRED_AUDIO_LANGUAGE_OPTIONS,
+                selectedCodes = settings.preferredAudioLanguage,
+                onSelect = { codes -> onUpdate(settings.copy(preferredAudioLanguage = codes)) },
+                topPadding = 10.dp,
+            )
         }
 
-        // Default preferred audio language (mpv alang)
-        SettingsSubheader(text = stringResource(R.string.player_preferred_audio_lang_header))
-        SettingsGroupCard {
-            Text(
-                text = stringResource(R.string.player_preferred_audio_lang_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MpxTheme.colors.textMuted,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
-            )
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                PREFERRED_AUDIO_LANGUAGE_OPTIONS.forEach { option ->
-                    val selected = settings.preferredAudioLanguage.equals(option.codes, ignoreCase = true)
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onUpdate(settings.copy(preferredAudioLanguage = option.codes)) },
-                        label = { Text(option.label, style = MaterialTheme.typography.labelMedium) },
-                        shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MpxTheme.colors.primary,
-                            selectedLabelColor = MpxTheme.colors.onPrimary,
-                            containerColor = MpxTheme.colors.surfaceVariant,
-                            labelColor = MpxTheme.colors.textSecondary,
-                        ),
-                    )
-                }
-            }
-        }
-
-        // Shared 15-field subtitle styling, ASS override, and timing rows
+        // Shared 15-field subtitle styling, colours, timing, and ASS override groups
         SubtitleSettingsRows(
             settings = settings,
             onUpdate = onUpdate,
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PreferredLanguageChipGroup(
+    title: String?,
+    description: String,
+    options: List<TrackLanguageOption>,
+    selectedCodes: String,
+    onSelect: (String) -> Unit,
+    topPadding: Dp,
+) {
+    if (title != null) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+            color = MpxTheme.colors.textMuted,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = topPadding),
+        )
+    }
+    Text(
+        text = description,
+        style = MaterialTheme.typography.bodySmall,
+        color = MpxTheme.colors.textMuted,
+        modifier = Modifier.padding(
+            start = 16.dp,
+            end = 16.dp,
+            top = if (title == null) topPadding else 4.dp,
+            bottom = 6.dp,
+        ),
+    )
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEach { option ->
+            val selected = selectedCodes.equals(option.codes, ignoreCase = true)
+            FilterChip(
+                selected = selected,
+                onClick = { onSelect(option.codes) },
+                label = { Text(option.label, style = MaterialTheme.typography.labelMedium) },
+                shape = RoundedCornerShape(MpxTheme.appearance.pillCornerRadius),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MpxTheme.colors.primary,
+                    selectedLabelColor = MpxTheme.colors.onPrimary,
+                    containerColor = MpxTheme.colors.surfaceVariant,
+                    labelColor = MpxTheme.colors.textSecondary,
+                ),
+            )
+        }
     }
 }
