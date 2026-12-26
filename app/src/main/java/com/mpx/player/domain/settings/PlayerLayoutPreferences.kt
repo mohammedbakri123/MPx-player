@@ -128,7 +128,14 @@ fun parseDropdownMainItems(raw: String): List<String> {
         .map { it.trim() }
         .filter { it in PLAYER_DROPDOWN_ITEM_IDS }
         .distinct()
-    return parsed.ifEmpty { DEFAULT_DROPDOWN_MAIN_ITEMS.split(",") }
+    if (parsed.isEmpty()) return DEFAULT_DROPDOWN_MAIN_ITEMS.split(",")
+    val result = parsed.toMutableList()
+    // Migration append-back: append any known dropdown ids not yet present
+    // in the stored list while keeping the user's stored order first.
+    PLAYER_DROPDOWN_ITEM_IDS.forEach { id ->
+        if (id !in result) result.add(id)
+    }
+    return result
 }
 
 fun AppSettings.applyPlayerLayoutPreset(preset: PlayerLayoutPreset): AppSettings = when (preset) {

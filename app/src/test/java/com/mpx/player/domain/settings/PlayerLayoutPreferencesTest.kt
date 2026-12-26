@@ -32,11 +32,29 @@ class PlayerLayoutPreferencesTest {
             parseDropdownMainItems(""),
         )
         assertEquals(
-            listOf("audio", "filters", "ab_loop"),
-            parseDropdownMainItems("audio, filters, ab_loop, bogus, audio"),
+            DEFAULT_DROPDOWN_MAIN_ITEMS.split(","),
+            parseDropdownMainItems("bogus, unknown"),
         )
         assertTrue("music_settings" in PLAYER_DROPDOWN_ITEM_IDS)
         assertTrue("music_settings" in parseDropdownMainItems(""))
+    }
+
+    @Test
+    fun `parseDropdownMainItems appends missing known ids while preserving stored order without duplicates`() {
+        val legacyStored = "audio,subtitles,speed,aspect,decoder,sleep"
+        val migrated = parseDropdownMainItems(legacyStored)
+
+        assertEquals(listOf("audio", "subtitles", "speed", "aspect", "decoder", "sleep"), migrated.take(6))
+        assertTrue("music_settings" in migrated)
+        assertEquals(PLAYER_DROPDOWN_ITEM_IDS.size, migrated.size)
+        assertEquals(migrated.distinct(), migrated)
+
+        val custom = parseDropdownMainItems("audio, filters, ab_loop, bogus, audio")
+        assertEquals(listOf("audio", "filters", "ab_loop"), custom.take(3))
+        assertFalse("bogus" in custom)
+        assertTrue("music_settings" in custom)
+        assertEquals(PLAYER_DROPDOWN_ITEM_IDS.size, custom.size)
+        assertEquals(custom.distinct(), custom)
     }
 
     @Test
