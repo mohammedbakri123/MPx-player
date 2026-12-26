@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -119,7 +120,7 @@ fun formatTimeMs(millis: Long): String {
 /**
  * Persistent mini-player bar directly wired to the mpv engine via [PlaybackCoordinator].
  * Matches the active [BottomDockStyle] (60dp capsule above Floating dock, 52dp compact pill
- * above Compact dock, or full-width bar above Docked) with Play/Pause, Next, and Close controls.
+ * above Compact dock, or full-width bar above Docked) with Previous, Play/Pause, Next, and Close controls.
  */
 @Composable
 fun MiniPlayer(
@@ -527,6 +528,27 @@ internal fun MiniPlayerCardContent(
                 }
 
                 Spacer(Modifier.width(if (isCompactPill) 4.dp else 6.dp))
+
+                IconButton(
+                    onClick = { playbackCoordinator.skipPrevious() },
+                    enabled = state.hasPrevious,
+                    modifier = Modifier
+                        .size(if (isCompactPill) 34.dp else 38.dp)
+                        .mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SkipPrevious,
+                        contentDescription = stringResource(R.string.mini_player_prev),
+                        tint = if (state.hasPrevious) {
+                            MpxTheme.colors.textPrimary
+                        } else {
+                            MpxTheme.colors.textPrimary.copy(alpha = 0.3f)
+                        },
+                        modifier = Modifier.size(if (isCompactPill) 18.dp else 20.dp),
+                    )
+                }
+
+                Spacer(Modifier.width(2.dp))
 
                 IconButton(
                     onClick = { playbackCoordinator.togglePlayPause() },
