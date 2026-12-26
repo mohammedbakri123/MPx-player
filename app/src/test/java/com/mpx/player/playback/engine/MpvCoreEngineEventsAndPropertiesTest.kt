@@ -499,4 +499,54 @@ class MpvCoreEngineEventsAndPropertiesTest {
         assertEquals(1920, fakeListener.videoWidth)
         assertEquals(1080, fakeListener.videoHeight)
     }
+
+    @Test
+    fun `playlist item uses loadlist and accepts FILE_LOADED for expanded entry path`() {
+        val engine = createEngine()
+        engine.attachSurface(surface)
+        val playlist = PlayableMedia(
+            id = "pl1",
+            uri = "http://localhost/radio.m3u",
+            title = "radio.m3u",
+            isPlaylist = true,
+        )
+        fakeHost.queue.add(playlist)
+
+        engine.load(playlist, 0L)
+
+        val loadlistCmd = fakePort.recordedCommands.firstOrNull { it.firstOrNull() == "loadlist" }
+        assertNotNull("Expected loadlist command for playlist item", loadlistCmd)
+        assertEquals(listOf("loadlist", "http://localhost/radio.m3u", "replace"), loadlistCmd)
+
+        fakePort.recordedProperties["path"] = "http://stream.radio.example/ch1.mp3"
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+
+        assertTrue(engine.fileLoadedForCurrentItem)
+        assertEquals(PlayerEngine.STATE_READY, fakeListener.playbackState)
+        assertEquals(1, fakeHost.fileLoadedEvents.size)
+    }
+
+    @Test
+    fun `END_FILE redirect allows subsequent FILE_LOADED with redirected entry path`() {
+        val engine = createEngine()
+        engine.attachSurface(surface)
+        val media = PlayableMedia(
+            id = "pl2",
+            uri = "http://localhost/channels.m3u8",
+            title = "channels.m3u8",
+        )
+        fakeHost.queue.add(media)
+
+        engine.load(media, 0L)
+        fakePort.emitEvent(MpvPort.MPV_EVENT_END_FILE, MpvPort.EndFile(reason = "redirect", error = 0L))
+
+        assertTrue(fakeListener.errors.isEmpty())
+
+        fakePort.recordedProperties["path"] = "http://stream.radio.example/ch2.aac"
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+
+        assertTrue(engine.fileLoadedForCurrentItem)
+        assertEquals(PlayerEngine.STATE_READY, fakeListener.playbackState)
+        assertEquals(1, fakeHost.fileLoadedEvents.size)
+    }
 }
