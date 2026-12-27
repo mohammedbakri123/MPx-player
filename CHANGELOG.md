@@ -4,6 +4,13 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v2.9.3
+
+- **Dropdown Chips Control the 3-Dots Menu:** The chips in Settings > Player Layout > Dropdown now actually control what appears in the 3-dots menu — deselected items move to More instead of snapping back to selected (a one-time migration keeps the Music settings entry visible for existing users)
+- **Open With Task Fix:** Opening a video from a file manager now opens in MPx's own task instead of showing two MPx entries (MainActivity is now singleTask, so Back from the player returns to MPx's library)
+- **Music Settings In-Sheet:** Music settings now open as a page inside the 3-dots sheet, like Video enhancements, instead of closing the menu and opening a separate sheet
+- **Visualizer Size:** New Visualizer size selector (Small / Medium / Large) in the Music settings, default Small — the Blob ball on the Now Playing screen is now much smaller
+
 ## v2.9.1
 
 - **Player Chrome Alignment:** Fixed the lopsided landscape chrome — the top and bottom rows now sit on symmetric left/right rails with even margins on both sides, matching mpvEx and mpvRx (the punch-hole cutout no longer pads one side more than the other)

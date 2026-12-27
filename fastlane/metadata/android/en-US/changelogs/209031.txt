@@ -1,0 +1,4 @@
+- Dropdown chips in Settings > Player Layout now control what appears in the 3-dots menu — deselected items move to More instead of snapping back
+- Opening a video from a file manager now opens in MPx's own task — no more two MPx entries
+- Music settings now open as a page inside the 3-dots sheet, like Video enhancements
+- New Visualizer size setting (Small / Medium / Large) in the Music settings — the ball defaults to much smaller
