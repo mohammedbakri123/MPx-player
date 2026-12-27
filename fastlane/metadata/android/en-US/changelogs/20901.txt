@@ -1,0 +1,3 @@
+- Fixed lopsided landscape player chrome: top and bottom rows now sit on symmetric left/right rails with even margins, matching mpvEx and mpvRx
+- Music player progress bar is now thick like the video player's, with its own style and thickness selectors in the music settings, independent from the video player
+- Music visualizer now reacts to the real audio instead of a timer wobble, and settles when paused or silent — plus four new shapes: Mirror, Orbit, Spiral, and Particles

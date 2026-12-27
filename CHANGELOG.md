@@ -4,6 +4,12 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v2.9.1
+
+- **Player Chrome Alignment:** Fixed the lopsided landscape chrome — the top and bottom rows now sit on symmetric left/right rails with even margins on both sides, matching mpvEx and mpvRx (the punch-hole cutout no longer pads one side more than the other)
+- **Music Progress Bar:** The Now Playing progress bar is now thick like the video player's, with its own independent style and thickness selectors in the music settings (Thick, Standard, Slim, Wavy, Flat, Capsule, Minimal) — changing the video player's bar no longer affects it
+- **Real-Audio Visualizer:** The Now Playing visualizer now reacts to the real audio (8-band mpv spectrum feed) instead of wobbling on a timer, and settles to stillness when paused or silent — plus four new shapes: Mirror, Orbit, Spiral, and Particles
+
 ## v0.4.82
 
 - **Compact Playback Notifications:** Moved playback notifications (`Resumed from…` and status alerts) to a clean bottom-center glass pill above the seekbar (`widthIn(max = 360.dp)` instead of full-width) with automatic 3–4 s fade-out
