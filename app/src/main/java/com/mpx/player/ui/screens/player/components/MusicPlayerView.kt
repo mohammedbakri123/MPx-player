@@ -359,7 +359,7 @@ fun MusicPlayerView(
             },
             showLiveLyricStrip = currentSettings.musicLiveLyricStrip,
             showVolumeSlider = currentSettings.musicVolumeSlider,
-            seekBarStyle = if (currentSettings.musicWavySeekBar) SeekBarStyle.WAVY else SeekBarStyle.FLAT,
+            seekBarStyle = seekBarStyle,
             showWaveRibbon = currentSettings.musicWavySeekBar,
             tertiaryAccentColor = artworkColors?.muted ?: animatedAccentColor.copy(alpha = 0.65f),
             seekBarThumbStyle = seekBarThumbStyle,

@@ -119,7 +119,7 @@ fun MusicPlayerSettingsRows(
 
         SettingsGroupDivider()
 
-        // 5. Wavy seekbar (ON = WAVY wave ribbon, OFF = FLAT bar)
+        // 5. Wavy seekbar (ON = wave ribbon overlay, OFF = clean track)
         ToggleRow(
             label = stringResource(R.string.music_settings_wavy_seekbar),
             subtitle = stringResource(R.string.music_settings_wavy_seekbar_desc),
