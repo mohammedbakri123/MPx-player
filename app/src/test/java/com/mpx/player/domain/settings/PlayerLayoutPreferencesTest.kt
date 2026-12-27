@@ -40,21 +40,35 @@ class PlayerLayoutPreferencesTest {
     }
 
     @Test
-    fun `parseDropdownMainItems appends missing known ids while preserving stored order without duplicates`() {
-        val legacyStored = "audio,subtitles,speed,aspect,decoder,sleep"
-        val migrated = parseDropdownMainItems(legacyStored)
-
-        assertEquals(listOf("audio", "subtitles", "speed", "aspect", "decoder", "sleep"), migrated.take(6))
-        assertTrue("music_settings" in migrated)
-        assertEquals(PLAYER_DROPDOWN_ITEM_IDS.size, migrated.size)
-        assertEquals(migrated.distinct(), migrated)
-
+    fun `parseDropdownMainItems preserves stored subset and order without re-adding deselected ids`() {
         val custom = parseDropdownMainItems("audio, filters, ab_loop, bogus, audio")
-        assertEquals(listOf("audio", "filters", "ab_loop"), custom.take(3))
+        assertEquals(listOf("audio", "filters", "ab_loop"), custom)
         assertFalse("bogus" in custom)
-        assertTrue("music_settings" in custom)
-        assertEquals(PLAYER_DROPDOWN_ITEM_IDS.size, custom.size)
-        assertEquals(custom.distinct(), custom)
+        assertFalse("music_settings" in custom)
+
+        val withoutMusicSettings = parseDropdownMainItems(LEGACY_DROPDOWN_MAIN_ITEMS)
+        assertEquals(listOf("audio", "subtitles", "speed", "aspect", "decoder", "sleep"), withoutMusicSettings)
+        assertFalse("music_settings" in withoutMusicSettings)
+    }
+
+    @Test
+    fun `migrateLegacyDropdownMainItems upgrades legacy 6-item default once and respects user edits`() {
+        assertEquals(
+            DEFAULT_DROPDOWN_MAIN_ITEMS,
+            migrateLegacyDropdownMainItems(LEGACY_DROPDOWN_MAIN_ITEMS, alreadyMigrated = false),
+        )
+        assertEquals(
+            LEGACY_DROPDOWN_MAIN_ITEMS,
+            migrateLegacyDropdownMainItems(LEGACY_DROPDOWN_MAIN_ITEMS, alreadyMigrated = true),
+        )
+        assertEquals(
+            "audio,subtitles,speed",
+            migrateLegacyDropdownMainItems("audio,subtitles,speed", alreadyMigrated = false),
+        )
+        assertEquals(
+            DEFAULT_DROPDOWN_MAIN_ITEMS,
+            migrateLegacyDropdownMainItems(DEFAULT_DROPDOWN_MAIN_ITEMS, alreadyMigrated = false),
+        )
     }
 
     @Test

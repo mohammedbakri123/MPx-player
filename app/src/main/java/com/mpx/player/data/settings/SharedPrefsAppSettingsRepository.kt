@@ -9,6 +9,7 @@ import com.mpx.player.domain.settings.DEFAULT_PLAYER_TRANSPORT_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_BOTTOM_LEFT_SLOTS
 import com.mpx.player.domain.settings.DEFAULT_BOTTOM_RIGHT_SLOTS
 import com.mpx.player.domain.settings.DEFAULT_DROPDOWN_MAIN_ITEMS
+import com.mpx.player.domain.settings.migrateLegacyDropdownMainItems
 import com.mpx.player.domain.settings.PlayerControlsBackdrop
 import com.mpx.player.domain.settings.PlayerMenuPosition
 import com.mpx.player.domain.settings.PlayerSeekBarPosition
@@ -27,6 +28,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
     companion object {
         /** SharedPreferences file name — SettingsBackup (#433) reads/writes the same file. */
         const val PREFS_NAME = "mpx_settings"
+        private const val KEY_DROPDOWN_MUSIC_SETTINGS_MIGRATED = "player_dropdown_music_settings_migrated"
     }
 
     private val prefs = context.applicationContext
@@ -49,6 +51,14 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
         val musicTab = prefs.getBoolean("show_music_tab", true)
         val networkTab = prefs.getBoolean("show_network_tab", true)
         val meTab = prefs.getBoolean("show_me_tab", true)
+
+        val rawDropdownMainItems = prefs.getString("player_dropdown_main_items", DEFAULT_DROPDOWN_MAIN_ITEMS)
+            ?: DEFAULT_DROPDOWN_MAIN_ITEMS
+        val dropdownMigrated = prefs.getBoolean(KEY_DROPDOWN_MUSIC_SETTINGS_MIGRATED, false)
+        val migratedDropdownMainItems = migrateLegacyDropdownMainItems(
+            raw = rawDropdownMainItems,
+            alreadyMigrated = dropdownMigrated,
+        )
 
         val settings = AppSettings(
 
@@ -200,7 +210,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             transportClusterAlignment = prefs.getString("transport_cluster_alignment", TransportClusterAlignment.CENTER.id) ?: TransportClusterAlignment.CENTER.id,
             playerBottomLeftSlots = prefs.getString("player_bottom_left_slots", DEFAULT_BOTTOM_LEFT_SLOTS) ?: DEFAULT_BOTTOM_LEFT_SLOTS,
             playerBottomRightSlots = prefs.getString("player_bottom_right_slots", DEFAULT_BOTTOM_RIGHT_SLOTS) ?: DEFAULT_BOTTOM_RIGHT_SLOTS,
-            playerDropdownMainItems = prefs.getString("player_dropdown_main_items", DEFAULT_DROPDOWN_MAIN_ITEMS) ?: DEFAULT_DROPDOWN_MAIN_ITEMS,
+            playerDropdownMainItems = migratedDropdownMainItems,
             playerSeekBarPosition = prefs.getString("player_seek_bar_position", PlayerSeekBarPosition.ABOVE_CONTROLS.id) ?: PlayerSeekBarPosition.ABOVE_CONTROLS.id,
             playerControlsBackdrop = prefs.getString("player_controls_backdrop", PlayerControlsBackdrop.MINIMAL.id) ?: PlayerControlsBackdrop.MINIMAL.id,
             controlsAutoHideSeconds = prefs.getInt("controls_auto_hide_seconds", 3),
@@ -215,6 +225,17 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             musicEqPreset = prefs.getString("music_eq_preset", MusicEqPreset.FLAT.id) ?: MusicEqPreset.FLAT.id,
             musicEqBands = prefs.getString("music_eq_bands", DEFAULT_MUSIC_EQ_BANDS) ?: DEFAULT_MUSIC_EQ_BANDS,
         )
+
+        // One-time migration for users on the legacy 6-item dropdown default
+        // (before `music_settings` existed), marked so subsequent deselections stick.
+        if (!dropdownMigrated) {
+            val editor = prefs.edit()
+                .putBoolean(KEY_DROPDOWN_MUSIC_SETTINGS_MIGRATED, true)
+            if (migratedDropdownMainItems != rawDropdownMainItems) {
+                editor.putString("player_dropdown_main_items", migratedDropdownMainItems)
+            }
+            editor.apply()
+        }
 
         // Issue #257: one-time migration of the legacy "sensor"
         // rotation value. Old builds persisted screenOrientation =
