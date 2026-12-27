@@ -94,7 +94,6 @@ fun PlayerTopChrome(
     onEnterPip: () -> Unit,
     onToggleBackgroundPlay: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onOpenMusicSettings: () -> Unit = {},
     viewModel: PlayerViewModel,
     modifier: Modifier = Modifier,
     isStripExpanded: Boolean = false,
@@ -326,7 +325,6 @@ fun PlayerTopChrome(
                             onEnterPip = onEnterPip,
                             onToggleBackgroundPlay = onToggleBackgroundPlay,
                             onAddToPlaylist = onAddToPlaylist,
-                            onOpenMusicSettings = onOpenMusicSettings,
                             playbackController = viewModel,
                             displayedIds = stripState.displayedIds,
                         )
