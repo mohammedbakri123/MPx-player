@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -23,7 +23,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.mpx.player.R
+import com.mpx.player.playback.AudioSpectrumSnapshot
+import com.mpx.player.playback.AudioSpectrumSmoother
+import com.mpx.player.playback.sampleSpectrumBand
 import com.mpx.player.ui.theme.rememberReducedMotion
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -32,11 +38,15 @@ private data class Vec3(val x: Float, val y: Float, val z: Float)
 
 private data class IcosphereMesh(
     val vertices: List<Vec3>,
+    val vertexBandU: FloatArray,
     val edges: List<Pair<Int, Int>>,
 )
 
+private const val BLOB_SPECTRUM_POLL_INTERVAL_NS = 33_000_000L // ~30 Hz
+
 /**
- * Builds a subdivided icosphere mesh (frequency 3 = 162 vertices, 480 edges) once per composition.
+ * Builds a subdivided icosphere mesh (frequency 3 = 162 vertices, 480 edges) once per composition,
+ * precomputing each vertex's normalized frequency-band lookup coordinate.
  */
 private fun buildIcosphereMesh(subdivisions: Int = 2): IcosphereMesh {
     val phi = (1f + sqrt(5f)) / 2f
@@ -98,7 +108,15 @@ private fun buildIcosphereMesh(subdivisions: Int = 2): IcosphereMesh {
         addEdge(i2, i0)
     }
 
-    return IcosphereMesh(vertices = rawVertices, edges = edges)
+    // Map each vertex's spherical latitude + azimuth to a smooth [0, 1] spectrum coordinate
+    val vertexBandU = FloatArray(rawVertices.size) { i ->
+        val v = rawVertices[i]
+        val lat = (v.y * 0.5f + 0.5f).coerceIn(0f, 1f)
+        val azim = abs(atan2(v.z, v.x)) / PI.toFloat()
+        (lat * 0.68f + azim * 0.32f).coerceIn(0f, 1f)
+    }
+
+    return IcosphereMesh(vertices = rawVertices, vertexBandU = vertexBandU, edges = edges)
 }
 
 private fun normalize(v: Vec3): Vec3 {
@@ -107,10 +125,11 @@ private fun normalize(v: Vec3): Vec3 {
 }
 
 /**
- * Pure-Compose 3D wireframe icosphere ("Blob") centerpiece matching mpvRx's Now Playing hero.
+ * Pure-Compose 3D wireframe icosphere ("Blob") centerpiece driven by real mpv audio spectrum data.
  *
- * Uses zero native code and renders cleanly over the warm gradient backdrop and beneath
- * Haze frost overlays. Tapping toggles between the Blob hero and the album artwork card.
+ * Bass drives radial expansion and core glow, per-vertex frequency bands drive organic surface
+ * displacement, and audio energy drives rotation momentum. When paused or silent, the sphere
+ * settles cleanly to stillness without timer-based wobbling.
  */
 @Composable
 internal fun MusicBlobVisualizer(
@@ -119,24 +138,59 @@ internal fun MusicBlobVisualizer(
     primaryColor: Color,
     secondaryColor: Color,
     onClick: () -> Unit,
+    readAudioSpectrum: () -> AudioSpectrumSnapshot = { AudioSpectrumSnapshot.SILENT },
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotion()
     val mesh = remember { buildIcosphereMesh(subdivisions = 2) }
-    var phase by remember { mutableFloatStateOf(0f) }
+    val smoother = remember { AudioSpectrumSmoother() }
+    val rotState = remember { floatArrayOf(0f, 0.32f, 0f) } // [rotY, rotX, ripplePhase]
+    var frameTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(isPlaying, playbackSpeed, reducedMotion) {
-        if (reducedMotion) return@LaunchedEffect
+        if (reducedMotion) {
+            smoother.reset()
+            frameTick++
+            return@LaunchedEffect
+        }
         var lastNanos = 0L
-        val rate = if (isPlaying) playbackSpeed.coerceIn(0.5f, 2.5f) else 0.18f
+        var lastPollNanos = 0L
+        var latestSample = AudioSpectrumSnapshot.SILENT
+        val speedScale = playbackSpeed.coerceIn(0.5f, 2.5f)
+
         while (true) {
+            var shouldStop = false
             withFrameNanos { frameNanos ->
                 if (lastNanos != 0L) {
                     val dt = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                    phase += dt * rate
+                    if (isPlaying) {
+                        if (frameNanos - lastPollNanos >= BLOB_SPECTRUM_POLL_INTERVAL_NS) {
+                            latestSample = readAudioSpectrum()
+                            lastPollNanos = frameNanos
+                        }
+                    } else {
+                        latestSample = AudioSpectrumSnapshot.SILENT
+                    }
+
+                    smoother.update(latestSample, dt)
+
+                    // Advance rotation & surface ripple only when real audio energy is present
+                    val e = smoother.energy
+                    if (e > 0.004f) {
+                        val spinRate = (0.18f + e * 1.35f + smoother.bass * 0.45f) * speedScale
+                        rotState[0] += dt * spinRate
+                        rotState[1] = 0.32f + sin(rotState[0] * 0.65f) * (0.14f + smoother.mid * 0.14f)
+                        rotState[2] += dt * (1.2f + smoother.treble * 3.2f) * speedScale
+                    }
+
+                    frameTick++
+                    if (!isPlaying && smoother.isSettled) {
+                        shouldStop = true
+                    }
                 }
                 lastNanos = frameNanos
             }
+            if (shouldStop) break
         }
     }
 
@@ -156,18 +210,26 @@ internal fun MusicBlobVisualizer(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            // Read frameTick so Compose invalidates the draw phase on each smoothed audio frame
+            @Suppress("UNUSED_VARIABLE")
+            val tick = frameTick
+
             val cx = size.width * 0.5f
             val cy = size.height * 0.5f
-            val baseRadius = size.minDimension * 0.36f
+            val bass = smoother.bass
+            val mid = smoother.mid
+            val treble = smoother.treble
+            val energy = smoother.energy
+            val baseRadius = size.minDimension * (0.34f + bass * 0.045f)
             val cameraDistance = 3.2f
 
-            // Subtle warm atmospheric core glow behind the wireframe sphere
-            val glowRadius = size.minDimension * 0.48f
+            // Atmospheric core glow reacts to bass and overall energy
+            val glowRadius = size.minDimension * (0.44f + bass * 0.08f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        primaryColor.copy(alpha = 0.20f),
-                        secondaryColor.copy(alpha = 0.09f),
+                        primaryColor.copy(alpha = 0.14f + energy * 0.22f),
+                        secondaryColor.copy(alpha = 0.06f + bass * 0.10f),
                         Color.Transparent,
                     ),
                     center = Offset(cx, cy),
@@ -177,14 +239,13 @@ internal fun MusicBlobVisualizer(
                 center = Offset(cx, cy),
             )
 
-            val t = phase
-            val rotY = t * 0.42f
-            val rotX = 0.32f + sin(t * 0.28f) * 0.18f
+            val rotY = rotState[0]
+            val rotX = rotState[1]
+            val ripplePhase = rotState[2]
             val cosY = cos(rotY)
             val sinY = sin(rotY)
             val cosX = cos(rotX)
             val sinX = sin(rotX)
-            val amp = if (isPlaying) 0.14f else 0.045f
 
             val vertexCount = mesh.vertices.size
             val projX = FloatArray(vertexCount)
@@ -193,10 +254,15 @@ internal fun MusicBlobVisualizer(
 
             for (i in 0 until vertexCount) {
                 val v = mesh.vertices[i]
-                // Smooth 3D harmonic displacement so the sphere breathes organically like mpvRx's Blob
-                val wave1 = sin(v.x * 3.1f + t * 1.9f) * cos(v.y * 2.7f - t * 1.4f)
-                val wave2 = sin(v.z * 3.5f + t * 2.3f) * cos(v.x * 2.2f + v.y * 2.4f)
-                val displacement = 1f + amp * (0.65f * wave1 + 0.35f * wave2)
+                val bandLevel = sampleSpectrumBand(smoother.bands, mesh.vertexBandU[i])
+                val spatialRipple = if (energy > 0.002f) {
+                    val lobe = sin(v.x * 3.2f + ripplePhase) * cos(v.y * 2.8f - ripplePhase * 0.7f)
+                    val detail = sin(v.z * 3.8f + ripplePhase * 1.25f) * treble * 0.35f
+                    (lobe * (0.55f * bandLevel + 0.45f * mid) + detail)
+                } else {
+                    0f
+                }
+                val displacement = 1f + bandLevel * 0.22f + spatialRipple * 0.14f
 
                 val dx = v.x * displacement
                 val dy = v.y * displacement
@@ -214,17 +280,16 @@ internal fun MusicBlobVisualizer(
                 projZ[i] = z2
             }
 
-            val frontColor = lerp(primaryColor, Color.White, 0.38f)
+            val frontColor = lerp(primaryColor, Color.White, 0.34f + energy * 0.22f)
             val backColor = lerp(secondaryColor, primaryColor, 0.35f)
-            val baseStrokePx = (size.minDimension * 0.0042f).coerceIn(1.2f, 2.4f)
+            val baseStrokePx = (size.minDimension * 0.0042f).coerceIn(1.2f, 2.5f)
 
             for ((a, b) in mesh.edges) {
                 val avgZ = (projZ[a] + projZ[b]) * 0.5f
-                // Normalize z from roughly [-1.2, 1.2] -> [0, 1]
                 val depth = ((avgZ + 1.15f) / 2.3f).coerceIn(0f, 1f)
-                val alpha = 0.14f + depth * depth * 0.72f
-                val strokeColor = lerp(backColor, frontColor, depth).copy(alpha = alpha)
-                val strokeWidth = baseStrokePx * (0.65f + depth * 0.55f)
+                val alpha = 0.14f + depth * depth * (0.58f + energy * 0.24f)
+                val strokeColor = lerp(backColor, frontColor, depth).copy(alpha = alpha.coerceIn(0f, 1f))
+                val strokeWidth = baseStrokePx * (0.65f + depth * 0.55f + bass * 0.18f)
 
                 drawLine(
                     color = strokeColor,

@@ -220,6 +220,13 @@ class PlaybackCoordinator(
         engine.applyPlaybackTweaks(settings)
     }
 
+    override fun setAudioVisualizerEnabled(enabled: Boolean) {
+        engine.setAudioVisualizerEnabled(enabled)
+    }
+
+    override fun readAudioSpectrum(): AudioSpectrumSnapshot =
+        engine.readAudioSpectrum()
+
     override fun setSubtitleMarginY(margin: Int) {
         engine.setSubtitleMarginY(margin)
     }

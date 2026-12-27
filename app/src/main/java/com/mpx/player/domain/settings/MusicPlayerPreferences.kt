@@ -13,6 +13,10 @@ enum class MusicVisualizerStyle(val id: String) {
     WAVE("wave"),
     CIRCULAR("circular"),
     PULSE("pulse"),
+    MIRROR("mirror"),
+    ORBIT("orbit"),
+    SPIRAL("spiral"),
+    PARTICLES("particles"),
     ;
 
     companion object {

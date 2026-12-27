@@ -8,7 +8,10 @@ import com.mpx.player.data.settings.SharedPrefsAppSettingsRepository
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.AppSettingsRepository
 import com.mpx.player.playback.AspectRatioMode
+import com.mpx.player.playback.AudioSpectrumSnapshot
 import com.mpx.player.playback.AudioTrackInfo
+import com.mpx.player.playback.MPV_VISUALIZER_METADATA_PROPERTY
+import com.mpx.player.playback.parseMpvAstatsMetadata
 import com.mpx.player.playback.ChapterInfo
 import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.EnginePlaybackMetrics
@@ -299,6 +302,22 @@ class MpvPlayerEngine internal constructor(
      */
     override fun applyPlaybackTweaks(settings: AppSettings) {
         config.applyPlaybackTweaks(settings)
+    }
+
+    override fun setAudioVisualizerEnabled(enabled: Boolean) {
+        config.setAudioVisualizerEnabled(enabled, settingsRepository.load())
+    }
+
+    override fun readAudioSpectrum(): AudioSpectrumSnapshot {
+        if (!mpvInitialized || isReleased || !cachedIsPlaying || !config.isAudioVisualizerEnabled) {
+            return AudioSpectrumSnapshot.SILENT
+        }
+        val raw = try {
+            port.getPropertyString(MPV_VISUALIZER_METADATA_PROPERTY)
+        } catch (_: Exception) {
+            null
+        }
+        return parseMpvAstatsMetadata(raw)
     }
 
     /**

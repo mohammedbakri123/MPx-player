@@ -62,6 +62,8 @@ interface PlaybackController {
     fun getVideoFps(): Double? = null
     fun applyMpvConf(confText: String) = Unit
     fun switchToVideo() = Unit
+    fun setAudioVisualizerEnabled(enabled: Boolean) = Unit
+    fun readAudioSpectrum(): AudioSpectrumSnapshot = AudioSpectrumSnapshot.SILENT
 
     val videoWidth: Int
     val videoHeight: Int

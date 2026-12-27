@@ -1177,6 +1177,10 @@
     <string name="music_settings_vis_wave">वेव</string>
     <string name="music_settings_vis_circular">गोलाकार</string>
     <string name="music_settings_vis_pulse">पल्स</string>
+    <string name="music_settings_vis_mirror">मिरर</string>
+    <string name="music_settings_vis_orbit">ऑर्बिट</string>
+    <string name="music_settings_vis_spiral">स्पाइरल</string>
+    <string name="music_settings_vis_particles">कण</string>
     <string name="music_settings_live_lyric_strip">लाइव लिरिक स्ट्रिप</string>
     <string name="music_settings_live_lyric_strip_desc">सीकबार के ऊपर सक्रिय सिंक की गई लिरिक पंक्ति दिखाएँ</string>
     <string name="music_settings_volume_slider">वॉल्यूम स्लाइडर</string>

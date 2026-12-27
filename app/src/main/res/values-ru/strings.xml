@@ -1177,6 +1177,10 @@
     <string name="music_settings_vis_wave">Волна</string>
     <string name="music_settings_vis_circular">Круг</string>
     <string name="music_settings_vis_pulse">Пульс</string>
+    <string name="music_settings_vis_mirror">Зеркало</string>
+    <string name="music_settings_vis_orbit">Орбита</string>
+    <string name="music_settings_vis_spiral">Спираль</string>
+    <string name="music_settings_vis_particles">Частицы</string>
     <string name="music_settings_live_lyric_strip">Строка текста</string>
     <string name="music_settings_live_lyric_strip_desc">Показывать текущую строку синхронизированного текста над полосой</string>
     <string name="music_settings_volume_slider">Ползунок громкости</string>

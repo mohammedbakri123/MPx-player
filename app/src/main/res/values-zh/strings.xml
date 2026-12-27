@@ -1177,6 +1177,10 @@
     <string name="music_settings_vis_wave">波形</string>
     <string name="music_settings_vis_circular">环形</string>
     <string name="music_settings_vis_pulse">脉冲</string>
+    <string name="music_settings_vis_mirror">镜像</string>
+    <string name="music_settings_vis_orbit">轨道</string>
+    <string name="music_settings_vis_spiral">螺旋</string>
+    <string name="music_settings_vis_particles">粒子</string>
     <string name="music_settings_live_lyric_strip">实时歌词条</string>
     <string name="music_settings_live_lyric_strip_desc">在进度条上方显示当前同步歌词</string>
     <string name="music_settings_volume_slider">音量滑块</string>
