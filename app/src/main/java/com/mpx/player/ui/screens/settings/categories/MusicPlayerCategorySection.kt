@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.MusicVisualizerSize
 import com.mpx.player.domain.settings.MusicVisualizerStyle
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
@@ -41,8 +42,8 @@ import com.mpx.player.ui.theme.MpxTheme
 /**
  * Compact "Music player" settings section containing the settings that
  * visibly change the Now Playing screen: Visualizer, Visualizer style,
- * Live lyric strip, Volume slider, Wavy seekbar, and independent
- * progress bar style & thickness.
+ * Visualizer size, Live lyric strip, Volume slider, Wavy seekbar, and
+ * independent progress bar style & thickness.
  */
 @Composable
 fun MusicPlayerCategorySection(
@@ -106,7 +107,25 @@ fun MusicPlayerSettingsRows(
 
         SettingsGroupDivider()
 
-        // 3. Live lyric strip
+        // 3. Visualizer size (dimmed & disabled when Visualizer is OFF)
+        val activeVisualizerSize = MusicVisualizerSize.fromId(settings.musicVisualizerSize)
+        MusicChoiceSelectorRow(
+            label = stringResource(R.string.music_settings_visualizer_size),
+            options = listOf(
+                MusicVisualizerSize.SMALL.id to stringResource(R.string.music_settings_vis_size_small),
+                MusicVisualizerSize.MEDIUM.id to stringResource(R.string.music_settings_vis_size_medium),
+                MusicVisualizerSize.LARGE.id to stringResource(R.string.music_settings_vis_size_large),
+            ),
+            selectedId = activeVisualizerSize.id,
+            enabled = settings.musicShowVisualizer,
+            onSelect = { sizeId ->
+                onUpdate(settings.copy(musicVisualizerSize = sizeId))
+            },
+        )
+
+        SettingsGroupDivider()
+
+        // 4. Live lyric strip
         ToggleRow(
             label = stringResource(R.string.music_settings_live_lyric_strip),
             subtitle = stringResource(R.string.music_settings_live_lyric_strip_desc),

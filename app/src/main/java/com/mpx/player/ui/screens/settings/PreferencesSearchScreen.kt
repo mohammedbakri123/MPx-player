@@ -412,6 +412,13 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         settingFields = setOf("musicVisualizerStyle"),
     ),
     SettingsSearchEntry(
+        titleRes = R.string.music_settings_visualizer_size,
+        subtitleRes = null,
+        keywords = "music,visualizer,size,small,medium,large,blob",
+        targetCategory = SettingsDestination.MUSIC_PLAYER,
+        settingFields = setOf("musicVisualizerSize"),
+    ),
+    SettingsSearchEntry(
         titleRes = R.string.music_settings_live_lyric_strip,
         subtitleRes = R.string.music_settings_live_lyric_strip_desc,
         keywords = "music,lyrics,live,strip,synced",

@@ -14,6 +14,8 @@ class MusicPlayerPreferencesTest {
         val defaults = AppSettings()
         assertTrue(defaults.musicShowVisualizer)
         assertEquals(MusicVisualizerStyle.BLOB.id, defaults.musicVisualizerStyle)
+        assertEquals(MusicVisualizerSize.SMALL.id, defaults.musicVisualizerSize)
+        assertEquals(MusicVisualizerSize.SMALL, MusicVisualizerSize.fromId(defaults.musicVisualizerSize))
         assertTrue(defaults.musicLiveLyricStrip)
         assertFalse(defaults.musicVolumeSlider)
         assertTrue(defaults.musicWavySeekBar)
@@ -39,6 +41,19 @@ class MusicPlayerPreferencesTest {
         assertEquals(MusicVisualizerStyle.PARTICLES, MusicVisualizerStyle.fromId("particles"))
         assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId("unknown"))
         assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId(null))
+    }
+
+    @Test
+    fun `MusicVisualizerSize parses all three sizes, falls back to SMALL, and scales monotonically`() {
+        assertEquals(MusicVisualizerSize.SMALL, MusicVisualizerSize.fromId("small"))
+        assertEquals(MusicVisualizerSize.MEDIUM, MusicVisualizerSize.fromId("Medium"))
+        assertEquals(MusicVisualizerSize.LARGE, MusicVisualizerSize.fromId("LARGE"))
+        assertEquals(MusicVisualizerSize.SMALL, MusicVisualizerSize.fromId("unknown"))
+        assertEquals(MusicVisualizerSize.SMALL, MusicVisualizerSize.fromId(null))
+        assertEquals(0.60f, MusicVisualizerSize.SMALL.scale, 0.001f)
+        assertTrue(MusicVisualizerSize.SMALL.scale < MusicVisualizerSize.MEDIUM.scale)
+        assertTrue(MusicVisualizerSize.MEDIUM.scale < MusicVisualizerSize.LARGE.scale)
+        assertEquals(1.00f, MusicVisualizerSize.LARGE.scale, 0.001f)
     }
 
     @Test

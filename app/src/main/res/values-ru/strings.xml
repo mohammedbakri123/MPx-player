@@ -1181,6 +1181,10 @@
     <string name="music_settings_vis_orbit">Орбита</string>
     <string name="music_settings_vis_spiral">Спираль</string>
     <string name="music_settings_vis_particles">Частицы</string>
+    <string name="music_settings_visualizer_size">Размер визуализатора</string>
+    <string name="music_settings_vis_size_small">Малый</string>
+    <string name="music_settings_vis_size_medium">Средний</string>
+    <string name="music_settings_vis_size_large">Крупный</string>
     <string name="music_settings_live_lyric_strip">Строка текста</string>
     <string name="music_settings_live_lyric_strip_desc">Показывать текущую строку синхронизированного текста над полосой</string>
     <string name="music_settings_volume_slider">Ползунок громкости</string>

@@ -1181,6 +1181,10 @@
     <string name="music_settings_vis_orbit">轨道</string>
     <string name="music_settings_vis_spiral">螺旋</string>
     <string name="music_settings_vis_particles">粒子</string>
+    <string name="music_settings_visualizer_size">可视化大小</string>
+    <string name="music_settings_vis_size_small">小</string>
+    <string name="music_settings_vis_size_medium">中</string>
+    <string name="music_settings_vis_size_large">大</string>
     <string name="music_settings_live_lyric_strip">实时歌词条</string>
     <string name="music_settings_live_lyric_strip_desc">在进度条上方显示当前同步歌词</string>
     <string name="music_settings_volume_slider">音量滑块</string>

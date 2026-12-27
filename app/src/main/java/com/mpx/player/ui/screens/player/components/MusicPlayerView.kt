@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.MusicVisualizerSize
 import com.mpx.player.domain.settings.MusicVisualizerStyle
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
@@ -151,6 +152,9 @@ fun MusicPlayerView(
     }
     val visualizerStyle = remember(currentSettings.musicVisualizerStyle) {
         MusicVisualizerStyle.fromId(currentSettings.musicVisualizerStyle)
+    }
+    val visualizerSize = remember(currentSettings.musicVisualizerSize) {
+        MusicVisualizerSize.fromId(currentSettings.musicVisualizerSize)
     }
     val musicSeekBarStyle = remember(currentSettings.musicSeekBarStyle) {
         parseSeekBarStyle(currentSettings.musicSeekBarStyle)
@@ -341,6 +345,7 @@ fun MusicPlayerView(
                         primaryColor = animatedBlobPrimary,
                         secondaryColor = animatedBlobSecondary,
                         onBlobClick = { showVisualizer = false },
+                        visualizerSize = visualizerSize,
                         readAudioSpectrum = { viewModel.readAudioSpectrum() },
                         modifier = Modifier.size(if (isLandscape) 240.dp else 284.dp),
                     )

@@ -1520,6 +1520,10 @@
     <string name="music_settings_vis_orbit">Orbit</string>
     <string name="music_settings_vis_spiral">Spiral</string>
     <string name="music_settings_vis_particles">Particles</string>
+    <string name="music_settings_visualizer_size">Visualizer size</string>
+    <string name="music_settings_vis_size_small">Small</string>
+    <string name="music_settings_vis_size_medium">Medium</string>
+    <string name="music_settings_vis_size_large">Large</string>
     <string name="music_settings_live_lyric_strip">Live lyric strip</string>
     <string name="music_settings_live_lyric_strip_desc">Show the active synced lyric line above the seekbar</string>
     <string name="music_settings_volume_slider">Volume slider</string>

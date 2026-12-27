@@ -1,5 +1,8 @@
 package com.mpx.player.ui.screens.player.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,14 +27,18 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.mpx.player.R
+import com.mpx.player.domain.settings.MusicVisualizerSize
 import com.mpx.player.domain.settings.MusicVisualizerStyle
 import com.mpx.player.playback.AudioSpectrumSnapshot
 import com.mpx.player.playback.AudioSpectrumSmoother
 import com.mpx.player.playback.sampleSpectrumBand
+import com.mpx.player.ui.theme.MpxEasingStandard
+import com.mpx.player.ui.theme.MpxMotionStandard
 import com.mpx.player.ui.theme.rememberReducedMotion
 import kotlin.math.PI
 import kotlin.math.abs
@@ -68,9 +75,21 @@ internal fun MusicHeroVisualizer(
     primaryColor: Color,
     secondaryColor: Color,
     onBlobClick: () -> Unit,
+    visualizerSize: MusicVisualizerSize = MusicVisualizerSize.SMALL,
     readAudioSpectrum: () -> AudioSpectrumSnapshot = { AudioSpectrumSnapshot.SILENT },
     modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = rememberReducedMotion()
+    val animatedSizeScale by animateFloatAsState(
+        targetValue = visualizerSize.scale,
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            tween(durationMillis = MpxMotionStandard, easing = MpxEasingStandard)
+        },
+        label = "musicVisualizerSizeScale",
+    )
+
     if (style == MusicVisualizerStyle.BLOB) {
         MusicBlobVisualizer(
             isPlaying = isPlaying,
@@ -78,13 +97,12 @@ internal fun MusicHeroVisualizer(
             primaryColor = primaryColor,
             secondaryColor = secondaryColor,
             onClick = onBlobClick,
+            sizeScale = animatedSizeScale,
             readAudioSpectrum = readAudioSpectrum,
             modifier = modifier,
         )
         return
     }
-
-    val reducedMotion = rememberReducedMotion()
     val smoother = remember { AudioSpectrumSmoother() }
     val motionState = remember { floatArrayOf(0f, 0f) } // [energyPhase, pulseCycle]
     var frameTick by remember { mutableIntStateOf(0) }
@@ -155,74 +173,76 @@ internal fun MusicHeroVisualizer(
 
             val cx = size.width * 0.5f
             val cy = size.height * 0.5f
-            val glowRadius = size.minDimension * (0.44f + smoother.bass * 0.07f)
-
-            // Shared subtle atmospheric core glow matching Blob
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        primaryColor.copy(alpha = 0.13f + smoother.energy * 0.18f),
-                        secondaryColor.copy(alpha = 0.06f + smoother.bass * 0.08f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(cx, cy),
-                    radius = glowRadius,
-                ),
-                radius = glowRadius,
-                center = Offset(cx, cy),
-            )
-
             val phase = motionState[0]
             val pulseCycle = motionState[1]
 
-            when (style) {
-                MusicVisualizerStyle.BARS -> drawHeroBars(
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
+            scale(scale = animatedSizeScale, pivot = Offset(cx, cy)) {
+                val glowRadius = size.minDimension * (0.44f + smoother.bass * 0.07f)
+
+                // Shared subtle atmospheric core glow matching Blob
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            primaryColor.copy(alpha = 0.13f + smoother.energy * 0.18f),
+                            secondaryColor.copy(alpha = 0.06f + smoother.bass * 0.08f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(cx, cy),
+                        radius = glowRadius,
+                    ),
+                    radius = glowRadius,
+                    center = Offset(cx, cy),
                 )
-                MusicVisualizerStyle.WAVE -> drawHeroWave(
-                    t = phase,
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                )
-                MusicVisualizerStyle.CIRCULAR -> drawHeroCircular(
-                    t = phase,
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                )
-                MusicVisualizerStyle.PULSE -> drawHeroPulse(
-                    cycleBase = pulseCycle,
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                )
-                MusicVisualizerStyle.MIRROR -> drawHeroMirror(
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                )
-                MusicVisualizerStyle.ORBIT -> drawHeroOrbit(
-                    t = phase,
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                )
-                MusicVisualizerStyle.SPIRAL -> drawHeroSpiral(
-                    t = phase,
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                )
-                MusicVisualizerStyle.PARTICLES -> drawHeroParticles(
-                    t = phase,
-                    smoother = smoother,
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                )
-                MusicVisualizerStyle.BLOB -> Unit
+
+                when (style) {
+                    MusicVisualizerStyle.BARS -> drawHeroBars(
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.WAVE -> drawHeroWave(
+                        t = phase,
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.CIRCULAR -> drawHeroCircular(
+                        t = phase,
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.PULSE -> drawHeroPulse(
+                        cycleBase = pulseCycle,
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.MIRROR -> drawHeroMirror(
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.ORBIT -> drawHeroOrbit(
+                        t = phase,
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.SPIRAL -> drawHeroSpiral(
+                        t = phase,
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.PARTICLES -> drawHeroParticles(
+                        t = phase,
+                        smoother = smoother,
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                    )
+                    MusicVisualizerStyle.BLOB -> Unit
+                }
             }
         }
     }
