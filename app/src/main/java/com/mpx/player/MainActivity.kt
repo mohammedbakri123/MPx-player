@@ -248,16 +248,23 @@ class MainActivity : ComponentActivity() {
         // Local file / playlist intents (ACTION_VIEW content/file) open
         // directly in the player.
         if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_VIEW) {
-            val externalMedia = ExternalMediaIntent.fromIntent(this, intent)
-            if (externalMedia != null) {
-                playbackCoordinator.load(externalMedia)
-                openPlayerOnStart = true
-            } else {
-                val sharedUrl = SharedLink.urlFromIntent(intent)
-                if (sharedUrl != null) {
-                    sharedNetworkUrlOnStart = sharedUrl
-                } else {
-                    Toast.makeText(this, getString(R.string.share_no_link), Toast.LENGTH_SHORT).show()
+            when (val resolved = ExternalMediaIntent.resolve(this, intent)) {
+                is ExternalMediaIntent.Resolution.Queue -> {
+                    playbackCoordinator.playQueue(resolved.items, startIndex = 0, autoPlay = true)
+                    openPlayerOnStart = true
+                }
+                is ExternalMediaIntent.Resolution.Error -> {
+                    playbackCoordinator.reportLoadError(resolved.message)
+                    val notification = playbackCoordinator.state.userNotification ?: resolved.message
+                    Toast.makeText(this, notification, Toast.LENGTH_LONG).show()
+                }
+                null -> {
+                    val sharedUrl = SharedLink.urlFromIntent(intent)
+                    if (sharedUrl != null) {
+                        sharedNetworkUrlOnStart = sharedUrl
+                    } else {
+                        Toast.makeText(this, getString(R.string.share_no_link), Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }

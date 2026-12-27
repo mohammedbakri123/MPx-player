@@ -185,6 +185,10 @@ class PlaybackCoordinator(
         stateStore.showNotification(message)
     }
 
+    fun reportLoadError(message: String) {
+        engineEventTranslator.onError(Exception(message))
+    }
+
     override val videoWidth: Int
         get() = engine.videoWidth
 
