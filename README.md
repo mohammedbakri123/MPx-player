@@ -15,7 +15,7 @@ No ads. No tracking. Your files stay on your device.
 
 ## Download
 
-**Latest: [v2.8.24](https://github.com/mohammedbakri123/MPx-player/releases/tag/v2.8.24)**
+**Latest: [v2.9.1](https://github.com/mohammedbakri123/MPx-player/releases/tag/v2.9.1)**
 
 Get it on [F-Droid](https://f-droid.org/en/packages/com.mpx.player/) — the F-Droid build has no in-app update check.
 
