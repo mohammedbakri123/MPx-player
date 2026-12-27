@@ -1181,6 +1181,10 @@
     <string name="music_settings_vis_orbit">ऑर्बिट</string>
     <string name="music_settings_vis_spiral">स्पाइरल</string>
     <string name="music_settings_vis_particles">कण</string>
+    <string name="music_settings_visualizer_size">विज़ुअलाइज़र आकार</string>
+    <string name="music_settings_vis_size_small">छोटा</string>
+    <string name="music_settings_vis_size_medium">मध्यम</string>
+    <string name="music_settings_vis_size_large">बड़ा</string>
     <string name="music_settings_live_lyric_strip">लाइव लिरिक स्ट्रिप</string>
     <string name="music_settings_live_lyric_strip_desc">सीकबार के ऊपर सक्रिय सिंक की गई लिरिक पंक्ति दिखाएँ</string>
     <string name="music_settings_volume_slider">वॉल्यूम स्लाइडर</string>

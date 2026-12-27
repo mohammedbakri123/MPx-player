@@ -230,6 +230,7 @@ data class AppSettings(
     // Music player settings (visibly control the Now Playing screen)
     val musicShowVisualizer: Boolean = true,
     val musicVisualizerStyle: String = MusicVisualizerStyle.BLOB.id,
+    val musicVisualizerSize: String = MusicVisualizerSize.SMALL.id,
     val musicLiveLyricStrip: Boolean = true,
     val musicVolumeSlider: Boolean = false,
     val musicWavySeekBar: Boolean = true,

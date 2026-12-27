@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.mpx.player.R
+import com.mpx.player.domain.settings.MusicVisualizerSize
 import com.mpx.player.playback.AudioSpectrumSnapshot
 import com.mpx.player.playback.AudioSpectrumSmoother
 import com.mpx.player.playback.sampleSpectrumBand
@@ -138,6 +139,7 @@ internal fun MusicBlobVisualizer(
     primaryColor: Color,
     secondaryColor: Color,
     onClick: () -> Unit,
+    sizeScale: Float = MusicVisualizerSize.SMALL.scale,
     readAudioSpectrum: () -> AudioSpectrumSnapshot = { AudioSpectrumSnapshot.SILENT },
     modifier: Modifier = Modifier,
 ) {
@@ -220,11 +222,12 @@ internal fun MusicBlobVisualizer(
             val mid = smoother.mid
             val treble = smoother.treble
             val energy = smoother.energy
-            val baseRadius = size.minDimension * (0.34f + bass * 0.045f)
+            val effectiveDim = size.minDimension * sizeScale.coerceIn(0.4f, 1.2f)
+            val baseRadius = effectiveDim * (0.34f + bass * 0.045f)
             val cameraDistance = 3.2f
 
             // Atmospheric core glow reacts to bass and overall energy
-            val glowRadius = size.minDimension * (0.44f + bass * 0.08f)
+            val glowRadius = effectiveDim * (0.44f + bass * 0.08f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
@@ -282,7 +285,7 @@ internal fun MusicBlobVisualizer(
 
             val frontColor = lerp(primaryColor, Color.White, 0.34f + energy * 0.22f)
             val backColor = lerp(secondaryColor, primaryColor, 0.35f)
-            val baseStrokePx = (size.minDimension * 0.0042f).coerceIn(1.2f, 2.5f)
+            val baseStrokePx = (effectiveDim * 0.0042f).coerceIn(1.1f, 2.5f)
 
             for ((a, b) in mesh.edges) {
                 val avgZ = (projZ[a] + projZ[b]) * 0.5f

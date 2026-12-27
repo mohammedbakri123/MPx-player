@@ -25,6 +25,21 @@ enum class MusicVisualizerStyle(val id: String) {
     }
 }
 
+enum class MusicVisualizerSize(
+    val id: String,
+    val scale: Float,
+) {
+    SMALL("small", 0.60f),
+    MEDIUM("medium", 0.80f),
+    LARGE("large", 1.00f),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): MusicVisualizerSize =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: SMALL
+    }
+}
+
 val MUSIC_EQ_FREQUENCIES_HZ: List<Int> = listOf(
     31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000,
 )

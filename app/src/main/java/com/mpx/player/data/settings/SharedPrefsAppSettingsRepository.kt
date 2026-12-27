@@ -17,6 +17,7 @@ import com.mpx.player.domain.settings.TransportClusterStyle
 import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
 import com.mpx.player.domain.settings.DEFAULT_MUSIC_EQ_BANDS
 import com.mpx.player.domain.settings.MusicEqPreset
+import com.mpx.player.domain.settings.MusicVisualizerSize
 import com.mpx.player.domain.settings.MusicVisualizerStyle
 
 /**
@@ -206,6 +207,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             controlsAutoHideSeconds = prefs.getInt("controls_auto_hide_seconds", 3),
             musicShowVisualizer = prefs.getBoolean("music_show_visualizer", true),
             musicVisualizerStyle = prefs.getString("music_visualizer_style", MusicVisualizerStyle.BLOB.id) ?: MusicVisualizerStyle.BLOB.id,
+            musicVisualizerSize = prefs.getString("music_visualizer_size", MusicVisualizerSize.SMALL.id) ?: MusicVisualizerSize.SMALL.id,
             musicLiveLyricStrip = prefs.getBoolean("music_live_lyric_strip", true),
             musicVolumeSlider = prefs.getBoolean("music_volume_slider", false),
             musicWavySeekBar = prefs.getBoolean("music_wavy_seekbar", true),
@@ -382,6 +384,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putInt("controls_auto_hide_seconds", settings.controlsAutoHideSeconds)
             .putBoolean("music_show_visualizer", settings.musicShowVisualizer)
             .putString("music_visualizer_style", settings.musicVisualizerStyle)
+            .putString("music_visualizer_size", settings.musicVisualizerSize)
             .putBoolean("music_live_lyric_strip", settings.musicLiveLyricStrip)
             .putBoolean("music_volume_slider", settings.musicVolumeSlider)
             .putBoolean("music_wavy_seekbar", settings.musicWavySeekBar)
