@@ -44,13 +44,11 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             tracks = true
         }
 
-        var localTab = prefs.getBoolean("show_local_tab", true)
+        // Home ("local") always stays visible because it holds Settings; coerce legacy false values.
+        val localTab = true
         val musicTab = prefs.getBoolean("show_music_tab", true)
         val networkTab = prefs.getBoolean("show_network_tab", true)
         val meTab = prefs.getBoolean("show_me_tab", true)
-        if (!localTab && !musicTab && !networkTab && !meTab) {
-            localTab = true
-        }
 
         val settings = AppSettings(
 

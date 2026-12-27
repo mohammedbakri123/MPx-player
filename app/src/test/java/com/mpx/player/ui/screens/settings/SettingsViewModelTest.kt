@@ -214,17 +214,23 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `toggleMainTab toggles dock tabs and moves lastTabRoute off hidden tab`() = runTest {
+    fun `toggleMainTab blocks disabling home tab and moves lastTabRoute off hidden tab`() = runTest {
         setTestMainDispatcher()
-        settingsRepo.stored = settingsRepo.stored.copy(lastTabRoute = "local")
+        settingsRepo.stored = settingsRepo.stored.copy(lastTabRoute = "music")
         val viewModel = createViewModel()
         assertEquals(4, viewModel.settings.value.visibleMainTabsCount)
 
+        // Home ("local") can never be hidden because it holds Settings.
+        assertFalse(viewModel.toggleMainTab("local", true))
+        assertTrue(viewModel.settings.value.showLocalTab)
+        assertTrue(settingsRepo.stored.showLocalTab)
+        assertEquals(4, viewModel.settings.value.visibleMainTabsCount)
+
         // Hiding the active lastTabRoute updates it to the first remaining visible tab.
-        assertTrue(viewModel.toggleMainTab("local", true))
-        assertFalse(viewModel.settings.value.showLocalTab)
-        assertFalse(settingsRepo.stored.showLocalTab)
-        assertEquals("music", viewModel.settings.value.lastTabRoute)
+        assertTrue(viewModel.toggleMainTab("music", true))
+        assertFalse(viewModel.settings.value.showMusicTab)
+        assertFalse(settingsRepo.stored.showMusicTab)
+        assertEquals("local", viewModel.settings.value.lastTabRoute)
         assertEquals(3, viewModel.settings.value.visibleMainTabsCount)
 
         // Hiding another tab succeeds cleanly while >= 1 remains.
@@ -233,8 +239,8 @@ class SettingsViewModelTest {
         assertEquals(2, viewModel.settings.value.visibleMainTabsCount)
 
         // Re-enabling succeeds cleanly.
-        assertTrue(viewModel.toggleMainTab("local", false))
-        assertTrue(viewModel.settings.value.showLocalTab)
+        assertTrue(viewModel.toggleMainTab("music", false))
+        assertTrue(viewModel.settings.value.showMusicTab)
     }
 
     @Test

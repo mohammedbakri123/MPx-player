@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -142,6 +143,7 @@ fun LocalFolderTopBar(
     onCloseFolderSearching: () -> Unit,
     onOpenSortPopup: () -> Unit,
     onPlayAll: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     MpxCompactTopBar(
@@ -272,6 +274,17 @@ fun LocalFolderTopBar(
                         tint = MpxTheme.colors.textPrimary,
                     )
                 }
+
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.pref_settings),
+                        tint = MpxTheme.colors.textPrimary,
+                    )
+                }
             }
         },
     )
@@ -281,6 +294,7 @@ fun LocalFolderTopBar(
 fun LocalRootTopBar(
     onOpenSortPopup: () -> Unit,
     onOpenSearchPage: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MpxCompactTopBar(
@@ -313,6 +327,16 @@ fun LocalRootTopBar(
                 Icon(
                     imageVector = Icons.Filled.Search,
                     contentDescription = stringResource(R.string.cd_search),
+                    tint = MpxTheme.colors.textPrimary,
+                )
+            }
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.mpxFocusHighlight(CircleShape),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.pref_settings),
                     tint = MpxTheme.colors.textPrimary,
                 )
             }

@@ -488,6 +488,7 @@
     <string name="settings_tabs_desc">Select which tabs appear on the Music screen. At least one tab must always be kept visible.</string>
     <string name="settings_tab_min_one_required">At least one tab must remain visible.</string>
     <string name="settings_tab_last_active_sub">Must remain visible (minimum one tab required)</string>
+    <string name="settings_tab_home_always_visible_sub">Always visible because Home holds Settings</string>
     <string name="music_menu_manage_tabs">Manage Tabs</string>
     <string name="music_dialog_tabs_title">Visible Music Tabs</string>
     <string name="music_dialog_tabs_desc">Choose which tabs appear on the Music screen:</string>
