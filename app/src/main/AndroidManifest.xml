@@ -44,17 +44,18 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|locale|layoutDirection|uiMode|fontScale|density|keyboard|keyboardHidden|navigation"
             android:theme="@style/Theme.MPx.Splash">
             <!-- Issue #416: receive shared links — a video link shared
                  from YouTube or a browser opens MPx. The Download tab
                  it used to pre-fill is gone (#434); the Network tab
-                 takes shared URLs instead (#435). singleTop above so
-                 a share while the app is alive lands in onNewIntent
-                 on the existing activity instead of stacking a
-                 second one. -->
+                 takes shared URLs instead (#435). singleTask above so
+                 external opens and shares land in MPx's own task and
+                 deliver to onNewIntent on the existing activity instead
+                 of embedding in the caller's task or stacking a second
+                 instance. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
