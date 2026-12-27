@@ -172,6 +172,45 @@ internal class MpvSurfaceManager(
     }
 
     /**
+     * Prepares audio-only playback for a video file played inside the music player
+     * (`PlayableMedia.playAsAudioOnly == true`). Disables video decoding (`vid=no`)
+     * regardless of whether a surface is attached, and nulls VO when surfaceless so
+     * libmpv never initializes video output against a missing window.
+     */
+    fun prepareAudioOnlyVideoForLoad() {
+        synchronized(surfaceLock) {
+            savedVidOnDetach = "auto"
+            try {
+                port.setPropertyString("vid", "no")
+                if (currentSurface == null) {
+                    voIsNull = true
+                    port.setPropertyString("vo", "null")
+                    port.setPropertyString("force-window", "no")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed preparing audio-only video load", e)
+            }
+        }
+    }
+
+    /**
+     * Restores `vid=auto` before loading a normal video item when a previous
+     * audio-only load disabled video decoding while a surface is attached.
+     */
+    fun restoreVidForVideoLoad() {
+        synchronized(surfaceLock) {
+            if (currentSurface == null) return
+            val vidToRestore = savedVidOnDetach ?: return
+            savedVidOnDetach = null
+            try {
+                port.setPropertyString("vid", "auto")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed restoring vid=auto (was $vidToRestore) before video load", e)
+            }
+        }
+    }
+
+    /**
      * Reports surface dimensions to mpv via "android-surface-size" and restores "vo=gpu"
      * if VO was nulled while surface was alive.
      */

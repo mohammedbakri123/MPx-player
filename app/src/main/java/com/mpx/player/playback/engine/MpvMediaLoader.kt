@@ -87,7 +87,7 @@ internal class MpvMediaLoader(
         val targetIndex = startIndex.coerceIn(0, items.lastIndex)
         val targetItem = items[targetIndex]
 
-        if (targetItem.isVideo && !surfaceManager.hasSurface) {
+        if (targetItem.isVideoPlayback && !surfaceManager.hasSurface) {
             if (surfaceManager.voIsNull) {
                 surfaceManager.prepareBackgroundAudioOnlyForLoad()
             } else {
@@ -97,6 +97,8 @@ internal class MpvMediaLoader(
                 }
                 return
             }
+        } else if (targetItem.isVideoPlayback && surfaceManager.hasSurface) {
+            surfaceManager.restoreVidForVideoLoad()
         }
 
         applyHwdecForLoad()
@@ -112,7 +114,11 @@ internal class MpvMediaLoader(
         if (latestConf.isNotBlank() && latestConf != lastAppliedMpvConf) {
             applyMpvConfSync(latestConf)
         }
-        surfaceManager.restoreVoIfNull("before loadfile")
+        if (targetItem.playAsAudioOnly) {
+            surfaceManager.prepareAudioOnlyVideoForLoad()
+        } else {
+            surfaceManager.restoreVoIfNull("before loadfile")
+        }
 
         pendingAudioUri = resolvedTarget.audioUri
         issueLoadFileCommand(resolvedTarget.uri, resumeMs, isPlaylist = resolvedTarget.isPlaylist)

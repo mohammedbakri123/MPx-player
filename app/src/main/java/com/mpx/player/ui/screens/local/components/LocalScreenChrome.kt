@@ -292,6 +292,7 @@ internal fun LocalScreenBottomBarHost(
                     LocalSelectionBar(
                         onPlaySelection = actions::playSelection,
                         onPlaySelectionFolder = actions::playSelectionFolder,
+                        onPlaySelectionInMusicPlayer = actions::playSelectionInMusicPlayer,
                         onAddSelectionToPlaylist = actions::addSelectionToPlaylist,
                         onToggleSelectionFavourite = actions::toggleSelectionFavourite,
                     )

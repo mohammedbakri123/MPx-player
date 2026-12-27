@@ -177,7 +177,7 @@ class PlayerViewModel(
         playbackState,
         _isInPipMode,
     ) { state, inPipMode ->
-        state.currentItem?.isVideo == true && !inPipMode &&
+        state.currentItem?.isVideoPlayback == true && !inPipMode &&
             (state.isPlaying || state.isPreparing)
     }.stateIn(
         viewModelScope,
@@ -312,5 +312,5 @@ class PlayerViewModel(
 }
 
 private fun resolveKeepScreenOn(state: PlaybackState, inPipMode: Boolean): Boolean =
-    state.currentItem?.isVideo == true && !inPipMode &&
+    state.currentItem?.isVideoPlayback == true && !inPipMode &&
         (state.isPlaying || state.isPreparing)

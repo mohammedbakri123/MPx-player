@@ -145,7 +145,7 @@ fun AddToPlaylistDialog(
                                         color = MpxTheme.colors.textPrimary,
                                     )
                                     Text(
-                                        text = if (pl.isVideoPlaylist) stringResource(R.string.playlist_videos_count, pl.itemCount) else stringResource(R.string.music_songs_count, pl.itemCount),
+                                        text = stringResource(R.string.playlist_items_count, pl.itemCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MpxTheme.colors.textSecondary.copy(alpha = 0.7f),
                                         fontSize = 11.sp,

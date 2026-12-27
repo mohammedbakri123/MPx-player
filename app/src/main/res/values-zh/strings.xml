@@ -1259,4 +1259,6 @@
     <string name="pref_layout_dropdown_lan_cast">局域网投屏</string>
     <string name="pref_layout_dropdown_media_info">媒体信息</string>
     <string name="pref_layout_dropdown_tutorial">使用教程</string>
+    <string name="action_play_in_music_player">在音乐播放器中播放</string>
+    <string name="multiselect_play_in_music_player">音乐播放器</string>
 </resources>

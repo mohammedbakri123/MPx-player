@@ -373,6 +373,8 @@ fun LocalScreen(
                                 dimWatchedVideos = appSettings.dimWatchedVideos,
                                 markNewVideos = appSettings.markNewVideos,
                                 onToggleVideoFavourite = actions::toggleVideoFavourite,
+                                onPlayVideoInMusicPlayer = { video -> actions.playVideoInMusicPlayer(video) },
+                                onAddVideoToPlaylist = actions::addVideoToPlaylist,
                                 onFolderClick = { folder ->
                                     showSearchPage = false
                                     actions.openFolder(folder)
@@ -413,6 +415,10 @@ fun LocalScreen(
                                     playbackCoordinator?.playVideoFiles(vids, startIndex = startIndex)
                                     onOpenPlayer()
                                 },
+                                onPlayVideoInMusicPlayer = { video, vids ->
+                                    actions.playVideoInMusicPlayer(video, vids)
+                                },
+                                onAddVideoToPlaylist = actions::addVideoToPlaylist,
                                 lastPlayedFolderKey = lastPlayedFolderKey,
                                 lastPlayedVideoKey = lastPlayedFolderVideoKey,
                                 watchedUris = watchedUris,
@@ -470,6 +476,8 @@ fun LocalScreen(
                                 onToggleVideoFavourite = actions::toggleVideoFavourite,
                                 onOpenFolder = actions::openFolder,
                                 onPlayVideoWithFolder = actions::playVideoWithFolder,
+                                onPlayVideoInMusicPlayer = { video -> actions.playVideoInMusicPlayer(video) },
+                                onAddVideoToPlaylist = actions::addVideoToPlaylist,
                                 lastPlayedVideo = lastPlayedVideo,
                                 lastPlayedFolderKey = lastPlayedFolderKey,
                                 lastPlayedVideoKey = lastPlayedRootVideoKey,

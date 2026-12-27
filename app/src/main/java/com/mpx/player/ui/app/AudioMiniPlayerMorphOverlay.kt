@@ -73,7 +73,7 @@ internal fun AudioMiniPlayerMorphOverlay(
         isExpandedOrExpanding = audioMorphState.isExpandedOrExpanding,
         hasDock = hasDock,
     )
-    if (!showOverlay || activePlaybackItem == null || activePlaybackItem.isVideo) {
+    if (!showOverlay || activePlaybackItem == null || activePlaybackItem.isVideoPlayback) {
         return
     }
 

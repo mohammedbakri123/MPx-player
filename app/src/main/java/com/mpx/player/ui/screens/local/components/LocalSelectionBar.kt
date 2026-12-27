@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import com.mpx.player.ui.theme.MpxTheme
 fun LocalSelectionBar(
     onPlaySelection: () -> Unit,
     onPlaySelectionFolder: () -> Unit,
+    onPlaySelectionInMusicPlayer: () -> Unit = {},
     onAddSelectionToPlaylist: () -> Unit,
     onToggleSelectionFavourite: () -> Unit,
     modifier: Modifier = Modifier,
@@ -51,6 +53,12 @@ fun LocalSelectionBar(
                 icon = Icons.Filled.Folder,
                 label = stringResource(R.string.multiselect_play_folder),
                 onClick = onPlaySelectionFolder,
+                modifier = Modifier.weight(1f),
+            )
+            MultiSelectAction(
+                icon = Icons.Filled.MusicNote,
+                label = stringResource(R.string.multiselect_play_in_music_player),
+                onClick = onPlaySelectionInMusicPlayer,
                 modifier = Modifier.weight(1f),
             )
             MultiSelectAction(

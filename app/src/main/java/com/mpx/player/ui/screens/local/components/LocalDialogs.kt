@@ -336,9 +336,8 @@ fun LocalDialogs(
     // Add Videos to Playlist Dialog
     if (showAddToPlaylistDialog && videosForPlaylistAdd.isNotEmpty()) {
         val vids = videosForPlaylistAdd
-        val videoPlaylists = customPlaylists.filter { it.isVideoPlaylist }
         AddToPlaylistDialog(
-            playlists = videoPlaylists,
+            playlists = customPlaylists,
             mediaTitle = if (vids.size == 1) vids.first().title
             else stringResource(R.string.playlist_items_count, vids.size),
             onDismiss = {

@@ -1,13 +1,16 @@
 package com.mpx.player.ui.screens.local
 
 import androidx.compose.runtime.saveable.Saver
+import com.mpx.player.domain.model.AudioTrack
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.PlaybackHistoryItem
 import com.mpx.player.domain.model.PlaybackResumePosition
 import com.mpx.player.domain.model.PlaylistItem
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.repository.MediaPersistenceRepository
+import com.mpx.player.playback.PlayableMedia
 import java.io.File
+import java.util.Locale
 
 /** Result of [LocalViewModel.toggleSelectionFavourite]. */
 enum class SelectionFavouriteOutcome {
@@ -262,4 +265,120 @@ internal fun applyFolderBlacklist(
         parent == null || !isPathBlacklisted(parent, blacklist)
     }
     return visibleFolders to visibleVideos
+}
+
+internal fun VideoFile.toAudioOnlyPlayableMedia(): PlayableMedia =
+    PlayableMedia(
+        id = id.ifBlank { path },
+        title = title,
+        subtitle = folderName,
+        uri = contentUri.ifBlank { path },
+        isVideo = true,
+        durationMs = durationMs,
+        filePath = path.takeIf { it.isNotBlank() && !it.startsWith("content://") },
+        widthPx = widthPx,
+        heightPx = heightPx,
+        rotationDegrees = rotationDegrees,
+        playAsAudioOnly = true,
+    )
+
+internal fun AudioTrack.toAudioOnlyPlayableMedia(): PlayableMedia =
+    PlayableMedia(
+        id = id.ifBlank { path },
+        title = title,
+        subtitle = listOf(artist, album).filter { it.isNotBlank() }.joinToString(" • "),
+        uri = contentUri.ifBlank { path },
+        isVideo = false,
+        durationMs = durationMs,
+        filePath = path.takeIf { it.isNotBlank() && !it.startsWith("content://") },
+        playAsAudioOnly = true,
+    )
+
+private data class FolderSongEntry(
+    val media: PlayableMedia,
+    val title: String,
+    val dateModified: Long,
+    val durationMs: Long,
+)
+
+/**
+ * Builds an audio-only Now Playing queue for [targetVideo]'s folder: the folder's
+ * video songs plus any audio songs in the same folder, in folder order, all flagged
+ * with `playAsAudioOnly = true`. Returns `(queue, startIndex)`.
+ */
+internal fun buildFolderAudioOnlyQueue(
+    targetVideo: VideoFile,
+    folderVideos: List<VideoFile>,
+    allAudioTracks: List<AudioTrack>,
+    sortField: SortField = SortField.NAME,
+    sortReverse: Boolean = false,
+): Pair<List<PlayableMedia>, Int> {
+    val videos = if (folderVideos.isNotEmpty()) {
+        val hasTarget = folderVideos.any {
+            (targetVideo.id.isNotBlank() && it.id == targetVideo.id) || it.path == targetVideo.path
+        }
+        if (hasTarget) folderVideos else listOf(targetVideo) + folderVideos
+    } else {
+        listOf(targetVideo)
+    }
+
+    val targetBucketId = targetVideo.bucketId.ifBlank {
+        videos.firstOrNull { it.bucketId.isNotBlank() }?.bucketId.orEmpty()
+    }
+    val targetFolderPath = targetVideo.path
+        .takeIf { it.isNotBlank() && !it.startsWith("content://") }
+        ?.let { File(it).parent?.lowercase(Locale.US) }
+
+    val matchingAudio = allAudioTracks.filter { track ->
+        val sameBucket = targetBucketId.isNotBlank() &&
+            track.bucketId.isNotBlank() &&
+            track.bucketId == targetBucketId
+        val trackParent = track.path
+            .takeIf { it.isNotBlank() && !it.startsWith("content://") }
+            ?.let { File(it).parent?.lowercase(Locale.US) }
+        val sameFolderPath = targetFolderPath != null &&
+            trackParent != null &&
+            trackParent == targetFolderPath
+        sameBucket || sameFolderPath
+    }
+
+    val combined: List<PlayableMedia> = (if (matchingAudio.isEmpty()) {
+        videos.map { it.toAudioOnlyPlayableMedia() }
+    } else {
+        val entries = videos.map { v ->
+            FolderSongEntry(
+                media = v.toAudioOnlyPlayableMedia(),
+                title = v.title,
+                dateModified = v.dateModified,
+                durationMs = v.durationMs,
+            )
+        } + matchingAudio.map { a ->
+            FolderSongEntry(
+                media = a.toAudioOnlyPlayableMedia(),
+                title = a.title,
+                dateModified = a.dateModified,
+                durationMs = a.durationMs,
+            )
+        }
+        val baseComparator = when (sortField) {
+            SortField.DATE, SortField.DATE_DURATION ->
+                compareBy<FolderSongEntry> { it.dateModified }
+                    .thenComparing { a, b -> a.title.compareTo(b.title, ignoreCase = true) }
+            SortField.DURATION ->
+                compareBy<FolderSongEntry> { it.durationMs }
+                    .thenComparing { a, b -> a.title.compareTo(b.title, ignoreCase = true) }
+            else ->
+                Comparator<FolderSongEntry> { a, b -> a.title.compareTo(b.title, ignoreCase = true) }
+        }
+        val finalComparator = if (sortReverse) baseComparator.reversed() else baseComparator
+        entries.sortedWith(finalComparator).map { it.media }
+    }).distinctBy { "${it.isVideo}|${it.id.ifBlank { it.uri }}" }
+
+    val targetId = targetVideo.id.ifBlank { targetVideo.path }
+    val targetUri = targetVideo.contentUri.ifBlank { targetVideo.path }
+    val startIndex = combined.indexOfFirst {
+        it.isVideo && (it.id == targetId || it.uri == targetUri)
+    }.coerceAtLeast(0)
+
+    return combined to startIndex
 }

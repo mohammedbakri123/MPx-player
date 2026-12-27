@@ -146,7 +146,7 @@ class PlaybackStateStore(
                 speed = speed,
                 shuffleEnabled = shuffleEnabled,
                 playbackState = PlayerEngine.STATE_IDLE,
-                isPreparing = targetItem.isVideo,
+                isPreparing = targetItem.isVideoPlayback,
                 videoWidth = 0,
                 videoHeight = 0,
                 abLoopAMs = null,

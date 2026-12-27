@@ -474,8 +474,8 @@ class PlaybackCoordinator(
 
     override fun switchToVideo() {
         val current = _playbackState.value.currentItem ?: return
-        if (current.isVideo) return
-        val updatedItem = current.copy(isVideo = true)
+        if (current.isVideoPlayback) return
+        val updatedItem = current.copy(isVideo = true, playAsAudioOnly = false)
         val stateIndex = _playbackState.value.currentIndex
         val queueIndex = if (stateIndex in playbackQueue.items.indices &&
             playbackQueue.items[stateIndex].id == current.id &&
@@ -757,7 +757,7 @@ class PlaybackCoordinator(
     }
 
     fun isAudioPlayback(): Boolean =
-        _playbackState.value.currentItem?.isVideo == false
+        _playbackState.value.currentItem?.isAudioPlayback == true
 
     fun isBackgroundPlayEnabled(): Boolean =
         isAudioPlayback() || settingsRepository.load().backgroundPlay
@@ -770,7 +770,7 @@ class PlaybackCoordinator(
 
     fun onTaskRemoved(): Boolean {
         val state = _playbackState.value
-        val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
+        val allowBackground = state.currentItem?.isAudioPlayback == true || settingsRepository.load().backgroundPlay
         return if (!allowBackground || !state.isPlaying) {
             pause()
             setVideoBackgroundActive(false)

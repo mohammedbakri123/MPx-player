@@ -85,7 +85,19 @@ data class PlayableMedia(
     val heightPx: Int = 0,
     val rotationDegrees: Int = 0,
     val isPlaylist: Boolean = false,
-)
+    /**
+     * When true, even a video file (`isVideo == true`) is played in audio-only
+     * Now Playing mode (`vid=no`, no video surface, visualizer active).
+     * Normal video playback leaves this false.
+     */
+    val playAsAudioOnly: Boolean = false,
+) {
+    /** True when this item plays in audio-only (Now Playing / music player) mode. */
+    val isAudioPlayback: Boolean get() = !isVideo || playAsAudioOnly
+
+    /** True when this item renders video on a video surface. */
+    val isVideoPlayback: Boolean get() = isVideo && !playAsAudioOnly
+}
 
 data class AudioTrackInfo(
     val groupIndex: Int,

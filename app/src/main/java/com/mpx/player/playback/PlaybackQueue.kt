@@ -209,7 +209,7 @@ class PlaybackQueue(
         currentQueue = items
         val targetIndex = startIndex.coerceIn(0, items.lastIndex)
         val targetItem = items[targetIndex]
-        if (targetItem.isVideo) {
+        if (targetItem.isVideoPlayback) {
             VideoGeometryProbe.prefetch(
                 filePath = targetItem.filePath,
                 width = targetItem.widthPx,

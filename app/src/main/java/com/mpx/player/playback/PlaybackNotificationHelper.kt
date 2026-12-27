@@ -61,7 +61,7 @@ internal class PlaybackNotificationHelper(
             )
             .putString(
                 MediaMetadataCompat.METADATA_KEY_ALBUM,
-                if (currentItem.isVideo) {
+                if (currentItem.isVideoPlayback) {
                     service.getString(R.string.media_session_album_video)
                 } else {
                     service.getString(R.string.media_session_album_music)
@@ -108,7 +108,7 @@ internal class PlaybackNotificationHelper(
         isPlaying: Boolean,
         artwork: Bitmap?,
     ): Notification {
-        val openAppIntent = if (currentItem.isVideo) {
+        val openAppIntent = if (currentItem.isVideoPlayback) {
             Intent(service, PlayerActivity::class.java).apply {
                 action = PlaybackService.ACTION_OPEN_PLAYER
                 putExtra(PlaybackService.EXTRA_OPEN_PLAYER, true)
@@ -136,13 +136,13 @@ internal class PlaybackNotificationHelper(
         val nextPendingIntent = serviceActionPendingIntent(3, PlaybackService.ACTION_NEXT, foreground = true)
         val stopPendingIntent = serviceActionPendingIntent(4, PlaybackService.ACTION_STOP, foreground = false)
 
-        val honestSubtext = if (currentItem.isVideo) {
+        val honestSubtext = if (currentItem.isVideoPlayback) {
             service.getString(R.string.notification_subtext_bg_video)
         } else {
             service.getString(R.string.notification_subtext_music)
         }
 
-        val fallbackContentText = if (currentItem.isVideo) {
+        val fallbackContentText = if (currentItem.isVideoPlayback) {
             service.getString(R.string.notification_content_video_bg)
         } else {
             service.getString(R.string.notification_content_track)

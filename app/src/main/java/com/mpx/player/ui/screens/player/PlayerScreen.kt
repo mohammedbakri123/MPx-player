@@ -113,7 +113,7 @@ fun PlayerScreen(
 
     val lastMpvSubtitleSettings = remember { arrayOfNulls<AppSettings>(1) }
     val isLandscapeOrientation = isTv || LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val isAudioMode = state.currentItem?.isVideo == false && !isInPipMode
+    val isAudioMode = state.currentItem?.isAudioPlayback == true && !isInPipMode
 
     var subtitleErrorDialogText by remember { mutableStateOf<String?>(null) }
     var controlsVisible by remember { mutableStateOf(true) }
@@ -349,7 +349,7 @@ fun PlayerScreen(
                 )
             }
             .then(
-                if (state.currentItem?.isVideo != true || isInPipMode) {
+                if (state.currentItem?.isVideoPlayback != true || isInPipMode) {
                     Modifier
                 } else {
                     Modifier
@@ -395,7 +395,7 @@ fun PlayerScreen(
                 },
             ),
     ) {
-        val audioItem = state.currentItem?.takeIf { !it.isVideo && !isInPipMode }
+        val audioItem = state.currentItem?.takeIf { it.isAudioPlayback && !isInPipMode }
         val useFrostedPills = shouldUseTextureVideoSurface(MpxTheme.appearance.playerPillStyle)
         val playerHazeState = remember { HazeState() }
         val activeHazeState = if (audioItem != null || useFrostedPills) playerHazeState else null

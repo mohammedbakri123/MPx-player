@@ -256,7 +256,7 @@ fun MiniPlayer(
             }
         }
 
-        val dragModifier = if (!displayItem.isVideo && onVerticalDragDelta != null && onVerticalDragEnd != null) {
+        val dragModifier = if (displayItem.isAudioPlayback && onVerticalDragDelta != null && onVerticalDragEnd != null) {
             Modifier.pointerInput(displayItem.id, onVerticalDragDelta, onVerticalDragEnd) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = true)

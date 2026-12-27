@@ -118,6 +118,8 @@ fun LocalSearchScreen(
     dimWatchedVideos: Boolean = true,
     markNewVideos: Boolean = true,
     onToggleVideoFavourite: (VideoFile) -> Unit = {},
+    onPlayVideoInMusicPlayer: (VideoFile) -> Unit = {},
+    onAddVideoToPlaylist: (VideoFile) -> Unit = {},
     onFolderClick: (MediaFolder) -> Unit,
     onVideoClick: (VideoFile) -> Unit,
     onBack: () -> Unit,
@@ -326,6 +328,9 @@ fun LocalSearchScreen(
                                     ),
                                     onLongClick = { onToggleVideoSelection(video) },
                                     showFullName = showFullName,
+                                    onPlayInMusicPlayer = { onPlayVideoInMusicPlayer(video) },
+                                    onAddToPlaylist = { onAddVideoToPlaylist(video) },
+                                    isSelectionMode = isSelectionMode,
                                     onClick = {
                                         if (isSelectionMode) {
                                             onToggleVideoSelection(video)

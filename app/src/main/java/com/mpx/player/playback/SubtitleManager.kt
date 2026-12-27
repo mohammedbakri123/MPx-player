@@ -250,7 +250,7 @@ class SubtitleManager(
      */
     fun maybeAutoDetectSubtitles() {
         val item = host.currentItem ?: return
-        if (!item.isVideo) return
+        if (!item.isVideoPlayback) return
         val videoPath = item.filePath?.takeIf { it.isNotBlank() } ?: return
         if (item.externalSubtitles.isNotEmpty()) return
         // Without All files access the folder scan cannot see subtitle

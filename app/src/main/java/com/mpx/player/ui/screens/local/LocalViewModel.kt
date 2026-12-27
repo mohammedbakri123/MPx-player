@@ -463,6 +463,73 @@ class LocalViewModel(
         withContext(ioDispatcher) { media.getVideosInFolder(folderId) }
 
     /**
+     * Builds an audio-only Now Playing queue for [video]'s folder containing
+     * both the folder's video songs and any audio songs in that folder, in
+     * folder order.
+     */
+    suspend fun folderAudioOnlyQueue(
+        video: VideoFile,
+        displayedFolderVideos: List<VideoFile> = emptyList(),
+    ): Pair<List<com.mpx.player.playback.PlayableMedia>, Int> = withContext(ioDispatcher) {
+        val folderVideos = when {
+            displayedFolderVideos.isNotEmpty() -> displayedFolderVideos
+            video.bucketId.isNotBlank() -> media.getVideosInFolder(video.bucketId).ifEmpty { listOf(video) }
+            else -> listOf(video)
+        }
+        val audioTracks = runCatching { media.getAudioTracks() }.getOrDefault(emptyList())
+        buildFolderAudioOnlyQueue(
+            targetVideo = video,
+            folderVideos = folderVideos,
+            allAudioTracks = audioTracks,
+            sortField = sortField.value,
+            sortReverse = settings.value.sortReverse,
+        )
+    }
+
+    /**
+     * Resolves the current multi-selection into an audio-only Now Playing queue.
+     * For a single selected video, expands to its folder's songs (videos + audio)
+     * starting at that video; for multiple items/folders, plays all resolved videos
+     * (plus audio tracks from any selected folders) audio-only.
+     */
+    suspend fun resolveSelectionAudioOnlyQueue(
+        currentFolder: MediaFolder?,
+        inSearchPage: Boolean,
+    ): Pair<List<com.mpx.player.playback.PlayableMedia>, Int> {
+        val directVideos = selectedVideosInView(currentFolder, inSearchPage)
+        val selectedFolders = selectedFoldersInView(currentFolder, inSearchPage)
+        if (directVideos.size == 1 && selectedFolders.isEmpty()) {
+            val displayed = if (currentFolder != null && !inSearchPage) {
+                filteredFolderVideos.value
+            } else {
+                emptyList()
+            }
+            return folderAudioOnlyQueue(directVideos.first(), displayed)
+        }
+        val videos = resolveSelectionVideos(currentFolder, inSearchPage)
+        val folderBucketIds = selectedFolders.mapNotNull { it.id.takeIf(String::isNotBlank) }.toSet()
+        val folderPaths = selectedFolders.mapNotNull {
+            it.path.takeIf { p -> p.isNotBlank() && !p.startsWith("content://") }?.lowercase(java.util.Locale.US)
+        }.toSet()
+        val audioItems = if (folderBucketIds.isNotEmpty() || folderPaths.isNotEmpty()) {
+            withContext(ioDispatcher) {
+                runCatching { media.getAudioTracks() }.getOrDefault(emptyList())
+            }.filter { track ->
+                val sameBucket = track.bucketId.isNotBlank() && track.bucketId in folderBucketIds
+                val trackParent = track.path
+                    .takeIf { it.isNotBlank() && !it.startsWith("content://") }
+                    ?.let { java.io.File(it).parent?.lowercase(java.util.Locale.US) }
+                sameBucket || (trackParent != null && trackParent in folderPaths)
+            }.map { it.toAudioOnlyPlayableMedia() }
+        } else {
+            emptyList()
+        }
+        val items = (videos.map { it.toAudioOnlyPlayableMedia() } + audioItems)
+            .distinctBy { "${it.isVideo}|${it.id.ifBlank { it.uri }}" }
+        return items to 0
+    }
+
+    /**
      * The resolved multi-select queue: directly selected videos
      * first, then the videos inside selected folders, deduped by id
      * so a video that is both directly selected and inside a

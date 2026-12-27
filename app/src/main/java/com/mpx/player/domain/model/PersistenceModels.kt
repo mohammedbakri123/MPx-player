@@ -56,7 +56,7 @@ data class CustomPlaylist(
         id = customPlaylistId(id),
         title = name,
         itemCount = itemCount,
-        subtitle = if (isVideoPlaylist) "Video Playlist" else "Custom Playlist",
+        subtitle = "Custom Playlist",
     )
 }
 

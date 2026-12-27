@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
             !playbackCoordinator.isPipActive.value
         ) {
             val state = playbackCoordinator.playbackState.value
-            val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
+            val allowBackground = state.currentItem?.isAudioPlayback == true || settingsRepository.load().backgroundPlay
             if (allowBackground && state.isPlaying) {
                 // Start the foreground service while the Activity is still in the foreground
                 // so Android 12+ does not reject it with ForegroundServiceStartNotAllowedException in onStop().
@@ -331,7 +331,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         val state = playbackCoordinator.playbackState.value
-        val allowBackground = state.currentItem?.isVideo == false || settingsRepository.load().backgroundPlay
+        val allowBackground = state.currentItem?.isAudioPlayback == true || settingsRepository.load().backgroundPlay
 
         if (!allowBackground) {
             stopPlaybackAndClearBackground()
@@ -340,7 +340,7 @@ class MainActivity : ComponentActivity() {
                 PlaybackService.startForActivePlayback(
                     context = this,
                     coordinator = playbackCoordinator,
-                    isVideo = state.currentItem?.isVideo == true,
+                    isVideo = state.currentItem?.isVideoPlayback == true,
                 )
             }
         }

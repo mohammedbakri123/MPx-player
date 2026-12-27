@@ -141,6 +141,50 @@ class LocalActions(
         }
     }
 
+    fun playVideoInMusicPlayer(
+        video: VideoFile,
+        displayedFolderVideos: List<VideoFile> = emptyList(),
+    ) {
+        scope.launch(Dispatchers.IO) {
+            val (queue, startIndex) = viewModel.folderAudioOnlyQueue(video, displayedFolderVideos)
+            withContext(Dispatchers.Main) {
+                if (queue.isNotEmpty()) {
+                    playbackCoordinator?.playQueue(queue, startIndex = startIndex)
+                    onOpenPlayer()
+                }
+            }
+        }
+    }
+
+    fun playSelectionInMusicPlayer() {
+        val currentFolder = getCurrentFolder()
+        val showSearchPage = getShowSearchPage()
+        val videos = viewModel.selectedVideosInView(currentFolder, showSearchPage)
+        val folders = viewModel.selectedFoldersInView(currentFolder, showSearchPage)
+        if (videos.isEmpty() && folders.isEmpty()) return
+        scope.launch(Dispatchers.IO) {
+            val (queue, startIndex) = viewModel.resolveSelectionAudioOnlyQueue(currentFolder, showSearchPage)
+            withContext(Dispatchers.Main) {
+                if (queue.isEmpty()) {
+                    snackbarHostState.showSnackbar(
+                        context.getString(
+                            R.string.snackbar_no_playable_videos,
+                            folders.firstOrNull()?.name ?: "",
+                        ),
+                    )
+                } else {
+                    playbackCoordinator?.playQueue(queue, startIndex = startIndex)
+                    onOpenPlayer()
+                }
+                viewModel.clearSelection()
+            }
+        }
+    }
+
+    fun addVideoToPlaylist(video: VideoFile) {
+        viewModel.showAddToPlaylist(listOf(video))
+    }
+
     // Issue #378: the last played video in a list (see LocalViewModel).
     fun lastPlayedIn(videos: List<VideoFile>): VideoFile? =
         viewModel.lastPlayedIn(videos)
