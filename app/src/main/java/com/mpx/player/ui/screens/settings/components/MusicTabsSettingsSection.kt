@@ -24,6 +24,7 @@ fun MainTabsSettingsSection(
     )
 
     val lastActiveSub = stringResource(R.string.settings_tab_last_active_sub)
+    val homeAlwaysVisibleSub = stringResource(R.string.settings_tab_home_always_visible_sub)
     val isOnlyOneVisible = settings.visibleMainTabsCount <= 1
     val items = listOf(
         Triple("local", R.string.nav_local, settings.showLocalTab),
@@ -34,12 +35,18 @@ fun MainTabsSettingsSection(
 
     SettingsGroupCard {
         items.forEachIndexed { index, (route, labelRes, checked) ->
+            val isHome = route == "local"
             val isLastVisible = isOnlyOneVisible && checked
             ToggleRow(
                 label = stringResource(labelRes),
-                checked = checked,
-                subtitle = if (isLastVisible) lastActiveSub else null,
-                subtitleColor = MpxTheme.colors.primary,
+                checked = if (isHome) true else checked,
+                enabled = !isHome,
+                subtitle = when {
+                    isHome -> homeAlwaysVisibleSub
+                    isLastVisible -> lastActiveSub
+                    else -> null
+                },
+                subtitleColor = if (isHome) MpxTheme.colors.textMuted else MpxTheme.colors.primary,
                 onChange = { onToggleMainTab(route, checked) },
             )
             if (index < items.lastIndex) SettingsGroupDivider()

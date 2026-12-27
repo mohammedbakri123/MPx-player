@@ -2,6 +2,8 @@ package com.mpx.player.ui.navigation
 
 import com.mpx.player.domain.settings.AppSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavigationTabsTest {
@@ -53,5 +55,14 @@ class NavigationTabsTest {
         assertEquals("me", resolveStartTabRoute("me", onlyMusicAndMe))
         assertEquals("music", resolveStartTabRoute("local", onlyMusicAndMe))
         assertEquals("music", resolveStartTabRoute("unknown", onlyMusicAndMe))
+    }
+
+    @Test
+    fun `home tab cannot be disabled`() {
+        val defaults = AppSettings()
+        assertFalse(defaults.canDisableMainTab("local"))
+        val afterAttempt = defaults.withMainTabToggled("local", false)
+        assertTrue(afterAttempt.showLocalTab)
+        assertEquals(defaults, afterAttempt)
     }
 }

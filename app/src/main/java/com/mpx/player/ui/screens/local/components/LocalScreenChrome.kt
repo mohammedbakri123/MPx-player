@@ -90,6 +90,7 @@ internal fun LocalScreenTopBarHost(
     onOpenSortPopup: (folderScope: Boolean) -> Unit,
     onPlayFolderAll: () -> Unit,
     onOpenSearchPage: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val topBarState: LocalTopBarState = when {
         isSelectionMode -> LocalTopBarState.Selection
@@ -135,12 +136,14 @@ internal fun LocalScreenTopBarHost(
                     onCloseFolderSearching = onCloseFolderSearching,
                     onOpenSortPopup = { onOpenSortPopup(true) },
                     onPlayAll = onPlayFolderAll,
+                    onOpenSettings = onOpenSettings,
                 )
             }
             LocalTopBarState.Root -> {
                 LocalRootTopBar(
                     onOpenSortPopup = { onOpenSortPopup(false) },
                     onOpenSearchPage = onOpenSearchPage,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         }

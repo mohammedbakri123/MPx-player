@@ -301,8 +301,12 @@ data class AppSettings(
         else -> true
     }
 
-    /** Returns true if the given main bottom-navigation [route] can be disabled (>=1 remains). */
+    /**
+     * Returns true if the given main bottom-navigation [route] can be disabled.
+     * Home ("local") always stays visible because it holds Settings; other tabs enforce >=1 visible.
+     */
     fun canDisableMainTab(route: String): Boolean {
+        if (route == "local") return false
         if (visibleMainTabsCount > 1) return true
         return !isMainTabVisible(route)
     }

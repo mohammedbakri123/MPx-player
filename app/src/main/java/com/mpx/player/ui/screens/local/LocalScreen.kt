@@ -249,6 +249,7 @@ fun LocalScreen(
                     }
                 },
                 onOpenSearchPage = { showSearchPage = true },
+                onOpenSettings = onOpenSettings,
             )
         },
         floatingActionButton = {
