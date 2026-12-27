@@ -741,4 +741,57 @@ class PlaybackCoordinatorTest {
         f.coordinator.stop()
         assertFalse(f.coordinator.playbackState.value.hasVideoTrack)
     }
+
+    @Test
+    fun `reportLoadError publishes standard playback error notification`() = runTest {
+        val f = createFixture(this)
+        f.coordinator.reportLoadError("Playlist is empty: blabla.m3u")
+
+        val state = f.coordinator.playbackState.value
+        assertFalse(state.isPreparing)
+        assertEquals("Playback error: Playlist is empty: blabla.m3u", state.userNotification)
+    }
+
+    @Test
+    fun `parsed m3u playlist enqueues all stations with EXTINF titles and Next Previous navigation`() = runTest {
+        val f = createFixture(this)
+        val m3u = """
+            #EXTM3U
+            #EXTINF:0,RP main 128
+            http://stream.radioparadise.com/aac-128
+            #EXTINF:0,RP mellow 128
+            http://stream.radioparadise.com/mellow-128
+        """.trimIndent()
+        val items = ExternalMediaIntent.buildPlaylistQueue(
+            entries = M3uPlaylistParser.parse(m3u),
+            playlistTitle = "blabla.m3u",
+            idPrefix = "external_test",
+        )
+
+        f.coordinator.playQueue(items, startIndex = 0, autoPlay = true)
+
+        val firstState = f.coordinator.playbackState.value
+        assertEquals(2, firstState.queue.size)
+        assertEquals("RP main 128", firstState.currentItem?.title)
+        assertFalse(firstState.hasPrevious)
+        assertTrue(firstState.hasNext)
+
+        f.coordinator.skipNext()
+        assertEquals(1, f.engine.nextCalls)
+        f.coordinator.engineEventTranslator.onMediaItemTransition(1)
+
+        val secondState = f.coordinator.playbackState.value
+        assertEquals("RP mellow 128", secondState.currentItem?.title)
+        assertTrue(secondState.hasPrevious)
+        assertFalse(secondState.hasNext)
+
+        f.coordinator.skipPrevious()
+        assertEquals(1, f.engine.previousCalls)
+        f.coordinator.engineEventTranslator.onMediaItemTransition(0)
+
+        val backState = f.coordinator.playbackState.value
+        assertEquals("RP main 128", backState.currentItem?.title)
+        assertFalse(backState.hasPrevious)
+        assertTrue(backState.hasNext)
+    }
 }

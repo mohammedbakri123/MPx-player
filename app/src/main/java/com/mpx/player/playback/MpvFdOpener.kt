@@ -131,20 +131,21 @@ class MpvFdOpener(context: Context) {
         // the auto-detect / in-app subtitle browser path (v0.4.51); the
         // system picker returns content:// and never comes here. A
         // malformed URI keeps its original form and fails honestly.
-        if (uri.startsWith("file://")) {
-            return Uri.parse(uri).path ?: uri
+        val normalized = if (uri.startsWith("file://")) {
+            Uri.parse(uri).path ?: return uri
+        } else {
+            uri
         }
         // A content:// URI opens straight to an fd (issue #150). A raw
-        // filesystem path is a row stored before local playback moved to
-        // content:// URIs (history / favourites / playlists / persisted
-        // queue) — resolve it to its MediaStore row first; if the row
-        // cannot be found, the path is returned unchanged and mpv fails
-        // honestly. Anything else (http(s), fd://)
-        // passes through untouched.
+        // filesystem path (including decoded file:// URIs from external
+        // intents or playlists) is resolved to its MediaStore row first so
+        // scoped-storage playback opens an fd; non-MediaStore paths (such
+        // as sibling subtitle files) keep the decoded path unchanged.
+        // Anything else (http(s), fd://) passes through untouched.
         val contentUri = when {
-            uri.startsWith("content://") -> uri
-            uri.startsWith("/") -> resolveRawPathToContentUri(uri) ?: return uri
-            else -> return uri
+            normalized.startsWith("content://") -> normalized
+            normalized.startsWith("/") -> resolveRawPathToContentUri(normalized) ?: return normalized
+            else -> return normalized
         }
         return try {
             val pfd = appContext.contentResolver.openFileDescriptor(Uri.parse(contentUri), "r")
