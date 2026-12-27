@@ -768,29 +768,43 @@ class PlaybackCoordinatorTest {
             idPrefix = "external_test",
         )
 
+        f.engine.hasPreviousMediaItem = false
+        f.engine.hasNextMediaItem = true
         f.coordinator.playQueue(items, startIndex = 0, autoPlay = true)
 
         val firstState = f.coordinator.playbackState.value
         assertEquals(2, firstState.queue.size)
+        assertEquals(listOf("RP main 128", "RP mellow 128"), firstState.queue.map { it.title })
+        assertEquals(0, firstState.currentIndex)
         assertEquals("RP main 128", firstState.currentItem?.title)
+        assertEquals(2, f.engine.capturedQueueProvider?.invoke()?.size)
+        assertEquals(0, f.engine.capturedIndexProvider?.invoke())
         assertFalse(firstState.hasPrevious)
         assertTrue(firstState.hasNext)
 
         f.coordinator.skipNext()
         assertEquals(1, f.engine.nextCalls)
+        f.engine.hasPreviousMediaItem = true
+        f.engine.hasNextMediaItem = false
         f.coordinator.engineEventTranslator.onMediaItemTransition(1)
 
         val secondState = f.coordinator.playbackState.value
+        assertEquals(1, secondState.currentIndex)
         assertEquals("RP mellow 128", secondState.currentItem?.title)
+        assertEquals(1, f.engine.capturedIndexProvider?.invoke())
         assertTrue(secondState.hasPrevious)
         assertFalse(secondState.hasNext)
 
         f.coordinator.skipPrevious()
         assertEquals(1, f.engine.previousCalls)
+        f.engine.hasPreviousMediaItem = false
+        f.engine.hasNextMediaItem = true
         f.coordinator.engineEventTranslator.onMediaItemTransition(0)
 
         val backState = f.coordinator.playbackState.value
+        assertEquals(0, backState.currentIndex)
         assertEquals("RP main 128", backState.currentItem?.title)
+        assertEquals(0, f.engine.capturedIndexProvider?.invoke())
         assertFalse(backState.hasPrevious)
         assertTrue(backState.hasNext)
     }
