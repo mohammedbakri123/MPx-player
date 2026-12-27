@@ -1220,6 +1220,8 @@
     <string name="music_settings_volume_slider_desc">عرض شريط مستوى الصوت في شاشة التشغيل الآن</string>
     <string name="music_settings_wavy_seekbar">شريط تقدم متموج</string>
     <string name="music_settings_wavy_seekbar_desc">استخدام شريط التقدم المتموج بدلاً من الشريط المسطح</string>
+    <string name="music_settings_seekbar_style">نمط شريط التقدم</string>
+    <string name="music_settings_seekbar_thickness">سُمك شريط التقدم</string>
 
     <!-- Layout Studio -->
     <string name="pref_layout_tab_studio">الاستوديو</string>

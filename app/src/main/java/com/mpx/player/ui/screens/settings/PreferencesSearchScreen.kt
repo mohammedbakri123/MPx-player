@@ -432,6 +432,20 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         targetCategory = SettingsDestination.MUSIC_PLAYER,
         settingFields = setOf("musicWavySeekBar"),
     ),
+    SettingsSearchEntry(
+        titleRes = R.string.music_settings_seekbar_style,
+        subtitleRes = null,
+        keywords = "music,progress,bar,seekbar,style,thick,standard,slim,wavy,flat,capsule,minimal",
+        targetCategory = SettingsDestination.MUSIC_PLAYER,
+        settingFields = setOf("musicSeekBarStyle"),
+    ),
+    SettingsSearchEntry(
+        titleRes = R.string.music_settings_seekbar_thickness,
+        subtitleRes = null,
+        keywords = "music,progress,bar,seekbar,thickness,thin,medium,thick",
+        targetCategory = SettingsDestination.MUSIC_PLAYER,
+        settingFields = setOf("musicSeekBarThickness"),
+    ),
 
     // Gestures
     SettingsSearchEntry(

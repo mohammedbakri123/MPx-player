@@ -1183,6 +1183,8 @@
     <string name="music_settings_volume_slider_desc">在正在播放页面显示媒体音量滑块</string>
     <string name="music_settings_wavy_seekbar">波浪进度条</string>
     <string name="music_settings_wavy_seekbar_desc">使用波浪进度条而不是平滑直线进度条</string>
+    <string name="music_settings_seekbar_style">进度条样式</string>
+    <string name="music_settings_seekbar_thickness">进度条粗细</string>
 
     <!-- Layout Studio -->
     <string name="pref_layout_tab_studio">工作台</string>

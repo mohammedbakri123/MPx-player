@@ -1183,6 +1183,8 @@
     <string name="music_settings_volume_slider_desc">Mostrar o controle deslizante de volume na tela Tocando agora</string>
     <string name="music_settings_wavy_seekbar">Barra ondulada</string>
     <string name="music_settings_wavy_seekbar_desc">Usar a barra de progresso ondulada em vez de uma barra plana</string>
+    <string name="music_settings_seekbar_style">Estilo da barra de progresso</string>
+    <string name="music_settings_seekbar_thickness">Espessura da barra de progresso</string>
 
     <!-- Layout Studio -->
     <string name="pref_layout_tab_studio">Estúdio</string>

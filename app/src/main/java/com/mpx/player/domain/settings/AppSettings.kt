@@ -227,12 +227,14 @@ data class AppSettings(
     val playerSeekBarPosition: String = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
     val playerControlsBackdrop: String = PlayerControlsBackdrop.MINIMAL.id,
     val controlsAutoHideSeconds: Int = 3, // 2, 3, 5, or 0 (manual)
-    // Music player settings (all 5 visibly control the Now Playing screen)
+    // Music player settings (visibly control the Now Playing screen)
     val musicShowVisualizer: Boolean = true,
     val musicVisualizerStyle: String = MusicVisualizerStyle.BLOB.id,
     val musicLiveLyricStrip: Boolean = true,
     val musicVolumeSlider: Boolean = false,
     val musicWavySeekBar: Boolean = true,
+    val musicSeekBarStyle: String = "Thick", // Thick, Standard, Slim, Wavy, Flat, Capsule, Minimal
+    val musicSeekBarThickness: String = "Thick", // Thin, Medium, Thick
     // Music player built-in libmpv 10-band equalizer
     val musicEqEnabled: Boolean = false,
     val musicEqPreset: String = MusicEqPreset.FLAT.id,
