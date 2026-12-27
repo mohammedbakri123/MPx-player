@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -108,7 +107,7 @@ fun PlayerTopChrome(
     val backdrop = PlayerControlsBackdrop.fromId(currentSettings.playerControlsBackdrop)
     val effectiveHideBg = hideControlsBackground || backdrop == PlayerControlsBackdrop.MINIMAL
     val usePillButtons = backdrop == PlayerControlsBackdrop.PILLS
-    val edgeInset = PlayerChromeLayoutMetrics.edgeInset(isLandscapeOrientation)
+    val edgeInset = playerChromeHorizontalRailInset(isLandscapeOrientation)
     var localStripExpanded by remember { mutableStateOf(false) }
     val effectiveStripExpanded = if (onStripExpandedChange != null) isStripExpanded else localStripExpanded
     val setStripExpanded: (Boolean) -> Unit = onStripExpandedChange ?: { localStripExpanded = it }
@@ -122,16 +121,12 @@ fun PlayerTopChrome(
     val topSafeInsets = WindowInsets.statusBars
         .union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top)
-    val horizontalSafeInsets = WindowInsets.displayCutout
-        .union(WindowInsets.navigationBars)
-        .only(WindowInsetsSides.Horizontal)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .playerControlsScrim(hideBackground = effectiveHideBg, isTop = true)
             .windowInsetsPadding(topSafeInsets)
-            .windowInsetsPadding(horizontalSafeInsets)
             .padding(top = 12.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -174,13 +169,24 @@ fun PlayerTopChrome(
                     if (!hasVisibleTitle && !hasBack) {
                         Spacer(Modifier.weight(1f))
                     }
-                    renderedHeaderIds.forEach { id ->
+                    renderedHeaderIds.forEachIndexed { index, id ->
                         when (id) {
                             "back" -> {
+                                val bleedStart = if (!usePillButtons && index == 0) {
+                                    PlayerChromeLayoutMetrics.HeaderIconOpticalBleed
+                                } else {
+                                    0.dp
+                                }
+                                val bleedEnd = if (!usePillButtons && index == renderedHeaderIds.lastIndex && hasVisibleTitle) {
+                                    PlayerChromeLayoutMetrics.HeaderIconOpticalBleed
+                                } else {
+                                    0.dp
+                                }
                                 IconButton(
                                     onClick = onClose,
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .chromeEdgeOpticalBleed(start = bleedStart, end = bleedEnd)
+                                        .size(PlayerChromeLayoutMetrics.HeaderIconButtonSize)
                                         .then(
                                             if (usePillButtons) {
                                                 Modifier.playerPillSurface(hideBackground = false, shape = CircleShape)
@@ -231,24 +237,37 @@ fun PlayerTopChrome(
                                     fontSize = 12.sp,
                                 )
                             }
-                            "more" -> IconButton(
-                                onClick = { onOpenSheet(PlaybackSheetPage.Main) },
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .then(
-                                        if (usePillButtons) {
-                                            Modifier.playerPillSurface(hideBackground = false, shape = CircleShape)
-                                        } else {
-                                            Modifier
-                                        },
+                            "more" -> {
+                                val bleedStart = if (!usePillButtons && index == 0 && (hasVisibleTitle || hasBack)) {
+                                    PlayerChromeLayoutMetrics.HeaderIconOpticalBleed
+                                } else {
+                                    0.dp
+                                }
+                                val bleedEnd = if (!usePillButtons && index == renderedHeaderIds.lastIndex) {
+                                    PlayerChromeLayoutMetrics.HeaderIconOpticalBleed
+                                } else {
+                                    0.dp
+                                }
+                                IconButton(
+                                    onClick = { onOpenSheet(PlaybackSheetPage.Main) },
+                                    modifier = Modifier
+                                        .chromeEdgeOpticalBleed(start = bleedStart, end = bleedEnd)
+                                        .size(PlayerChromeLayoutMetrics.HeaderIconButtonSize)
+                                        .then(
+                                            if (usePillButtons) {
+                                                Modifier.playerPillSurface(hideBackground = false, shape = CircleShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .mpxFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = stringResource(R.string.player_cd_more),
+                                        tint = MpxTheme.colors.textPrimary,
                                     )
-                                    .mpxFocusHighlight(CircleShape),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.player_cd_more),
-                                    tint = MpxTheme.colors.textPrimary,
-                                )
+                                }
                             }
                         }
                     }

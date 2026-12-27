@@ -144,20 +144,23 @@ internal fun PlayerTransportBarRow(
             )
         }
 
-        val utilityButton: @Composable (String) -> Unit = { id ->
-            TransportUtilityButton(
-                id = id,
-                btnSizeDp = barMetrics.utilityButtonDp,
-                usePillUtilities = usePillUtilities,
-                isLandscapeOrientation = isLandscapeOrientation,
-                hasSelectedSubtitle = state.subtitleTracks.any { it.isSelected },
-                onLock = { viewModel.setLocked(true) },
-                onToggleRotation = onToggleRotation,
-                onOpenSheet = onOpenSheet,
-                onEnterPip = onEnterPip,
-                onTakeScreenshot = onTakeScreenshot,
-            )
-        }
+        val utilityButton: @Composable (id: String, bleedStart: Boolean, bleedEnd: Boolean) -> Unit =
+            { id, bleedStart, bleedEnd ->
+                TransportUtilityButton(
+                    id = id,
+                    btnSizeDp = barMetrics.utilityButtonDp,
+                    usePillUtilities = usePillUtilities,
+                    bleedStart = bleedStart,
+                    bleedEnd = bleedEnd,
+                    isLandscapeOrientation = isLandscapeOrientation,
+                    hasSelectedSubtitle = state.subtitleTracks.any { it.isSelected },
+                    onLock = { viewModel.setLocked(true) },
+                    onToggleRotation = onToggleRotation,
+                    onOpenSheet = onOpenSheet,
+                    onEnterPip = onEnterPip,
+                    onTakeScreenshot = onTakeScreenshot,
+                )
+            }
 
         val coreCluster: @Composable () -> Unit = {
             CoreTransportCluster(
@@ -182,14 +185,18 @@ internal fun PlayerTransportBarRow(
                             horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            leftSlots.forEach { utilityButton(it) }
+                            leftSlots.forEachIndexed { index, id ->
+                                utilityButton(id, index == 0, false)
+                            }
                         }
                         Box { coreCluster() }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            rightSlots.forEach { utilityButton(it) }
+                            rightSlots.forEachIndexed { index, id ->
+                                utilityButton(id, false, index == rightSlots.lastIndex)
+                            }
                         }
                     },
                 ) { measurables, constraints ->
@@ -246,7 +253,9 @@ internal fun PlayerTransportBarRow(
                         horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        combined.forEach { utilityButton(it) }
+                        combined.forEachIndexed { index, id ->
+                            utilityButton(id, false, index == combined.lastIndex)
+                        }
                     }
                 }
             }
@@ -262,7 +271,9 @@ internal fun PlayerTransportBarRow(
                         horizontalArrangement = Arrangement.spacedBy(barMetrics.slotSpacingDp.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        combined.forEach { utilityButton(it) }
+                        combined.forEachIndexed { index, id ->
+                            utilityButton(id, index == 0, false)
+                        }
                     }
                     Spacer(Modifier.width(barMetrics.minGroupGapDp.dp))
                 } else {
@@ -287,6 +298,8 @@ private fun TransportUtilityButton(
     id: String,
     btnSizeDp: Float,
     usePillUtilities: Boolean,
+    bleedStart: Boolean,
+    bleedEnd: Boolean,
     isLandscapeOrientation: Boolean,
     hasSelectedSubtitle: Boolean,
     onLock: () -> Unit,
@@ -326,16 +339,28 @@ private fun TransportUtilityButton(
     } ?: return
 
     val btnSize = btnSizeDp.dp
-    val pillMod = if (usePillUtilities) {
-        Modifier
-            .size(btnSize)
-            .playerPillSurface(hideBackground = false, shape = CircleShape)
-            .mpxFocusHighlight(CircleShape)
+    val opticalBleed = if (usePillUtilities) {
+        0.dp
     } else {
-        Modifier
-            .size(btnSize)
-            .mpxFocusHighlight(CircleShape)
+        PlayerChromeLayoutMetrics.iconButtonOpticalBleed(
+            buttonSize = btnSize,
+            iconSize = spec.iconSizeDp.dp,
+        )
     }
+    val pillMod = Modifier
+        .chromeEdgeOpticalBleed(
+            start = if (bleedStart) opticalBleed else 0.dp,
+            end = if (bleedEnd) opticalBleed else 0.dp,
+        )
+        .size(btnSize)
+        .then(
+            if (usePillUtilities) {
+                Modifier.playerPillSurface(hideBackground = false, shape = CircleShape)
+            } else {
+                Modifier
+            },
+        )
+        .mpxFocusHighlight(CircleShape)
     IconButton(onClick = spec.onClick, modifier = pillMod) {
         Icon(
             imageVector = spec.icon,
