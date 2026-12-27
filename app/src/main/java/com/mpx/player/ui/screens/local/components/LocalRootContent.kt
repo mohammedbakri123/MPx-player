@@ -113,6 +113,8 @@ fun LocalRootContent(
     onToggleVideoFavourite: (VideoFile) -> Unit,
     onOpenFolder: (MediaFolder) -> Unit,
     onPlayVideoWithFolder: (VideoFile) -> Unit,
+    onPlayVideoInMusicPlayer: (VideoFile) -> Unit = {},
+    onAddVideoToPlaylist: (VideoFile) -> Unit = {},
     lastPlayedVideo: PlaybackHistoryItem? = null,
     lastPlayedFolderKey: String? = null,
     lastPlayedVideoKey: String? = null,
@@ -220,6 +222,9 @@ fun LocalRootContent(
                                 },
                                 onLongClick = { onToggleVideoSelection(video) },
                                 showFullName = appSettings.showFullName,
+                                onPlayInMusicPlayer = { onPlayVideoInMusicPlayer(video) },
+                                onAddToPlaylist = { onAddVideoToPlaylist(video) },
+                                isSelectionMode = isSelectionMode,
                                 onClick = {
                                     if (isSelectionMode) onToggleVideoSelection(video)
                                     else onPlayVideoWithFolder(video)

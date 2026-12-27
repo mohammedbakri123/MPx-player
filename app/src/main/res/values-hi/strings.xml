@@ -1259,4 +1259,6 @@
     <string name="pref_layout_dropdown_lan_cast">LAN कास्ट</string>
     <string name="pref_layout_dropdown_media_info">मीडिया जानकारी</string>
     <string name="pref_layout_dropdown_tutorial">ट्यूटोरियल</string>
+    <string name="action_play_in_music_player">म्यूज़िक प्लेयर में चलाएं</string>
+    <string name="multiselect_play_in_music_player">म्यूज़िक प्लेयर</string>
 </resources>

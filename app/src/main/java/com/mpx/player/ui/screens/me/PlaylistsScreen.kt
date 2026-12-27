@@ -197,13 +197,8 @@ fun PlaylistsScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(Modifier.height(2.dp))
-                            val mediaType = if (pl.isVideoPlaylist) {
-                                stringResource(R.string.media_type_video)
-                            } else {
-                                stringResource(R.string.media_type_audio)
-                            }
                             Text(
-                                text = stringResource(R.string.playlist_items_type_format, pl.itemCount, mediaType),
+                                text = stringResource(R.string.playlist_items_count, pl.itemCount),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MpxTheme.colors.textSecondary,
                             )
@@ -218,10 +213,7 @@ fun PlaylistsScreen(
     if (showCreatePlaylistDialog) {
         CreatePlaylistDialog(
             onDismiss = { showCreatePlaylistDialog = false },
-            // #268: ask for the type instead of hardcoding video — a
-            // playlist made here must be addable from Music when it is
-            // audio. Audio is the default.
-            showTypeSelector = true,
+            showTypeSelector = false,
             onConfirm = { name, isVideo ->
                 scope.launch {
                     viewModel.createPlaylist(name, isVideo)
@@ -247,27 +239,35 @@ fun PlaylistsScreen(
                         uri = item.mediaUri,
                         isVideo = item.isVideo,
                         durationMs = item.durationMs,
+                        filePath = item.mediaUri.takeIf { it.startsWith("/") },
                     )
                 }
-                viewModel.clearSelectedPlaylist()
-                playbackCoordinator.playQueue(playable)
-                onOpenPlayer()
+                if (playable.isNotEmpty()) {
+                    viewModel.clearSelectedPlaylist()
+                    playbackCoordinator.playQueue(playable, startIndex = 0)
+                    onOpenPlayer()
+                }
             },
             onPlayItem = { item ->
-                viewModel.clearSelectedPlaylist()
-                playbackCoordinator.playQueue(
-                    listOf(
-                        PlayableMedia(
-                            id = item.mediaId,
-                            title = item.title,
-                            subtitle = item.subtitle,
-                            uri = item.mediaUri,
-                            isVideo = item.isVideo,
-                            durationMs = item.durationMs,
-                        ),
-                    ),
-                )
-                onOpenPlayer()
+                val playable = playlistItemsForDialog.map { entry ->
+                    PlayableMedia(
+                        id = entry.mediaId,
+                        title = entry.title,
+                        subtitle = entry.subtitle,
+                        uri = entry.mediaUri,
+                        isVideo = entry.isVideo,
+                        durationMs = entry.durationMs,
+                        filePath = entry.mediaUri.takeIf { it.startsWith("/") },
+                    )
+                }
+                val startIndex = playlistItemsForDialog
+                    .indexOfFirst { it.id == item.id }
+                    .coerceAtLeast(0)
+                if (playable.isNotEmpty()) {
+                    viewModel.clearSelectedPlaylist()
+                    playbackCoordinator.playQueue(playable, startIndex = startIndex)
+                    onOpenPlayer()
+                }
             },
             onRemoveItem = { itemId ->
                 scope.launch {

@@ -49,6 +49,7 @@ import com.mpx.player.R
 import com.mpx.player.domain.model.CustomPlaylist
 import com.mpx.player.domain.model.PlaylistItem
 import com.mpx.player.ui.components.MpxDialog
+import com.mpx.player.ui.screens.local.components.formatDuration
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
 import com.mpx.player.ui.theme.MpxTheme
@@ -199,9 +200,13 @@ fun PlaylistDetailsDialog(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    if (item.subtitle.isNotBlank()) {
+                                    val metaText = buildList {
+                                        if (item.subtitle.isNotBlank()) add(item.subtitle)
+                                        if (item.durationMs > 0L) add(formatDuration(item.durationMs))
+                                    }.joinToString(" • ")
+                                    if (metaText.isNotBlank()) {
                                         Text(
-                                            text = item.subtitle,
+                                            text = metaText,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MpxTheme.colors.textSecondary.copy(alpha = 0.7f),
                                             maxLines = 1,

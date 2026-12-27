@@ -1296,4 +1296,6 @@
     <string name="pref_layout_dropdown_lan_cast">البث عبر الشبكة</string>
     <string name="pref_layout_dropdown_media_info">معلومات الوسائط</string>
     <string name="pref_layout_dropdown_tutorial">دليل الاستخدام</string>
+    <string name="action_play_in_music_player">تشغيل في مشغّل الموسيقى</string>
+    <string name="multiselect_play_in_music_player">مشغّل الموسيقى</string>
 </resources>

@@ -167,8 +167,13 @@ fun MusicPlayerView(
     var showAudioOutputSheet by remember { mutableStateOf(false) }
     var showRemainingTime by remember { mutableStateOf(false) }
 
-    val coverCacheKey = remember(context, item.id, item.uri) {
-        ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri)
+    val coverSource = item.filePath?.takeIf { it.isNotBlank() } ?: item.uri
+    val coverCacheKey = remember(context, item.id, coverSource, item.isVideo) {
+        if (item.isVideo) {
+            ThumbnailLoader.videoCacheKey(context, item.id.toLongOrNull() ?: -1L, coverSource)
+        } else {
+            ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri)
+        }
     }
     var coverBitmap by remember(coverCacheKey) {
         mutableStateOf(ThumbnailLoader.getCached(coverCacheKey))
@@ -177,19 +182,29 @@ fun MusicPlayerView(
         mutableStateOf<MusicArtworkColors?>(null)
     }
 
-    LaunchedEffect(item.id, item.uri) {
+    LaunchedEffect(item.id, item.uri, item.filePath, item.isVideo) {
         val cached = coverBitmap
         val loaded = if (cached != null && cached.width >= 900) {
             cached
         } else {
             withContext(Dispatchers.IO) {
-                ThumbnailLoader.loadAudioTrackThumbnail(
-                    context = context,
-                    trackId = item.id,
-                    trackPath = item.uri,
-                    width = 1080,
-                    height = 1080,
-                )
+                if (item.isVideo) {
+                    ThumbnailLoader.loadVideoThumbnail(
+                        context = context,
+                        videoId = item.id.toLongOrNull() ?: -1L,
+                        filePath = coverSource,
+                        width = 1080,
+                        height = 1080,
+                    )
+                } else {
+                    ThumbnailLoader.loadAudioTrackThumbnail(
+                        context = context,
+                        trackId = item.id,
+                        trackPath = item.uri,
+                        width = 1080,
+                        height = 1080,
+                    )
+                }
             } ?: cached
         }
         coverBitmap = loaded

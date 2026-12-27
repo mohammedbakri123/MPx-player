@@ -1259,4 +1259,6 @@
     <string name="pref_layout_dropdown_lan_cast">Emitir LAN</string>
     <string name="pref_layout_dropdown_media_info">Info multimedia</string>
     <string name="pref_layout_dropdown_tutorial">Tutorial</string>
+    <string name="action_play_in_music_player">Reproducir en el reproductor de música</string>
+    <string name="multiselect_play_in_music_player">Música</string>
 </resources>

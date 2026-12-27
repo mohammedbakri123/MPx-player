@@ -81,7 +81,7 @@ fun BoxScope.PlayerOverlays(
         if (!isInPipMode) {
             EmptyPlayerOverlay(modifier = Modifier.align(Alignment.Center))
         }
-    } else if (!currentMedia.isVideo) {
+    } else if (currentMedia.isAudioPlayback) {
         val centerHudActive = gestureState.isDraggingSeek || gestureState.isLongPress2x || gestureState.showZoomIndicator
         if (!isInPipMode && !centerHudActive) {
             AudioFallbackOverlay(
@@ -92,7 +92,7 @@ fun BoxScope.PlayerOverlays(
         }
     }
 
-    if (state.isPreparing && currentMedia?.isVideo == true) {
+    if (state.isPreparing && currentMedia?.isVideoPlayback == true) {
         Column(
             modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,

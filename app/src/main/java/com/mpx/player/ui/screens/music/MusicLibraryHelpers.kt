@@ -85,7 +85,7 @@ internal fun AudioTrack.toPlayableMedia(): PlayableMedia =
         durationMs = durationMs,
     )
 
-internal fun PlaylistItem.toPlayableMedia(): PlayableMedia =
+internal fun PlaylistItem.toPlayableMedia(playAsAudioOnly: Boolean = false): PlayableMedia =
     PlayableMedia(
         id = mediaId,
         title = title,
@@ -93,6 +93,8 @@ internal fun PlaylistItem.toPlayableMedia(): PlayableMedia =
         uri = mediaUri,
         isVideo = isVideo,
         durationMs = durationMs,
+        filePath = mediaUri.takeIf { it.startsWith("/") },
+        playAsAudioOnly = playAsAudioOnly,
     )
 
 /** Audio-library lists remaining after the folder blacklist (#300) is applied. */

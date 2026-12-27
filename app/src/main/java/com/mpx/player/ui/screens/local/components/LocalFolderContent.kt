@@ -74,6 +74,8 @@ fun LocalFolderContent(
     onToggleVideoFavourite: (VideoFile) -> Unit,
     onToggleVideoSelection: (VideoFile) -> Unit,
     onPlayVideo: (List<VideoFile>, Int) -> Unit,
+    onPlayVideoInMusicPlayer: (VideoFile, List<VideoFile>) -> Unit = { _, _ -> },
+    onAddVideoToPlaylist: (VideoFile) -> Unit = {},
     lastPlayedFolderKey: String? = null,
     lastPlayedVideoKey: String? = null,
     watchedUris: Set<String> = emptySet(),
@@ -198,6 +200,9 @@ fun LocalFolderContent(
                                 },
                                 onLongClick = { onToggleVideoSelection(video) },
                                 showFullName = appSettings.showFullName,
+                                onPlayInMusicPlayer = { onPlayVideoInMusicPlayer(video, filteredFolderVideos) },
+                                onAddToPlaylist = { onAddVideoToPlaylist(video) },
+                                isSelectionMode = isSelectionMode,
                                 onClick = {
                                     if (isSelectionMode) {
                                         onToggleVideoSelection(video)

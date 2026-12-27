@@ -18,14 +18,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -101,6 +111,9 @@ fun VideoItemRow(
     showFullName: Boolean = false,
     onClick: () -> Unit,
     onToggleFavourite: () -> Unit = {},
+    onPlayInMusicPlayer: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
+    isSelectionMode: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val thumbWidth = when (thumbnailSize) {
@@ -278,6 +291,71 @@ fun VideoItemRow(
                             style = MaterialTheme.typography.bodySmall,
                             color = MpxTheme.colors.textSecondary,
                             maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!isSelectionMode && !isSelected && (onPlayInMusicPlayer != null || onAddToPlaylist != null)) {
+            var menuExpanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.mpxFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.cd_more_options),
+                        tint = MpxTheme.colors.textSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    containerColor = MpxTheme.colors.surfaceElevated,
+                ) {
+                    if (onPlayInMusicPlayer != null) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.action_play_in_music_player),
+                                    color = MpxTheme.colors.textPrimary,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.MusicNote,
+                                    contentDescription = null,
+                                    tint = MpxTheme.colors.primary,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onPlayInMusicPlayer()
+                            },
+                        )
+                    }
+                    if (onAddToPlaylist != null) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.music_menu_add_to_playlist),
+                                    color = MpxTheme.colors.textPrimary,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                                    contentDescription = null,
+                                    tint = MpxTheme.colors.textSecondary,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onAddToPlaylist()
+                            },
                         )
                     }
                 }

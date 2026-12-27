@@ -130,9 +130,8 @@ fun MusicDialogs(
     // Add Tracks to Playlist Dialog (single track or multi-selected tracks)
     if (showAddToPlaylistDialog && tracksForPlaylistAdd.isNotEmpty()) {
         val tracks = tracksForPlaylistAdd
-        val audioPlaylists = customPlaylists.filter { !it.isVideoPlaylist }
         AddToPlaylistDialog(
-            playlists = audioPlaylists,
+            playlists = customPlaylists,
             mediaTitle = if (tracks.size == 1) tracks.first().title
             else stringResource(R.string.playlist_items_count, tracks.size),
             onDismiss = {
@@ -280,6 +279,9 @@ fun MusicDialogs(
                         subtitle = item.subtitle,
                         uri = item.mediaUri,
                         isVideo = item.isVideo,
+                        durationMs = item.durationMs,
+                        filePath = item.mediaUri.takeIf { it.startsWith("/") },
+                        playAsAudioOnly = true,
                     )
                 }
                 if (playable.isNotEmpty()) {
@@ -289,19 +291,26 @@ fun MusicDialogs(
                 }
             },
             onPlayItem = { item ->
-                playbackCoordinator?.playQueue(
-                    listOf(
-                        PlayableMedia(
-                            id = item.mediaId,
-                            title = item.title,
-                            subtitle = item.subtitle,
-                            uri = item.mediaUri,
-                            isVideo = item.isVideo,
-                        )
+                val playable = playlistItemsForDialog.map { entry ->
+                    PlayableMedia(
+                        id = entry.mediaId,
+                        title = entry.title,
+                        subtitle = entry.subtitle,
+                        uri = entry.mediaUri,
+                        isVideo = entry.isVideo,
+                        durationMs = entry.durationMs,
+                        filePath = entry.mediaUri.takeIf { it.startsWith("/") },
+                        playAsAudioOnly = true,
                     )
-                )
-                onDismissCustomPlaylist()
-                onOpenPlayer()
+                }
+                val startIndex = playlistItemsForDialog
+                    .indexOfFirst { it.id == item.id }
+                    .coerceAtLeast(0)
+                if (playable.isNotEmpty()) {
+                    playbackCoordinator?.playQueue(playable, startIndex = startIndex)
+                    onDismissCustomPlaylist()
+                    onOpenPlayer()
+                }
             },
             onRemoveItem = { itemId ->
                 scope.launch {

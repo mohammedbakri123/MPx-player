@@ -107,7 +107,7 @@ fun PlayerTopBarActions(
     playbackController: PlaybackController,
     displayedIds: List<String>? = null,
 ) {
-    val isVideo = state.currentItem?.isVideo == true
+    val isVideo = state.currentItem?.isVideoPlayback == true
     val layoutIds = displayedIds ?: remember(
         currentSettings.playerMenuLayout,
         currentSettings.hiddenPlayerMenuIds,
@@ -161,7 +161,7 @@ fun PlayerTopBarActionItem(
             active = false,
             onClick = { onOpenSheet(PlaybackSheetPage.AudioTracks) },
         )
-        "subtitles" -> if (state.currentItem?.isVideo == true) PlayerTopBarActionButton(
+        "subtitles" -> if (state.currentItem?.isVideoPlayback == true) PlayerTopBarActionButton(
             icon = Icons.Filled.Subtitles,
             contentDescription = stringResource(R.string.playback_sheet_subtitle_track),
             active = state.subtitleTracks.any { it.isSelected },
@@ -187,7 +187,7 @@ fun PlayerTopBarActionItem(
             active = state.repeatMode != RepeatMode.OFF,
             onClick = { playbackController.cycleRepeatMode() },
         )
-        "pip" -> if (state.currentItem?.isVideo == true) PlayerTopBarActionButton(
+        "pip" -> if (state.currentItem?.isVideoPlayback == true) PlayerTopBarActionButton(
             icon = Icons.Filled.PictureInPictureAlt,
             contentDescription = stringResource(R.string.player_menu_popup_play),
             active = false,
@@ -205,7 +205,7 @@ fun PlayerTopBarActionItem(
             active = kotlin.math.abs(state.speed - 1.0f) > 0.01f,
             onClick = { onOpenSheet(PlaybackSheetPage.Speed) },
         )
-        "aspect" -> if (state.currentItem?.isVideo == true) PlayerTopBarActionButton(
+        "aspect" -> if (state.currentItem?.isVideoPlayback == true) PlayerTopBarActionButton(
             icon = Icons.Filled.AspectRatio,
             contentDescription = stringResource(R.string.playback_sheet_aspect),
             active = state.aspectRatio != AspectRatioMode.FIT,
@@ -232,7 +232,7 @@ fun PlayerTopBarActionItem(
             active = false,
             onClick = onAddToPlaylist,
         )
-        "music_settings" -> if (state.currentItem?.isVideo == false) PlayerTopBarActionButton(
+        "music_settings" -> if (state.currentItem?.isAudioPlayback == true) PlayerTopBarActionButton(
             icon = Icons.Filled.Tune,
             contentDescription = stringResource(R.string.player_menu_music_settings),
             active = false,

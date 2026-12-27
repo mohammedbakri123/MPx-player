@@ -138,7 +138,7 @@ fun PlayerTopChrome(
                 currentSettings.hiddenPlayerHeaderIds,
             )
         }
-        val isVideo = state.currentItem?.isVideo == true
+        val isVideo = state.currentItem?.isVideoPlayback == true
         val menuPos = PlayerMenuPosition.fromId(currentSettings.playerMenuPosition)
 
         // 1. Airy top header row over gradient scrim (customizable order & visibility, #540)

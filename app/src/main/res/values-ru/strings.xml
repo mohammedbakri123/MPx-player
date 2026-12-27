@@ -1259,4 +1259,6 @@
     <string name="pref_layout_dropdown_lan_cast">Трансляция LAN</string>
     <string name="pref_layout_dropdown_media_info">О файле</string>
     <string name="pref_layout_dropdown_tutorial">Обучение</string>
+    <string name="action_play_in_music_player">Воспроизвести в музыкальном плеере</string>
+    <string name="multiselect_play_in_music_player">Музыка</string>
 </resources>

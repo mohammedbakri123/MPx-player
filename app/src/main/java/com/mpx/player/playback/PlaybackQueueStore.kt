@@ -71,6 +71,7 @@ class PlaybackQueueStore(context: Context) : QueueStore {
                 obj.put(FIELD_SUBTITLE, item.subtitle)
                 obj.put(FIELD_URI, item.uri)
                 obj.put(FIELD_IS_VIDEO, item.isVideo)
+                if (item.playAsAudioOnly) obj.put(FIELD_PLAY_AS_AUDIO_ONLY, true)
                 obj.put(FIELD_DURATION_MS, item.durationMs)
                 item.subtitleUri?.let { obj.put(FIELD_SUBTITLE_URI, it) }
                 item.filePath?.takeIf { it.isNotBlank() }?.let { obj.put(FIELD_FILE_PATH, it) }
@@ -143,6 +144,7 @@ class PlaybackQueueStore(context: Context) : QueueStore {
                         widthPx = obj.optInt(FIELD_WIDTH_PX, 0),
                         heightPx = obj.optInt(FIELD_HEIGHT_PX, 0),
                         rotationDegrees = obj.optInt(FIELD_ROTATION_DEGREES, 0),
+                        playAsAudioOnly = obj.optBoolean(FIELD_PLAY_AS_AUDIO_ONLY, false),
                     )
                 )
             }
@@ -168,6 +170,7 @@ class PlaybackQueueStore(context: Context) : QueueStore {
         private const val FIELD_SUBTITLE = "subtitle"
         private const val FIELD_URI = "uri"
         private const val FIELD_IS_VIDEO = "isVideo"
+        private const val FIELD_PLAY_AS_AUDIO_ONLY = "playAsAudioOnly"
         private const val FIELD_DURATION_MS = "durationMs"
         private const val FIELD_SUBTITLE_URI = "subtitleUri"
         private const val FIELD_FILE_PATH = "filePath"

@@ -107,7 +107,7 @@ internal fun PlayerWindowAndSystemEffects(
     ) {
         if (currentSettings.matchDisplayRefreshRate &&
             !isInPipMode &&
-            state.currentItem?.isVideo == true &&
+            state.currentItem?.isVideoPlayback == true &&
             state.playbackState == PlayerEngine.STATE_READY
         ) {
             DisplayRefreshRateHelper.applyForVideoFps(activity, viewModel.getVideoFps())
@@ -132,7 +132,7 @@ internal fun PlayerWindowAndSystemEffects(
             state.isPlaying,
             state.videoWidth,
             state.videoHeight,
-            item?.isVideo == true,
+            item?.isVideoPlayback == true,
         )
     }
 
@@ -349,12 +349,12 @@ internal fun rememberPlayerSeekPreviewBitmap(
     scope: CoroutineScope,
 ): Bitmap? {
     val activeItem = state.currentItem
-    val thumbnailProvider = remember(activeItem?.uri, activeItem?.filePath, activeItem?.isVideo) {
+    val thumbnailProvider = remember(activeItem?.uri, activeItem?.filePath, activeItem?.isVideoPlayback) {
         SeekThumbnailProvider(
             context = context,
             uri = activeItem?.uri.orEmpty(),
             filePath = activeItem?.filePath,
-            isVideo = activeItem?.isVideo == true,
+            isVideo = activeItem?.isVideoPlayback == true,
             scope = scope,
         )
     }
@@ -408,7 +408,7 @@ internal fun enterPlayerPip(
     viewModel: PlayerViewModel,
 ) {
     val item = state.currentItem
-    if (item?.isVideo != true) {
+    if (item?.isVideoPlayback != true) {
         Toast.makeText(context, context.getString(R.string.player_pip_unable), Toast.LENGTH_SHORT).show()
         return
     }
@@ -444,7 +444,7 @@ internal fun togglePlayerBackgroundPlay(
         viewModel.setBackgroundPlaying(false)
     }
     val note = if (nextBackgroundPlay) {
-        if (state.currentItem?.isVideo == true) {
+        if (state.currentItem?.isVideoPlayback == true) {
             context.getString(R.string.player_bg_enabled_video)
         } else {
             context.getString(R.string.player_bg_enabled_audio)

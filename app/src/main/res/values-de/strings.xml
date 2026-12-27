@@ -1259,4 +1259,6 @@
     <string name="pref_layout_dropdown_lan_cast">LAN-Cast</string>
     <string name="pref_layout_dropdown_media_info">Medieninfo</string>
     <string name="pref_layout_dropdown_tutorial">Anleitung</string>
+    <string name="action_play_in_music_player">Im Musikplayer abspielen</string>
+    <string name="multiselect_play_in_music_player">Musikplayer</string>
 </resources>

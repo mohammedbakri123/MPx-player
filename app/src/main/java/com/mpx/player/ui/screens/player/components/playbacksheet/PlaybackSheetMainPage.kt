@@ -158,7 +158,7 @@ private fun PlaybackDropdownItemList(
     onAddToPlaylist: () -> Unit,
     showMoreFooter: Boolean,
 ) {
-    val isVideo = state.currentItem?.isVideo == true
+    val isVideo = state.currentItem?.isVideoPlayback == true
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var lanCastUrl by remember { mutableStateOf(LocalMediaServer.currentStreamUrl) }

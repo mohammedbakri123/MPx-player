@@ -62,7 +62,7 @@ fun Modifier.playerGestureDetector(
 
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = true)
-        if (viewModel.playbackState.value.currentItem?.isVideo != true) {
+        if (viewModel.playbackState.value.currentItem?.isVideoPlayback != true) {
             return@awaitEachGesture
         }
         gestureState.dragStartOffset = down.position

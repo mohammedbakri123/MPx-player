@@ -125,7 +125,9 @@ internal class MusicSelectionHandler(
     suspend fun playlistPlayableMedia(playlist: Playlist): List<PlayableMedia> {
         val custom = currentCustomPlaylists().find { customPlaylistId(it.id) == playlist.id }
         if (custom != null) {
-            return persistence.getPlaylistItems(custom.id).map { it.toPlayableMedia() }
+            return persistence.getPlaylistItems(custom.id).map {
+                it.toPlayableMedia(playAsAudioOnly = true)
+            }
         }
         return mediaRepository.getPlaylistTracks(playlist.id).map { it.toPlayableMedia() }
     }

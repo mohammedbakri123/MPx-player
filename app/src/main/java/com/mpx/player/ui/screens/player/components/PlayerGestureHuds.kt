@@ -190,7 +190,7 @@ internal fun BoxScope.PlayerGestureHuds(
         exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.96f, animationSpec = tween(130)),
         modifier = Modifier.align(Alignment.Center),
     ) {
-        val hasPreview = currentMedia?.isVideo == true && seekPreviewBitmap != null
+        val hasPreview = currentMedia?.isVideoPlayback == true && seekPreviewBitmap != null
         val shape = RoundedCornerShape(14.dp)
         Column(
             modifier = Modifier

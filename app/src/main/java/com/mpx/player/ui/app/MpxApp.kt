@@ -116,11 +116,11 @@ fun MpxApp(
     val audioMorphState = rememberMiniPlayerMorphState()
     val playbackState by playbackCoordinator.playbackState.collectAsState()
     val activePlaybackItem = playbackState.currentItem
-    val isActiveAudio = activePlaybackItem != null && !activePlaybackItem.isVideo
+    val isActiveAudio = activePlaybackItem != null && activePlaybackItem.isAudioPlayback
 
     fun openActivePlayer(fromMiniPlayer: Boolean) {
         val liveItem = playbackCoordinator.playbackState.value.currentItem
-        if (liveItem != null && !liveItem.isVideo) {
+        if (liveItem != null && liveItem.isAudioPlayback) {
             morphScope.launch { audioMorphState.expand(reducedMotion = reducedMotion) }
         } else {
             onLaunchPlayerActivity(fromMiniPlayer)
@@ -131,12 +131,12 @@ fun MpxApp(
         onAudioSheetExpandedChanged?.invoke(audioMorphState.isExpandedOrExpanding)
     }
 
-    LaunchedEffect(activePlaybackItem?.id, activePlaybackItem?.isVideo) {
+    LaunchedEffect(activePlaybackItem?.id, activePlaybackItem?.isVideoPlayback) {
         if (activePlaybackItem == null) {
             if (audioMorphState.isVisible) {
                 audioMorphState.collapse(reducedMotion = true)
             }
-        } else if (activePlaybackItem.isVideo && audioMorphState.isVisible) {
+        } else if (activePlaybackItem.isVideoPlayback && audioMorphState.isVisible) {
             audioMorphState.collapse(reducedMotion = true)
             onLaunchPlayerActivity(true)
         }
