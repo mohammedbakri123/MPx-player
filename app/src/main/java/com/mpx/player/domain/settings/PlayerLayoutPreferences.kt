@@ -9,6 +9,7 @@ package com.mpx.player.domain.settings
 
 const val DEFAULT_BOTTOM_LEFT_SLOTS = "lock"
 const val DEFAULT_BOTTOM_RIGHT_SLOTS = "rotation"
+const val LEGACY_DROPDOWN_MAIN_ITEMS = "audio,subtitles,speed,aspect,decoder,sleep"
 const val DEFAULT_DROPDOWN_MAIN_ITEMS = "audio,subtitles,speed,aspect,decoder,sleep,music_settings"
 
 /** Actions that can be assigned to Bottom Left / Bottom Right utility slots. */
@@ -123,19 +124,26 @@ fun parseBottomSlots(raw: String, maxCount: Int = 2): List<String> =
         .distinct()
         .take(maxCount)
 
-fun parseDropdownMainItems(raw: String): List<String> {
-    val parsed = raw.split(",")
+fun parseDropdownMainItems(raw: String): List<String> =
+    raw.split(",")
         .map { it.trim() }
         .filter { it in PLAYER_DROPDOWN_ITEM_IDS }
         .distinct()
-    if (parsed.isEmpty()) return DEFAULT_DROPDOWN_MAIN_ITEMS.split(",")
-    val result = parsed.toMutableList()
-    // Migration append-back: append any known dropdown ids not yet present
-    // in the stored list while keeping the user's stored order first.
-    PLAYER_DROPDOWN_ITEM_IDS.forEach { id ->
-        if (id !in result) result.add(id)
+        .ifEmpty { DEFAULT_DROPDOWN_MAIN_ITEMS.split(",") }
+
+/**
+ * One-time migration for users upgrading from the legacy 6-item default
+ * (before `music_settings` existed). Returns [DEFAULT_DROPDOWN_MAIN_ITEMS]
+ * only when [alreadyMigrated] is false and [raw] matches [LEGACY_DROPDOWN_MAIN_ITEMS],
+ * so subsequent user deselections are preserved.
+ */
+fun migrateLegacyDropdownMainItems(raw: String, alreadyMigrated: Boolean): String {
+    if (alreadyMigrated) return raw
+    return if (parseDropdownMainItems(raw) == LEGACY_DROPDOWN_MAIN_ITEMS.split(",")) {
+        DEFAULT_DROPDOWN_MAIN_ITEMS
+    } else {
+        raw
     }
-    return result
 }
 
 fun AppSettings.applyPlayerLayoutPreset(preset: PlayerLayoutPreset): AppSettings = when (preset) {
