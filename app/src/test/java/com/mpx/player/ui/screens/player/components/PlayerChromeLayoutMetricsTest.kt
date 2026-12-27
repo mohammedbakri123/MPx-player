@@ -14,6 +14,34 @@ class PlayerChromeLayoutMetricsTest {
     }
 
     @Test
+    fun `horizontalRailInset stays tight with gesture nav and symmetric with 3-button nav`() {
+        assertEquals(
+            24.dp,
+            PlayerChromeLayoutMetrics.horizontalRailInset(isLandscape = true, navBarLeft = 0.dp, navBarRight = 0.dp),
+        )
+        assertEquals(
+            16.dp,
+            PlayerChromeLayoutMetrics.horizontalRailInset(isLandscape = false, navBarLeft = 0.dp, navBarRight = 0.dp),
+        )
+        assertEquals(
+            56.dp,
+            PlayerChromeLayoutMetrics.horizontalRailInset(isLandscape = true, navBarLeft = 0.dp, navBarRight = 48.dp),
+        )
+        assertEquals(
+            56.dp,
+            PlayerChromeLayoutMetrics.horizontalRailInset(isLandscape = true, navBarLeft = 48.dp, navBarRight = 0.dp),
+        )
+    }
+
+    @Test
+    fun `iconButtonOpticalBleed matches transparent touch padding around icon`() {
+        assertEquals(10.dp, PlayerChromeLayoutMetrics.HeaderIconOpticalBleed)
+        assertEquals(11.5.dp, PlayerChromeLayoutMetrics.iconButtonOpticalBleed(44.dp, 21.dp))
+        assertEquals(0.dp, PlayerChromeLayoutMetrics.iconButtonOpticalBleed(24.dp, 24.dp))
+        assertEquals(0.dp, PlayerChromeLayoutMetrics.iconButtonOpticalBleed(20.dp, 24.dp))
+    }
+
+    @Test
     fun `overlay offsets clear top and bottom chrome when controls are visible`() {
         assertEquals(84.dp, PlayerChromeLayoutMetrics.abLoopTopOffset(controlsVisible = true))
         assertEquals(18.dp, PlayerChromeLayoutMetrics.abLoopTopOffset(controlsVisible = false))
