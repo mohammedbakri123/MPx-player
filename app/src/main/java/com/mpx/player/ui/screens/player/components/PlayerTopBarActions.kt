@@ -104,7 +104,6 @@ fun PlayerTopBarActions(
     onEnterPip: () -> Unit,
     onToggleBackgroundPlay: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onOpenMusicSettings: () -> Unit = {},
     playbackController: PlaybackController,
     displayedIds: List<String>? = null,
 ) {
@@ -135,7 +134,6 @@ fun PlayerTopBarActions(
                 onEnterPip = onEnterPip,
                 onToggleBackgroundPlay = onToggleBackgroundPlay,
                 onAddToPlaylist = onAddToPlaylist,
-                onOpenMusicSettings = onOpenMusicSettings,
                 playbackController = playbackController,
             )
         }
@@ -153,7 +151,6 @@ fun PlayerTopBarActionItem(
     onEnterPip: () -> Unit,
     onToggleBackgroundPlay: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onOpenMusicSettings: () -> Unit = {},
     playbackController: PlaybackController,
 ) {
     val context = LocalContext.current
@@ -239,7 +236,7 @@ fun PlayerTopBarActionItem(
             icon = Icons.Filled.Tune,
             contentDescription = stringResource(R.string.player_menu_music_settings),
             active = false,
-            onClick = onOpenMusicSettings,
+            onClick = { onOpenSheet(PlaybackSheetPage.MusicSettings) },
         )
         else -> {}
     }

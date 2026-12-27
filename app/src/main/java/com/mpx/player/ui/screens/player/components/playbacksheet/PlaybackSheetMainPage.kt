@@ -84,7 +84,6 @@ internal fun PlaybackSheetMainPage(
     onToggleBackgroundPlay: () -> Unit,
     onReplayTutorial: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onOpenMusicSettings: () -> Unit = {},
 ) {
     val mainIds = remember(currentSettings.playerDropdownMainItems) {
         parseDropdownMainItems(currentSettings.playerDropdownMainItems)
@@ -104,7 +103,6 @@ internal fun PlaybackSheetMainPage(
         onToggleBackgroundPlay = onToggleBackgroundPlay,
         onReplayTutorial = onReplayTutorial,
         onAddToPlaylist = onAddToPlaylist,
-        onOpenMusicSettings = onOpenMusicSettings,
         showMoreFooter = hasMoreItems,
     )
 }
@@ -124,7 +122,6 @@ internal fun PlaybackSheetMorePage(
     onToggleBackgroundPlay: () -> Unit,
     onReplayTutorial: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onOpenMusicSettings: () -> Unit = {},
 ) {
     val moreIds = remember(currentSettings.playerDropdownMainItems) {
         val mainSet = parseDropdownMainItems(currentSettings.playerDropdownMainItems).toSet()
@@ -142,7 +139,6 @@ internal fun PlaybackSheetMorePage(
         onToggleBackgroundPlay = onToggleBackgroundPlay,
         onReplayTutorial = onReplayTutorial,
         onAddToPlaylist = onAddToPlaylist,
-        onOpenMusicSettings = onOpenMusicSettings,
         showMoreFooter = false,
     )
 }
@@ -160,7 +156,6 @@ private fun PlaybackDropdownItemList(
     onToggleBackgroundPlay: () -> Unit,
     onReplayTutorial: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onOpenMusicSettings: () -> Unit,
     showMoreFooter: Boolean,
 ) {
     val isVideo = state.currentItem?.isVideo == true
@@ -222,7 +217,6 @@ private fun PlaybackDropdownItemList(
                 onToggleBackgroundPlay = onToggleBackgroundPlay,
                 onReplayTutorial = onReplayTutorial,
                 onAddToPlaylist = onAddToPlaylist,
-                onOpenMusicSettings = onOpenMusicSettings,
                 context = context,
                 scope = scope,
             )
@@ -322,7 +316,6 @@ private fun RenderDropdownItem(
     onToggleBackgroundPlay: () -> Unit,
     onReplayTutorial: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onOpenMusicSettings: () -> Unit,
     context: Context,
     scope: CoroutineScope,
 ) {
@@ -389,10 +382,7 @@ private fun RenderDropdownItem(
                 icon = Icons.Filled.Tune,
                 title = stringResource(R.string.player_menu_music_settings),
                 showChevron = true,
-                onClick = {
-                    onPageChange(null)
-                    onOpenMusicSettings()
-                },
+                onClick = { onPageChange(PlaybackSheetPage.MusicSettings) },
             )
         }
         "filters" -> if (isVideo) {

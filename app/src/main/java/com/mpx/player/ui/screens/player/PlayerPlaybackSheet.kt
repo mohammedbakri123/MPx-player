@@ -94,6 +94,7 @@ import com.mpx.player.ui.screens.player.components.playbacksheet.resetVideoEnhan
 import com.mpx.player.ui.screens.player.components.playbacksheet.subtitleSettingsHeaderTitle
 import com.mpx.player.ui.screens.player.components.playerSheetFrostSurface
 import com.mpx.player.ui.screens.player.components.playbacksheet.PlaybackSheetEqualizerPage
+import com.mpx.player.ui.screens.settings.categories.MusicPlayerSettingsRows
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxShapes
@@ -124,6 +125,7 @@ enum class PlaybackSheetPage {
     SubtitleDelay,
     SubtitleSettings,
     Equalizer,
+    MusicSettings,
     MediaInfo,
 }
 
@@ -146,7 +148,6 @@ data class PlaybackSheetState(
     val onToggleBackgroundPlay: () -> Unit,
     val onReplayTutorial: () -> Unit,
     val onAddToPlaylist: () -> Unit,
-    val onOpenMusicSettings: () -> Unit = {},
     val sheetState: SheetState,
     val getMediaInfo: () -> MediaInfo? = { null },
 )
@@ -177,6 +178,7 @@ fun PlayerPlaybackSheet(
         PlaybackSheetPage.SubtitleDelay -> R.string.subtitle_sync_header
         PlaybackSheetPage.SubtitleSettings -> R.string.playback_sheet_subtitle_settings
         PlaybackSheetPage.Equalizer -> R.string.music_settings_section_equalizer
+        PlaybackSheetPage.MusicSettings -> R.string.player_menu_music_settings
         PlaybackSheetPage.MediaInfo -> R.string.media_info_title
     }
     val subtitleReturnPage = remember {
@@ -389,14 +391,13 @@ fun PlayerPlaybackSheet(
                     )
                 }
 
-                val contentPadding = if (
+                val contentPadding = when {
+                    sheetState.page == PlaybackSheetPage.MusicSettings -> PaddingValues(vertical = 4.dp)
                     sheetState.page == PlaybackSheetPage.Main ||
-                    sheetState.page == PlaybackSheetPage.More ||
-                    (sheetState.page == PlaybackSheetPage.VideoFilters && activeVideoFiltersSubPage == null)
-                ) {
-                    6.dp
-                } else {
-                    12.dp
+                        sheetState.page == PlaybackSheetPage.More ||
+                        (sheetState.page == PlaybackSheetPage.VideoFilters && activeVideoFiltersSubPage == null) ->
+                        PaddingValues(6.dp)
+                    else -> PaddingValues(12.dp)
                 }
                 Column(
                     modifier = Modifier
@@ -540,7 +541,6 @@ private fun PlaybackSheetPageContent(
                     onToggleBackgroundPlay = sheetState.onToggleBackgroundPlay,
                     onReplayTutorial = sheetState.onReplayTutorial,
                     onAddToPlaylist = sheetState.onAddToPlaylist,
-                    onOpenMusicSettings = sheetState.onOpenMusicSettings,
                 )
                 PlaybackSheetPage.More -> PlaybackSheetMorePage(
                     state = sheetState.state,
@@ -553,7 +553,6 @@ private fun PlaybackSheetPageContent(
                     onToggleBackgroundPlay = sheetState.onToggleBackgroundPlay,
                     onReplayTutorial = sheetState.onReplayTutorial,
                     onAddToPlaylist = sheetState.onAddToPlaylist,
-                    onOpenMusicSettings = sheetState.onOpenMusicSettings,
                 )
                 PlaybackSheetPage.Speed -> PlaybackSheetSpeedPage(
                     state = sheetState.state,
@@ -631,6 +630,11 @@ private fun PlaybackSheetPageContent(
                 PlaybackSheetPage.Equalizer -> PlaybackSheetEqualizerPage(
                     settings = sheetState.currentSettings,
                     onSettingsChanged = sheetState.onSettingsChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PlaybackSheetPage.MusicSettings -> MusicPlayerSettingsRows(
+                    settings = sheetState.currentSettings,
+                    onUpdate = sheetState.onSettingsChanged,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PlaybackSheetPage.MediaInfo -> PlaybackSheetMediaInfoPage(
