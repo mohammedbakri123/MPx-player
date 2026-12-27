@@ -43,6 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -63,6 +64,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -190,6 +194,26 @@ fun MusicPlayerView(
         viewModel.applyPlaybackTweaks(currentSettings)
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isLifecycleResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> isLifecycleResumed = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> isLifecycleResumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    DisposableEffect(viewModel, showVisualizer, isLifecycleResumed) {
+        viewModel.setAudioVisualizerEnabled(showVisualizer && isLifecycleResumed)
+        onDispose { viewModel.setAudioVisualizerEnabled(false) }
+    }
+
     val colorAnimSpec = if (reducedMotion) {
         snap<Color>()
     } else {
@@ -312,6 +336,7 @@ fun MusicPlayerView(
                         primaryColor = animatedBlobPrimary,
                         secondaryColor = animatedBlobSecondary,
                         onBlobClick = { showVisualizer = false },
+                        readAudioSpectrum = { viewModel.readAudioSpectrum() },
                         modifier = Modifier.size(if (isLandscape) 240.dp else 284.dp),
                     )
                 } else {

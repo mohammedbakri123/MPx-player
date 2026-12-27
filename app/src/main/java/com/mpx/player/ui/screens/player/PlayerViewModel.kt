@@ -150,6 +150,8 @@ class PlayerViewModel(
     override fun takeScreenshot(filePath: String): Boolean = playback.takeScreenshot(filePath)
     override fun getVideoFps(): Double? = playback.getVideoFps()
     override fun switchToVideo() = playback.switchToVideo()
+    override fun setAudioVisualizerEnabled(enabled: Boolean) = playback.setAudioVisualizerEnabled(enabled)
+    override fun readAudioSpectrum(): com.mpx.player.playback.AudioSpectrumSnapshot = playback.readAudioSpectrum()
 
     override val videoWidth: Int get() = playback.videoWidth
     override val videoHeight: Int get() = playback.videoHeight

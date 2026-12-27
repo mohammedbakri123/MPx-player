@@ -5,6 +5,8 @@ import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.buildMpvAudioFilterChain
 import com.mpx.player.domain.settings.SUBTITLE_LANGUAGE_OFF
 import com.mpx.player.playback.DecoderMode
+import com.mpx.player.playback.MPV_VISUALIZER_FILTER_LABEL
+import com.mpx.player.playback.buildMpvVisualizerFilter
 import kotlin.math.log2
 
 /**
@@ -55,6 +57,9 @@ internal class MpvEngineConfig(
     private val core: MpvCoreEngine,
     private val zoomState: ZoomState,
 ) {
+    @Volatile
+    var isAudioVisualizerEnabled: Boolean = false
+        private set
 
     /**
      * The narrow slice of the facade's #226 ZOOM presentation state
@@ -97,6 +102,7 @@ internal class MpvEngineConfig(
             core: MpvCoreEngine,
             settings: AppSettings,
             zoomState: ZoomState,
+            visualizerActive: Boolean = false,
         ) {
             if (!core.mpvInitialized || core.isReleased) return
             try {
@@ -140,12 +146,20 @@ internal class MpvEngineConfig(
                     eqEnabled = settings.musicEqEnabled,
                     eqBandsRaw = settings.musicEqBands,
                 )
-                buildEffectiveAudioFilter(
+                val effectiveAf = buildEffectiveAudioFilter(
                     eqFilter = eqFilter,
                     audioPitchCorrection = settings.audioPitchCorrection,
                     userKeys = userKeys,
-                )?.let { effectiveAf ->
+                    visualizerActive = visualizerActive,
+                )
+                if (effectiveAf != null) {
                     core.setRuntimeProperty("af", effectiveAf)
+                } else if (visualizerActive) {
+                    try {
+                        core.port.command("af", "add", buildMpvVisualizerFilter())
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed adding visualizer af filter", e)
+                    }
                 }
                 if (zoomState.isZoomAspectActive) {
                     // Issue #226: ZOOM owns video-zoom (2x magnification, see
@@ -199,17 +213,24 @@ internal class MpvEngineConfig(
             eqFilter: String,
             audioPitchCorrection: Boolean,
             userKeys: Set<String>,
+            visualizerActive: Boolean = false,
         ): String? {
             val userOwnsAf = "af" in userKeys
+            val visFilter = if (visualizerActive) buildMpvVisualizerFilter() else ""
             if (userOwnsAf) {
-                return eqFilter.takeIf { it.isNotEmpty() }
+                return when {
+                    eqFilter.isNotEmpty() && visFilter.isNotEmpty() -> "$eqFilter,$visFilter"
+                    eqFilter.isNotEmpty() -> eqFilter
+                    else -> null
+                }
             }
             val keepScaletempo2Warm = audioPitchCorrection && "audio-spdif" !in userKeys
-            return when {
-                keepScaletempo2Warm && eqFilter.isNotEmpty() -> "$eqFilter,scaletempo2"
-                keepScaletempo2Warm -> "scaletempo2"
-                else -> eqFilter
+            val parts = buildList {
+                if (eqFilter.isNotEmpty()) add(eqFilter)
+                if (keepScaletempo2Warm) add("scaletempo2")
+                if (visFilter.isNotEmpty()) add(visFilter)
             }
+            return parts.joinToString(",")
         }
 
         internal fun mpvVideoZoom(mpxZoom: Float): Double =
@@ -254,7 +275,43 @@ internal class MpvEngineConfig(
      * cropped and zoomed.
      */
     fun applyPlaybackTweaks(settings: AppSettings) {
-        applyPlaybackTweaksTo(core, settings, zoomState)
+        applyPlaybackTweaksTo(core, settings, zoomState, visualizerActive = isAudioVisualizerEnabled)
+    }
+
+    /**
+     * Enables or disables the labeled mpv `lavfi` spectrum analyzer filter (`@mpxvis`)
+     * without disturbing the 10-band EQ chain, `scaletempo2`, or custom `mpv.conf` `af`.
+     */
+    fun setAudioVisualizerEnabled(enabled: Boolean, settings: AppSettings) {
+        if (isAudioVisualizerEnabled == enabled) return
+        isAudioVisualizerEnabled = enabled
+        if (!core.mpvInitialized || core.isReleased) return
+        try {
+            val userKeys = MpvConfigSync.parseMpvConf(settings.mpvConf)
+                .map { it.first.lowercase() }
+                .toSet()
+            val eqFilter = buildMpvAudioFilterChain(
+                eqEnabled = settings.musicEqEnabled,
+                eqBandsRaw = settings.musicEqBands,
+            )
+            val effectiveAf = buildEffectiveAudioFilter(
+                eqFilter = eqFilter,
+                audioPitchCorrection = settings.audioPitchCorrection,
+                userKeys = userKeys,
+                visualizerActive = enabled,
+            )
+            if (effectiveAf != null) {
+                core.setRuntimeProperty("af", effectiveAf)
+            } else {
+                if (enabled) {
+                    core.port.command("af", "add", buildMpvVisualizerFilter())
+                } else {
+                    core.port.command("af", "remove", "@$MPV_VISUALIZER_FILTER_LABEL")
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed toggling audio visualizer filter (enabled=$enabled)", e)
+        }
     }
 
     /**

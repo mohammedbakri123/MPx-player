@@ -1214,6 +1214,10 @@
     <string name="music_settings_vis_wave">موجة</string>
     <string name="music_settings_vis_circular">دائري</string>
     <string name="music_settings_vis_pulse">نبض</string>
+    <string name="music_settings_vis_mirror">مرآة</string>
+    <string name="music_settings_vis_orbit">مدار</string>
+    <string name="music_settings_vis_spiral">حلزون</string>
+    <string name="music_settings_vis_particles">جسيمات</string>
     <string name="music_settings_live_lyric_strip">شريط الكلمات المباشر</string>
     <string name="music_settings_live_lyric_strip_desc">عرض سطر الكلمات المتزامن فوق شريط التقدم</string>
     <string name="music_settings_volume_slider">شريط مستوى الصوت</string>

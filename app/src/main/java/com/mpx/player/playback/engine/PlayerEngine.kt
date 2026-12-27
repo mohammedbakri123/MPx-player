@@ -4,6 +4,7 @@ import android.view.Surface
 import androidx.annotation.VisibleForTesting
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.AspectRatioMode
+import com.mpx.player.playback.AudioSpectrumSnapshot
 import com.mpx.player.playback.AudioTrackInfo
 import com.mpx.player.playback.ChapterInfo
 import com.mpx.player.playback.DecoderMode
@@ -391,4 +392,10 @@ interface PlayerEngine {
 
     /** Applies runtime-changeable options from a user-edited mpv.conf immediately. */
     fun applyMpvConf(confText: String) = Unit
+
+    /** Enables or disables real-time audio spectrum extraction for the music visualizer. */
+    fun setAudioVisualizerEnabled(enabled: Boolean) = Unit
+
+    /** Reads the latest real-time frequency spectrum snapshot from the engine. */
+    fun readAudioSpectrum(): AudioSpectrumSnapshot = AudioSpectrumSnapshot.SILENT
 }

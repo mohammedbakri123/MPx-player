@@ -23,12 +23,16 @@ class MusicPlayerPreferencesTest {
     }
 
     @Test
-    fun `MusicVisualizerStyle parses all five styles and falls back to BLOB`() {
+    fun `MusicVisualizerStyle parses all nine styles and falls back to BLOB`() {
         assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId("blob"))
         assertEquals(MusicVisualizerStyle.BARS, MusicVisualizerStyle.fromId("Bars"))
         assertEquals(MusicVisualizerStyle.WAVE, MusicVisualizerStyle.fromId("WAVE"))
         assertEquals(MusicVisualizerStyle.CIRCULAR, MusicVisualizerStyle.fromId("circular"))
         assertEquals(MusicVisualizerStyle.PULSE, MusicVisualizerStyle.fromId("pulse"))
+        assertEquals(MusicVisualizerStyle.MIRROR, MusicVisualizerStyle.fromId("mirror"))
+        assertEquals(MusicVisualizerStyle.ORBIT, MusicVisualizerStyle.fromId("Orbit"))
+        assertEquals(MusicVisualizerStyle.SPIRAL, MusicVisualizerStyle.fromId("SPIRAL"))
+        assertEquals(MusicVisualizerStyle.PARTICLES, MusicVisualizerStyle.fromId("particles"))
         assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId("unknown"))
         assertEquals(MusicVisualizerStyle.BLOB, MusicVisualizerStyle.fromId(null))
     }

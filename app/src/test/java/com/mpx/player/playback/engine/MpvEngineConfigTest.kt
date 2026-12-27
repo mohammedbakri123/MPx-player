@@ -1,6 +1,7 @@
 package com.mpx.player.playback.engine
 
 import com.mpx.player.playback.DecoderMode
+import com.mpx.player.playback.buildMpvVisualizerFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -145,6 +146,35 @@ class MpvEngineConfigTest {
                 eqFilter = "",
                 audioPitchCorrection = true,
                 userKeys = setOf("audio-spdif"),
+            ),
+        )
+    }
+
+    @Test
+    fun `visualizer filter appends cleanly after EQ and scaletempo2`() {
+        val eq = "lavfi=[equalizer=f=60:t=q:w=1.41:g=3.0]"
+        val vis = buildMpvVisualizerFilter()
+        assertEquals(
+            "$eq,scaletempo2,$vis",
+            MpvEngineConfig.buildEffectiveAudioFilter(
+                eqFilter = eq,
+                audioPitchCorrection = true,
+                userKeys = emptySet(),
+                visualizerActive = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `visualizer filter works standalone when EQ and pitch correction are off`() {
+        val vis = buildMpvVisualizerFilter()
+        assertEquals(
+            vis,
+            MpvEngineConfig.buildEffectiveAudioFilter(
+                eqFilter = "",
+                audioPitchCorrection = false,
+                userKeys = emptySet(),
+                visualizerActive = true,
             ),
         )
     }
