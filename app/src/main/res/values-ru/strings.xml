@@ -1183,6 +1183,8 @@
     <string name="music_settings_volume_slider_desc">Показывать ползунок громкости на экране «Сейчас играет»</string>
     <string name="music_settings_wavy_seekbar">Волновая полоса</string>
     <string name="music_settings_wavy_seekbar_desc">Использовать волновую полосу прогресса вместо плоской</string>
+    <string name="music_settings_seekbar_style">Стиль полосы прогресса</string>
+    <string name="music_settings_seekbar_thickness">Толщина полосы прогресса</string>
 
     <!-- Layout Studio -->
     <string name="pref_layout_tab_studio">Студия</string>

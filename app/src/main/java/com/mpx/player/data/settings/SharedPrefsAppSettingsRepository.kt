@@ -211,6 +211,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             musicLiveLyricStrip = prefs.getBoolean("music_live_lyric_strip", true),
             musicVolumeSlider = prefs.getBoolean("music_volume_slider", false),
             musicWavySeekBar = prefs.getBoolean("music_wavy_seekbar", true),
+            musicSeekBarStyle = prefs.getString("music_seek_bar_style", "Thick") ?: "Thick",
+            musicSeekBarThickness = prefs.getString("music_seek_bar_thickness", "Thick") ?: "Thick",
             musicEqEnabled = prefs.getBoolean("music_eq_enabled", false),
             musicEqPreset = prefs.getString("music_eq_preset", MusicEqPreset.FLAT.id) ?: MusicEqPreset.FLAT.id,
             musicEqBands = prefs.getString("music_eq_bands", DEFAULT_MUSIC_EQ_BANDS) ?: DEFAULT_MUSIC_EQ_BANDS,
@@ -385,6 +387,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("music_live_lyric_strip", settings.musicLiveLyricStrip)
             .putBoolean("music_volume_slider", settings.musicVolumeSlider)
             .putBoolean("music_wavy_seekbar", settings.musicWavySeekBar)
+            .putString("music_seek_bar_style", settings.musicSeekBarStyle)
+            .putString("music_seek_bar_thickness", settings.musicSeekBarThickness)
             .putBoolean("music_eq_enabled", settings.musicEqEnabled)
             .putString("music_eq_preset", settings.musicEqPreset)
             .putString("music_eq_bands", settings.musicEqBands)

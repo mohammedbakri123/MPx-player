@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.MusicVisualizerStyle
+import com.mpx.player.domain.settings.SeekBarStyle
+import com.mpx.player.domain.settings.SeekBarThickness
+import com.mpx.player.domain.settings.parseSeekBarStyle
+import com.mpx.player.domain.settings.parseSeekBarThickness
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.ToggleRow
@@ -35,9 +39,10 @@ import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 
 /**
- * Compact "Music player" settings section containing only the five settings that
+ * Compact "Music player" settings section containing the settings that
  * visibly change the Now Playing screen: Visualizer, Visualizer style,
- * Live lyric strip, Volume slider, and Wavy seekbar.
+ * Live lyric strip, Volume slider, Wavy seekbar, and independent
+ * progress bar style & thickness.
  */
 @Composable
 fun MusicPlayerCategorySection(
@@ -56,7 +61,7 @@ fun MusicPlayerCategorySection(
 }
 
 /**
- * Shared five-row Music Player settings UI used in both Settings → Playback → Music player
+ * Shared Music Player settings UI used in both Settings → Playback → Music player
  * and the in-player Music Settings bottom sheet.
  */
 @Composable
@@ -79,7 +84,7 @@ fun MusicPlayerSettingsRows(
 
         // 2. Visualizer style (dimmed & disabled when Visualizer is OFF)
         val activeStyle = MusicVisualizerStyle.fromId(settings.musicVisualizerStyle)
-        MusicVisualizerStyleSelectorRow(
+        MusicChoiceSelectorRow(
             label = stringResource(R.string.music_settings_visualizer_style),
             options = listOf(
                 MusicVisualizerStyle.BLOB.id to stringResource(R.string.music_settings_vis_blob),
@@ -127,11 +132,51 @@ fun MusicPlayerSettingsRows(
         ) { enabled ->
             onUpdate(settings.copy(musicWavySeekBar = enabled))
         }
+
+        SettingsGroupDivider()
+
+        // 6. Music progress bar style (independent from video player)
+        val activeSeekBarStyle = parseSeekBarStyle(settings.musicSeekBarStyle)
+        MusicChoiceSelectorRow(
+            label = stringResource(R.string.music_settings_seekbar_style),
+            options = listOf(
+                SeekBarStyle.THICK.key to stringResource(R.string.player_seekbar_style_thick),
+                SeekBarStyle.STANDARD.key to stringResource(R.string.player_seekbar_style_standard),
+                SeekBarStyle.SLIM.key to stringResource(R.string.player_seekbar_style_slim),
+                SeekBarStyle.WAVY.key to stringResource(R.string.player_seekbar_style_wavy),
+                SeekBarStyle.FLAT.key to stringResource(R.string.player_seekbar_style_flat),
+                SeekBarStyle.CAPSULE.key to stringResource(R.string.player_seekbar_style_capsule),
+                SeekBarStyle.MINIMAL.key to stringResource(R.string.player_seekbar_style_minimal),
+            ),
+            selectedId = activeSeekBarStyle.key,
+            enabled = true,
+            onSelect = { styleKey ->
+                onUpdate(settings.copy(musicSeekBarStyle = styleKey))
+            },
+        )
+
+        SettingsGroupDivider()
+
+        // 7. Music progress bar thickness (independent from video player)
+        val activeSeekBarThickness = parseSeekBarThickness(settings.musicSeekBarThickness)
+        MusicChoiceSelectorRow(
+            label = stringResource(R.string.music_settings_seekbar_thickness),
+            options = listOf(
+                SeekBarThickness.THIN.key to stringResource(R.string.player_seekbar_thickness_thin),
+                SeekBarThickness.MEDIUM.key to stringResource(R.string.player_seekbar_thickness_medium),
+                SeekBarThickness.THICK.key to stringResource(R.string.player_seekbar_thickness_thick),
+            ),
+            selectedId = activeSeekBarThickness.key,
+            enabled = true,
+            onSelect = { thicknessKey ->
+                onUpdate(settings.copy(musicSeekBarThickness = thicknessKey))
+            },
+        )
     }
 }
 
 @Composable
-private fun MusicVisualizerStyleSelectorRow(
+private fun MusicChoiceSelectorRow(
     label: String,
     options: List<Pair<String, String>>,
     selectedId: String,

@@ -78,6 +78,8 @@ import com.mpx.player.domain.settings.MusicVisualizerStyle
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
+import com.mpx.player.domain.settings.parseSeekBarStyle
+import com.mpx.player.domain.settings.parseSeekBarThickness
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
@@ -124,9 +126,6 @@ fun MusicPlayerView(
     onToggleFavourite: () -> Unit,
     onOpenSheet: (PlaybackSheetPage) -> Unit,
     onClose: () -> Unit,
-    seekBarStyle: SeekBarStyle = SeekBarStyle.THICK,
-    seekBarThumbStyle: SeekBarThumbStyle = SeekBarThumbStyle.PILL,
-    seekBarThickness: SeekBarThickness = SeekBarThickness.MEDIUM,
     currentSettings: AppSettings = AppSettings(),
     onMorphDragDelta: ((Float) -> Unit)? = null,
     onMorphDragEnd: ((velocityYPxPerSec: Float) -> Unit)? = null,
@@ -148,6 +147,12 @@ fun MusicPlayerView(
     }
     val visualizerStyle = remember(currentSettings.musicVisualizerStyle) {
         MusicVisualizerStyle.fromId(currentSettings.musicVisualizerStyle)
+    }
+    val musicSeekBarStyle = remember(currentSettings.musicSeekBarStyle) {
+        parseSeekBarStyle(currentSettings.musicSeekBarStyle)
+    }
+    val musicSeekBarThickness = remember(currentSettings.musicSeekBarThickness) {
+        parseSeekBarThickness(currentSettings.musicSeekBarThickness)
     }
     var showQueueSheet by remember { mutableStateOf(false) }
     var showLyricsSheet by remember { mutableStateOf(false) }
@@ -359,11 +364,11 @@ fun MusicPlayerView(
             },
             showLiveLyricStrip = currentSettings.musicLiveLyricStrip,
             showVolumeSlider = currentSettings.musicVolumeSlider,
-            seekBarStyle = seekBarStyle,
+            seekBarStyle = musicSeekBarStyle,
             showWaveRibbon = currentSettings.musicWavySeekBar,
             tertiaryAccentColor = artworkColors?.muted ?: animatedAccentColor.copy(alpha = 0.65f),
-            seekBarThumbStyle = seekBarThumbStyle,
-            seekBarThickness = seekBarThickness,
+            seekBarThumbStyle = SeekBarThumbStyle.PILL,
+            seekBarThickness = musicSeekBarThickness,
             playPauseCorner = playPauseCorner,
             showQueueSheet = showQueueSheet,
             showLyricsSheet = showLyricsSheet,

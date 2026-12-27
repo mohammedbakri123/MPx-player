@@ -1183,6 +1183,8 @@
     <string name="music_settings_volume_slider_desc">नाउ प्लेइंग स्क्रीन पर मीडिया वॉल्यूम स्लाइडर दिखाएँ</string>
     <string name="music_settings_wavy_seekbar">वेवी सीकबार</string>
     <string name="music_settings_wavy_seekbar_desc">सपाट बार के बजाय लहराते प्रोग्रेस बार का उपयोग करें</string>
+    <string name="music_settings_seekbar_style">प्रोग्रेस बार स्टाइल</string>
+    <string name="music_settings_seekbar_thickness">प्रोग्रेस बार की मोटाई</string>
 
     <!-- Layout Studio -->
     <string name="pref_layout_tab_studio">स्टूडियो</string>
