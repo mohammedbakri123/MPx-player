@@ -771,6 +771,7 @@ class PlaybackQueueTest {
         override suspend fun addItemToPlaylist(item: PlaylistItem): Long = 0L
         override suspend fun removeItemFromPlaylist(playlistItemId: Long) = Unit
         override suspend fun removeMediaFromPlaylist(playlistId: Long, mediaUri: String) = Unit
+        override suspend fun removeMediaFromAllPlaylists(mediaUri: String) = Unit
         override suspend fun clearPlaylistItems(playlistId: Long) = Unit
         override fun observeResumePositions(): Flow<List<PlaybackResumePosition>> = flowOf(emptyList())
         override suspend fun getAllResumePositions(): List<PlaybackResumePosition> = emptyList()

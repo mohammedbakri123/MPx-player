@@ -273,6 +273,7 @@ internal fun LocalScreenFabHost(
 internal fun LocalScreenBottomBarHost(
     isSelectionMode: Boolean,
     actions: LocalActions,
+    onDeleteSelection: () -> Unit = {},
 ) {
     val bottomBarState = if (isSelectionMode) {
         LocalBottomBarState.SELECTION
@@ -295,6 +296,7 @@ internal fun LocalScreenBottomBarHost(
                         onPlaySelectionInMusicPlayer = actions::playSelectionInMusicPlayer,
                         onAddSelectionToPlaylist = actions::addSelectionToPlaylist,
                         onToggleSelectionFavourite = actions::toggleSelectionFavourite,
+                        onDeleteSelection = onDeleteSelection,
                     )
                 }
             }

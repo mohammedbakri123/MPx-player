@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MusicNote
@@ -33,6 +34,7 @@ fun LocalSelectionBar(
     onPlaySelectionInMusicPlayer: () -> Unit = {},
     onAddSelectionToPlaylist: () -> Unit,
     onToggleSelectionFavourite: () -> Unit,
+    onDeleteSelection: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -71,6 +73,15 @@ fun LocalSelectionBar(
                 icon = Icons.Filled.Favorite,
                 label = stringResource(R.string.music_menu_toggle_favourite),
                 onClick = onToggleSelectionFavourite,
+                modifier = Modifier.weight(1f),
+            )
+            // File actions: deletes the selected files themselves
+            // (with a confirmation dialog), after resolving selected
+            // folders to the videos inside them like Play does.
+            MultiSelectAction(
+                icon = Icons.Filled.Delete,
+                label = stringResource(R.string.multiselect_delete),
+                onClick = onDeleteSelection,
                 modifier = Modifier.weight(1f),
             )
         }

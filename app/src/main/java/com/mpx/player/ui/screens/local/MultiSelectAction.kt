@@ -24,7 +24,9 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 /**
  * One action in the multi-select action bar (#144): icon over an 11sp
  * label. Shared by Local and Music (#185) — the bar's actions are the
- * tile-menu actions (Play / Add to playlist / Favourite), never delete.
+ * tile-menu actions (Play / Add to playlist / Favourite) plus Delete,
+ * which deletes the selected files themselves (not just their
+ * playlist / favourite rows).
  */
 @Composable
 fun MultiSelectAction(

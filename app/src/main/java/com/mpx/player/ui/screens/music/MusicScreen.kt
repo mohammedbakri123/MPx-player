@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
+import com.mpx.player.data.repository.MediaFileActions
+import com.mpx.player.data.repository.mediaFileRef
 import com.mpx.player.domain.model.AudioTrack
 import com.mpx.player.domain.model.CustomPlaylist
 import com.mpx.player.domain.model.PlaylistItem
@@ -45,6 +47,9 @@ import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.components.EmptyStateView
 import com.mpx.player.ui.components.MpxLoadingIndicator
+import com.mpx.player.ui.screens.local.components.FileActionHandlerHost
+import com.mpx.player.ui.screens.local.components.moveFolderOptionsFor
+import com.mpx.player.ui.screens.local.components.rememberFileActionHandler
 import com.mpx.player.ui.screens.music.components.MusicCollectionDetail
 import com.mpx.player.ui.screens.music.components.MusicCollectionDetailView
 import com.mpx.player.ui.screens.music.components.MusicDialogs
@@ -65,6 +70,7 @@ import com.mpx.player.util.MediaPermissions
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -170,6 +176,21 @@ fun MusicScreen(
         scope.launch { viewModel.refreshLibrary(MediaPermissions.hasAudioPermission(context)) }
     }
 
+    // File actions (move / delete / rename): the same shared handler
+    // Local uses, for the track options dialog and the track
+    // selection bar. Move destinations are the scanned audio folders
+    // on the same volume; USB tracks go through the system picker.
+    val fileActions: MediaFileActions = koinInject()
+    val fileActionHandler = rememberFileActionHandler(
+        fileActions = fileActions,
+        snackbarHostState = snackbarHostState,
+        onLibraryChanged = { refreshMusic() },
+        onAfterDelete = { viewModel.clearTrackSelection() },
+        moveFoldersFor = { ref ->
+            moveFolderOptionsFor(folders.map { it.name to it.path }, ref)
+        },
+    )
+
     val filteredTracks by viewModel.filteredTracks.collectAsState()
     val sortedTracks by viewModel.sortedTracks.collectAsState()
     val filteredAlbums by viewModel.filteredAlbums.collectAsState()
@@ -235,6 +256,11 @@ fun MusicScreen(
                 isArtistSelectionMode = isArtistSelectionMode,
                 isFolderSelectionMode = isFolderSelectionMode,
                 actions = actions,
+                onDeleteSelection = {
+                    fileActionHandler.requestDelete(
+                        viewModel.selectedTracksInView().map(::mediaFileRef),
+                    )
+                },
             )
         },
     ) { padding ->
@@ -473,6 +499,11 @@ fun MusicScreen(
         showCreatePlaylistDialog = showCreatePlaylistDialog,
         trackForOptions = trackForOptions,
         onDismissTrackOptions = { trackForOptions = null },
+        onRenameTrack = { track -> fileActionHandler.requestRename(mediaFileRef(track)) },
+        onMoveTrack = { track -> fileActionHandler.requestMove(mediaFileRef(track)) },
+        onDeleteTrack = { track ->
+            fileActionHandler.requestDelete(listOf(mediaFileRef(track)))
+        },
         sortedTracks = sortedTracks,
         selectedCustomPlaylist = selectedCustomPlaylist,
         onDismissCustomPlaylist = { selectedCustomPlaylist = null },
@@ -499,4 +530,6 @@ fun MusicScreen(
         snackbarHostState = snackbarHostState,
         scope = scope,
     )
+
+    FileActionHandlerHost(fileActionHandler)
 }

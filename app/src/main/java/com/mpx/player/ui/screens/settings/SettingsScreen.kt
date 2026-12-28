@@ -174,16 +174,19 @@ fun SettingsScreen(
         }
     }
 
-    // USB OTG storage: the picker result — persist the read grant and
-    // the tree URI, then drop the cached scan so Local picks the drive
-    // up on its next refresh. Read-only: MPx never writes to the drive.
+    // USB OTG storage: the picker result — persist the read AND write
+    // grants and the tree URI, then drop the cached scan so Local picks
+    // the drive up on its next refresh. The write grant is what lets
+    // the file actions (delete / rename / move) work on the drive; a
+    // tree picked read-only before that (Settings took read only)
+    // fails those actions until it is re-picked here.
     SideEffect {
         usbFolderHandler?.callback = { uri: Uri? ->
             if (uri != null) {
                 try {
                     context.contentResolver.takePersistableUriPermission(
                         uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     )
                 } catch (_: Exception) {
                 }

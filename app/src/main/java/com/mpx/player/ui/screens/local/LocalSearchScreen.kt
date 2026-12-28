@@ -120,6 +120,9 @@ fun LocalSearchScreen(
     onToggleVideoFavourite: (VideoFile) -> Unit = {},
     onPlayVideoInMusicPlayer: (VideoFile) -> Unit = {},
     onAddVideoToPlaylist: (VideoFile) -> Unit = {},
+    onRenameVideo: (VideoFile) -> Unit = {},
+    onMoveVideo: (VideoFile) -> Unit = {},
+    onDeleteVideo: (VideoFile) -> Unit = {},
     onFolderClick: (MediaFolder) -> Unit,
     onVideoClick: (VideoFile) -> Unit,
     onBack: () -> Unit,
@@ -328,6 +331,9 @@ fun LocalSearchScreen(
                                     showFullName = showFullName,
                                     onPlayInMusicPlayer = { onPlayVideoInMusicPlayer(video) },
                                     onAddToPlaylist = { onAddVideoToPlaylist(video) },
+                                    onRename = { onRenameVideo(video) },
+                                    onMove = { onMoveVideo(video) },
+                                    onDelete = { onDeleteVideo(video) },
                                     isSelectionMode = isSelectionMode,
                                     onClick = {
                                         if (isSelectionMode) {

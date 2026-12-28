@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.HorizontalDivider
@@ -24,12 +25,16 @@ fun MusicSelectionBottomBar(
     onPlay: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onToggleFavourite: () -> Unit,
+    onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    // #185: multi-select action bar — exactly the track-menu
-    // actions: Play, Add to playlist, Favourite. No delete.
-    // On Albums / Artists / Playlists / Folders the same three actions
-    // run over the selected items' tracks.
+    // #185: multi-select action bar — the track-menu actions: Play,
+    // Add to playlist, Favourite, plus Delete when the selection is
+    // tracks (deleting the files themselves, with a confirmation
+    // dialog). On Albums / Artists / Playlists / Folders the same
+    // three actions run over the selected items' tracks, and Delete
+    // is not offered — deleting files out of a collection selection
+    // is too easy to do by accident.
     Column(modifier = modifier) {
         HorizontalDivider(color = MpxTheme.colors.border, thickness = MpxHairline)
         Row(
@@ -56,6 +61,14 @@ fun MusicSelectionBottomBar(
                 onClick = onToggleFavourite,
                 modifier = Modifier.weight(1f),
             )
+            if (onDelete != null) {
+                MultiSelectAction(
+                    icon = Icons.Filled.Delete,
+                    label = stringResource(R.string.multiselect_delete),
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

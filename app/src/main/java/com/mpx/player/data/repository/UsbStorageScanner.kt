@@ -485,14 +485,15 @@ internal fun usbTrackKey(title: String, durationMs: Long): String =
 
 /**
  * Best-effort release of a persisted USB tree grant (Settings "Remove").
- * A grant that is already gone is not an error.
+ * Releases both the read and the write grant (the picker takes both
+ * since file actions landed); a grant that is already gone is not an error.
  */
 internal fun releaseUsbTreePermission(context: Context, treeUriString: String) {
     if (treeUriString.isBlank()) return
     try {
         context.contentResolver.releasePersistableUriPermission(
             Uri.parse(treeUriString),
-            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
         )
     } catch (_: Exception) {
     }

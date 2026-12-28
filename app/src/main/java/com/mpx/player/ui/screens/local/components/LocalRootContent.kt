@@ -115,6 +115,9 @@ fun LocalRootContent(
     onPlayVideoWithFolder: (VideoFile) -> Unit,
     onPlayVideoInMusicPlayer: (VideoFile) -> Unit = {},
     onAddVideoToPlaylist: (VideoFile) -> Unit = {},
+    onRenameVideo: (VideoFile) -> Unit = {},
+    onMoveVideo: (VideoFile) -> Unit = {},
+    onDeleteVideo: (VideoFile) -> Unit = {},
     lastPlayedVideo: PlaybackHistoryItem? = null,
     lastPlayedFolderKey: String? = null,
     lastPlayedVideoKey: String? = null,
@@ -224,6 +227,9 @@ fun LocalRootContent(
                                 showFullName = appSettings.showFullName,
                                 onPlayInMusicPlayer = { onPlayVideoInMusicPlayer(video) },
                                 onAddToPlaylist = { onAddVideoToPlaylist(video) },
+                                onRename = { onRenameVideo(video) },
+                                onMove = { onMoveVideo(video) },
+                                onDelete = { onDeleteVideo(video) },
                                 isSelectionMode = isSelectionMode,
                                 onClick = {
                                     if (isSelectionMode) onToggleVideoSelection(video)
@@ -280,6 +286,9 @@ fun LocalRootContent(
                                 },
                                 onLongClick = { onToggleVideoSelection(video) },
                                 showFullName = appSettings.showFullName,
+                                onRename = { onRenameVideo(video) },
+                                onMove = { onMoveVideo(video) },
+                                onDelete = { onDeleteVideo(video) },
                                 onClick = {
                                     if (isSelectionMode) onToggleVideoSelection(video)
                                     else onPlayVideoWithFolder(video)

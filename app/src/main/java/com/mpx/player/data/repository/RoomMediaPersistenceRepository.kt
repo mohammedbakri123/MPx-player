@@ -234,6 +234,10 @@ class RoomMediaPersistenceRepository(
         playlistDao.removeMediaFromPlaylist(playlistId, mediaUri)
     }
 
+    override suspend fun removeMediaFromAllPlaylists(mediaUri: String) {
+        playlistDao.removeMediaFromAllPlaylists(mediaUri)
+    }
+
     override suspend fun clearPlaylistItems(playlistId: Long) {
         playlistDao.clearPlaylistItems(playlistId)
     }

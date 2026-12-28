@@ -177,6 +177,12 @@ class FakeMediaPersistenceRepository : MediaPersistenceRepository {
         playlistItems[playlistId]?.removeAll { it.mediaUri == mediaUri }
     }
 
+    override suspend fun removeMediaFromAllPlaylists(mediaUri: String) {
+        playlistItems.values.forEach { items ->
+            items.removeAll { it.mediaUri == mediaUri }
+        }
+    }
+
     override suspend fun clearPlaylistItems(playlistId: Long) {
         playlistItems[playlistId]?.clear()
     }
