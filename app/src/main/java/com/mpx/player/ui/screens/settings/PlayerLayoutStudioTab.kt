@@ -319,9 +319,25 @@ internal fun PlayerDropdownEditorTab(
             )
         }
         Spacer(Modifier.height(16.dp))
+        SettingsGroupCard {
+            ToggleRow(
+                label = stringResource(R.string.pref_layout_dropdown_show_more),
+                subtitle = stringResource(R.string.pref_layout_dropdown_show_more_desc),
+                checked = settings.playerDropdownShowMore,
+                onChange = { onUpdate(settings.copy(playerDropdownShowMore = it)) },
+            )
+        }
+        Spacer(Modifier.height(16.dp))
         MpxSecondaryButton(
             text = stringResource(R.string.pref_layout_dropdown_reset),
-            onClick = { onUpdate(settings.copy(playerDropdownMainItems = DEFAULT_DROPDOWN_MAIN_ITEMS)) },
+            onClick = {
+                onUpdate(
+                    settings.copy(
+                        playerDropdownMainItems = DEFAULT_DROPDOWN_MAIN_ITEMS,
+                        playerDropdownShowMore = true,
+                    ),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
     }

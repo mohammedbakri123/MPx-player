@@ -214,6 +214,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             playerBottomLeftSlots = prefs.getString("player_bottom_left_slots", DEFAULT_BOTTOM_LEFT_SLOTS) ?: DEFAULT_BOTTOM_LEFT_SLOTS,
             playerBottomRightSlots = prefs.getString("player_bottom_right_slots", DEFAULT_BOTTOM_RIGHT_SLOTS) ?: DEFAULT_BOTTOM_RIGHT_SLOTS,
             playerDropdownMainItems = migratedDropdownMainItems,
+            playerDropdownShowMore = prefs.getBoolean("player_dropdown_show_more", true),
             playerSeekBarPosition = prefs.getString("player_seek_bar_position", PlayerSeekBarPosition.ABOVE_CONTROLS.id) ?: PlayerSeekBarPosition.ABOVE_CONTROLS.id,
             playerControlsBackdrop = prefs.getString("player_controls_backdrop", PlayerControlsBackdrop.MINIMAL.id) ?: PlayerControlsBackdrop.MINIMAL.id,
             controlsAutoHideSeconds = prefs.getInt("controls_auto_hide_seconds", 3),
@@ -404,6 +405,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("player_bottom_left_slots", settings.playerBottomLeftSlots)
             .putString("player_bottom_right_slots", settings.playerBottomRightSlots)
             .putString("player_dropdown_main_items", settings.playerDropdownMainItems)
+            .putBoolean("player_dropdown_show_more", settings.playerDropdownShowMore)
             .putString("player_seek_bar_position", settings.playerSeekBarPosition)
             .putString("player_controls_backdrop", settings.playerControlsBackdrop)
             .putInt("controls_auto_hide_seconds", settings.controlsAutoHideSeconds)

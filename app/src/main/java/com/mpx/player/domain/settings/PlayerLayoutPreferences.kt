@@ -132,6 +132,31 @@ fun parseDropdownMainItems(raw: String): List<String> =
         .ifEmpty { DEFAULT_DROPDOWN_MAIN_ITEMS.split(",") }
 
 /**
+ * Canonical display order for the playback sheet's Level-1 list.
+ *
+ * [parseDropdownMainItems] preserves the stored string's order, which is
+ * tap history: every chip the user enables is appended at the end, so the
+ * Main page used to list items in the order their chips happened to be
+ * tapped, while the More page listed the rest in [PLAYER_DROPDOWN_ITEM_IDS]
+ * order — one list, two orderings, and the sheet order disagreed with the
+ * Dropdown editor, which lists its chips in canonical order. The stored
+ * string stays the source of truth for membership; display order is
+ * canonical, so the sheet list is the same on every opening in both the
+ * video and the music player, and toggling a chip only moves that item
+ * between Level 1 and More without reordering the rest.
+ */
+fun orderedDropdownMainItems(raw: String): List<String> {
+    val mainSet = parseDropdownMainItems(raw).toSet()
+    return PLAYER_DROPDOWN_ITEM_IDS.filter { it in mainSet }
+}
+
+/** Canonical display order for the playback sheet's More ▸ list: the same rule as [orderedDropdownMainItems], for the items not promoted to Level 1. */
+fun orderedDropdownMoreItems(raw: String): List<String> {
+    val mainSet = parseDropdownMainItems(raw).toSet()
+    return PLAYER_DROPDOWN_ITEM_IDS.filterNot { it in mainSet }
+}
+
+/**
  * One-time migration for users upgrading from the legacy 6-item default
  * (before `music_settings` existed). Returns [DEFAULT_DROPDOWN_MAIN_ITEMS]
  * only when [alreadyMigrated] is false and [raw] matches [LEGACY_DROPDOWN_MAIN_ITEMS],

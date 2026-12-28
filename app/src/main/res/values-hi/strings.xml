@@ -1215,6 +1215,8 @@
     <string name="pref_layout_studio_show_quick_strip">त्वरित क्रिया पट्टी दिखाएं</string>
     <string name="pref_layout_dropdown_desc">चुनें कि मुख्य ड्रॉपडाउन सूची में कौन से नियंत्रण सीधे दिखें। अचयनित आइटम अधिक ▸ के भीतर रहते हैं।</string>
     <string name="pref_layout_dropdown_reset">ड्रॉपडाउन डिफ़ॉल्ट रीसेट करें</string>
+    <string name="pref_layout_dropdown_show_more">“अधिक” बटन दिखाएँ</string>
+    <string name="pref_layout_dropdown_show_more_desc">बंद होने पर, मुख्य सूची से बाहर रखे गए आइटम शीट में छिप जाते हैं।</string>
     <string name="pref_layout_preset_minimal">मिनिमल</string>
     <string name="pref_layout_preset_minimal_sub">फ़्लोटिंग पिल, साफ़ बार, स्ट्रिप बंद</string>
     <string name="pref_layout_preset_thumb_first">अंगूठा-प्रथम</string>

@@ -225,7 +225,7 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         subtitleRes = R.string.pref_layout_dropdown_desc,
         keywords = "layout,dropdown,more,menu,items,overflow,options",
         targetCategory = SettingsDestination.LAYOUT,
-        settingFields = setOf("playerDropdownMainItems"),
+        settingFields = setOf("playerDropdownMainItems", "playerDropdownShowMore"),
     ),
     SettingsSearchEntry(
         titleRes = R.string.pref_layout_studio_menu_pos_header,

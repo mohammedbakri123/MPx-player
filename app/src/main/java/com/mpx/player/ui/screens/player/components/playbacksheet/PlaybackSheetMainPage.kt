@@ -52,7 +52,8 @@ import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.PLAYER_DROPDOWN_ITEM_IDS
-import com.mpx.player.domain.settings.parseDropdownMainItems
+import com.mpx.player.domain.settings.orderedDropdownMainItems
+import com.mpx.player.domain.settings.orderedDropdownMoreItems
 import com.mpx.player.network.LocalMediaServer
 import com.mpx.player.playback.AspectRatioMode
 import com.mpx.player.playback.PlaybackController
@@ -71,6 +72,11 @@ import kotlin.math.abs
 
 /**
  * Level-1 minimal playback dropdown list driven by [AppSettings.playerDropdownMainItems].
+ * Membership comes from the stored list; display order is the canonical
+ * [PLAYER_DROPDOWN_ITEM_IDS] order (see [orderedDropdownMainItems]), so the
+ * sheet list is identical on every opening in both the video and the music
+ * player. The More ▸ footer shows only when there are unpromoted items
+ * and [AppSettings.playerDropdownShowMore] is on (issue #665).
  */
 @Composable
 internal fun PlaybackSheetMainPage(
@@ -86,7 +92,7 @@ internal fun PlaybackSheetMainPage(
     onAddToPlaylist: () -> Unit,
 ) {
     val mainIds = remember(currentSettings.playerDropdownMainItems) {
-        parseDropdownMainItems(currentSettings.playerDropdownMainItems)
+        orderedDropdownMainItems(currentSettings.playerDropdownMainItems)
     }
     val hasMoreItems = remember(mainIds) {
         PLAYER_DROPDOWN_ITEM_IDS.any { it !in mainIds }
@@ -103,7 +109,7 @@ internal fun PlaybackSheetMainPage(
         onToggleBackgroundPlay = onToggleBackgroundPlay,
         onReplayTutorial = onReplayTutorial,
         onAddToPlaylist = onAddToPlaylist,
-        showMoreFooter = hasMoreItems,
+        showMoreFooter = hasMoreItems && currentSettings.playerDropdownShowMore,
     )
 }
 
@@ -124,8 +130,7 @@ internal fun PlaybackSheetMorePage(
     onAddToPlaylist: () -> Unit,
 ) {
     val moreIds = remember(currentSettings.playerDropdownMainItems) {
-        val mainSet = parseDropdownMainItems(currentSettings.playerDropdownMainItems).toSet()
-        PLAYER_DROPDOWN_ITEM_IDS.filterNot { it in mainSet }
+        orderedDropdownMoreItems(currentSettings.playerDropdownMainItems)
     }
     PlaybackDropdownItemList(
         itemIds = moreIds,

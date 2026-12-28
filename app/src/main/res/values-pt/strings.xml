@@ -1215,6 +1215,8 @@
     <string name="pref_layout_studio_show_quick_strip">Mostrar faixa de ações rápidas</string>
     <string name="pref_layout_dropdown_desc">Escolha quais controles aparecem diretamente na lista suspensa principal. Os itens desmarcados ficam em Mais ▸.</string>
     <string name="pref_layout_dropdown_reset">Redefinir menu suspenso</string>
+    <string name="pref_layout_dropdown_show_more">Mostrar o botão Mais</string>
+    <string name="pref_layout_dropdown_show_more_desc">Quando desativado, os itens fora da lista principal ficam ocultos no menu.</string>
     <string name="pref_layout_preset_minimal">Minimal</string>
     <string name="pref_layout_preset_minimal_sub">Pílula flutuante, barra limpa, faixa desligada</string>
     <string name="pref_layout_preset_thumb_first">Foco no polegar</string>
