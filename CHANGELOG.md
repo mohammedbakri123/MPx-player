@@ -4,6 +4,16 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v2.9.5
+
+- **Visualizer Size Balance:** The Blob ball is calmer (about half the spin and ripple speed) and capped on Large, while the other visualizer styles are boosted on Small and Medium — one size setting now fits all styles
+- **Sharp Cover Art:** The large Now Playing cover now loads at full resolution instead of upscaling the 160px list thumbnail
+- **SD Card Support:** Fixed SD-card media colliding with internal media that shared the same numeric id — SD music and videos now appear and play correctly, with volume-scoped identity
+- **USB OTG Support:** USB drives connected via OTG now appear in the library — pick the drive once in Settings > List > USB storage (OTG) and its music and videos show up like internal storage
+- **Move, Delete & Rename Files:** Media files can now be moved, deleted (with confirmation) and renamed from the library, for internal, SD and USB storage
+- **Playback Sheet Order & More Button:** The 3-dots sheet list now shows in a stable canonical order instead of a different order every time, and the More button can be hidden from Settings > Player Layout > Dropdown
+- **Info Button Removed:** The redundant (i) button is gone from the music Now Playing top bar — Media info is still in the 3-dots menu
+
 ## v2.9.3
 
 - **Dropdown Chips Control the 3-Dots Menu:** The chips in Settings > Player Layout > Dropdown now actually control what appears in the 3-dots menu — deselected items move to More instead of snapping back to selected (a one-time migration keeps the Music settings entry visible for existing users)
