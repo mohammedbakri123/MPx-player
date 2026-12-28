@@ -392,7 +392,7 @@ fun LocalScreen(
                                 buildAncestorFolders(sortedFolders, activeFolder)
                             }
                             val lastPlayedFolderVideoKey = remember(history, filteredFolderVideos) {
-                                actions.lastPlayedIn(filteredFolderVideos)?.let { it.id.ifBlank { it.path } }
+                                actions.lastPlayedIn(filteredFolderVideos)?.let { it.stableKey }
                             }
                             LocalFolderContent(
                                 folder = activeFolder,
@@ -430,7 +430,7 @@ fun LocalScreen(
                         LocalPaneState.Root -> {
                             val lastPlayedRootVideoKey = remember(history, sortedVideos, appSettings.fileView) {
                                 if (appSettings.fileView) {
-                                    actions.lastPlayedIn(sortedVideos)?.let { it.id.ifBlank { it.path } }
+                                    actions.lastPlayedIn(sortedVideos)?.let { it.stableKey }
                                 } else {
                                     null
                                 }

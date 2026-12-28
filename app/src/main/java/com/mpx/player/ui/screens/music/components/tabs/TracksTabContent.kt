@@ -102,10 +102,10 @@ fun TracksTabContent(
                 }
                 itemsIndexed(
                     items = tracks,
-                    key = { index, track -> track.id.ifBlank { "${track.path}_$index" } },
+                    key = { index, track -> track.stableKey.ifBlank { "track_$index" } },
                     contentType = { _, _ -> "track_row" },
                 ) { index, track ->
-                    val isSelected = selectedTrackIds.contains(track.id.ifBlank { track.path })
+                    val isSelected = selectedTrackIds.contains(track.stableKey)
                     AudioTrackRow(
                         track = track,
                         isFavourite = track.path in favouriteUris,
@@ -156,10 +156,10 @@ fun TracksTabContent(
                 }
                 itemsIndexed(
                     items = tracks,
-                    key = { index, track -> track.id.ifBlank { "${track.path}_$index" } },
+                    key = { index, track -> track.stableKey.ifBlank { "track_$index" } },
                     contentType = { _, _ -> "track_grid_card" },
                 ) { index, track ->
-                    val isSelected = selectedTrackIds.contains(track.id.ifBlank { track.path })
+                    val isSelected = selectedTrackIds.contains(track.stableKey)
                     AudioTrackGridCard(
                         track = track,
                         isFavourite = track.path in favouriteUris,

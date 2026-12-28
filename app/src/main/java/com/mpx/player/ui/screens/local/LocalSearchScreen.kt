@@ -304,7 +304,7 @@ fun LocalSearchScreen(
                             }
                             items(
                                 items = matchedVideos,
-                                key = { "video:${it.id.ifBlank { it.path }}" },
+                                key = { "video:${it.stableKey}" },
                                 contentType = { "search_video_row" },
                             ) { video ->
                                 VideoItemRow(
@@ -323,9 +323,7 @@ fun LocalSearchScreen(
                                     isNew = markNewVideos && isVideoNewAndUnplayed(video, playedUris),
                                     // #144: tap toggles while selecting,
                                     // long-press enters selection mode.
-                                    isSelected = selectedVideoIds.contains(
-                                        video.id.ifBlank { video.path }
-                                    ),
+                                    isSelected = selectedVideoIds.contains(video.stableKey),
                                     onLongClick = { onToggleVideoSelection(video) },
                                     showFullName = showFullName,
                                     onPlayInMusicPlayer = { onPlayVideoInMusicPlayer(video) },

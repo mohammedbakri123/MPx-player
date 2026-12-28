@@ -27,4 +27,14 @@ data class VideoFile(
     val heightPx: Int = 0,
     val rotationDegrees: Int = 0,
     val frameRateFps: Float = 0f,
-)
+) {
+    /**
+     * Volume-scoped stable identity for this row (see [mediaStableKey]):
+     * the volume-qualified content:// URI when present, else the
+     * filesystem path, else the bare MediaStore row id. Use this — never
+     * the bare [id] — for list keys, selection, queue identity and
+     * playlist/favourite matching: `_ID` repeats across volumes, so an
+     * SD-card video and an internal video can share one [id].
+     */
+    val stableKey: String get() = mediaStableKey(contentUri, path, id)
+}

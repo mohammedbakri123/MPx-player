@@ -114,7 +114,11 @@ internal fun PlaybackHistoryItem.isPlayableVideoEntry(): Boolean =
     isVideo && (mediaUri.isNotBlank() || mediaId.isNotBlank())
 
 internal fun PlaybackHistoryItem.matchesVideo(video: VideoFile): Boolean =
-    (mediaId.isNotBlank() && video.id == mediaId) ||
+    // SD-card support: match the volume-scoped stable key first — a
+    // history/favourite row stored before this fix carries the bare
+    // MediaStore id, which repeats across volumes, so the bare-id clause
+    // stays only as a legacy fallback for those rows.
+    (mediaId.isNotBlank() && (video.stableKey == mediaId || video.id == mediaId)) ||
         (mediaUri.isNotBlank() && (video.path == mediaUri || video.contentUri == mediaUri))
 
 internal fun isVideoInUriSet(video: VideoFile, uris: Set<String>): Boolean =
@@ -199,7 +203,9 @@ internal fun resumeProgressForVideo(
     if (positions.isEmpty()) return null
     val match = positions.firstOrNull { pos ->
         (pos.mediaUri.isNotBlank() && (pos.mediaUri == video.path || pos.mediaUri == video.contentUri)) ||
-            (pos.mediaId.isNotBlank() && (pos.mediaId == video.path || pos.mediaId == video.contentUri || pos.mediaId == video.id))
+            // SD-card support: the stable key first; the bare id only for
+            // resume rows written before the stable key existed.
+            (pos.mediaId.isNotBlank() && (pos.mediaId == video.path || pos.mediaId == video.contentUri || pos.mediaId == video.stableKey || pos.mediaId == video.id))
     } ?: return null
     if (match.positionMs <= MIN_RESUME_PROGRESS_MS) return null
     val totalMs = if (video.durationMs > 0L) video.durationMs else match.durationMs
@@ -269,7 +275,7 @@ internal fun applyFolderBlacklist(
 
 internal fun VideoFile.toAudioOnlyPlayableMedia(): PlayableMedia =
     PlayableMedia(
-        id = id.ifBlank { path },
+        id = stableKey,
         title = title,
         subtitle = folderName,
         uri = contentUri.ifBlank { path },
@@ -284,7 +290,7 @@ internal fun VideoFile.toAudioOnlyPlayableMedia(): PlayableMedia =
 
 internal fun AudioTrack.toAudioOnlyPlayableMedia(): PlayableMedia =
     PlayableMedia(
-        id = id.ifBlank { path },
+        id = stableKey,
         title = title,
         subtitle = listOf(artist, album).filter { it.isNotBlank() }.joinToString(" • "),
         uri = contentUri.ifBlank { path },
@@ -315,7 +321,7 @@ internal fun buildFolderAudioOnlyQueue(
 ): Pair<List<PlayableMedia>, Int> {
     val videos = if (folderVideos.isNotEmpty()) {
         val hasTarget = folderVideos.any {
-            (targetVideo.id.isNotBlank() && it.id == targetVideo.id) || it.path == targetVideo.path
+            (targetVideo.stableKey.isNotBlank() && it.stableKey == targetVideo.stableKey) || it.path == targetVideo.path
         }
         if (hasTarget) folderVideos else listOf(targetVideo) + folderVideos
     } else {
@@ -374,10 +380,10 @@ internal fun buildFolderAudioOnlyQueue(
         entries.sortedWith(finalComparator).map { it.media }
     }).distinctBy { "${it.isVideo}|${it.id.ifBlank { it.uri }}" }
 
-    val targetId = targetVideo.id.ifBlank { targetVideo.path }
+    val targetId = targetVideo.stableKey
     val targetUri = targetVideo.contentUri.ifBlank { targetVideo.path }
     val startIndex = combined.indexOfFirst {
-        it.isVideo && (it.id == targetId || it.uri == targetUri)
+        it.isVideo && ((targetId.isNotBlank() && it.id == targetId) || it.uri == targetUri)
     }.coerceAtLeast(0)
 
     return combined to startIndex

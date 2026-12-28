@@ -6,13 +6,17 @@ import com.mpx.player.domain.model.PlaylistItem
 import com.mpx.player.domain.model.VideoFile
 
 /** Pure selection resolution and item mapping helpers for [LocalViewModel]. */
-internal fun VideoFile.selectionKey(): String = id.ifBlank { path }
+// SD-card support: the selection key is the volume-scoped [VideoFile.stableKey],
+// never the bare MediaStore row id — `_ID` repeats across volumes, so an
+// internal video and an SD-card video can share one id and selecting one
+// would select the other.
+internal fun VideoFile.selectionKey(): String = stableKey
 
 internal fun MediaFolder.selectionKey(): String = id.ifBlank { path }
 
 internal fun VideoFile.toFavouriteItem(): FavouriteItem =
     FavouriteItem(
-        mediaId = id,
+        mediaId = stableKey,
         title = title,
         subtitle = folderName,
         mediaUri = path,
@@ -24,7 +28,7 @@ internal fun VideoFile.toPlaylistItem(playlistId: Long): PlaylistItem =
     PlaylistItem(
         playlistId = playlistId,
         mediaUri = path,
-        mediaId = id,
+        mediaId = stableKey,
         title = title,
         subtitle = folderName,
         isVideo = true,

@@ -232,7 +232,10 @@ class PlaybackQueueTest {
         queue.playAudioQueue(tracks, startIndex = 1)
 
         val loaded = engine.loadCalls.single().first
-        assertEquals(listOf("a1", "a3"), loaded.map { it.id })
+        // SD-card support: the queue identity is the volume-scoped stable
+        // key (content:// URI, else path), never the bare MediaStore row
+        // id — `_ID` repeats across volumes.
+        assertEquals(listOf("content://media/audio/1", "/music/song3.mp3"), loaded.map { it.id })
         assertEquals("content://media/audio/1", loaded[0].uri)
         // Blank content URI falls back to the raw path.
         assertEquals("/music/song3.mp3", loaded[1].uri)
@@ -275,13 +278,15 @@ class PlaybackQueueTest {
         queue.playVideoFiles(videos, startIndex = 1)
 
         val loaded = engine.loadCalls.single().first
-        assertEquals(listOf("v1", "v2"), loaded.map { it.id })
+        // SD-card support: the queue identity is the volume-scoped stable
+        // key (content:// URI, else path), never the bare MediaStore row id.
+        assertEquals(listOf("content://media/video/1", "/videos/clip.mp4"), loaded.map { it.id })
         assertEquals("content://media/video/1", loaded[0].uri)
         assertEquals("/videos/clip.mp4", loaded[1].uri)
         assertEquals("/videos/movie.mp4", loaded[0].filePath)
         assertTrue(loaded.all { it.isVideo })
         assertEquals(1, engine.loadCalls.single().second)
-        assertEquals("v2", host.state.currentItem?.id)
+        assertEquals("/videos/clip.mp4", host.state.currentItem?.id)
     }
 
     @Test

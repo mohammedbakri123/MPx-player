@@ -1,5 +1,6 @@
 package com.mpx.player.data.repository
 
+import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -42,7 +43,16 @@ internal class PlaylistMediaScanner(
         val seenIds = mutableSetOf<String>()
         // One library scan shared by every playlist below, so the displayed
         // count is exactly the number of member tracks that will play on tap.
-        val tracksById = audioTrackProvider().associateBy { it.id }
+        // SD-card support: the lookup is keyed by the volume-scoped
+        // [AudioTrack.stableKey], not the bare MediaStore row id — `_ID`
+        // repeats across volumes, so the old `associateBy { it.id }` let an
+        // internal track overwrite an SD-card track with the same numeric
+        // id, and a device playlist on the SD card resolved its members to
+        // the internal tracks (wrong songs played). The bare-id map stays
+        // only for the no-volume fallback below (API < 29, or no volumes
+        // discovered), where the scan covers a single MediaStore table.
+        val tracksByStableKey = audioTrackProvider().associateBy { it.stableKey }
+        val tracksByBareId = audioTrackProvider().associateBy { it.id }
         val projection = arrayOf(
             MediaStore.Audio.Playlists._ID,
             MediaStore.Audio.Playlists.NAME,
@@ -85,7 +95,7 @@ internal class PlaylistMediaScanner(
                         val id = if (volume != null) "$volume:$rawId" else rawId
                         if (seenIds.add(id)) {
                             val memberTracks = rawId.toLongOrNull()?.let { playlistId ->
-                                resolvePlaylistTracks(playlistId, tracksById, volume)
+                                resolvePlaylistTracks(playlistId, tracksByStableKey, tracksByBareId, volume)
                             }.orEmpty()
                             playlists.add(
                                 Playlist(
@@ -124,7 +134,13 @@ internal class PlaylistMediaScanner(
             numericId = playlistId.toLongOrNull()
         }
         val id = numericId ?: return emptyList()
-        return resolvePlaylistTracks(id, audioTrackProvider().associateBy { it.id }, volume)
+        val tracks = audioTrackProvider()
+        return resolvePlaylistTracks(
+            id,
+            tracks.associateBy { it.stableKey },
+            tracks.associateBy { it.id },
+            volume,
+        )
     }
 
     /**
@@ -132,14 +148,46 @@ internal class PlaylistMediaScanner(
      * playlist's own member order. Members whose audio id is not in the
      * library (removed file, non-music entry, path dedupe) are skipped, so
      * the result is exactly what tapping the playlist will queue.
+     *
+     * SD-card support: with a volume, a member's numeric audio id is
+     * resolved through that volume's content URI — the track's stable key
+     * — so an SD-card playlist never picks up an internal track that
+     * happens to share the numeric id. Without a volume (a bare pre-#308
+     * id, or API < 29) the old bare-id lookup is kept: the scan there
+     * covers a single MediaStore table, so ids do not collide.
      */
     private fun resolvePlaylistTracks(
         playlistId: Long,
-        tracksById: Map<String, AudioTrack>,
+        tracksByStableKey: Map<String, AudioTrack>,
+        tracksByBareId: Map<String, AudioTrack>,
         volumeName: String? = null,
     ): List<AudioTrack> {
         return getPlaylistMemberAudioIds(playlistId, volumeName).mapNotNull { audioId ->
-            tracksById[audioId.toString()]
+            if (volumeName != null) {
+                val memberUri = memberContentUri(volumeName, audioId) ?: return@mapNotNull null
+                tracksByStableKey[memberUri]
+            } else {
+                tracksByBareId[audioId.toString()]
+            }
+        }
+    }
+
+    /**
+     * The volume-qualified content URI of one audio row — exactly the
+     * [AudioTrack.stableKey] the scanner stores for that row, so a
+     * playlist member id from [volumeName]'s members table resolves to
+     * that volume's track and no other. Null below API 29 (no
+     * volume-qualified URIs) or when the URI cannot be built.
+     */
+    private fun memberContentUri(volumeName: String, audioId: Long): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return try {
+            ContentUris.withAppendedId(
+                MediaStore.Audio.Media.getContentUri(volumeName),
+                audioId,
+            ).toString()
+        } catch (_: Exception) {
+            null
         }
     }
 

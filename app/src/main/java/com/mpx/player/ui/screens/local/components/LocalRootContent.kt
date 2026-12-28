@@ -197,10 +197,10 @@ fun LocalRootContent(
                     ) {
                         items(
                             items = filteredVideos,
-                            key = { it.id.ifBlank { it.path } },
+                            key = { it.stableKey },
                             contentType = { "video_item_row" },
                         ) { video ->
-                            val videoKey = video.id.ifBlank { video.path }
+                            val videoKey = video.stableKey
                             VideoItemRow(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,
@@ -253,11 +253,11 @@ fun LocalRootContent(
                     ) {
                         items(
                             items = filteredVideos,
-                            key = { it.id.ifBlank { it.path } },
+                            key = { it.stableKey },
                             contentType = { "video_item_grid" },
                         ) { video ->
                             val isFav = video.path in favouriteUris
-                            val videoKey = video.id.ifBlank { video.path }
+                            val videoKey = video.stableKey
                             VideoItemGridCard(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,

@@ -346,7 +346,12 @@ class PlaybackQueue(
         if (playableTracks.isEmpty()) return
         val items = playableTracks.map { track ->
             PlayableMedia(
-                id = track.id,
+                // SD-card support: the queue identity is the volume-scoped
+                // stable key, never the bare MediaStore row id — `_ID`
+                // repeats across volumes, so shuffle-restore and
+                // end-of-track resolution could jump to the other
+                // volume's item with the same id.
+                id = track.stableKey,
                 title = track.title,
                 subtitle = "${track.artist} • ${track.album}",
                 // Local playback fix: play via the MediaStore content:// URI
@@ -365,7 +370,10 @@ class PlaybackQueue(
         if (videos.isEmpty()) return
         val items = videos.map { video ->
             PlayableMedia(
-                id = video.id,
+                // SD-card support: same volume-scoped identity as
+                // playAudioQueue above — the bare MediaStore row id
+                // repeats across volumes.
+                id = video.stableKey,
                 title = video.title,
                 subtitle = "",
                 // Local playback fix: play via the MediaStore content:// URI
