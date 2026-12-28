@@ -30,6 +30,8 @@ data class MpxActivityLaunchers(
     val subtitleHandler: ActivityResultHandler<Uri?>,
     val mpvConfigFolderLauncher: ActivityResultLauncher<Uri?>,
     val mpvConfigFolderHandler: ActivityResultHandler<Uri?>,
+    val usbFolderLauncher: ActivityResultLauncher<Uri?>,
+    val usbFolderHandler: ActivityResultHandler<Uri?>,
     val settingsExportLauncher: ActivityResultLauncher<String>,
     val settingsExportHandler: ActivityResultHandler<Uri?>,
     val settingsImportLauncher: ActivityResultLauncher<Array<String>>,

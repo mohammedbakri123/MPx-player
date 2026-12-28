@@ -20,8 +20,12 @@ import java.io.File
  * and audio tracks with accurate title, artist, album, and duration metadata.
  *
  * Fully supports multi-volume scanning across both primary internal storage
- * and removable external storage (SD cards, USB OTG) using volume-specific
- * MediaStore content URIs ([MediaStore.getExternalVolumeNames]).
+ * and removable external storage (SD cards, and any USB volume the system
+ * media scanner indexes) using volume-specific MediaStore content URIs
+ * ([MediaStore.getExternalVolumeNames]). A USB OTG drive the system does
+ * NOT index has no MediaStore volume at all — it is scanned through the
+ * user-picked SAF tree instead ([UsbStorageScanner], setting
+ * `usbStorageUri`), and its videos/tracks merge into the same lists.
  *
  * Thin facade delegating specialized scanning concerns to:
  * - [VideoMediaScanner]: video folders, folder drill-down, and all-videos queries.
@@ -29,6 +33,8 @@ import java.io.File
  * - [PlaylistMediaScanner]: device playlists and playlist track resolution.
  * - [MediaStoreScannerHelper]: shared volume discovery and storage path filtering.
  * - [MediaStoreCache]: instance-managed scan cache with explicit invalidation hooks.
+ * - [UsbStorageScanner]: USB OTG drives the system media scanner does
+ *   not index, scanned through the user-picked SAF tree.
  *
  * Invariants:
  * - Returns raw numeric values (durations in ms, sizes in bytes); string formatting is performed
@@ -38,7 +44,8 @@ import java.io.File
  *
  * ## Cursor-based Pagination Feasibility Verdict (CP-7, Step 4.3)
  * Full cursor-based pagination was investigated and rejected as high-risk and uncontained:
- * 1. Multi-volume scanning: Storage volumes (internal, SD card, USB OTG) are queried via
+ * 1. Multi-volume scanning: Storage volumes (internal, SD card, and any
+ *    USB volume the system indexes) are queried via
  *    independent content URIs. Paging with LIMIT/OFFSET cannot be unified across distinct
  *    provider queries without complex multi-cursor priority merges.
  * 2. In-memory aggregation: MediaStore stores only file rows. [MediaFolder]s, audio albums,
@@ -62,15 +69,21 @@ class MediaStoreRepository(
 
     private val helper = MediaStoreScannerHelper(context, settingsRepository)
 
+    private val usbScanner = UsbStorageScanner(context, settingsRepository)
+
     private val videoScanner = VideoMediaScanner(
         context = context,
         helper = helper,
         getCachedFolderPath = cache::findFolderPath,
+        // USB OTG (SAF tree): read fresh per scan, like showHiddenFiles,
+        // so picking / removing the drive applies on the next refresh.
+        extraVideosProvider = { usbScanner.scanVideos(helper.showHiddenFiles()) },
     )
 
     private val audioScanner = AudioMediaScanner(
         context = context,
         helper = helper,
+        extraTracksProvider = { usbScanner.scanAudioTracks(helper.showHiddenFiles()) },
     )
 
     private val playlistScanner = PlaylistMediaScanner(

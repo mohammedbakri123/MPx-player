@@ -102,6 +102,14 @@ data class AppSettings(
     val lastPopupPlayPosition: String = "BottomRight",
     val appLanguage: String = "system", // system, en, ar, es, fr, hi, zh, ru, de, pt
     val showAllFolders: Boolean = false,
+    // USB OTG storage: the SAF tree URI of the USB drive root the user
+    // picked in Settings > List ("" = none). MediaStore does not
+    // reliably index USB OTG volumes, so the drive is scanned through
+    // this persisted tree grant instead (see UsbStorageScanner). The
+    // grant survives reboots; if the user revokes it (or the drive is
+    // unplugged) the scan simply finds nothing — no crash, the drive
+    // just disappears from the library until re-picked.
+    val usbStorageUri: String = "",
     val localViewMode: String = "LIST", // Shared Home + folder contents view mode (#186): LIST, GRID
     // Tree view (#164): Local root shows the folder hierarchy inline
     // (Folder / Tree in the Sort & View popup) instead of a flat list.

@@ -23,12 +23,22 @@ import java.util.Locale
  *   [MediaStoreScannerHelper.getAudioContentUris].
  * - In-memory grouping: groups tracks into [AudioAlbum], [AudioArtist], and [AudioFolder] domain models,
  *   sorting by newest track dates and track indices.
+ * - USB OTG (SAF tree): tracks from the user-picked USB drive arrive
+ *   through [extraTracksProvider] ([UsbStorageScanner]) and merge into
+ *   [getAudioTracks], so albums, artists and folders — all derived
+ *   from it — include them with no further change. Their [AudioTrack.path]
+ *   is a SAF document URI, so [getAudioFolders] groups them by their
+ *   "usb:" bucket id instead of a filesystem parent.
  * - Hidden file filtering: excludes hidden tracks in Kotlin when disabled in settings.
  * - Raw values: models store durations as raw milliseconds; formatting is deferred to UI rows.
  */
 internal class AudioMediaScanner(
     private val context: Context,
     private val helper: MediaStoreScannerHelper,
+    // USB OTG (SAF tree): tracks from the user-picked USB drive, empty
+    // when no drive is picked or its grant is gone. Same provider shape
+    // as PlaylistMediaScanner's audioTrackProvider.
+    private val extraTracksProvider: () -> List<AudioTrack> = { emptyList() },
 ) {
     fun getAudioTracks(): List<AudioTrack> {
         val tracks = mutableListOf<AudioTrack>()
@@ -150,6 +160,11 @@ internal class AudioMediaScanner(
             }
         }
 
+        // USB OTG (SAF tree): append the picked drive's tracks, dropping
+        // any that duplicate a MediaStore row from a volume the system
+        // also indexes (same file, seen twice).
+        tracks.addAll(dedupUsbTracks(tracks, extraTracksProvider()))
+
         return tracks.sortedBy { it.title.lowercase(Locale.US) }
     }
 
@@ -204,7 +219,13 @@ internal class AudioMediaScanner(
             // every such track landed in one bogus folder. A content://
             // path has no filesystem parent, so it groups under the
             // Music fallback exactly like a blank path.
-            val folderPath = if (track.path.isNotBlank() && !track.path.startsWith("content://")) {
+            // USB OTG (SAF tree): a USB track's path is a SAF document
+            // URI and its bucket id is "usb:<parent document URI>" —
+            // group it under that parent URI, not the bogus File
+            // parent, so each USB folder is its own row.
+            val folderPath = if (isUsbBucketId(track.bucketId)) {
+                usbParentDocumentUri(track.bucketId)
+            } else if (track.path.isNotBlank() && !track.path.startsWith("content://")) {
                 File(track.path).parent ?: "/storage/emulated/0/Music"
             } else {
                 "/storage/emulated/0/Music"
@@ -212,13 +233,21 @@ internal class AudioMediaScanner(
             folderMap.getOrPut(folderPath) { mutableListOf() }.add(track)
         }
         return folderMap.map { (path, folderTracks) ->
-            val name = File(path).name.ifBlank { context.getString(R.string.media_music) }
+            // A USB folder's path is its SAF document URI: decode the
+            // folder name from it (no query), and it is removable by
+            // definition. Filesystem folders keep the old derivation.
+            val isUsbFolder = path.startsWith("content://")
+            val name = if (isUsbFolder) {
+                usbFolderDisplayName(path)
+            } else {
+                File(path).name.ifBlank { context.getString(R.string.media_music) }
+            }
             AudioFolder(
                 id = path.hashCode().toString(),
                 name = name,
                 path = path,
                 trackCount = folderTracks.size,
-                isStorageRemovable = helper.isRemovablePath(path),
+                isStorageRemovable = isUsbFolder || helper.isRemovablePath(path),
                 latestTrackDateModified = folderTracks.maxOfOrNull { it.dateModified } ?: 0L,
             )
         }.sortedBy { it.name.lowercase(Locale.US) }

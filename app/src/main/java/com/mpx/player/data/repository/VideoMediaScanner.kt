@@ -34,7 +34,11 @@ internal fun isVideoWithinNewWindow(
  *
  * Invariants:
  * - Multi-volume support: queries all volume URIs returned by [MediaStoreScannerHelper.getVideoContentUris]
- *   (internal storage, SD cards, USB OTG).
+ *   (internal storage, SD cards, and any USB volume the system media
+ *   scanner indexes). A USB drive the system does NOT index is not a
+ *   MediaStore volume at all — it comes in through [extraVideosProvider]
+ *   as SAF-tree videos from [UsbStorageScanner] instead, under "usb:"
+ *   bucket ids.
  * - Scoped-storage filtering: hidden file and excluded system folder filtering is evaluated in Kotlin
  *   due to scoped storage virtualization on Android 10+ (API 29+).
  * - Aggregation: derives [MediaFolder] hierarchies in memory by grouping videos under matching bucket IDs.
@@ -45,6 +49,10 @@ internal class VideoMediaScanner(
     private val context: Context,
     private val helper: MediaStoreScannerHelper,
     private val getCachedFolderPath: (bucketId: String) -> String? = { null },
+    // USB OTG (SAF tree): videos from the user-picked USB drive, empty
+    // when no drive is picked or its grant is gone. Same provider shape
+    // as PlaylistMediaScanner's audioTrackProvider.
+    private val extraVideosProvider: () -> List<VideoFile> = { emptyList() },
 ) {
     fun getMediaFolders(): List<MediaFolder> = getMediaFolders(showAllFolders = false)
 
@@ -165,6 +173,44 @@ internal class VideoMediaScanner(
                 // Skip volume if permission error
             } catch (_: Exception) {
                 // Skip volume if query fails
+            }
+        }
+
+        // USB OTG (SAF tree): fold the picked drive's videos into the
+        // folder list under their own "usb:" buckets — the same
+        // accumulator shape as a MediaStore bucket, so counts, sizes
+        // and durations aggregate identically. A drive the system also
+        // indexes in MediaStore would double-list: skip a USB folder
+        // whose name + count + size + duration exactly match a
+        // MediaStore folder (the same directory, seen twice).
+        val extraVideos = extraVideosProvider()
+        if (extraVideos.isNotEmpty()) {
+            val mediaStoreFolderKeys = folderMap.values.mapTo(mutableSetOf()) {
+                "${it.name}|${it.count}|${it.totalSizeBytes}|${it.totalDurationMs}"
+            }
+            for ((bucketId, groupVideos) in extraVideos.groupBy { it.bucketId }) {
+                val first = groupVideos.first()
+                val usbKey = "${first.folderName}|${groupVideos.size}|" +
+                    "${groupVideos.sumOf { it.sizeBytes }}|${groupVideos.sumOf { it.durationMs }}"
+                if (usbKey in mediaStoreFolderKeys) continue
+                val acc = folderMap.getOrPut(bucketId) {
+                    FolderAccumulator(
+                        id = bucketId,
+                        name = first.folderName.ifBlank { context.getString(R.string.media_videos) },
+                        // The folder's SAF document URI (not a
+                        // filesystem path): the tree view treats it as
+                        // its own root, and the blacklist never matches
+                        // it — USB folders cannot be blacklisted by path.
+                        path = usbParentDocumentUri(bucketId),
+                        isRemovable = true,
+                    )
+                }
+                acc.count += groupVideos.size
+                acc.totalSizeBytes += groupVideos.sumOf { it.sizeBytes }
+                acc.totalDurationMs += groupVideos.sumOf { it.durationMs }
+                val newest = groupVideos.maxOfOrNull { it.dateModified } ?: 0L
+                if (newest > acc.lastModified) acc.lastModified = newest
+                if (groupVideos.any { it.isNew }) acc.isNew = true
             }
         }
 
@@ -400,6 +446,15 @@ internal class VideoMediaScanner(
             return videos
         }
 
+        // USB OTG (SAF tree): a "usb:" bucket is a SAF folder, not a
+        // MediaStore bucket — no BUCKET_ID query can match it. Resolve
+        // it from the USB scan directly, same shape as the "tree:"
+        // branch below.
+        if (isUsbBucketId(bucketId)) {
+            return extraVideosProvider().filter { it.bucketId == bucketId }
+                .sortedBy { it.title.lowercase(Locale.US) }
+        }
+
         // Issue #358: a synthetic tree folder ("tree:<path>", built by
         // buildFolderTree for an intermediate parent the scan never
         // listed) has no bucket id — resolve it by path. Issue #375
@@ -565,6 +620,10 @@ internal class VideoMediaScanner(
                 // Continue to next volume
             }
         }
+        // USB OTG (SAF tree): append the picked drive's videos, dropping
+        // any that duplicate a MediaStore row from a volume the system
+        // also indexes (same file, seen twice).
+        videos.addAll(dedupUsbVideos(videos, extraVideosProvider()))
         return videos
     }
 

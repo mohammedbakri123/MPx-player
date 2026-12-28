@@ -97,6 +97,13 @@ class MainActivity : ComponentActivity() {
     val mpvConfigFolderLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri -> mpvConfigFolderHandler.invoke(uri) }
+    // USB OTG storage: the drive-root picker — same pattern as the mpv
+    // config folder picker above (launcher on the Activity, the List
+    // settings section only supplies the callback).
+    val usbFolderHandler = ActivityResultHandler<android.net.Uri?>()
+    val usbFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> usbFolderHandler.invoke(uri) }
     // Issue #433: the full-settings XML export/import pickers — same
     // pattern as the subtitle picker above (launcher on the Activity,
     // the destination only supplies the callback).
@@ -149,6 +156,8 @@ class MainActivity : ComponentActivity() {
             subtitleHandler = subtitleHandler,
             mpvConfigFolderLauncher = mpvConfigFolderLauncher,
             mpvConfigFolderHandler = mpvConfigFolderHandler,
+            usbFolderLauncher = usbFolderLauncher,
+            usbFolderHandler = usbFolderHandler,
             settingsExportLauncher = settingsExportLauncher,
             settingsExportHandler = settingsExportHandler,
             settingsImportLauncher = settingsImportLauncher,

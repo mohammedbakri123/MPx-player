@@ -111,12 +111,18 @@ internal data class FilteredAudioLibrary(
 
 /**
  * Resolves a track's folder path using the same grouping rule as MediaStoreRepository (#253/#267/#317).
+ * USB OTG (SAF tree): a USB track's bucket id is "usb:<parent document
+ * URI>" and its folder's path IS that parent URI, so resolve it
+ * straight from the bucket id — the folder-path-by-bucket-id map
+ * cannot help, because no filesystem path hashes to a "usb:" id.
  */
 internal fun audioFolderPath(
     track: AudioTrack,
     folderPathByBucketId: Map<String, String> = emptyMap(),
 ): String =
-    if (track.path.isNotBlank() && !track.path.startsWith("content://")) {
+    if (track.bucketId.startsWith("usb:")) {
+        track.bucketId.removePrefix("usb:")
+    } else if (track.path.isNotBlank() && !track.path.startsWith("content://")) {
         File(track.path).parent ?: DEFAULT_MUSIC_FOLDER_PATH
     } else {
         folderPathByBucketId[track.bucketId] ?: DEFAULT_MUSIC_FOLDER_PATH
