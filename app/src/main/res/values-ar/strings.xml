@@ -1252,6 +1252,8 @@
     <string name="pref_layout_studio_show_quick_strip">إظهار شريط الإجراءات السريعة</string>
     <string name="pref_layout_dropdown_desc">اختر عناصر التحكم التي تظهر مباشرة في القائمة المنسدلة الرئيسية. تبقى العناصر غير المحددة مرتبة داخل المزيد ▸.</string>
     <string name="pref_layout_dropdown_reset">إعادة ضبط القائمة المنسدلة</string>
+    <string name="pref_layout_dropdown_show_more">إظهار زر المزيد</string>
+    <string name="pref_layout_dropdown_show_more_desc">عند إيقافه، تُخفى العناصر غير المضمّنة في القائمة الرئيسية من الورقة.</string>
     <string name="pref_layout_preset_minimal">بسيط</string>
     <string name="pref_layout_preset_minimal_sub">شريط عائم، مظهر نظيف، بدون شريط سريع</string>
     <string name="pref_layout_preset_thumb_first">بيد واحدة</string>

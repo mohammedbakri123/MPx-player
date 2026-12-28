@@ -1215,6 +1215,8 @@
     <string name="pref_layout_studio_show_quick_strip">Schnellaktionsleiste anzeigen</string>
     <string name="pref_layout_dropdown_desc">Wähle aus, welche Steuerelemente direkt im Haupt-Dropdown erscheinen. Nicht ausgewählte Einträge bleiben unter Mehr ▸.</string>
     <string name="pref_layout_dropdown_reset">Dropdown-Standard wiederherstellen</string>
+    <string name="pref_layout_dropdown_show_more">Schaltfläche „Mehr“ anzeigen</string>
+    <string name="pref_layout_dropdown_show_more_desc">Wenn deaktiviert, sind Elemente außerhalb der Hauptliste im Menü ausgeblendet.</string>
     <string name="pref_layout_preset_minimal">Minimal</string>
     <string name="pref_layout_preset_minimal_sub">Schwebende Pille, klare Leiste, Streifen aus</string>
     <string name="pref_layout_preset_thumb_first">Daumenfreundlich</string>

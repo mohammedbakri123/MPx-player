@@ -1559,6 +1559,8 @@
     <string name="pref_layout_studio_show_quick_strip">Show quick action strip</string>
     <string name="pref_layout_dropdown_desc">Choose which controls appear directly in the main dropdown list. Unselected items stay neatly tucked inside More ▸.</string>
     <string name="pref_layout_dropdown_reset">Reset dropdown defaults</string>
+    <string name="pref_layout_dropdown_show_more">Show More button</string>
+    <string name="pref_layout_dropdown_show_more_desc">When off, items left out of the main list are hidden from the sheet.</string>
     <string name="pref_layout_preset_minimal">Minimal</string>
     <string name="pref_layout_preset_minimal_sub">Floating pill, clean bar, strip off</string>
     <string name="pref_layout_preset_thumb_first">Thumb-First</string>

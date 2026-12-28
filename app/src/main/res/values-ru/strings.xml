@@ -1215,6 +1215,8 @@
     <string name="pref_layout_studio_show_quick_strip">Показывать панель быстрых действий</string>
     <string name="pref_layout_dropdown_desc">Выберите элементы управления, отображаемые сразу в основном выпадающем списке. Остальные остаются в разделе Ещё ▸.</string>
     <string name="pref_layout_dropdown_reset">Сбросить меню по умолчанию</string>
+    <string name="pref_layout_dropdown_show_more">Показывать кнопку «Ещё»</string>
+    <string name="pref_layout_dropdown_show_more_desc">Когда выключено, элементы вне основного списка скрыты из меню.</string>
     <string name="pref_layout_preset_minimal">Минимал</string>
     <string name="pref_layout_preset_minimal_sub">Плавающая капсула, чистая панель, без ленты</string>
     <string name="pref_layout_preset_thumb_first">Под палец</string>

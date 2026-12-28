@@ -52,6 +52,45 @@ class PlayerLayoutPreferencesTest {
     }
 
     @Test
+    fun `orderedDropdownMainItems renders in canonical order regardless of stored tap-history order`() {
+        // The stored string is tap history (newly enabled chips append at
+        // the end), so a raw "repeat,audio,decoder" must still render in
+        // the same order the Dropdown editor lists its chips.
+        assertEquals(
+            listOf("audio", "decoder", "repeat"),
+            orderedDropdownMainItems("repeat,audio,decoder"),
+        )
+        assertEquals(
+            listOf("audio", "subtitles", "speed", "aspect", "decoder", "sleep", "music_settings"),
+            orderedDropdownMainItems(DEFAULT_DROPDOWN_MAIN_ITEMS),
+        )
+        assertEquals(
+            DEFAULT_DROPDOWN_MAIN_ITEMS.split(","),
+            orderedDropdownMainItems("music_settings,sleep,decoder,aspect,speed,subtitles,audio"),
+        )
+    }
+
+    @Test
+    fun `orderedDropdownMoreItems is the canonical-ordered complement of the main list`() {
+        val main = orderedDropdownMainItems("repeat,audio,decoder")
+        val more = orderedDropdownMoreItems("repeat,audio,decoder")
+        assertEquals(listOf("subtitles", "speed", "aspect", "sleep"), more.take(4))
+        assertTrue("repeat" !in more && "audio" !in more && "decoder" !in more)
+        // Together the two pages partition every dropdown item exactly once,
+        // so the sheet list is stable and nothing is lost or duplicated.
+        assertEquals(
+            PLAYER_DROPDOWN_ITEM_IDS.sorted(),
+            (main + more).sorted(),
+        )
+        assertEquals((main + more).size, (main + more).distinct().size)
+    }
+
+    @Test
+    fun `playerDropdownShowMore defaults to on so the More footer keeps working`() {
+        assertTrue(AppSettings().playerDropdownShowMore)
+    }
+
+    @Test
     fun `migrateLegacyDropdownMainItems upgrades legacy 6-item default once and respects user edits`() {
         assertEquals(
             DEFAULT_DROPDOWN_MAIN_ITEMS,

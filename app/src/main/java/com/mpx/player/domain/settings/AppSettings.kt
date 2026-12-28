@@ -232,6 +232,10 @@ data class AppSettings(
     val playerBottomLeftSlots: String = DEFAULT_BOTTOM_LEFT_SLOTS,
     val playerBottomRightSlots: String = DEFAULT_BOTTOM_RIGHT_SLOTS,
     val playerDropdownMainItems: String = DEFAULT_DROPDOWN_MAIN_ITEMS,
+    // Issue #665: the More ▸ footer row at the bottom of the Level-1
+    // dropdown. On by default (the old behaviour); turning it off hides
+    // the row, and items not promoted to Level 1 stay out of the sheet.
+    val playerDropdownShowMore: Boolean = true,
     val playerSeekBarPosition: String = PlayerSeekBarPosition.ABOVE_CONTROLS.id,
     val playerControlsBackdrop: String = PlayerControlsBackdrop.MINIMAL.id,
     val controlsAutoHideSeconds: Int = 3, // 2, 3, 5, or 0 (manual)

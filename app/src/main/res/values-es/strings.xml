@@ -1215,6 +1215,8 @@
     <string name="pref_layout_studio_show_quick_strip">Mostrar barra de acciones rápidas</string>
     <string name="pref_layout_dropdown_desc">Elige qué controles aparecen directamente en la lista desplegable principal. Los elementos sin marcar quedan guardados en Más ▸.</string>
     <string name="pref_layout_dropdown_reset">Restablecer desplegable</string>
+    <string name="pref_layout_dropdown_show_more">Mostrar el botón Más</string>
+    <string name="pref_layout_dropdown_show_more_desc">Si está desactivado, los elementos fuera de la lista principal se ocultan del menú.</string>
     <string name="pref_layout_preset_minimal">Minimal</string>
     <string name="pref_layout_preset_minimal_sub">Cápsula flotante, barra limpia, sin franja</string>
     <string name="pref_layout_preset_thumb_first">Pulgar primero</string>
