@@ -417,8 +417,16 @@ internal fun usbDisplayTitle(displayName: String): String =
  */
 internal fun usbFolderDisplayName(parentDocumentUri: String): String {
     val decoded = percentDecode(parentDocumentUri.substringAfterLast('/'))
-    val last = decoded.substringAfterLast('/').trim()
-    return if (last.isBlank() || last.endsWith(":")) USB_FALLBACK_NAME else last
+    // Document ids are `volumeId:relative/path`: the volume separator is
+    // the FIRST ':' and the path separator is '/'. A top-level folder
+    // decodes to `1234-ABCD:Music` — no '/' — so splitting on '/' alone
+    // returned the volume prefix with it. Strip the volume prefix first,
+    // then take the last path component. Only the first ':' is stripped,
+    // so a ':' inside a folder name survives; the tree root's id ends
+    // with ':' and leaves an empty path, which shows as "USB".
+    val relativePath = decoded.substringAfter(':', decoded)
+    val last = relativePath.substringAfterLast('/').trim()
+    return if (last.isBlank()) USB_FALLBACK_NAME else last
 }
 
 /**
