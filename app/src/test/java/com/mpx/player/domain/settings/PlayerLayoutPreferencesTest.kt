@@ -91,6 +91,19 @@ class PlayerLayoutPreferencesTest {
     }
 
     @Test
+    fun `media info stays reachable from the 3-dots menu after the Now Playing info button is gone`() {
+        // The music Now Playing top bar has no info button: its tap opened the
+        // MediaInfo sheet page and its long-press opened the sheet itself,
+        // both already in the 3-dots menu. If media_info ever drops out of
+        // the dropdown items, media info becomes unreachable from Now Playing.
+        assertTrue("media_info" in PLAYER_DROPDOWN_ITEM_IDS)
+        val defaults = AppSettings()
+        val main = orderedDropdownMainItems(defaults.playerDropdownMainItems)
+        val more = orderedDropdownMoreItems(defaults.playerDropdownMainItems)
+        assertEquals(1, (main + more).count { it == "media_info" })
+    }
+
+    @Test
     fun `migrateLegacyDropdownMainItems upgrades legacy 6-item default once and respects user edits`() {
         assertEquals(
             DEFAULT_DROPDOWN_MAIN_ITEMS,

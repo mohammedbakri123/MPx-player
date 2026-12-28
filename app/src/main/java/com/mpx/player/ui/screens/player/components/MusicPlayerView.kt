@@ -11,8 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -30,14 +28,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -69,7 +64,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -533,7 +527,6 @@ fun MusicPlayerView(
             ) {
                 MusicTopActionBar(
                     onClose = onClose,
-                    onOpenInfo = { onOpenSheet(PlaybackSheetPage.MediaInfo) },
                     onOpenSettings = { onOpenSheet(PlaybackSheetPage.Main) },
                 )
 
@@ -615,13 +608,12 @@ fun MusicPlayerView(
 
 /**
  * Minimal mpvRx-style top bar: collapse chevron left, centered "Now Playing",
- * info icon right (tap = media info, long-press = playback settings).
+ * 3-dots menu right. Media info lives in the 3-dots menu, so there is no
+ * separate info button here.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MusicTopActionBar(
     onClose: () -> Unit,
-    onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     Row(
@@ -643,7 +635,6 @@ private fun MusicTopActionBar(
                 modifier = Modifier.size(28.dp),
             )
         }
-        Spacer(Modifier.width(44.dp))
 
         Box(
             modifier = Modifier.weight(1f),
@@ -657,28 +648,6 @@ private fun MusicTopActionBar(
                 ),
                 color = MpxTheme.colors.textPrimary,
                 maxLines = 1,
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .mpxFocusHighlight(CircleShape)
-                .combinedClickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.music_info_cd),
-                    onClick = onOpenInfo,
-                    onLongClickLabel = stringResource(R.string.player_cd_more),
-                    onLongClick = onOpenSettings,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = stringResource(R.string.music_info_cd),
-                tint = MpxTheme.colors.textPrimary,
-                modifier = Modifier.size(22.dp),
             )
         }
 
