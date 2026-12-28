@@ -48,7 +48,11 @@ internal fun visibleMusicTabs(settings: AppSettings): List<MusicTab> {
     return list
 }
 
-internal fun AudioTrack.selectionKey(): String = id.ifBlank { path }
+// SD-card support: the selection key is the volume-scoped [AudioTrack.stableKey],
+// never the bare MediaStore row id — `_ID` repeats across volumes, so an
+// internal track and an SD-card track can share one id and selecting one
+// would select the other.
+internal fun AudioTrack.selectionKey(): String = stableKey
 internal fun AudioAlbum.selectionKey(): String = id.ifBlank { title }
 internal fun AudioArtist.selectionKey(): String = id.ifBlank { name }
 internal fun Playlist.selectionKey(): String = id.ifBlank { title }
@@ -56,7 +60,7 @@ internal fun AudioFolder.selectionKey(): String = id.ifBlank { path }
 
 internal fun AudioTrack.toFavouriteItem(): FavouriteItem =
     FavouriteItem(
-        mediaId = id,
+        mediaId = stableKey,
         title = title,
         subtitle = "$artist • $album",
         mediaUri = path,
@@ -68,7 +72,7 @@ internal fun AudioTrack.toPlaylistItem(playlistId: Long): PlaylistItem =
     PlaylistItem(
         playlistId = playlistId,
         mediaUri = path,
-        mediaId = id,
+        mediaId = stableKey,
         title = title,
         subtitle = "$artist • $album",
         isVideo = false,
@@ -77,7 +81,7 @@ internal fun AudioTrack.toPlaylistItem(playlistId: Long): PlaylistItem =
 
 internal fun AudioTrack.toPlayableMedia(): PlayableMedia =
     PlayableMedia(
-        id = id,
+        id = stableKey,
         title = title,
         subtitle = "$artist • $album",
         uri = contentUri.ifBlank { path },

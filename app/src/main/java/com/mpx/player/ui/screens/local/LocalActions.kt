@@ -133,7 +133,7 @@ class LocalActions(
             } else {
                 listOf(video)
             }
-            val startIndex = vids.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
+            val startIndex = vids.indexOfFirst { it.stableKey == video.stableKey }.coerceAtLeast(0)
             withContext(Dispatchers.Main) {
                 playbackCoordinator?.playVideoFiles(vids, startIndex)
                 onOpenPlayer()
@@ -277,8 +277,8 @@ class LocalActions(
                 }
                 val vids = if (scanned.isNotEmpty()) scanned else listOf(first)
                 val all = (vids + viewModel.videosInFolders(folders))
-                    .distinctBy { it.id.ifBlank { it.path } }
-                val startIndex = all.indexOfFirst { it.id == first.id }.coerceAtLeast(0)
+                    .distinctBy { it.stableKey }
+                val startIndex = all.indexOfFirst { it.stableKey == first.stableKey }.coerceAtLeast(0)
                 withContext(Dispatchers.Main) {
                     playbackCoordinator?.playVideoFiles(all, startIndex)
                     onOpenPlayer()

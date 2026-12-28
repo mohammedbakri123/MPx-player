@@ -14,6 +14,15 @@ data class VideoFile(
     // thumbnails, favourite identity and subtitle-sibling lookup still
     // use it. Blank when the row has no _ID (callers fall back to [path]).
     val contentUri: String = "",
+    /**
+     * Volume-scoped stable identity for this row (see [mediaStableKey]):
+     * the volume-qualified content:// URI when present, else the
+     * filesystem path, else the bare MediaStore row id. Use this — never
+     * the bare [id] — for list keys, selection, queue identity and
+     * playlist/favourite matching: `_ID` repeats across volumes, so an
+     * SD-card video and an internal video can share one [id].
+     */
+    val stableKey: String get() = mediaStableKey(contentUri, path, id),
     val durationMs: Long = 0L,
     val sizeBytes: Long = 0L,
     val dateModified: Long = 0L,

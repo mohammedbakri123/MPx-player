@@ -311,7 +311,7 @@ fun MusicCollectionDetailView(
 
         itemsIndexed(
             items = tracks,
-            key = { index, track -> track.id.ifBlank { "${track.path}_$index" } },
+            key = { index, track -> track.stableKey.ifBlank { "track_$index" } },
             contentType = { _, _ -> "detail_track_row" },
         ) { index, track ->
             AudioTrackRow(

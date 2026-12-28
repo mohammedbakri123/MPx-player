@@ -194,7 +194,7 @@ fun MusicDialogs(
                             .clip(MpxShapes.small)
                             .clickable {
                                 onDismissTrackOptions()
-                                val idx = sortedTracks.indexOfFirst { it.id == targetTrack.id }.coerceAtLeast(0)
+                                val idx = sortedTracks.indexOfFirst { it.stableKey == targetTrack.stableKey }.coerceAtLeast(0)
                                 playbackCoordinator?.playAudioQueue(sortedTracks, startIndex = idx)
                                 onOpenPlayer()
                             }
@@ -216,7 +216,7 @@ fun MusicDialogs(
                                     val added = viewModel.toggleFavourite(
                                         FavouriteItem(
                                             mediaUri = targetTrack.path,
-                                            mediaId = targetTrack.id,
+                                            mediaId = targetTrack.stableKey,
                                             title = targetTrack.title,
                                             subtitle = "${targetTrack.artist} • ${targetTrack.album}",
                                             isVideo = false,

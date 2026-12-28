@@ -175,10 +175,10 @@ fun LocalFolderContent(
                         }
                         itemsIndexed(
                             items = filteredFolderVideos,
-                            key = { _, video -> "video:${video.id.ifBlank { video.path }}" },
+                            key = { _, video -> "video:${video.stableKey}" },
                             contentType = { _, _ -> "video_item_row" },
                         ) { index, video ->
-                            val videoKey = video.id.ifBlank { video.path }
+                            val videoKey = video.stableKey
                             VideoItemRow(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,
@@ -256,10 +256,10 @@ fun LocalFolderContent(
                         }
                         itemsIndexed(
                             items = filteredFolderVideos,
-                            key = { _, video -> "video:${video.id.ifBlank { video.path }}" },
+                            key = { _, video -> "video:${video.stableKey}" },
                             contentType = { _, _ -> "video_item_grid" },
                         ) { index, video ->
-                            val videoKey = video.id.ifBlank { video.path }
+                            val videoKey = video.stableKey
                             VideoItemGridCard(
                                 video = video,
                                 showThumbnails = appSettings.showThumbnails,

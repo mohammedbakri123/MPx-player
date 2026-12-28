@@ -540,7 +540,7 @@ class LocalViewModel(
         inSearchPage: Boolean,
     ): List<VideoFile> =
         selectionVideosCombined(currentFolder, inSearchPage)
-            .distinctBy { it.id.ifBlank { it.path } }
+            .distinctBy { it.stableKey }
 
     // The #233 combine without dedup; the callers dedup the way
     // their identity needs (id-or-path for play / add, path for
