@@ -582,6 +582,13 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         settingFields = setOf("showAllFolders"),
     ),
     SettingsSearchEntry(
+        titleRes = R.string.list_usb_title,
+        subtitleRes = R.string.list_usb_desc,
+        keywords = "usb,otg,flash,drive,external,storage,removable,usb drive",
+        targetCategory = SettingsDestination.LIST,
+        settingFields = setOf("usbStorageUri"),
+    ),
+    SettingsSearchEntry(
         titleRes = R.string.list_file_view,
         subtitleRes = R.string.list_file_view_desc,
         keywords = "file,view,flat,list,folders,group",

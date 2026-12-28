@@ -44,6 +44,15 @@ class SettingsViewModel(
         _settings.value = settings
     }
 
+    /**
+     * USB OTG: the picked drive changed — drop the cached media scan
+     * so the Local and Music tabs rescan (and pick the drive up, or
+     * drop it) on their next load instead of showing the stale list.
+     */
+    fun invalidateMediaCache() {
+        mediaRepository.invalidateCache()
+    }
+
     fun activeLanguage(externalLanguage: String): String =
         externalLanguage.ifBlank { _settings.value.appLanguage }
 

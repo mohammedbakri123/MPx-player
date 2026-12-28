@@ -1,6 +1,9 @@
 package com.mpx.player.ui.screens.settings
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,11 +58,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.mpx.player.BuildConfig
 import com.mpx.player.R
+import com.mpx.player.data.repository.releaseUsbTreePermission
 import com.mpx.player.domain.model.SettingCategory
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.playback.PlaybackService
+import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.screens.settings.categories.AboutCategorySection
 import com.mpx.player.ui.screens.settings.categories.AdvancedCategorySection
 import com.mpx.player.ui.screens.settings.categories.AppearanceCategorySection
@@ -88,6 +94,10 @@ fun SettingsScreen(
     onOpenAppIconSettings: (() -> Unit)? = null,
     onOpenAdvancedSettings: (() -> Unit)? = null,
     onOpenAboutBeta: (() -> Unit)? = null,
+    // USB OTG storage: the drive-root picker lives on the Activity (see
+    // MainActivity) — the List section only supplies the callback below.
+    usbFolderLauncher: ActivityResultLauncher<Uri?>? = null,
+    usbFolderHandler: ActivityResultHandler<Uri?>? = null,
     currentLanguage: String = "system",
     onLanguageChanged: ((String) -> Unit)? = null,
     onThemeChanged: ((String) -> Unit)? = null,
@@ -162,6 +172,31 @@ fun SettingsScreen(
             val decMode = DecoderMode.values().find { it.label == next.decoderMode } ?: DecoderMode.HW
             playbackCoordinator.setDecoderMode(decMode)
         }
+    }
+
+    // USB OTG storage: the picker result — persist the read grant and
+    // the tree URI, then drop the cached scan so Local picks the drive
+    // up on its next refresh. Read-only: MPx never writes to the drive.
+    SideEffect {
+        usbFolderHandler?.callback = { uri: Uri? ->
+            if (uri != null) {
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                } catch (_: Exception) {
+                }
+                update(settings.copy(usbStorageUri = uri.toString()), commit = true)
+                viewModel.invalidateMediaCache()
+            }
+        }
+    }
+
+    fun removeUsbStorage() {
+        releaseUsbTreePermission(context, settings.usbStorageUri)
+        update(settings.copy(usbStorageUri = ""), commit = true)
+        viewModel.invalidateMediaCache()
     }
 
     fun stopBackgroundPlayback() {
@@ -367,6 +402,8 @@ fun SettingsScreen(
                                         settings = settings,
                                         onUpdate = ::update,
                                         onOpenFoldersBlacklist = { showFoldersBlacklist = true },
+                                        usbFolderLauncher = usbFolderLauncher,
+                                        onRemoveUsbStorage = ::removeUsbStorage,
                                     )
                                     SettingsDestination.PLAYER -> PlayerCategorySection(
                                         settings = settings,

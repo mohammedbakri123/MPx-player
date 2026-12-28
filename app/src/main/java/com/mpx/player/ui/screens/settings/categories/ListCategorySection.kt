@@ -1,21 +1,30 @@
 package com.mpx.player.ui.screens.settings.categories
 
+import android.net.Uri
+import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.playback.engine.MpvConfigSync
 import com.mpx.player.ui.screens.local.MX_SORT_FIELDS
 import com.mpx.player.ui.screens.local.SortAdvancedOptionsSection
 import com.mpx.player.ui.screens.local.SortByAndDirectionSection
@@ -31,12 +40,18 @@ import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
 import com.mpx.player.ui.screens.settings.components.SettingsNavigationRow
 import com.mpx.player.ui.screens.settings.components.SettingsSubheader
 import com.mpx.player.ui.screens.settings.components.ToggleRow
+import com.mpx.player.ui.theme.MpxTheme
+import com.mpx.player.ui.theme.mpxFocusHighlight
 
 @Composable
 fun ListCategorySection(
     settings: AppSettings,
     onUpdate: (AppSettings, Boolean) -> Unit,
     onOpenFoldersBlacklist: () -> Unit,
+    // USB OTG storage: the Activity-owned folder picker, and removal
+    // (handled by SettingsScreen, which owns the settings + cache).
+    usbFolderLauncher: ActivityResultLauncher<Uri?>? = null,
+    onRemoveUsbStorage: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val localViewMode = if (settings.localViewMode.equals("GRID", ignoreCase = true)) {
@@ -70,6 +85,49 @@ fun ListCategorySection(
                 subtitle = stringResource(R.string.pref_folders_summary),
                 icon = Icons.Filled.Folder,
                 onClick = onOpenFoldersBlacklist,
+            )
+        }
+
+        // USB OTG storage: the drive root is picked through the system
+        // folder picker (MediaStore does not index USB drives, so there
+        // is nothing to scan until the user grants a tree). The subtitle
+        // shows the picked drive's name; a null display name with a
+        // stored URI means the grant is gone — tap to pick it again.
+        // The display-name query runs once per picked URI, not per
+        // recomposition (same shared helper as the mpv config folder).
+        Spacer(Modifier.height(14.dp))
+        SettingsGroupCard {
+            val context = LocalContext.current
+            val usbDisplayName = remember(settings.usbStorageUri) {
+                if (settings.usbStorageUri.isBlank()) {
+                    null
+                } else {
+                    MpvConfigSync.folderDisplayName(context, settings.usbStorageUri)
+                }
+            }
+            val usbSubtitle = when {
+                settings.usbStorageUri.isBlank() -> stringResource(R.string.list_usb_none)
+                usbDisplayName != null -> usbDisplayName
+                else -> stringResource(R.string.list_usb_revoked)
+            }
+            SettingsNavigationRow(
+                title = stringResource(R.string.list_usb_title),
+                subtitle = usbSubtitle,
+                icon = Icons.Filled.Usb,
+                onClick = { usbFolderLauncher?.launch(null) },
+                trailing = {
+                    IconButton(
+                        onClick = { onRemoveUsbStorage?.invoke() },
+                        enabled = settings.usbStorageUri.isNotBlank(),
+                        modifier = Modifier.mpxFocusHighlight(CircleShape),
+                    ) {
+                        Icon(
+                            Icons.Filled.Clear,
+                            contentDescription = stringResource(R.string.list_usb_remove),
+                            tint = MpxTheme.colors.textSecondary,
+                        )
+                    }
+                },
             )
         }
 

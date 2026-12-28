@@ -176,6 +176,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             hiddenPlayerTransportIds = prefs.getString("player_transport_layout_hidden", "") ?: "",
             doubleTapSeekSeconds = prefs.getInt("double_tap_seek_seconds", 10),
             holdForMultipleSpeed = prefs.getFloat("hold_for_multiple_speed", 2.0f),
+            // USB OTG (SAF tree root picked in Settings > List).
+            usbStorageUri = prefs.getString("usb_storage_uri", "") ?: "",
             // Issue #430-433: Advanced settings (mpvEx parity).
             mpvConfStorageUri = prefs.getString("mpv_conf_storage_uri", "") ?: "",
             mpvConf = if (prefs.contains("mpv_conf")) (prefs.getString("mpv_conf", "") ?: "") else DEFAULT_MPV_CONF,
@@ -364,6 +366,8 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("player_transport_layout_hidden", settings.hiddenPlayerTransportIds)
             .putInt("double_tap_seek_seconds", settings.doubleTapSeekSeconds)
             .putFloat("hold_for_multiple_speed", settings.holdForMultipleSpeed)
+            // USB OTG (SAF tree root picked in Settings > List).
+            .putString("usb_storage_uri", settings.usbStorageUri)
             // Issue #430-433: Advanced settings (mpvEx parity).
             .putString("mpv_conf_storage_uri", settings.mpvConfStorageUri)
             .putString("mpv_conf", settings.mpvConf)

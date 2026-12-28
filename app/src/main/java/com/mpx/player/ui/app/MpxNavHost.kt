@@ -199,6 +199,8 @@ internal fun MpxNavGraph(
                     onOpenAppIconSettings = { navController.navigate(Screen.AppIconSettings.route) },
                     onOpenAdvancedSettings = { navController.navigate(Screen.AdvancedSettings.route) },
                     onOpenAboutBeta = { navController.navigate(Screen.AboutBeta.route) },
+                    usbFolderLauncher = launchers.usbFolderLauncher,
+                    usbFolderHandler = launchers.usbFolderHandler,
                     currentLanguage = currentLanguage,
                     onLanguageChanged = appearanceCallbacks.onLanguageChanged,
                     onThemeChanged = appearanceCallbacks.onThemeChanged,

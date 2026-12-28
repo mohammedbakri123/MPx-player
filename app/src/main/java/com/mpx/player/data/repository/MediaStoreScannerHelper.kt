@@ -19,8 +19,12 @@ import java.io.File
  *
  * Invariants:
  * - Multi-volume resolution: inspects [MediaStore.getExternalVolumeNames] on API 29+ and
- *   [android.os.storage.StorageManager.getStorageVolumes] on API 30+ to discover internal,
- *   removable SD card, and USB OTG volumes.
+ *   [android.os.storage.StorageManager.getStorageVolumes] on API 30+ to discover internal
+ *   and removable SD-card volumes. A USB OTG drive appears here ONLY when
+ *   the system media scanner indexes it — on most devices it does not,
+ *   so an unindexed USB drive has no MediaStore volume at all and is
+ *   scanned through the user-picked SAF tree instead ([UsbStorageScanner]);
+ *   the "USB OTG" the older docs claimed here was the indexed case only.
  * - Scoped-storage filtering: filters dot-prefixed hidden files and Android system cache directories
  *   (`/Android/data`, `/Android/obb`) in Kotlin due to storage access framework path virtualization.
  */
@@ -31,7 +35,10 @@ internal class MediaStoreScannerHelper(
     /**
      * Resolves all active external storage volume names available on the device.
      * On Android 10+ (API 29+), includes [MediaStore.VOLUME_EXTERNAL_PRIMARY] and
-     * unique volume UUIDs of mounted removable SD cards or USB OTG drives.
+     * unique volume UUIDs of mounted removable SD cards — and of a USB OTG
+     * drive ONLY when the system media scanner indexes it (most ROMs do
+     * not index USB volumes, so an unindexed drive is absent here and is
+     * scanned through the SAF tree in [UsbStorageScanner] instead).
      * On Android 11+ (API 30+), also inspects [StorageManager.getStorageVolumes]
      * to guarantee all mounted volumes known to the system are covered.
      */
