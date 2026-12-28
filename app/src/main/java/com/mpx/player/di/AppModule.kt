@@ -1,6 +1,7 @@
 package com.mpx.player.di
 
 import com.mpx.player.data.local.db.MpxDatabase
+import com.mpx.player.data.repository.MediaFileActions
 import com.mpx.player.data.repository.MediaStoreRepository
 import com.mpx.player.data.repository.RoomMediaPersistenceRepository
 import com.mpx.player.data.settings.SharedPrefsAppSettingsRepository
@@ -30,6 +31,8 @@ val appModule = module {
     single<MediaPersistenceRepository> {
         RoomMediaPersistenceRepository(get(), androidContext())
     }
+
+    single { MediaFileActions(androidContext(), get(), get()) }
 
     single<AppSettingsRepository> { SharedPrefsAppSettingsRepository(androidContext()) }
 }

@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
@@ -113,6 +116,9 @@ fun VideoItemRow(
     onToggleFavourite: () -> Unit = {},
     onPlayInMusicPlayer: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
+    onMove: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     isSelectionMode: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -297,69 +303,14 @@ fun VideoItemRow(
             }
         }
 
-        if (!isSelectionMode && !isSelected && (onPlayInMusicPlayer != null || onAddToPlaylist != null)) {
-            var menuExpanded by remember { mutableStateOf(false) }
-            Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.mpxFocusHighlight(CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.cd_more_options),
-                        tint = MpxTheme.colors.textSecondary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    containerColor = MpxTheme.colors.surfaceElevated,
-                ) {
-                    if (onPlayInMusicPlayer != null) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.action_play_in_music_player),
-                                    color = MpxTheme.colors.textPrimary,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.MusicNote,
-                                    contentDescription = null,
-                                    tint = MpxTheme.colors.primary,
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onPlayInMusicPlayer()
-                            },
-                        )
-                    }
-                    if (onAddToPlaylist != null) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.music_menu_add_to_playlist),
-                                    color = MpxTheme.colors.textPrimary,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                    contentDescription = null,
-                                    tint = MpxTheme.colors.textSecondary,
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onAddToPlaylist()
-                            },
-                        )
-                    }
-                }
-            }
+        if (!isSelectionMode && !isSelected) {
+            VideoItemOverflowMenu(
+                onPlayInMusicPlayer = onPlayInMusicPlayer,
+                onAddToPlaylist = onAddToPlaylist,
+                onRename = onRename,
+                onMove = onMove,
+                onDelete = onDelete,
+            )
         }
 
     }
@@ -385,6 +336,11 @@ fun VideoItemGridCard(
     showFullName: Boolean = false,
     onClick: () -> Unit,
     onToggleFavourite: () -> Unit = {},
+    onPlayInMusicPlayer: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
+    onMove: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val (decodeW, decodeH) = gridDecodeDimensions(thumbnailSize, gridColumns)
@@ -555,6 +511,166 @@ fun VideoItemGridCard(
                         maxLines = 1,
                     )
                 }
+                Spacer(Modifier.weight(1f))
+                if (!isSelected) {
+                    VideoItemOverflowMenu(
+                        onPlayInMusicPlayer = onPlayInMusicPlayer,
+                        onAddToPlaylist = onAddToPlaylist,
+                        onRename = onRename,
+                        onMove = onMove,
+                        onDelete = onDelete,
+                        compact = true,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The video item overflow menu, shared by the list row and the grid
+ * card: play-in-music-player and add-to-playlist first, then the file
+ * actions — rename, move, delete — which act on the actual file.
+ * Hidden entirely when no action is wired (e.g. a read-only list).
+ */
+@Composable
+private fun VideoItemOverflowMenu(
+    onPlayInMusicPlayer: (() -> Unit)?,
+    onAddToPlaylist: (() -> Unit)?,
+    onRename: (() -> Unit)?,
+    onMove: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    compact: Boolean = false,
+) {
+    if (onPlayInMusicPlayer == null && onAddToPlaylist == null &&
+        onRename == null && onMove == null && onDelete == null
+    ) {
+        return
+    }
+    var menuExpanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { menuExpanded = true },
+            modifier = Modifier
+                .then(if (compact) Modifier.size(32.dp) else Modifier)
+                .mpxFocusHighlight(CircleShape),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.cd_more_options),
+                tint = MpxTheme.colors.textSecondary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+            containerColor = MpxTheme.colors.surfaceElevated,
+        ) {
+            if (onPlayInMusicPlayer != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.action_play_in_music_player),
+                            color = MpxTheme.colors.textPrimary,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.MusicNote,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.primary,
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onPlayInMusicPlayer()
+                    },
+                )
+            }
+            if (onAddToPlaylist != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.music_menu_add_to_playlist),
+                            color = MpxTheme.colors.textPrimary,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.textSecondary,
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onAddToPlaylist()
+                    },
+                )
+            }
+            if (onRename != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.file_action_rename),
+                            color = MpxTheme.colors.textPrimary,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.textSecondary,
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onRename()
+                    },
+                )
+            }
+            if (onMove != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.file_action_move),
+                            color = MpxTheme.colors.textPrimary,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.DriveFileMove,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.textSecondary,
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onMove()
+                    },
+                )
+            }
+            if (onDelete != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.file_action_delete),
+                            color = MpxTheme.colors.textPrimary,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = null,
+                            tint = MpxTheme.colors.textSecondary,
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onDelete()
+                    },
+                )
             }
         }
     }

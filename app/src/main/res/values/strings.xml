@@ -1605,4 +1605,30 @@
     <string name="pref_layout_dropdown_tutorial">Tutorial</string>
     <string name="action_play_in_music_player">Play in music player</string>
     <string name="multiselect_play_in_music_player">Music player</string>
+
+    <!-- File actions: move / delete / rename a media file in the library -->
+    <string name="file_action_rename">Rename</string>
+    <string name="file_action_move">Move</string>
+    <string name="file_action_delete">Delete</string>
+    <string name="file_delete_title">Delete file?</string>
+    <string name="file_delete_message">“%1$s” will be permanently deleted.</string>
+    <string name="file_delete_message_count">%1$d files will be permanently deleted.</string>
+    <string name="file_rename_title">Rename file</string>
+    <string name="file_rename_label">File name</string>
+    <string name="file_rename_hint_extension">The extension is kept unless you change it.</string>
+    <string name="file_move_title">Move “%1$s” to…</string>
+    <string name="file_move_empty">No other folders on this storage.</string>
+    <string name="file_deleted">File deleted</string>
+    <string name="file_deleted_count">%1$d files deleted</string>
+    <string name="file_renamed">File renamed</string>
+    <string name="file_moved">File moved</string>
+    <string name="file_action_cancelled">Cancelled — nothing was changed.</string>
+    <string name="file_error_not_found">File not found — it may already be gone.</string>
+    <string name="file_error_permission">MPx doesn’t have permission to change this file.</string>
+    <string name="file_error_usb_write_grant">The USB drive was added read-only. Remove it in Settings and pick it again to allow changes.</string>
+    <string name="file_error_cross_volume">Can’t move files between different storage volumes.</string>
+    <string name="file_error_name_exists">A file with that name already exists here.</string>
+    <string name="file_error_invalid_name">That file name isn’t valid.</string>
+    <string name="file_error_generic">Couldn’t change the file.</string>
+    <string name="multiselect_delete">Delete</string>
 </resources>

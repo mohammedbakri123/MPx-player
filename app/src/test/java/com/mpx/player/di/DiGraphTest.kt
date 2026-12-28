@@ -7,6 +7,7 @@ import com.mpx.player.data.local.dao.PlaybackHistoryDao
 import com.mpx.player.data.local.dao.PlaybackResumeDao
 import com.mpx.player.data.local.dao.PlaylistDao
 import com.mpx.player.data.local.db.MpxDatabase
+import com.mpx.player.data.repository.MediaFileActions
 import com.mpx.player.domain.model.AudioAlbum
 import com.mpx.player.domain.model.AudioArtist
 import com.mpx.player.domain.model.AudioFolder
@@ -150,6 +151,7 @@ class DiGraphTest {
             MpxDatabase::class,
             MediaRepository::class,
             MediaPersistenceRepository::class,
+            MediaFileActions::class,
             AppSettingsRepository::class,
         )
 

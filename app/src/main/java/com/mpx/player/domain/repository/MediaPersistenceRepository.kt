@@ -58,6 +58,8 @@ interface MediaPersistenceRepository {
     suspend fun addItemToPlaylist(item: PlaylistItem): Long
     suspend fun removeItemFromPlaylist(playlistItemId: Long)
     suspend fun removeMediaFromPlaylist(playlistId: Long, mediaUri: String)
+    /** File actions: deleting a file drops its items from every playlist at once. */
+    suspend fun removeMediaFromAllPlaylists(mediaUri: String)
     suspend fun clearPlaylistItems(playlistId: Long)
 
     // --- Resume Positions ---

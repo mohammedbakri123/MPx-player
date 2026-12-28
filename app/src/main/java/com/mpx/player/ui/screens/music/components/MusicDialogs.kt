@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
@@ -65,6 +68,9 @@ fun MusicDialogs(
     showCreatePlaylistDialog: Boolean,
     trackForOptions: AudioTrack?,
     onDismissTrackOptions: () -> Unit,
+    onRenameTrack: ((AudioTrack) -> Unit)? = null,
+    onMoveTrack: ((AudioTrack) -> Unit)? = null,
+    onDeleteTrack: ((AudioTrack) -> Unit)? = null,
     sortedTracks: List<AudioTrack>,
     selectedCustomPlaylist: CustomPlaylist?,
     onDismissCustomPlaylist: () -> Unit,
@@ -253,6 +259,62 @@ fun MusicDialogs(
                         Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, tint = MpxTheme.colors.primary)
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.music_menu_add_to_playlist), color = MpxTheme.colors.textPrimary)
+                    }
+
+                    // File actions: rename / move / delete the actual
+                    // audio file, not just its playlist rows.
+                    if (onRenameTrack != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MpxShapes.small)
+                                .clickable {
+                                    onDismissTrackOptions()
+                                    onRenameTrack(targetTrack)
+                                }
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = null, tint = MpxTheme.colors.textSecondary)
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(R.string.file_action_rename), color = MpxTheme.colors.textPrimary)
+                        }
+                    }
+
+                    if (onMoveTrack != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MpxShapes.small)
+                                .clickable {
+                                    onDismissTrackOptions()
+                                    onMoveTrack(targetTrack)
+                                }
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.DriveFileMove, contentDescription = null, tint = MpxTheme.colors.textSecondary)
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(R.string.file_action_move), color = MpxTheme.colors.textPrimary)
+                        }
+                    }
+
+                    if (onDeleteTrack != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MpxShapes.small)
+                                .clickable {
+                                    onDismissTrackOptions()
+                                    onDeleteTrack(targetTrack)
+                                }
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.Delete, contentDescription = null, tint = MpxTheme.colors.textSecondary)
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(R.string.file_action_delete), color = MpxTheme.colors.textPrimary)
+                        }
                     }
                 }
             },

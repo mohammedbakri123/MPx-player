@@ -174,9 +174,15 @@ internal fun MusicScreenBottomBarHost(
     isArtistSelectionMode: Boolean,
     isFolderSelectionMode: Boolean,
     actions: MusicSelectionActions,
+    onDeleteSelection: (() -> Unit)? = null,
 ) {
     if (!isAnySelectionMode || hasActiveDetail) return
+    // Delete is offered only when the selection is tracks (see
+    // MusicSelectionBottomBar): a collection selection never deletes files.
+    val isTrackSelectionMode = !isPlaylistSelectionMode && !isAlbumSelectionMode &&
+        !isArtistSelectionMode && !isFolderSelectionMode
     MusicSelectionBottomBar(
+        onDelete = if (isTrackSelectionMode) onDeleteSelection else null,
         onPlay = {
             when {
                 isPlaylistSelectionMode -> actions.playPlaylistSelection()

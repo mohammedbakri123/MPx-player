@@ -70,6 +70,11 @@ interface PlaylistDao {
     @Query("DELETE FROM playlist_items WHERE playlistId = :playlistId AND mediaUri = :mediaUri")
     suspend fun removeMediaFromPlaylist(playlistId: Long, mediaUri: String): Int
 
+    // File actions: deleting a file drops its items from every custom
+    // playlist at once, instead of one playlist at a time.
+    @Query("DELETE FROM playlist_items WHERE mediaUri = :mediaUri")
+    suspend fun removeMediaFromAllPlaylists(mediaUri: String): Int
+
     @Query("DELETE FROM playlist_items WHERE playlistId = :playlistId")
     suspend fun clearPlaylistItems(playlistId: Long): Int
 

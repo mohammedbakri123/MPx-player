@@ -31,12 +31,15 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
+import com.mpx.player.data.repository.MediaFileActions
+import com.mpx.player.data.repository.mediaFileRef
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.network.ExtractedYouTubeMedia
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.components.YouTubeQualityPickerDialog
+import com.mpx.player.ui.screens.local.components.FileActionHandlerHost
 import com.mpx.player.ui.screens.local.components.LocalDialogs
 import com.mpx.player.ui.screens.local.components.LocalFolderContent
 import com.mpx.player.ui.screens.local.components.LocalOpenLinkDialog
@@ -51,9 +54,14 @@ import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxDrillTransform
 import com.mpx.player.ui.theme.mpxFastFadeTransform
+import com.mpx.player.ui.screens.local.components.moveFolderOptionsFor
+import com.mpx.player.ui.screens.local.components.rememberFileActionHandler
 import com.mpx.player.util.FileMediaInfoReader
 import com.mpx.player.util.MediaPermissions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -167,6 +175,22 @@ fun LocalScreen(
         setCurrentFolder = { currentFolder = it },
         getShowSearchPage = { showSearchPage },
         setShowSearchPage = { showSearchPage = it },
+    )
+
+    // File actions (move / delete / rename): one shared handler for
+    // the row overflow menus, the grid cards and the selection bar.
+    val fileActions: MediaFileActions = koinInject()
+    val fileActionHandler = rememberFileActionHandler(
+        fileActions = fileActions,
+        snackbarHostState = snackbarHostState,
+        onLibraryChanged = {
+            actions.refreshFolders(appSettings.showAllFolders)
+            currentFolder?.let { actions.refreshFolderVideos(it.id) }
+        },
+        onAfterDelete = { viewModel.clearSelection() },
+        moveFoldersFor = { ref ->
+            moveFolderOptionsFor(sortedFolders.map { it.name to it.path }, ref)
+        },
     )
 
     LocalScreenEffects(
@@ -288,6 +312,14 @@ fun LocalScreen(
             LocalScreenBottomBarHost(
                 isSelectionMode = isSelectionMode,
                 actions = actions,
+                onDeleteSelection = {
+                    scope.launch(Dispatchers.IO) {
+                        val videos = viewModel.resolveSelectionVideos(currentFolder, showSearchPage)
+                        withContext(Dispatchers.Main) {
+                            fileActionHandler.requestDelete(videos.map(::mediaFileRef))
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
@@ -375,6 +407,11 @@ fun LocalScreen(
                                 onToggleVideoFavourite = actions::toggleVideoFavourite,
                                 onPlayVideoInMusicPlayer = { video -> actions.playVideoInMusicPlayer(video) },
                                 onAddVideoToPlaylist = actions::addVideoToPlaylist,
+                                onRenameVideo = { video -> fileActionHandler.requestRename(mediaFileRef(video)) },
+                                onMoveVideo = { video -> fileActionHandler.requestMove(mediaFileRef(video)) },
+                                onDeleteVideo = { video ->
+                                    fileActionHandler.requestDelete(listOf(mediaFileRef(video)))
+                                },
                                 onFolderClick = { folder ->
                                     showSearchPage = false
                                     actions.openFolder(folder)
@@ -419,6 +456,11 @@ fun LocalScreen(
                                     actions.playVideoInMusicPlayer(video, vids)
                                 },
                                 onAddVideoToPlaylist = actions::addVideoToPlaylist,
+                                onRenameVideo = { video -> fileActionHandler.requestRename(mediaFileRef(video)) },
+                                onMoveVideo = { video -> fileActionHandler.requestMove(mediaFileRef(video)) },
+                                onDeleteVideo = { video ->
+                                    fileActionHandler.requestDelete(listOf(mediaFileRef(video)))
+                                },
                                 lastPlayedFolderKey = lastPlayedFolderKey,
                                 lastPlayedVideoKey = lastPlayedFolderVideoKey,
                                 watchedUris = watchedUris,
@@ -478,6 +520,11 @@ fun LocalScreen(
                                 onPlayVideoWithFolder = actions::playVideoWithFolder,
                                 onPlayVideoInMusicPlayer = { video -> actions.playVideoInMusicPlayer(video) },
                                 onAddVideoToPlaylist = actions::addVideoToPlaylist,
+                                onRenameVideo = { video -> fileActionHandler.requestRename(mediaFileRef(video)) },
+                                onMoveVideo = { video -> fileActionHandler.requestMove(mediaFileRef(video)) },
+                                onDeleteVideo = { video ->
+                                    fileActionHandler.requestDelete(listOf(mediaFileRef(video)))
+                                },
                                 lastPlayedVideo = lastPlayedVideo,
                                 lastPlayedFolderKey = lastPlayedFolderKey,
                                 lastPlayedVideoKey = lastPlayedRootVideoKey,
@@ -552,4 +599,6 @@ fun LocalScreen(
         snackbarHostState = snackbarHostState,
         scope = scope,
     )
+
+    FileActionHandlerHost(fileActionHandler)
 }
