@@ -66,33 +66,53 @@ object ThumbnailLoader {
         }
     }
 
-    fun videoCacheKey(context: Context, videoId: Long, filePath: String): String {
-        val volume = volumeNameForPathOrUri(context, filePath)
+    fun videoCacheKey(context: Context, videoId: Long, filePath: String, width: Int, height: Int): String =
+        videoCacheKeyForVolume(volumeNameForPathOrUri(context, filePath), videoId, filePath, width, height)
+
+    // The requested size is part of the key: a 160px list thumbnail cached
+    // under a size-blind key used to be served back for a 1080px Now Playing
+    // request, so the large cover was a small bitmap scaled up (blurry).
+    // Pure so the keying can be unit-tested without a Context.
+    internal fun videoCacheKeyForVolume(volume: String?, videoId: Long, filePath: String, width: Int, height: Int): String {
+        val sizeSuffix = "_${width}x$height"
         return if (videoId > 0L) {
-            if (volume != null) "video_${volume}_$videoId" else "video_$videoId"
+            if (volume != null) "video_${volume}_$videoId$sizeSuffix" else "video_$videoId$sizeSuffix"
         } else {
-            "video_${filePath.ifBlank { "unknown" }}"
+            "video_${filePath.ifBlank { "unknown" }}$sizeSuffix"
         }
     }
 
-    fun audioTrackCacheKey(context: Context, trackId: String, trackPath: String): String {
+    fun audioTrackCacheKey(context: Context, trackId: String, trackPath: String, width: Int, height: Int): String =
+        audioTrackCacheKeyForVolume(volumeNameForPathOrUri(context, trackPath), trackId, trackPath, width, height)
+
+    internal fun audioTrackCacheKeyForVolume(volume: String?, trackId: String, trackPath: String, width: Int, height: Int): String {
         val numericId = trackId.toLongOrNull()
-        val volume = volumeNameForPathOrUri(context, trackPath)
+        val sizeSuffix = "_${width}x$height"
         return if (numericId != null && volume != null) {
-            "audio_track_${volume}_$numericId"
+            "audio_track_${volume}_$numericId$sizeSuffix"
         } else {
-            "audio_track_${trackId.ifBlank { trackPath }}"
+            "audio_track_${trackId.ifBlank { trackPath }}$sizeSuffix"
         }
     }
 
-    fun folderCacheKey(context: Context, folderId: String, folderPath: String): String {
-        val volume = volumeNameForPathOrUri(context, folderPath)
+    fun folderCacheKey(context: Context, folderId: String, folderPath: String, width: Int, height: Int): String =
+        folderCacheKeyForVolume(volumeNameForPathOrUri(context, folderPath), folderId, folderPath, width, height)
+
+    internal fun folderCacheKeyForVolume(volume: String?, folderId: String, folderPath: String, width: Int, height: Int): String {
+        val sizeSuffix = "_${width}x$height"
         return if (volume != null) {
-            "folder_${volume}_${folderId.ifBlank { folderPath }}"
+            "folder_${volume}_${folderId.ifBlank { folderPath }}$sizeSuffix"
         } else {
-            "folder_${folderId.ifBlank { folderPath }}"
+            "folder_${folderId.ifBlank { folderPath }}$sizeSuffix"
         }
     }
+
+    // #243: the key is the (album, artist) pair — two artists with a
+    // same-named album must not share one cached cover. Centralised here
+    // (previously duplicated inline in AsyncMediaThumbnail) and size-keyed
+    // like the other keys.
+    fun albumCacheKey(albumTitle: String, albumArtist: String, width: Int, height: Int): String =
+        "album_${albumTitle}\u0000$albumArtist" + "_${width}x$height"
 
     private fun escapeLikePattern(value: String): String =
         value
@@ -141,7 +161,7 @@ object ThumbnailLoader {
         width: Int = 160,
         height: Int = 160,
     ): Bitmap? {
-        val key = videoCacheKey(context, videoId, filePath)
+        val key = videoCacheKey(context, videoId, filePath, width, height)
         getCached(key)?.let { return it }
 
         var bitmap: Bitmap? = null
@@ -262,7 +282,7 @@ object ThumbnailLoader {
         width: Int = 160,
         height: Int = 160,
     ): Bitmap? {
-        val key = folderCacheKey(context, folderId, folderPath)
+        val key = folderCacheKey(context, folderId, folderPath, width, height)
         getCached(key)?.let { return it }
 
         var representative: Pair<Long, String>? = null
@@ -308,7 +328,7 @@ object ThumbnailLoader {
         width: Int = 160,
         height: Int = 160,
     ): Bitmap? {
-        val key = audioTrackCacheKey(context, trackId, trackPath)
+        val key = audioTrackCacheKey(context, trackId, trackPath, width, height)
         getCached(key)?.let { return it }
 
         val bitmap = AudioThumbnailHelper.loadAudioTrackArtwork(
@@ -333,7 +353,7 @@ object ThumbnailLoader {
         width: Int = 200,
         height: Int = 200,
     ): Bitmap? {
-        val key = "album_$albumTitle\u0000$albumArtist"
+        val key = albumCacheKey(albumTitle, albumArtist, width, height)
         getCached(key)?.let { return it }
 
         val (trackId, trackPath) = AudioThumbnailHelper.findFirstTrackForAlbum(

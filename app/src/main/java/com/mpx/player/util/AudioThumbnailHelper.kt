@@ -45,6 +45,10 @@ internal object AudioThumbnailHelper {
         audioContentUris: List<Uri>,
     ): Bitmap? {
         var bitmap: Bitmap? = null
+        // A MediaStore thumbnail smaller than requested is not good enough
+        // for a large cover: keep it only as a last resort and let the
+        // full-resolution embedded picture below take precedence.
+        var undersizedFallback: Bitmap? = null
 
         val numericId = trackId.toLongOrNull()
         if (numericId != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -56,8 +60,16 @@ internal object AudioThumbnailHelper {
             for (baseUri in uris) {
                 try {
                     val uri = ContentUris.withAppendedId(baseUri, numericId)
-                    bitmap = context.contentResolver.loadThumbnail(uri, Size(width, height), null)
-                    if (bitmap != null) break
+                    val thumbnail = context.contentResolver.loadThumbnail(uri, Size(width, height), null)
+                    if (thumbnail != null) {
+                        if (thumbnail.width < width || thumbnail.height < height) {
+                            if (undersizedFallback == null) undersizedFallback = thumbnail
+                            // Keep looking on other volumes for a full-size one.
+                        } else {
+                            bitmap = thumbnail
+                            break
+                        }
+                    }
                 } catch (_: Exception) {
                 }
             }
@@ -110,7 +122,16 @@ internal object AudioThumbnailHelper {
                             }
                             val albumArtUri = ContentUris.withAppendedId(sArtworkUri, albumId)
                             context.contentResolver.openInputStream(albumArtUri)?.use { stream ->
-                                bitmap = BitmapFactory.decodeStream(stream)
+                                // Downsample to the requested size instead of
+                                // decoding the full-resolution stream.
+                                val bytes = stream.readBytes()
+                                if (bytes.isNotEmpty()) {
+                                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                                    opts.inSampleSize = calculateInSampleSize(opts, width, height)
+                                    opts.inJustDecodeBounds = false
+                                    bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                                }
                             }
                         }
                     }
@@ -119,7 +140,7 @@ internal object AudioThumbnailHelper {
             }
         }
 
-        return bitmap
+        return bitmap ?: undersizedFallback
     }
 
     fun findFirstTrackForAlbum(
