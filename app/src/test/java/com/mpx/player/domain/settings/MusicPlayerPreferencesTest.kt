@@ -57,6 +57,25 @@ class MusicPlayerPreferencesTest {
     }
 
     @Test
+    fun `effectiveScale caps Blob on Large and boosts other styles on Small and Medium`() {
+        // Blob: Small/Medium unchanged, Large capped below the shared 1.00 scale.
+        assertEquals(0.60f, MusicVisualizerSize.SMALL.effectiveScale(MusicVisualizerStyle.BLOB), 0.001f)
+        assertEquals(0.80f, MusicVisualizerSize.MEDIUM.effectiveScale(MusicVisualizerStyle.BLOB), 0.001f)
+        assertEquals(0.85f, MusicVisualizerSize.LARGE.effectiveScale(MusicVisualizerStyle.BLOB), 0.001f)
+        // Other styles: boosted on Small/Medium, unchanged on Large.
+        for (style in MusicVisualizerStyle.entries) {
+            if (style == MusicVisualizerStyle.BLOB) continue
+            assertEquals(0.78f, MusicVisualizerSize.SMALL.effectiveScale(style), 0.001f)
+            assertEquals(0.92f, MusicVisualizerSize.MEDIUM.effectiveScale(style), 0.001f)
+            assertEquals(1.00f, MusicVisualizerSize.LARGE.effectiveScale(style), 0.001f)
+            assertTrue(MusicVisualizerSize.SMALL.effectiveScale(style) < MusicVisualizerSize.MEDIUM.effectiveScale(style))
+            assertTrue(MusicVisualizerSize.MEDIUM.effectiveScale(style) < MusicVisualizerSize.LARGE.effectiveScale(style))
+        }
+        assertTrue(MusicVisualizerSize.SMALL.effectiveScale(MusicVisualizerStyle.BLOB) < MusicVisualizerSize.MEDIUM.effectiveScale(MusicVisualizerStyle.BLOB))
+        assertTrue(MusicVisualizerSize.MEDIUM.effectiveScale(MusicVisualizerStyle.BLOB) < MusicVisualizerSize.LARGE.effectiveScale(MusicVisualizerStyle.BLOB))
+    }
+
+    @Test
     fun `parseMusicEqBands pads missing values and clamps to plus or minus 12 dB`() {
         val parsed = parseMusicEqBands("18, -20, 3.5, bad")
         assertEquals(10, parsed.size)

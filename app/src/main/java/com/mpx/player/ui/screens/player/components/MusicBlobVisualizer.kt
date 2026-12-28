@@ -176,13 +176,17 @@ internal fun MusicBlobVisualizer(
 
                     smoother.update(latestSample, dt)
 
-                    // Advance rotation & surface ripple only when real audio energy is present
+                    // Advance rotation & surface ripple only when real audio energy is present.
+                    // Rates are deliberately about half the original: at typical energy the
+                    // sphere spun at ~1 rad/s with a ripple phase up to ~4.4 rad/s, which
+                    // read as frantic on a phone. It stays audio-reactive (energy/bass/
+                    // treble still drive it) but moves calmly now.
                     val e = smoother.energy
                     if (e > 0.004f) {
-                        val spinRate = (0.18f + e * 1.35f + smoother.bass * 0.45f) * speedScale
+                        val spinRate = (0.09f + e * 0.65f + smoother.bass * 0.22f) * speedScale
                         rotState[0] += dt * spinRate
-                        rotState[1] = 0.32f + sin(rotState[0] * 0.65f) * (0.14f + smoother.mid * 0.14f)
-                        rotState[2] += dt * (1.2f + smoother.treble * 3.2f) * speedScale
+                        rotState[1] = 0.32f + sin(rotState[0] * 0.65f) * (0.10f + smoother.mid * 0.10f)
+                        rotState[2] += dt * (0.6f + smoother.treble * 1.6f) * speedScale
                     }
 
                     frameTick++
@@ -265,7 +269,9 @@ internal fun MusicBlobVisualizer(
                 } else {
                     0f
                 }
-                val displacement = 1f + bandLevel * 0.22f + spatialRipple * 0.14f
+                // Dampened surface deformation: still audio-reactive, but the surface
+                // no longer bulges as aggressively (was 0.22 band / 0.14 ripple).
+                val displacement = 1f + bandLevel * 0.18f + spatialRipple * 0.10f
 
                 val dx = v.x * displacement
                 val dy = v.y * displacement
