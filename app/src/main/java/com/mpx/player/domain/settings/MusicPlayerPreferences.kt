@@ -34,6 +34,33 @@ enum class MusicVisualizerSize(
     LARGE("large", 1.00f),
     ;
 
+    /**
+     * Rendered scale for a given style. One shared scale does not fit all styles:
+     * the Blob's geometry is intrinsically large (base radius 0.34 of the box, up to
+     * ~1.36x with audio displacement, so Large fills ~93% of its 284dp box), while the
+     * other styles draw inside a smaller fraction of the box and are then scaled down
+     * again by the same factor — so on Medium the Blob looks fine but the others look
+     * far too small, and on Large the Blob is oversized.
+     *
+     * Blob keeps its Small/Medium scale and is capped at 0.85 on Large (rendered
+     * diameter ~74% of the box instead of ~93%). The other styles are boosted at
+     * Small (+30%) and Medium (+15%) so they read well there, and are unchanged
+     * on Large, which already looked good.
+     */
+    fun effectiveScale(style: MusicVisualizerStyle): Float =
+        when (style) {
+            MusicVisualizerStyle.BLOB -> when (this) {
+                SMALL -> 0.60f
+                MEDIUM -> 0.80f
+                LARGE -> 0.85f
+            }
+            else -> when (this) {
+                SMALL -> 0.78f
+                MEDIUM -> 0.92f
+                LARGE -> 1.00f
+            }
+        }
+
     companion object {
         fun fromId(raw: String?): MusicVisualizerSize =
             entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: SMALL

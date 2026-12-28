@@ -80,8 +80,11 @@ internal fun MusicHeroVisualizer(
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotion()
+    // Per-style scale: the Blob is intrinsically larger than the other styles, so a
+    // shared scale leaves the others too small on Small/Medium and the Blob too big
+    // on Large (see MusicVisualizerSize.effectiveScale).
     val animatedSizeScale by animateFloatAsState(
-        targetValue = visualizerSize.scale,
+        targetValue = visualizerSize.effectiveScale(style),
         animationSpec = if (reducedMotion) {
             snap()
         } else {
