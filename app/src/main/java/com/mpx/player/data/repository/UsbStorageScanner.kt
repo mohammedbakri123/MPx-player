@@ -378,8 +378,8 @@ private val AUDIO_EXTENSIONS = setOf(
 )
 
 /**
- * Classifies one SAF document as video, audio or neither. A `video/*` /
- * `audio/*` MIME type wins; otherwise the file extension decides (some
+ * Classifies one SAF document as video, audio or neither. A video or
+ * audio MIME type wins; otherwise the file extension decides (some
  * providers report a generic MIME type). Pure, so it is unit-testable
  * without a Context.
  */
