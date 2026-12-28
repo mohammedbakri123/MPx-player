@@ -17,15 +17,6 @@ data class AudioTrack(
     // [path] stays as the filesystem path for folder grouping, thumbnails
     // and favourite identity. Blank when the row has no _ID.
     val contentUri: String = "",
-    /**
-     * Volume-scoped stable identity for this row (see [mediaStableKey]):
-     * the volume-qualified content:// URI when present, else the
-     * filesystem path, else the bare MediaStore row id. Use this — never
-     * the bare [id] — for list keys, selection, queue identity and
-     * playlist/favourite matching: `_ID` repeats across volumes, so an
-     * SD-card track and an internal track can share one [id].
-     */
-    val stableKey: String get() = mediaStableKey(contentUri, path, id),
     // Issue #317: MediaStore BUCKET_ID for the track (same scheme as
     // VideoFile.bucketId, #253: the real BUCKET_ID, else the hash of
     // the lower-cased parent path, else "unknown"). Lets the blacklist
@@ -38,7 +29,17 @@ data class AudioTrack(
     // folders DATE sort via each group's latest track date; the track
     // DATE sort itself still uses id recency (see MediaSortComparator).
     val dateModified: Long = 0L,
-)
+) {
+    /**
+     * Volume-scoped stable identity for this row (see [mediaStableKey]):
+     * the volume-qualified content:// URI when present, else the
+     * filesystem path, else the bare MediaStore row id. Use this — never
+     * the bare [id] — for list keys, selection, queue identity and
+     * playlist/favourite matching: `_ID` repeats across volumes, so an
+     * SD-card track and an internal track can share one [id].
+     */
+    val stableKey: String get() = mediaStableKey(contentUri, path, id)
+}
 
 /**
  * Domain model representing an audio album.
