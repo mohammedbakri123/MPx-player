@@ -482,7 +482,7 @@ internal fun MiniPlayerCardContent(
                     } else {
                         AsyncThumbnail(
                             cacheKey = ThumbnailLoader.audioTrackCacheKey(
-                                context, displayItem.id, displayItem.uri,
+                                context, displayItem.id, displayItem.uri, 160, 160,
                             ),
                             loadBitmap = {
                                 ThumbnailLoader.loadAudioTrackThumbnail(

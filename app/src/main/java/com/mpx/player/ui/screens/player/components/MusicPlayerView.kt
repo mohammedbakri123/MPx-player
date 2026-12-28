@@ -168,11 +168,13 @@ fun MusicPlayerView(
     var showRemainingTime by remember { mutableStateOf(false) }
 
     val coverSource = item.filePath?.takeIf { it.isNotBlank() } ?: item.uri
+    // The large cover is decoded at 1080px: the cache key carries that size,
+    // so a 160px list thumbnail can never be served back as the hero cover.
     val coverCacheKey = remember(context, item.id, coverSource, item.isVideo) {
         if (item.isVideo) {
-            ThumbnailLoader.videoCacheKey(context, item.id.toLongOrNull() ?: -1L, coverSource)
+            ThumbnailLoader.videoCacheKey(context, item.id.toLongOrNull() ?: -1L, coverSource, 1080, 1080)
         } else {
-            ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri)
+            ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri, 1080, 1080)
         }
     }
     var coverBitmap by remember(coverCacheKey) {

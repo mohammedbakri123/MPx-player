@@ -65,9 +65,9 @@ internal class PlaybackArtworkLoader(
     private fun getCachedArtwork(item: PlayableMedia): Bitmap? =
         firstNonNullForSources(item) { source ->
             val key = if (item.isVideo) {
-                ThumbnailLoader.videoCacheKey(context, item.id.toLongOrNull() ?: -1L, source)
+                ThumbnailLoader.videoCacheKey(context, item.id.toLongOrNull() ?: -1L, source, NOTIFICATION_ARTWORK_SIZE_PX, NOTIFICATION_ARTWORK_SIZE_PX)
             } else {
-                ThumbnailLoader.audioTrackCacheKey(context, item.id, source)
+                ThumbnailLoader.audioTrackCacheKey(context, item.id, source, NOTIFICATION_ARTWORK_SIZE_PX, NOTIFICATION_ARTWORK_SIZE_PX)
             }
             ThumbnailLoader.getCached(key)
         }

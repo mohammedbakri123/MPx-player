@@ -427,7 +427,7 @@ internal fun MusicQueueRow(
             contentAlignment = Alignment.Center,
         ) {
             AsyncThumbnail(
-                cacheKey = ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri),
+                cacheKey = ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri, 160, 160),
                 loadBitmap = {
                     ThumbnailLoader.loadAudioTrackThumbnail(
                         context = context,
