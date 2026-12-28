@@ -338,6 +338,28 @@
     <string name="dialog_network_play">Stream abspielen</string>
     <string name="dialog_network_invalid_url">Geben Sie eine gültige Stream-URL ein, die mit http://, https:// oder rtsp:// beginnt</string>
 
+    <!-- Tier 3: Network protocol browser & LAN Cast -->
+    <string name="network_servers_section">Gespeicherte Server (WebDAV / HTTP)</string>
+    <string name="action_delete">Löschen</string>
+    <string name="network_add_server">Server hinzufügen</string>
+    <string name="network_server_name_hint">Servername (z.B. NAS)</string>
+    <string name="network_server_url_hint">https://nas.local/webdav/ oder http://192.168.1.10:8080/</string>
+    <string name="network_server_user_hint">Benutzername (optional)</string>
+    <string name="network_server_pass_hint">Passwort (optional)</string>
+    <string name="network_browse_empty">Keine abspielbaren Mediendateien oder Unterordner gefunden.</string>
+    <string name="network_browse_error">Konnte Ordner nicht auflisten: %1$s</string>
+    <string name="player_lan_cast_title">Im LAN streamen</string>
+    <string name="player_lan_cast_copy">URL kopieren</string>
+    <string name="player_lan_cast_share">URL teilen</string>
+    <string name="player_lan_cast_stop">Server stoppen</string>
+    <string name="player_lan_cast_copied">Stream-URL kopiert</string>
+    <string name="network_youtube_extracting">Extrahiere YouTube-Stream…</string>
+    <string name="network_youtube_quality_title">Qualität auswählen</string>
+    <string name="network_youtube_extract_error">Konnte YouTube-Video nicht verarbeiten: %1$s</string>
+    <string name="network_youtube_supported_hint">YouTube-Links werden unterstützt — tippe, um die Qualität zu wählen.</string>
+    <string name="fab_open_file">Datei öffnen</string>
+    <string name="fab_open_link">Link öffnen</string>
+
     <string name="dialog_privacy_title">Datenschutz &amp; Sicherheit</string>
     <string name="privacy_sec1_title">100 % On-Device-Architektur</string>
     <string name="privacy_sec1_body">MPx Player ist ein Offline-First-Media-Player. Medienindizierung, Metadatenextraktion und Wiedergabe finden ausschließlich auf Ihrem Gerät statt. Ihre Dateibibliothek wird niemals auf einen Remote-Server hochgeladen.</string>
@@ -500,6 +522,12 @@
     <string name="playlists_btn_new">+ Neu</string>
     <string name="playlists_empty_msg">Noch keine eigenen Wiedergabelisten.\nTippen Sie auf „+ Neu“, um eine zu erstellen.</string>
     <string name="playlist_items_type_format">%1$d Elemente • %2$s</string>
+
+    <string name="pref_volume_boost_title">Laustärkeboost (bis zu 200%)</string>
+    <string name="pref_audio_pitch_correction_title">Tonhöhenkorrektur</string>
+    <string name="pref_audio_pitch_correction_desc">Stabilisiert Tonhöhe bei angepasster Wiedergabegeschwindigkeit.</string>
+    <string name="pref_match_refresh_rate_title">Bildschirm an Bildwiederholrate anpassen</string>
+    <string name="pref_match_refresh_rate_desc">Ändert automatisch die Bildschirm-Wiederholrate auf die Video-FPS.</string>
 
     <!-- Sort & Menu Options -->
     <string name="menu_sort_by">SORTIEREN NACH</string>
@@ -702,6 +730,7 @@
     <string name="about_beta_feedback_body">Wir freuen uns über Fehlerberichte, Regressionsfunde und Funktionsvorschläge in unserem öffentlichen GitHub-Repository. Ihr Feedback gestaltet kommende Versionen direkt mit.</string>
     <string name="about_beta_open_github">GitHub-Issues öffnen</string>
     <string name="about_beta_copy_github_url">Issues-Link kopieren</string>
+    <string name="about_beta_open_telegram">Telegram-Gruppe beitreten</string>
     <string name="about_beta_issues_url">https://github.com/mohammedbakri123/MPx-player/issues</string>
     <string name="about_beta_copied_snackbar">GitHub-Issues-URL in Zwischenablage kopiert</string>
     <string name="about_beta_browser_error">Webbrowser konnte nicht geöffnet werden. Die URL wurde in Ihre Zwischenablage kopiert.</string>
@@ -1047,6 +1076,32 @@
     <string name="pref_section_advanced">Erweitert &amp; Info</string>
     <string name="pref_appearance_title">Erscheinungsbild</string>
     <string name="pref_appearance_summary">Design und Akzentfarbe</string>
+    <string name="appearance_custom_accent_title">Eigene Akzentfarbe</string>
+    <string name="appearance_custom_accent_desc">Wähle eine Farbe oder hex-Code</string>
+    <string name="appearance_custom_accent_hex_label">Hex</string>
+    <string name="appearance_custom_accent_apply">Anwenden</string>
+    <string name="appearance_surface_depth_header">Dunkles Design</string>
+    <string name="appearance_surface_true_black">Pure Black</string>
+    <string name="appearance_surface_charcoal">Charcoal</string>
+    <string name="appearance_surface_tinted">Tinted</string>
+    <string name="appearance_layout_header">Layout &amp; Oberflächen</string>
+    <string name="appearance_corner_style_label">Abgerundete Ecken</string>
+    <string name="appearance_corner_sharp">Scharf</string>
+    <string name="appearance_corner_balanced">Normal</string>
+    <string name="appearance_corner_expressive">Weich</string>
+    <string name="appearance_card_style_label">Box-Style</string>
+    <string name="appearance_card_filled">Ausgefüllt</string>
+    <string name="appearance_card_outlined">Umrandet</string>
+    <string name="appearance_card_minimal">Minimal</string>
+    <string name="appearance_font_family_label">Schriftart</string>
+    <string name="appearance_font_system">System</string>
+    <string name="appearance_font_rounded">Abgerundet</string>
+    <string name="appearance_font_serif">Serif</string>
+    <string name="appearance_font_mono">Mono</string>
+    <string name="appearance_density_label">Oberflächenstil</string>
+    <string name="appearance_density_compact">Kompakt</string>
+    <string name="appearance_density_default">Standard</string>
+    <string name="appearance_density_spacious">Geräumig</string>
     <string name="pref_layout_title">Player-Layout</string>
     <string name="pref_layout_summary">Player-Tastenlayout anpassen</string>
     <string name="pref_gestures_title">Gesten</string>
