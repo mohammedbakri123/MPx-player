@@ -523,7 +523,7 @@
     <string name="playlists_empty_msg">Noch keine eigenen Wiedergabelisten.\nTippen Sie auf „+ Neu“, um eine zu erstellen.</string>
     <string name="playlist_items_type_format">%1$d Elemente • %2$s</string>
 
-    <string name="pref_volume_boost_title">Laustärkeboost (bis zu 200%)</string>
+    <string name="pref_volume_boost_title">Lautstärkeboost (bis zu 200%)</string>
     <string name="pref_audio_pitch_correction_title">Tonhöhenkorrektur</string>
     <string name="pref_audio_pitch_correction_desc">Stabilisiert Tonhöhe bei angepasster Wiedergabegeschwindigkeit.</string>
     <string name="pref_match_refresh_rate_title">Bildschirm an Bildwiederholrate anpassen</string>
