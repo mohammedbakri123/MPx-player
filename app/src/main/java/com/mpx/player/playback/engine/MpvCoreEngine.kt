@@ -161,6 +161,12 @@ internal class MpvCoreEngine(
     internal var activeMediaUri: String? = null
 
     @Volatile
+    internal var activeItemIsVideoPlayback: Boolean = false
+
+    @Volatile
+    internal var surfacelessBackgroundVideoLoad: Triple<List<PlayableMedia>, Int, Long>? = null
+
+    @Volatile
     internal var pendingSeekMs: Long? = null
 
     @Volatile
@@ -343,7 +349,9 @@ internal class MpvCoreEngine(
         loadFailedForCurrentItem = false
         loadIssued = false
         activeLoadRedirected = false
+        surfacelessBackgroundVideoLoad = null
         lastMpvEvent = "none"
+        eventDispatcher.clearErrorLogs()
     }
 
     private fun resetSessionStateForStop(): Long {
@@ -351,6 +359,8 @@ internal class MpvCoreEngine(
         pendingSeekMs = null
         activeMediaId = null
         activeMediaUri = null
+        activeItemIsVideoPlayback = false
+        surfacelessBackgroundVideoLoad = null
         loadIssued = false
         activeLoadRedirected = false
         lastMpvEvent = "none"
@@ -601,6 +611,8 @@ internal class MpvCoreEngine(
             playRequested = false
             activeMediaId = null
             activeMediaUri = null
+            activeItemIsVideoPlayback = false
+            surfacelessBackgroundVideoLoad = null
             fileLoadedForCurrentItem = false
             loadIssued = false
             loadGeneration++

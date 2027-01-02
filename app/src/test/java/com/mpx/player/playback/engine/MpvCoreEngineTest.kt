@@ -806,4 +806,180 @@ class MpvCoreEngineTest {
         assertTrue(engine.cachedIsPlaying)
         assertEquals(true, fakeListener.isPlaying)
     }
+
+    // --- 11. Issue #689: Video with no audio track after another video ---
+
+    @Test
+    fun `video load after stop and surface detach defers until attachSurface instead of loading vid no`() {
+        val engine = createEngine()
+        val video1 = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "Video 1", isVideo = true)
+        val noAudioVideo = PlayableMedia(id = "v2", uri = "http://localhost/silent.mp4", title = "Silent", isVideo = true)
+        fakeHost.queue.add(video1)
+        fakeHost.mediaIndex = 0
+
+        // Play first video normally
+        engine.attachSurface(surface)
+        engine.load(video1, 0L)
+        fakePort.recordedProperties["path"] = video1.uri
+        fakePort.recordedProperties["vid"] = "1"
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+
+        // Simulate PlayerActivity exit: prepareAsyncStop -> detachSurface -> executeAsyncStop
+        val stopGen = engine.prepareAsyncStop()
+        engine.detachSurface()
+        engine.executeAsyncStop(stopGen)
+        assertTrue(engine.voIsNull)
+        assertEquals("no", fakePort.recordedProperties["vid"])
+
+        // Now start a second video (e.g. H.264 with no audio track) before PlayerActivity attaches its surface
+        fakeHost.queue.clear()
+        fakeHost.queue.add(noAudioVideo)
+        fakeHost.mediaIndex = 0
+        fakePort.recordedCommands.clear()
+        engine.load(noAudioVideo, 0L)
+        engine.play()
+
+        // Must defer to pendingLoad rather than issuing loadfile with vid=no
+        assertNotNull("Expected new video after stop to defer until surface attaches", engine.pendingLoad)
+        assertTrue(
+            "Must not issue surfaceless loadfile with vid=no after a stopped session",
+            fakePort.recordedCommands.none { it.firstOrNull() == "loadfile" },
+        )
+
+        // PlayerActivity attaches surface -> restores vid=auto and vo=gpu, then loads cleanly
+        engine.attachSurface(surface)
+        assertNull(engine.pendingLoad)
+        assertEquals("auto", fakePort.recordedProperties["vid"])
+        assertEquals("gpu", fakePort.recordedProperties["vo"])
+        assertFalse(engine.voIsNull)
+        val loadCmd = fakePort.recordedCommands.find { it.firstOrNull() == "loadfile" }
+        assertNotNull("Expected loadfile after attachSurface", loadCmd)
+        assertEquals(noAudioVideo.uri, loadCmd?.get(1))
+        assertTrue(fakeListener.errors.isEmpty())
+    }
+
+    @Test
+    fun `normal video load after audio-only video song defers until attachSurface`() {
+        val engine = createEngine()
+        val videoSong = PlayableMedia(
+            id = "mv1",
+            uri = "http://localhost/mv1.mp4",
+            title = "Music Video",
+            isVideo = true,
+            playAsAudioOnly = true,
+        )
+        val normalVideo = PlayableMedia(id = "v2", uri = "http://localhost/silent.mp4", title = "Silent", isVideo = true)
+
+        fakeHost.queue.add(videoSong)
+        fakeHost.mediaIndex = 0
+        engine.load(videoSong, 0L)
+        assertTrue(engine.voIsNull)
+        assertEquals("no", fakePort.recordedProperties["vid"])
+
+        // Switch to a normal video before PlayerActivity attaches its surface
+        fakeHost.queue.clear()
+        fakeHost.queue.add(normalVideo)
+        fakeHost.mediaIndex = 0
+        fakePort.recordedCommands.clear()
+        engine.load(normalVideo, 0L)
+
+        assertNotNull("Expected normal video after audio-only video song to defer until surface attaches", engine.pendingLoad)
+        assertTrue(fakePort.recordedCommands.none { it.firstOrNull() == "loadfile" })
+
+        engine.attachSurface(surface)
+        assertEquals("auto", fakePort.recordedProperties["vid"])
+        assertEquals("gpu", fakePort.recordedProperties["vo"])
+        val loadCmd = fakePort.recordedCommands.find { it.firstOrNull() == "loadfile" }
+        assertEquals(normalVideo.uri, loadCmd?.get(1))
+    }
+
+    @Test
+    fun `background surfaceless no-audio video defers to attachSurface instead of erroring`() {
+        val engine = createEngine()
+        val video1 = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "Video 1", isVideo = true)
+        val noAudioVideo = PlayableMedia(id = "v2", uri = "http://localhost/silent.mp4", title = "Silent", isVideo = true)
+        fakeHost.queue.addAll(listOf(video1, noAudioVideo))
+        fakeHost.mediaIndex = 0
+
+        // Play video 1 and enter active background playback (detach without stop)
+        engine.attachSurface(surface)
+        engine.load(fakeHost.queue, 0, 0L)
+        fakePort.recordedProperties["path"] = video1.uri
+        fakePort.recordedProperties["vid"] = "1"
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+        engine.detachSurface()
+
+        // Load silent video while background video is still active (e.g. MiniPlayer Next or Library tap)
+        fakeHost.mediaIndex = 1
+        fakePort.recordedCommands.clear()
+        engine.load(fakeHost.queue, 1, 0L)
+        engine.play()
+        assertEquals("no", fakePort.recordedProperties["vid"])
+
+        // libmpv rejects loadfile because vid=no and the file has no audio track
+        fakePort.emitLog("cplayer", 10, "No video or audio streams selected.")
+        fakePort.emitEvent(MpvPort.MPV_EVENT_END_FILE, MpvPort.EndFile(reason = "error", error = -1L))
+
+        // Must NOT surface a hard error; must defer for surface attach instead
+        assertTrue("Expected no error for surfaceless no-audio video", fakeListener.errors.isEmpty())
+        assertFalse(engine.loadFailedForCurrentItem)
+        assertNotNull(engine.pendingLoad)
+
+        // When PlayerActivity attaches surface, video loads cleanly with vid=auto
+        fakePort.recordedCommands.clear()
+        engine.attachSurface(surface)
+        assertNull(engine.pendingLoad)
+        assertEquals("auto", fakePort.recordedProperties["vid"])
+        assertEquals("gpu", fakePort.recordedProperties["vo"])
+        val loadCmd = fakePort.recordedCommands.find { it.firstOrNull() == "loadfile" }
+        assertEquals(noAudioVideo.uri, loadCmd?.get(1))
+    }
+
+    @Test
+    fun `background surfaceless no-audio video reloads immediately if surface attached before END_FILE`() {
+        val engine = createEngine()
+        val video1 = PlayableMedia(id = "v1", uri = "http://localhost/v1.mp4", title = "Video 1", isVideo = true)
+        val noAudioVideo = PlayableMedia(id = "v2", uri = "http://localhost/silent.mp4", title = "Silent", isVideo = true)
+        fakeHost.queue.addAll(listOf(video1, noAudioVideo))
+        fakeHost.mediaIndex = 0
+
+        engine.attachSurface(surface)
+        engine.load(fakeHost.queue, 0, 0L)
+        fakePort.recordedProperties["path"] = video1.uri
+        fakePort.recordedProperties["vid"] = "1"
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+        engine.detachSurface()
+
+        // Start silent video while surfaceless, then PlayerActivity attaches surface before END_FILE arrives
+        fakeHost.mediaIndex = 1
+        engine.load(fakeHost.queue, 1, 0L)
+        engine.play()
+        engine.attachSurface(surface)
+
+        fakePort.recordedCommands.clear()
+        fakePort.emitLog("cplayer", 10, "No video or audio streams selected.")
+        fakePort.emitEvent(MpvPort.MPV_EVENT_END_FILE, MpvPort.EndFile(reason = "error", error = -1L))
+
+        assertTrue(fakeListener.errors.isEmpty())
+        assertEquals("auto", fakePort.recordedProperties["vid"])
+        val loadCmd = fakePort.recordedCommands.find { it.firstOrNull() == "loadfile" }
+        assertNotNull("Expected immediate reload once surface is attached", loadCmd)
+        assertEquals(noAudioVideo.uri, loadCmd?.get(1))
+    }
+
+    @Test
+    fun `surfaced video with genuinely no streams still reports playback error`() {
+        val engine = createEngine()
+        val emptyFile = PlayableMedia(id = "e1", uri = "http://localhost/empty.mp4", title = "Empty", isVideo = true)
+        fakeHost.queue.add(emptyFile)
+        fakeHost.mediaIndex = 0
+
+        engine.attachSurface(surface)
+        engine.load(emptyFile, 0L)
+        fakePort.emitLog("cplayer", 10, "No video or audio streams selected.")
+        fakePort.emitEvent(MpvPort.MPV_EVENT_END_FILE, MpvPort.EndFile(reason = "error", error = -1L))
+
+        assertEquals(1, fakeListener.errors.size)
+        assertTrue(engine.loadFailedForCurrentItem)
+    }
 }
