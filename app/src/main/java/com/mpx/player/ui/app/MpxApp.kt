@@ -70,6 +70,8 @@ import com.mpx.player.ui.navigation.visibleNavigationTabs
 import com.mpx.player.ui.screens.settings.AppUpdateDialog
 import com.mpx.player.ui.theme.LocalBottomOverlayPadding
 import com.mpx.player.ui.theme.LocalIsTv
+import com.mpx.player.domain.settings.DockSurfaceStyle
+import com.mpx.player.ui.theme.LocalDevicePerformanceProfile
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxTheme
@@ -236,7 +238,11 @@ fun MpxApp(
                 }
             }
 
+            val deviceProfile = LocalDevicePerformanceProfile.current
+            val enableMainLiveBlur = deviceProfile.supportsLiveBlur &&
+                MpxTheme.appearance.dockSurfaceStyle == DockSurfaceStyle.FROSTED
             val mainHazeState = remember { HazeState() }
+            val activeMainHazeState = if (enableMainLiveBlur) mainHazeState else null
             var bottomOverlayHeightDp by remember { mutableStateOf(0.dp) }
             val overlayDensity = LocalDensity.current
             val scaffoldWindowInsets = if (showDock) {
@@ -266,14 +272,20 @@ fun MpxApp(
                     .consumeWindowInsets(padding)
 
                 CompositionLocalProvider(
-                    LocalMpxHazeState provides mainHazeState,
+                    LocalMpxHazeState provides activeMainHazeState,
                     LocalBottomOverlayPadding provides if (showDock) bottomOverlayHeightDp else 0.dp,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .hazeSource(state = mainHazeState)
+                                .then(
+                                    if (activeMainHazeState != null) {
+                                        Modifier.hazeSource(state = activeMainHazeState)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .then(
                                     if (isTv || currentDestination?.route !in visibleTabOrder || isLocalSearchOpen) {
                                         Modifier

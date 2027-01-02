@@ -83,6 +83,7 @@ import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.screens.player.PlaybackSheetPage
 import com.mpx.player.ui.screens.player.PlayerViewModel
+import com.mpx.player.ui.theme.LocalDevicePerformanceProfile
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxMotionFast
@@ -161,14 +162,18 @@ fun MusicPlayerView(
     var showAudioOutputSheet by remember { mutableStateOf(false) }
     var showRemainingTime by remember { mutableStateOf(false) }
 
+    val deviceProfile = LocalDevicePerformanceProfile.current
+    val coverMaxPx = deviceProfile.musicCoverMaxPx
+    val minCachedCoverPx = (coverMaxPx * 5) / 6
     val coverSource = item.filePath?.takeIf { it.isNotBlank() } ?: item.uri
-    // The large cover is decoded at 1080px: the cache key carries that size,
-    // so a 160px list thumbnail can never be served back as the hero cover.
-    val coverCacheKey = remember(context, item.id, coverSource, item.isVideo) {
+    // The large cover is decoded at coverMaxPx (1080px on standard phones, 512px on low-end
+    // phones): the cache key carries that size, so a 160px list thumbnail can never be served
+    // back as the hero cover.
+    val coverCacheKey = remember(context, item.id, coverSource, item.isVideo, coverMaxPx) {
         if (item.isVideo) {
-            ThumbnailLoader.videoCacheKey(context, item.id.toLongOrNull() ?: -1L, coverSource, 1080, 1080)
+            ThumbnailLoader.videoCacheKey(context, item.id.toLongOrNull() ?: -1L, coverSource, coverMaxPx, coverMaxPx)
         } else {
-            ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri, 1080, 1080)
+            ThumbnailLoader.audioTrackCacheKey(context, item.id, item.uri, coverMaxPx, coverMaxPx)
         }
     }
     var coverBitmap by remember(coverCacheKey) {
@@ -178,27 +183,27 @@ fun MusicPlayerView(
         mutableStateOf<MusicArtworkColors?>(null)
     }
 
-    LaunchedEffect(item.id, item.uri, item.filePath, item.isVideo) {
+    LaunchedEffect(item.id, item.uri, item.filePath, item.isVideo, coverMaxPx) {
         val cached = coverBitmap
-        val loaded = if (cached != null && cached.width >= 900) {
+        val loaded = if (cached != null && cached.width >= minCachedCoverPx) {
             cached
         } else {
-            withContext(Dispatchers.IO) {
+            withContext(ThumbnailLoader.decodeDispatcher) {
                 if (item.isVideo) {
                     ThumbnailLoader.loadVideoThumbnail(
                         context = context,
                         videoId = item.id.toLongOrNull() ?: -1L,
                         filePath = coverSource,
-                        width = 1080,
-                        height = 1080,
+                        width = coverMaxPx,
+                        height = coverMaxPx,
                     )
                 } else {
                     ThumbnailLoader.loadAudioTrackThumbnail(
                         context = context,
                         trackId = item.id,
                         trackPath = item.uri,
-                        width = 1080,
-                        height = 1080,
+                        width = coverMaxPx,
+                        height = coverMaxPx,
                     )
                 }
             } ?: cached
@@ -351,7 +356,7 @@ fun MusicPlayerView(
                 if (visualizerOn) {
                     MusicHeroVisualizer(
                         style = visualizerStyle,
-                        isPlaying = state.isPlaying,
+                        isPlaying = state.isPlaying && isLifecycleResumed,
                         playbackSpeed = state.speed,
                         primaryColor = animatedBlobPrimary,
                         secondaryColor = animatedBlobSecondary,

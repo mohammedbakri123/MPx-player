@@ -73,6 +73,7 @@ import com.mpx.player.ui.screens.player.components.shouldUseTextureVideoSurface
 import com.mpx.player.ui.screens.player.state.rememberPlayerGestureState
 import com.mpx.player.ui.screens.player.state.triggerSideSeek
 import com.mpx.player.ui.theme.LocalIsTv
+import com.mpx.player.ui.theme.LocalDevicePerformanceProfile
 import com.mpx.player.ui.theme.LocalMpxHazeState
 import com.mpx.player.ui.theme.MpxEasingStandard
 import com.mpx.player.ui.theme.MpxPredictiveBackCancelDuration
@@ -396,9 +397,17 @@ fun PlayerScreen(
             ),
     ) {
         val audioItem = state.currentItem?.takeIf { it.isAudioPlayback && !isInPipMode }
-        val useFrostedPills = shouldUseTextureVideoSurface(MpxTheme.appearance.playerPillStyle)
+        val allowLiveBlur = LocalDevicePerformanceProfile.current.supportsLiveBlur
+        val useFrostedPills = shouldUseTextureVideoSurface(
+            pillStyle = MpxTheme.appearance.playerPillStyle,
+            allowLiveBlur = allowLiveBlur,
+        )
         val playerHazeState = remember { HazeState() }
-        val activeHazeState = if (audioItem != null || useFrostedPills) playerHazeState else null
+        val activeHazeState = if (allowLiveBlur && (audioItem != null || useFrostedPills)) {
+            playerHazeState
+        } else {
+            null
+        }
 
         CompositionLocalProvider(
             LocalMpxHazeState provides activeHazeState,

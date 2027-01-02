@@ -24,8 +24,10 @@ import com.mpx.player.ui.screens.player.PlayerViewModel
  * instead of a [SurfaceView]. Only [PlayerPillStyle.FROSTED] needs the video frames
  * inside the Compose RenderNode hierarchy so Haze can sample and blur live video.
  */
-internal fun shouldUseTextureVideoSurface(pillStyle: PlayerPillStyle): Boolean =
-    pillStyle == PlayerPillStyle.FROSTED
+internal fun shouldUseTextureVideoSurface(
+    pillStyle: PlayerPillStyle,
+    allowLiveBlur: Boolean = true,
+): Boolean = allowLiveBlur && pillStyle == PlayerPillStyle.FROSTED
 
 /**
  * Video renderer with mpv attach/detach lifecycle (§6).

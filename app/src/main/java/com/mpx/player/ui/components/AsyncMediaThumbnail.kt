@@ -32,7 +32,6 @@ import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.domain.model.VideoFile
 import androidx.compose.material3.MaterialTheme
 import com.mpx.player.util.ThumbnailLoader
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.Color
 
@@ -67,11 +66,13 @@ fun AsyncThumbnail(
     LaunchedEffect(cacheKey, showThumbnails) {
         if (showThumbnails && bitmap == null) {
             ThumbnailLoader.getCached(cacheKey)?.let { bitmap = it } ?: run {
-                val loaded = withContext(Dispatchers.IO) {
-                    loadBitmap()
-                }
-                if (loaded != null) {
-                    bitmap = loaded
+                if (!ThumbnailLoader.isKnownMissing(cacheKey)) {
+                    val loaded = withContext(ThumbnailLoader.decodeDispatcher) {
+                        loadBitmap()
+                    }
+                    if (loaded != null) {
+                        bitmap = loaded
+                    }
                 }
             }
         }
@@ -124,7 +125,9 @@ fun AsyncFolderThumbnail(
     // Issue #278: the key must match ThumbnailLoader.loadFolderThumbnail's
     // volume-scoped key, or the synchronous cache check below misses.
     // The key also carries the decode size, matching the load below.
-    val cacheKey = ThumbnailLoader.folderCacheKey(context, folder.id, folder.path, decodeWidth, decodeHeight)
+    val cacheKey = remember(context, folder.id, folder.path, decodeWidth, decodeHeight) {
+        ThumbnailLoader.folderCacheKey(context, folder.id, folder.path, decodeWidth, decodeHeight)
+    }
 
     AsyncThumbnail(
         cacheKey = cacheKey,
@@ -157,7 +160,9 @@ fun AsyncAudioTrackThumbnail(
     // Issue #278: the key must match ThumbnailLoader.loadAudioTrackThumbnail's
     // volume-scoped key, or the synchronous cache check below misses.
     // The key also carries the 160px decode size, matching the load below.
-    val cacheKey = ThumbnailLoader.audioTrackCacheKey(context, track.id, track.path, 160, 160)
+    val cacheKey = remember(context, track.id, track.path) {
+        ThumbnailLoader.audioTrackCacheKey(context, track.id, track.path, 160, 160)
+    }
 
     AsyncThumbnail(
         cacheKey = cacheKey,
@@ -189,7 +194,9 @@ fun AsyncAlbumThumbnail(
     // #243: the cache key is the (album, artist) pair — two artists with
     // a same-named album must not share one cached cover. The key also
     // carries the 240px decode size, matching the load below.
-    val cacheKey = ThumbnailLoader.albumCacheKey(album.title, album.artist, 240, 240)
+    val cacheKey = remember(album.title, album.artist) {
+        ThumbnailLoader.albumCacheKey(album.title, album.artist, 240, 240)
+    }
 
     AsyncThumbnail(
         cacheKey = cacheKey,
@@ -224,7 +231,9 @@ fun AsyncVideoThumbnail(
     // volume-scoped key, or the synchronous cache check below misses.
     // The key also carries the decode size, matching the load below.
     val videoIdLong = video.id.toLongOrNull() ?: -1L
-    val cacheKey = ThumbnailLoader.videoCacheKey(context, videoIdLong, video.path, decodeWidth, decodeHeight)
+    val cacheKey = remember(context, videoIdLong, video.path, decodeWidth, decodeHeight) {
+        ThumbnailLoader.videoCacheKey(context, videoIdLong, video.path, decodeWidth, decodeHeight)
+    }
 
     AsyncThumbnail(
         cacheKey = cacheKey,
@@ -261,7 +270,9 @@ fun AsyncVideoThumbnail(
     // path — either carries the volume. The key also carries the 320x240
     // decode size, matching the load below.
     val videoIdLong = mediaId.toLongOrNull() ?: -1L
-    val cacheKey = ThumbnailLoader.videoCacheKey(context, videoIdLong, mediaUri, 320, 240)
+    val cacheKey = remember(context, videoIdLong, mediaUri) {
+        ThumbnailLoader.videoCacheKey(context, videoIdLong, mediaUri, 320, 240)
+    }
 
     AsyncThumbnail(
         cacheKey = cacheKey,

@@ -149,6 +149,7 @@ internal object VideoFrameProber {
         contentUri: Uri?,
         width: Int,
         height: Int,
+        maxProbes: Int = Int.MAX_VALUE,
     ): Bitmap? {
         val targetW = width.coerceAtLeast(160)
         val targetH = height.coerceAtLeast(160)
@@ -183,7 +184,7 @@ internal object VideoFrameProber {
             return selectNonBlackFrame(
                 initialFrame = null,
                 isBlack = ::isBlackFrameBitmap,
-                probeTimestampsUs = candidateThumbnailTimestampsUs(durationMs),
+                probeTimestampsUs = candidateThumbnailTimestampsUs(durationMs).take(maxProbes.coerceAtLeast(1)),
                 decodeFrameAt = { timeUs -> extractScaledFrame(retriever, timeUs, targetW, targetH) },
                 onDiscard = { it.recycle() },
             )

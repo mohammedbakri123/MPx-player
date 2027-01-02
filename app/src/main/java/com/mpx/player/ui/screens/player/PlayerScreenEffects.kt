@@ -37,6 +37,7 @@ import com.mpx.player.ui.ActivityResultHandler
 import com.mpx.player.ui.screens.player.state.PlayerGestureState
 import com.mpx.player.ui.screens.player.state.setScreenBrightness
 import com.mpx.player.ui.screens.player.util.SeekThumbnailProvider
+import com.mpx.player.ui.theme.LocalDevicePerformanceProfile
 import com.mpx.player.util.DisplayRefreshRateHelper
 import com.mpx.player.util.PipUtils
 import com.mpx.player.util.SubtitleUtils
@@ -349,17 +350,24 @@ internal fun rememberPlayerSeekPreviewBitmap(
     scope: CoroutineScope,
 ): Bitmap? {
     val activeItem = state.currentItem
-    val thumbnailProvider = remember(activeItem?.uri, activeItem?.filePath, activeItem?.isVideoPlayback) {
+    val deviceProfile = LocalDevicePerformanceProfile.current
+    val thumbnailProvider = remember(activeItem?.uri, activeItem?.filePath, activeItem?.isVideoPlayback, deviceProfile) {
         SeekThumbnailProvider(
             context = context,
             uri = activeItem?.uri.orEmpty(),
             filePath = activeItem?.filePath,
             isVideo = activeItem?.isVideoPlayback == true,
             scope = scope,
+            maxCacheEntries = deviceProfile.seekPreviewCacheEntries,
+            maxWidthPx = deviceProfile.seekPreviewMaxWidthPx,
+            maxHeightPx = deviceProfile.seekPreviewMaxHeightPx,
+            dragDebounceMs = deviceProfile.seekPreviewDebounceMs,
         )
     }
-    DisposableEffect(thumbnailProvider) {
-        thumbnailProvider.prewarm()
+    DisposableEffect(thumbnailProvider, deviceProfile.prewarmSeekPreview) {
+        if (deviceProfile.prewarmSeekPreview) {
+            thumbnailProvider.prewarm()
+        }
         onDispose { thumbnailProvider.close() }
     }
     val seekPreviewBitmap by thumbnailProvider.previewBitmap.collectAsState()

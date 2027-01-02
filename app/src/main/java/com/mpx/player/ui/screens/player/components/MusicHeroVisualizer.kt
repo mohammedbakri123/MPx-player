@@ -15,7 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import android.content.Context
+import android.os.PowerManager
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
+import com.mpx.player.ui.theme.LocalDevicePerformanceProfile
+import com.mpx.player.util.DevicePerformanceProfile
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,7 +50,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val HERO_SPECTRUM_POLL_INTERVAL_NS = 33_000_000L // ~30 Hz
 
 private data class HeroWaveLayer(
     val freq: Float,
@@ -106,17 +110,32 @@ internal fun MusicHeroVisualizer(
         )
         return
     }
+    val context = LocalContext.current
+    val deviceProfile = LocalDevicePerformanceProfile.current
+    val isPowerSaveMode = remember(context, isPlaying) {
+        (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
+    }
+    val minFrameIntervalNs = if (isPowerSaveMode) {
+        DevicePerformanceProfile.POWER_SAVE_VISUALIZER_FRAME_NS
+    } else {
+        deviceProfile.visualizerMinFrameIntervalNs
+    }
+    val pollIntervalNs = if (isPowerSaveMode) {
+        DevicePerformanceProfile.POWER_SAVE_VISUALIZER_POLL_NS
+    } else {
+        deviceProfile.visualizerPollIntervalNs
+    }
     val smoother = remember { AudioSpectrumSmoother() }
     val motionState = remember { floatArrayOf(0f, 0f) } // [energyPhase, pulseCycle]
     var frameTick by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(isPlaying, playbackSpeed, reducedMotion) {
+    LaunchedEffect(isPlaying, playbackSpeed, reducedMotion, minFrameIntervalNs, pollIntervalNs) {
         if (reducedMotion) {
             smoother.reset()
             frameTick++
             return@LaunchedEffect
         }
-        var lastNanos = 0L
+        var lastDrawNanos = 0L
         var lastPollNanos = 0L
         var latestSample = AudioSpectrumSnapshot.SILENT
         val speedScale = playbackSpeed.coerceIn(0.5f, 2.5f)
@@ -124,10 +143,13 @@ internal fun MusicHeroVisualizer(
         while (true) {
             var shouldStop = false
             withFrameNanos { frameNanos ->
-                if (lastNanos != 0L) {
-                    val dt = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                if (lastDrawNanos == 0L) {
+                    lastDrawNanos = frameNanos
+                } else if (minFrameIntervalNs == 0L || frameNanos - lastDrawNanos >= minFrameIntervalNs) {
+                    val dt = ((frameNanos - lastDrawNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                    lastDrawNanos = frameNanos
                     if (isPlaying) {
-                        if (frameNanos - lastPollNanos >= HERO_SPECTRUM_POLL_INTERVAL_NS) {
+                        if (frameNanos - lastPollNanos >= pollIntervalNs) {
                             latestSample = readAudioSpectrum()
                             lastPollNanos = frameNanos
                         }
@@ -149,7 +171,6 @@ internal fun MusicHeroVisualizer(
                         shouldStop = true
                     }
                 }
-                lastNanos = frameNanos
             }
             if (shouldStop) break
         }

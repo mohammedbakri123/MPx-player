@@ -14,6 +14,7 @@ class PlayerPillSurfaceTest {
     @Test
     fun `shouldUseTextureVideoSurface selects TextureView only for FROSTED`() {
         assertTrue(shouldUseTextureVideoSurface(PlayerPillStyle.FROSTED))
+        assertFalse(shouldUseTextureVideoSurface(PlayerPillStyle.FROSTED, allowLiveBlur = false))
         assertFalse(shouldUseTextureVideoSurface(PlayerPillStyle.MINIMAL))
         assertFalse(shouldUseTextureVideoSurface(PlayerPillStyle.SOLID))
     }
