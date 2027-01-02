@@ -28,6 +28,12 @@ internal class MpvEventDispatcher(
     /** Last error/warning log lines from libmpv (capped); surfaced when a file fails to load. */
     private val lastErrorLogs: ArrayDeque<String> = ArrayDeque()
 
+    fun clearErrorLogs() {
+        synchronized(lastErrorLogs) {
+            lastErrorLogs.clear()
+        }
+    }
+
     val eventObserver: MpvPort.EventObserver = object : MpvPort.EventObserver {
         override fun eventProperty(property: String) {
             handlePropertyUpdate(property)
@@ -216,6 +222,7 @@ internal class MpvEventDispatcher(
 
         core.fileLoadedForCurrentItem = true
         core.loadIssued = false
+        core.surfacelessBackgroundVideoLoad = null
         decoderFallback.fallbackReloadPending = false
         core.lastMpvEvent = "FILE_LOADED"
         core.cachedPlaybackState = PlayerEngine.STATE_READY
@@ -263,6 +270,29 @@ internal class MpvEventDispatcher(
             }
             val isBenignStop = reason == "stop" || (reason in setOf("quit", "eof") && (errCode == null || errCode == 0L))
             if (isBenignStop) return
+            val deferredBackgroundLoad = core.surfacelessBackgroundVideoLoad
+            val isNoStreamsSelected = synchronized(lastErrorLogs) {
+                lastErrorLogs.any { it.contains("No video or audio streams selected", ignoreCase = true) }
+            }
+            if (deferredBackgroundLoad != null && reason == "error" && isNoStreamsSelected) {
+                core.surfacelessBackgroundVideoLoad = null
+                val gen = core.loadGeneration
+                if (surfaceManager.hasSurface) {
+                    mainHandler.post {
+                        if (core.isReleased || gen != core.loadGeneration) return@post
+                        core.load(
+                            deferredBackgroundLoad.first,
+                            deferredBackgroundLoad.second,
+                            core.pendingSeekMs ?: deferredBackgroundLoad.third,
+                        )
+                        if (core.playRequested) core.play()
+                    }
+                } else {
+                    core.pendingLoad = deferredBackgroundLoad
+                }
+                return
+            }
+            core.surfacelessBackgroundVideoLoad = null
             decoderFallback.fallbackReloadPending = false
             core.loadFailedForCurrentItem = true
             val lastLog = synchronized(lastErrorLogs) { lastErrorLogs.lastOrNull() }

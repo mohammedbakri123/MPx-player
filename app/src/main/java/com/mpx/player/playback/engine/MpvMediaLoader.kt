@@ -78,6 +78,10 @@ internal class MpvMediaLoader(
             pendingLoad = null
         }
 
+        val hasActiveBackgroundVideoSession = surfaceManager.voIsNull &&
+            !core.activeMediaUri.isNullOrBlank() &&
+            core.activeItemIsVideoPlayback
+
         core.resetStateForLoad(resumeMs)
         host.onLoadStarted()
         val gen = ++core.loadGeneration
@@ -88,8 +92,9 @@ internal class MpvMediaLoader(
         val targetItem = items[targetIndex]
 
         if (targetItem.isVideoPlayback && !surfaceManager.hasSurface) {
-            if (surfaceManager.voIsNull) {
+            if (hasActiveBackgroundVideoSession) {
                 surfaceManager.prepareBackgroundAudioOnlyForLoad()
+                core.surfacelessBackgroundVideoLoad = Triple(items, targetIndex, resumeMs)
             } else {
                 pendingLoad = Triple(items, targetIndex, resumeMs)
                 mainHandler.post {
@@ -106,6 +111,7 @@ internal class MpvMediaLoader(
         val resolvedTarget = fdOpener.resolveForEngine(targetItem)
         core.activeMediaId = resolvedTarget.id
         core.activeMediaUri = resolvedTarget.uri
+        core.activeItemIsVideoPlayback = targetItem.isVideoPlayback
         host.onLoadTargetResolved(resolvedTarget.id)
 
         queuePendingSubtitles(resolvedTarget)

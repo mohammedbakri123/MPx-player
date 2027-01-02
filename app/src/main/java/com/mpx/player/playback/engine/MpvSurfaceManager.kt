@@ -95,6 +95,19 @@ internal class MpvSurfaceManager(
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed restoring vid=$vidToRestore on attach", e)
                 }
+            } else if (willLoad) {
+                val currentVid = try {
+                    port.getPropertyString("vid")
+                } catch (_: Exception) {
+                    null
+                }
+                if (currentVid == "no" || currentVid == "false") {
+                    try {
+                        port.setPropertyString("vid", "auto")
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed restoring vid=auto on attach", e)
+                    }
+                }
             }
 
             if (voIsNull) {
@@ -200,12 +213,27 @@ internal class MpvSurfaceManager(
     fun restoreVidForVideoLoad() {
         synchronized(surfaceLock) {
             if (currentSurface == null) return
-            val vidToRestore = savedVidOnDetach ?: return
-            savedVidOnDetach = null
-            try {
-                port.setPropertyString("vid", "auto")
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed restoring vid=auto (was $vidToRestore) before video load", e)
+            val vidToRestore = savedVidOnDetach
+            if (vidToRestore != null) {
+                savedVidOnDetach = null
+                try {
+                    port.setPropertyString("vid", "auto")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed restoring vid=auto (was $vidToRestore) before video load", e)
+                }
+                return
+            }
+            val currentVid = try {
+                port.getPropertyString("vid")
+            } catch (_: Exception) {
+                null
+            }
+            if (currentVid == "no" || currentVid == "false") {
+                try {
+                    port.setPropertyString("vid", "auto")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed restoring vid=auto (was $currentVid) before video load", e)
+                }
             }
         }
     }
