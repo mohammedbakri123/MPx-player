@@ -1,6 +1,9 @@
 package com.mpx.player.playback.engine
 
+import android.os.Build
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
+import com.mpx.player.util.DevicePerformanceProfile
 import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.PlayableMedia
 import org.junit.Assert.assertEquals
@@ -194,5 +197,60 @@ class MpvLifecycleManagerTest {
         manager.release { teardownCount++ }
         assertEquals(1, teardownCount)
         assertTrue(manager.isReleased)
+    }
+
+    @Test
+    fun `resolveEffectiveUserOptions caps default mpv conf cache on low-end devices`() {
+        val lowEnd = DevicePerformanceProfile.fromMetrics(
+            isLowRamDevice = true,
+            totalRamMb = 2048L,
+            memoryClassMb = 128,
+            maxHeapKb = 128 * 1024,
+            sdkInt = Build.VERSION_CODES.Q,
+            cpuCores = 4,
+        )
+        val parsed = MpvConfigSync.parseMpvConf(DEFAULT_MPV_CONF)
+        val effective = MpvLifecycleManager.resolveEffectiveUserOptions(
+            userConfText = DEFAULT_MPV_CONF,
+            userOptions = parsed,
+            deviceProfile = lowEnd,
+        ).toMap()
+
+        assertEquals("24MiB", effective["demuxer-max-bytes"])
+        assertEquals("8MiB", effective["demuxer-max-back-bytes"])
+        assertEquals("30", effective["cache-secs"])
+        assertEquals("10", effective["demuxer-readahead-secs"])
+        assertEquals("no", effective["hdr-compute-peak"])
+    }
+
+    @Test
+    fun `resolveEffectiveUserOptions preserves standard devices and custom user mpv conf`() {
+        val lowEnd = DevicePerformanceProfile.fromMetrics(
+            isLowRamDevice = true,
+            totalRamMb = 2048L,
+            memoryClassMb = 128,
+            maxHeapKb = 128 * 1024,
+            sdkInt = Build.VERSION_CODES.Q,
+            cpuCores = 4,
+        )
+        val standardParsed = MpvConfigSync.parseMpvConf(DEFAULT_MPV_CONF)
+        val standardEffective = MpvLifecycleManager.resolveEffectiveUserOptions(
+            userConfText = DEFAULT_MPV_CONF,
+            userOptions = standardParsed,
+            deviceProfile = DevicePerformanceProfile.STANDARD,
+        ).toMap()
+        assertEquals("200MiB", standardEffective["demuxer-max-bytes"])
+        assertEquals("150MiB", standardEffective["demuxer-max-back-bytes"])
+
+        val customConf = "demuxer-max-bytes=120MiB
+demuxer-max-back-bytes=60MiB"
+        val customParsed = MpvConfigSync.parseMpvConf(customConf)
+        val customEffective = MpvLifecycleManager.resolveEffectiveUserOptions(
+            userConfText = customConf,
+            userOptions = customParsed,
+            deviceProfile = lowEnd,
+        ).toMap()
+        assertEquals("120MiB", customEffective["demuxer-max-bytes"])
+        assertEquals("60MiB", customEffective["demuxer-max-back-bytes"])
     }
 }

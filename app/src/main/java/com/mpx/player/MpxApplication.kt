@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import com.mpx.player.di.appModule
 import com.mpx.player.di.playbackModule
 import com.mpx.player.di.viewModelModule
+import com.mpx.player.util.ThumbnailLoader
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -34,12 +35,24 @@ class MpxApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ThumbnailLoader.configureForDevice(this)
         // Koin DI composition root: registers app, playback, and viewModel modules.
         // MainActivity, PlaybackService, and ViewModels inject their dependencies from here.
         startKoin {
             androidContext(this@MpxApplication)
             modules(appModule, playbackModule, viewModelModule)
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        ThumbnailLoader.trimMemory(level)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        ThumbnailLoader.clearCache()
     }
 }
 

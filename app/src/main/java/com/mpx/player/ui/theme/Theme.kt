@@ -12,7 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.mpx.player.util.DevicePerformanceProfile
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -407,9 +409,12 @@ fun MpxTheme(
         else -> mpxLightScheme(colors, resolvedPalette)
     }
 
+    val devicePerformanceProfile = remember(context) { DevicePerformanceProfile.current(context) }
+
     CompositionLocalProvider(
         LocalMpxColors provides colors,
         LocalMpxAppearance provides appearance,
+        LocalDevicePerformanceProfile provides devicePerformanceProfile,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -445,6 +450,9 @@ fun MpxTheme(
 
 /** Shared HazeState for blurring live scrolling content behind the floating dock and mini-player. */
 val LocalMpxHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+/** Device performance profile resolved once per process for low-end / older phone optimizations. */
+val LocalDevicePerformanceProfile = staticCompositionLocalOf { DevicePerformanceProfile.STANDARD }
 
 /**
  * Total bottom clearance (in Dp) occupied by the floating dock + active mini-player overlay

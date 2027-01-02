@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.DEFAULT_MPV_CONF
+import com.mpx.player.util.DevicePerformanceProfile
 import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.MpvLogFile
 import com.mpx.player.playback.subtitleMpvOptions
@@ -68,22 +70,32 @@ internal class MpvLifecycleManager(
             setOption("config-dir", configDir.absolutePath)
             setOption("gpu-shader-cache-dir", cacheDir.absolutePath)
             setOption("icc-cache-dir", cacheDir.absolutePath)
+            val deviceProfile = DevicePerformanceProfile.current(appContext)
             val userConfText = runCatching {
                 mpvConfFile.takeIf { it.exists() }?.readText()
             }.getOrNull()?.takeIf { it.isNotBlank() } ?: savedSettings.mpvConf
-            val userOptions = if (userConfText.isNotBlank()) MpvConfigSync.parseMpvConf(userConfText) else emptyList()
+            val rawUserOptions = if (userConfText.isNotBlank()) MpvConfigSync.parseMpvConf(userConfText) else emptyList()
+            val userOptions = resolveEffectiveUserOptions(
+                userConfText = userConfText,
+                userOptions = rawUserOptions,
+                deviceProfile = deviceProfile,
+            )
             val userKeys = userOptions.map { it.first.lowercase() }.toSet()
 
             // Mobile power-efficient defaults — skipped whenever the user's mpv.conf supplies
             // its own configuration/profile so user presets (e.g. High Quality, Anime, Constant Seeking)
-            // are never polluted by forced profile=fast or 32MiB cache limits.
+            // are never polluted by forced profile=fast or cache limits.
             if (userOptions.isEmpty()) {
                 setOption("profile", "fast")
                 setOption("hdr-compute-peak", "no")
             }
             if ("hwdec-codecs" !in userKeys) setOption("hwdec-codecs", "all")
-            if ("demuxer-max-bytes" !in userKeys) setOption("demuxer-max-bytes", "32MiB")
-            if ("demuxer-max-back-bytes" !in userKeys) setOption("demuxer-max-back-bytes", "16MiB")
+            if ("demuxer-max-bytes" !in userKeys) {
+                setOption("demuxer-max-bytes", deviceProfile.mpvDemuxerMaxBytes ?: "32MiB")
+            }
+            if ("demuxer-max-back-bytes" !in userKeys) {
+                setOption("demuxer-max-back-bytes", deviceProfile.mpvDemuxerMaxBackBytes ?: "16MiB")
+            }
             if ("vo" !in userKeys) setOption("vo", "gpu")
             if ("gpu-context" !in userKeys) setOption("gpu-context", "android")
             if ("opengl-es" !in userKeys) setOption("opengl-es", "yes")
@@ -253,5 +265,42 @@ internal class MpvLifecycleManager(
 
     companion object {
         private const val TAG = "MpvLifecycleManager"
+
+        /**
+         * On low-end / older devices, caps the unmodified default mpv.conf's generous
+         * 200MiB/150MiB demuxer RAM cache to low-RAM limits (24MiB/8MiB) and disables
+         * dynamic HDR peak computation so Android's low-memory killer does not evict
+         * playback. Standard phones and any user-customized mpv.conf are left untouched.
+         */
+        internal fun resolveEffectiveUserOptions(
+            userConfText: String,
+            userOptions: List<Pair<String, String>>,
+            deviceProfile: DevicePerformanceProfile,
+        ): List<Pair<String, String>> {
+            if (!deviceProfile.isLowEnd) return userOptions
+            val isDefaultConf = userConfText.trim() == DEFAULT_MPV_CONF.trim()
+            if (!isDefaultConf) return userOptions
+
+            val overrides = buildMap<String, String> {
+                deviceProfile.mpvDemuxerMaxBytes?.let { put("demuxer-max-bytes", it) }
+                deviceProfile.mpvDemuxerMaxBackBytes?.let { put("demuxer-max-back-bytes", it) }
+                deviceProfile.mpvCacheSecs?.let { put("cache-secs", it) }
+                deviceProfile.mpvReadaheadSecs?.let { put("demuxer-readahead-secs", it) }
+                put("hdr-compute-peak", "no")
+            }
+            val seen = mutableSetOf<String>()
+            val adjusted = userOptions.map { (key, value) ->
+                val lower = key.lowercase()
+                seen.add(lower)
+                val replacement = overrides[lower]
+                if (replacement != null) key to replacement else key to value
+            }.toMutableList()
+            for ((key, value) in overrides) {
+                if (key !in seen) {
+                    adjusted.add(key to value)
+                }
+            }
+            return adjusted
+        }
     }
 }

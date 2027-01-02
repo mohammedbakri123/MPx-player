@@ -1,5 +1,6 @@
 package com.mpx.player.util
 
+import android.content.ComponentCallbacks2
 import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
@@ -11,6 +12,10 @@ import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
 import java.io.File
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /**
  * Memory-bounded thumbnail loader and cache for MediaStore assets.
@@ -18,6 +23,9 @@ import java.io.File
  * to [AudioThumbnailHelper]. Never produces fake thumbnails — returns null on missing art.
  */
 object ThumbnailLoader {
+
+    private const val VOLUME_NAMES_CACHE_TTL_NS = 30_000_000_000L
+    private const val MISSING_KEYS_CACHE_SIZE = 512
 
     private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024).toInt()
     private val cacheSizeKb = (maxMemoryKb / 8).coerceIn(16 * 1024, 64 * 1024)
@@ -27,16 +35,112 @@ object ThumbnailLoader {
             (bitmap.byteCount / 1024).coerceAtLeast(1)
     }
 
+    // Bounded negative-hit cache so scrolling past tracks/videos with no artwork
+    // does not re-run MediaStore + MediaMetadataRetriever I/O on every pass.
+    private val missingKeys = LruCache<String, Boolean>(MISSING_KEYS_CACHE_SIZE)
+
+    @Volatile
+    private var cachedVolumeNames: Set<String>? = null
+
+    @Volatile
+    private var cachedVolumeNamesAtNs: Long = 0L
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Volatile
+    var decodeDispatcher: CoroutineDispatcher =
+        Dispatchers.IO.limitedParallelism(DevicePerformanceProfile.STANDARD_THUMBNAIL_CONCURRENCY)
+        private set
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun configureForDevice(context: Context) {
+        val profile = DevicePerformanceProfile.current(context)
+        synchronized(memoryCache) {
+            memoryCache.resize(profile.thumbnailCacheSizeKb)
+        }
+        decodeDispatcher = Dispatchers.IO.limitedParallelism(profile.thumbnailDecodeConcurrency)
+    }
+
     fun getCached(key: String): Bitmap? = synchronized(memoryCache) {
         memoryCache.get(key)
     }
 
-    fun putCached(key: String, bitmap: Bitmap) = synchronized(memoryCache) {
-        memoryCache.put(key, bitmap)
+    fun isKnownMissing(key: String): Boolean = synchronized(missingKeys) {
+        missingKeys.get(key) == true
     }
 
-    fun clearCache() = synchronized(memoryCache) {
-        memoryCache.evictAll()
+    fun putCached(key: String, bitmap: Bitmap) {
+        synchronized(missingKeys) {
+            missingKeys.remove(key)
+        }
+        synchronized(memoryCache) {
+            memoryCache.put(key, bitmap)
+        }
+    }
+
+    private fun markMissing(key: String) = synchronized(missingKeys) {
+        missingKeys.put(key, true)
+    }
+
+    fun clearCache() {
+        synchronized(memoryCache) {
+            memoryCache.evictAll()
+        }
+        synchronized(missingKeys) {
+            missingKeys.evictAll()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    fun trimMemory(level: Int) {
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> {
+                clearCache()
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                synchronized(memoryCache) {
+                    memoryCache.trimToSize(memoryCache.maxSize() / 2)
+                }
+            }
+        }
+    }
+
+    private fun getCachedExternalVolumeNames(context: Context): Set<String> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptySet()
+        val nowNs = System.nanoTime()
+        val cached = cachedVolumeNames
+        if (cached != null && nowNs - cachedVolumeNamesAtNs < VOLUME_NAMES_CACHE_TTL_NS) {
+            return cached
+        }
+        return try {
+            val fresh = MediaStore.getExternalVolumeNames(context).toSet()
+            cachedVolumeNames = fresh
+            cachedVolumeNamesAtNs = nowNs
+            fresh
+        } catch (_: Exception) {
+            cached ?: emptySet()
+        }
+    }
+
+    private fun downscaleIfOversized(bitmap: Bitmap, maxWidth: Int, maxHeight: Int): Bitmap {
+        if (maxWidth <= 0 || maxHeight <= 0) return bitmap
+        if (bitmap.width <= maxWidth * 2 && bitmap.height <= maxHeight * 2) return bitmap
+        val scale = minOf(
+            maxWidth.toFloat() / bitmap.width.toFloat(),
+            maxHeight.toFloat() / bitmap.height.toFloat(),
+        ).coerceAtMost(1f)
+        val outW = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
+        val outH = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
+        return try {
+            val scaled = Bitmap.createScaledBitmap(bitmap, outW, outH, true)
+            if (scaled !== bitmap) {
+                bitmap.recycle()
+            }
+            scaled
+        } catch (_: Exception) {
+            bitmap
+        }
     }
 
     // Issue #278: scope numeric MediaStore row ids by volume so identical ids across internal
@@ -60,7 +164,7 @@ object ThumbnailLoader {
             else -> null
         } ?: return null
         return try {
-            if (MediaStore.getExternalVolumeNames(context).contains(candidate)) candidate else null
+            if (getCachedExternalVolumeNames(context).contains(candidate)) candidate else null
         } catch (_: Exception) {
             null
         }
@@ -127,7 +231,7 @@ object ThumbnailLoader {
     ): List<Uri> {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
-                val volumeNames = MediaStore.getExternalVolumeNames(context)
+                val volumeNames = getCachedExternalVolumeNames(context)
                 if (volumeNames.isNotEmpty()) {
                     val uris = volumeNames.mapNotNull { name ->
                         try {
@@ -163,6 +267,8 @@ object ThumbnailLoader {
     ): Bitmap? {
         val key = videoCacheKey(context, videoId, filePath, width, height)
         getCached(key)?.let { return it }
+        if (isKnownMissing(key)) return null
+        val deviceProfile = DevicePerformanceProfile.current(context)
 
         var bitmap: Bitmap? = null
         var resolvedContentUri: Uri? = null
@@ -198,7 +304,7 @@ object ThumbnailLoader {
                         videoId,
                         MediaStore.Video.Thumbnails.MINI_KIND,
                         null,
-                    )
+                    )?.let { downscaleIfOversized(it, width, height) }
                 }
             } catch (_: Exception) {
             }
@@ -210,7 +316,7 @@ object ThumbnailLoader {
                 bitmap = ThumbnailUtils.createVideoThumbnail(
                     filePath,
                     MediaStore.Images.Thumbnails.MINI_KIND,
-                )
+                )?.let { downscaleIfOversized(it, width, height) }
             } catch (_: Exception) {
             }
         }
@@ -238,12 +344,15 @@ object ThumbnailLoader {
                 contentUri = resolvedContentUri,
                 width = width,
                 height = height,
+                maxProbes = deviceProfile.maxBlackFrameProbes,
             ) ?: bitmap
         } else {
             bitmap
         }
         if (finalBitmap != null) {
             putCached(key, finalBitmap)
+        } else {
+            markMissing(key)
         }
         return finalBitmap
     }
@@ -284,6 +393,7 @@ object ThumbnailLoader {
     ): Bitmap? {
         val key = folderCacheKey(context, folderId, folderPath, width, height)
         getCached(key)?.let { return it }
+        if (isKnownMissing(key)) return null
 
         var representative: Pair<Long, String>? = null
         val volume = volumeNameForPathOrUri(context, folderPath)
@@ -313,10 +423,15 @@ object ThumbnailLoader {
             }
         }
 
-        val (videoId, representativePath) = representative ?: return null
+        val (videoId, representativePath) = representative ?: run {
+            markMissing(key)
+            return null
+        }
         val bitmap = loadVideoThumbnail(context, videoId, representativePath, width, height)
         if (bitmap != null) {
             putCached(key, bitmap)
+        } else {
+            markMissing(key)
         }
         return bitmap
     }
@@ -330,6 +445,8 @@ object ThumbnailLoader {
     ): Bitmap? {
         val key = audioTrackCacheKey(context, trackId, trackPath, width, height)
         getCached(key)?.let { return it }
+        if (isKnownMissing(key)) return null
+        val deviceProfile = DevicePerformanceProfile.current(context)
 
         val bitmap = AudioThumbnailHelper.loadAudioTrackArtwork(
             context = context,
@@ -339,9 +456,12 @@ object ThumbnailLoader {
             height = height,
             volumeName = volumeNameForPathOrUri(context, trackPath),
             audioContentUris = getAudioContentUris(context),
+            preferRgb565 = deviceProfile.useRgb565Thumbnails,
         )
         if (bitmap != null) {
             putCached(key, bitmap)
+        } else {
+            markMissing(key)
         }
         return bitmap
     }
@@ -355,17 +475,23 @@ object ThumbnailLoader {
     ): Bitmap? {
         val key = albumCacheKey(albumTitle, albumArtist, width, height)
         getCached(key)?.let { return it }
+        if (isKnownMissing(key)) return null
 
         val (trackId, trackPath) = AudioThumbnailHelper.findFirstTrackForAlbum(
             context = context,
             albumTitle = albumTitle,
             albumArtist = albumArtist,
             audioContentUris = getAudioContentUris(context),
-        ) ?: return null
+        ) ?: run {
+            markMissing(key)
+            return null
+        }
 
         val bitmap = loadAudioTrackThumbnail(context, trackId, trackPath, width, height)
         if (bitmap != null) {
             putCached(key, bitmap)
+        } else {
+            markMissing(key)
         }
         return bitmap
     }

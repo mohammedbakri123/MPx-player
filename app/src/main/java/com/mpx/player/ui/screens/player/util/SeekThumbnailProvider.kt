@@ -110,11 +110,15 @@ class SeekThumbnailProvider(
     private val filePath: String?,
     private val isVideo: Boolean,
     private val scope: CoroutineScope,
+    private val maxCacheEntries: Int = SeekThumbnailDefaults.CACHE_ENTRY_COUNT,
+    private val maxWidthPx: Int = SeekThumbnailDefaults.MAX_WIDTH_PX,
+    private val maxHeightPx: Int = SeekThumbnailDefaults.MAX_HEIGHT_PX,
+    private val dragDebounceMs: Long = SeekThumbnailDefaults.DRAG_DEBOUNCE_MS,
 ) {
     private val appContext = context.applicationContext
     private val supported = isVideo && isSeekPreviewSupportedSource(uri, filePath)
     private val retrieverMutex = Mutex()
-    private val frameCache = LruCache<Long, Bitmap>(SeekThumbnailDefaults.CACHE_ENTRY_COUNT)
+    private val frameCache = LruCache<Long, Bitmap>(maxCacheEntries.coerceAtLeast(4))
 
     private val releaseScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
 
@@ -166,13 +170,13 @@ class SeekThumbnailProvider(
         if (bucketMs == lastRequestedBucketMs && activeJob?.isActive == true) return
         lastRequestedBucketMs = bucketMs
         pendingBucketMs = bucketMs
-        pendingTargetSize = computeThumbnailTargetSize(videoWidth, videoHeight)
+        pendingTargetSize = computeThumbnailTargetSize(videoWidth, videoHeight, maxWidthPx, maxHeightPx)
         if (activeJob?.isActive == true) return
 
         val isInitialFrame = _previewBitmap.value == null
         activeJob = scope.launch {
             if (!isInitialFrame) {
-                delay(SeekThumbnailDefaults.DRAG_DEBOUNCE_MS)
+                delay(dragDebounceMs)
             }
             while (!closed && !openFailed) {
                 val targetBucket = pendingBucketMs
@@ -197,7 +201,7 @@ class SeekThumbnailProvider(
                     _previewBitmap.value = bitmap
                 }
                 if (pendingBucketMs == targetBucket) break
-                delay(SeekThumbnailDefaults.DRAG_DEBOUNCE_MS)
+                delay(dragDebounceMs)
             }
         }
     }

@@ -43,6 +43,7 @@ internal object AudioThumbnailHelper {
         height: Int,
         volumeName: String?,
         audioContentUris: List<Uri>,
+        preferRgb565: Boolean = false,
     ): Bitmap? {
         var bitmap: Bitmap? = null
         // A MediaStore thumbnail smaller than requested is not good enough
@@ -86,6 +87,9 @@ internal object AudioThumbnailHelper {
                         BitmapFactory.decodeByteArray(pictureBytes, 0, pictureBytes.size, opts)
                         opts.inSampleSize = calculateInSampleSize(opts, width, height)
                         opts.inJustDecodeBounds = false
+                        if (preferRgb565) {
+                            opts.inPreferredConfig = Bitmap.Config.RGB_565
+                        }
                         bitmap = BitmapFactory.decodeByteArray(pictureBytes, 0, pictureBytes.size, opts)
                     }
                 } finally {
@@ -130,6 +134,9 @@ internal object AudioThumbnailHelper {
                                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
                                     opts.inSampleSize = calculateInSampleSize(opts, width, height)
                                     opts.inJustDecodeBounds = false
+                                    if (preferRgb565) {
+                                        opts.inPreferredConfig = Bitmap.Config.RGB_565
+                                    }
                                     bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
                                 }
                             }
