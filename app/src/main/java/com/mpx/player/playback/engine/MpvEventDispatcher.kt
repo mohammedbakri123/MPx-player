@@ -242,11 +242,6 @@ internal class MpvEventDispatcher(
         val companionAudio = core.pendingAudioUri
         if (!companionAudio.isNullOrBlank()) {
             core.pendingAudioUri = null
-            try {
-                port.command("audio-add", companionAudio, "select")
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed attaching companion audio stream", e)
-            }
         }
         host.onFileLoaded()
         core.notifyVideoSizeIfChanged()
@@ -255,6 +250,20 @@ internal class MpvEventDispatcher(
             core.listener?.onPlaybackStateChanged(PlayerEngine.STATE_READY)
             core.listener?.onTracksChanged()
             decoderFallback.notifyDecoderChanged(expectedGeneration = gen)
+        }
+        if (!companionAudio.isNullOrBlank()) {
+            try {
+                core.companionAudioExecutor.execute {
+                    if (core.isReleased || gen != core.loadGeneration) return@execute
+                    try {
+                        port.command("audio-add", companionAudio, "select")
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed attaching companion audio stream", e)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed scheduling companion audio stream", e)
+            }
         }
     }
 

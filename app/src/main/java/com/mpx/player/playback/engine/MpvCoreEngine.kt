@@ -69,6 +69,14 @@ internal class MpvCoreEngine(
         null
     }
     private val speedExecutor: Executor = speedExecutor ?: ownedSpeedExecutor ?: Executor { it.run() }
+    private val ownedCompanionAudioExecutor: ExecutorService? = if (port is RealMpvPort) {
+        Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "mpx-mpv-audio-add").apply { isDaemon = true }
+        }
+    } else {
+        null
+    }
+    internal val companionAudioExecutor: Executor = ownedCompanionAudioExecutor ?: Executor { it.run() }
     private val pendingSpeed = AtomicReference<Float?>(null)
     private val surfaceManager = MpvSurfaceManager(port)
     private val metricsTracker = MpvMetricsTracker()
@@ -606,6 +614,7 @@ internal class MpvCoreEngine(
         lifecycleManager.release {
             pendingSpeed.set(null)
             ownedSpeedExecutor?.shutdown()
+            ownedCompanionAudioExecutor?.shutdownNow()
             mediaLoader.clearPendingLoad()
             pendingSeekMs = null
             playRequested = false

@@ -4,7 +4,9 @@ import android.graphics.SurfaceTexture
 import android.view.Surface
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.DecoderMode
+import com.mpx.player.network.YouTubeStreamExtractor
 import com.mpx.player.playback.PlayableMedia
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -567,5 +569,53 @@ class MpvCoreEngineEventsAndPropertiesTest {
 
         assertEquals("CustomAgent/1.0", fakePort.recordedProperties["user-agent"])
         assertEquals("https://origin.example.com/", fakePort.recordedProperties["referrer"])
+    }
+
+    @Test
+    fun `VISIONOS googlevideo stream applies visionOS user-agent and clears referrer`() {
+        val engine = createEngine()
+        engine.attachSurface(surface)
+        val visionOsVideo = "https://rr1---sn-test.googlevideo.com/videoplayback?expire=999&c=VISIONOS&itag=137"
+        val visionOsAudio = "https://rr1---sn-test.googlevideo.com/videoplayback?expire=999&c=VISIONOS&itag=140"
+        val media = PlayableMedia(
+            id = "yt_visionos",
+            uri = visionOsVideo,
+            title = "YouTube Video",
+            audioUri = visionOsAudio,
+        )
+        fakeHost.queue.add(media)
+
+        engine.load(media, 0L)
+
+        assertEquals(
+            YoutubeParsingHelper.getVisionOsUserAgent(null),
+            fakePort.recordedProperties["user-agent"],
+        )
+        assertEquals("", fakePort.recordedProperties["referrer"])
+
+        fakePort.recordedProperties["path"] = visionOsVideo
+        fakePort.emitEvent(MpvPort.MPV_EVENT_FILE_LOADED)
+
+        assertEquals(PlayerEngine.STATE_READY, fakeListener.playbackState)
+        val audioAdd = fakePort.recordedCommands.firstOrNull { it.firstOrNull() == "audio-add" }
+        assertEquals(listOf("audio-add", visionOsAudio, "select"), audioAdd)
+    }
+
+    @Test
+    fun `WEB googlevideo stream applies desktop user-agent and youtube referrer`() {
+        val engine = createEngine()
+        engine.attachSurface(surface)
+        val webVideo = "https://rr2---sn-test.googlevideo.com/videoplayback?expire=999&c=WEB&itag=18"
+        val media = PlayableMedia(
+            id = "yt_web",
+            uri = webVideo,
+            title = "YouTube Web Video",
+        )
+        fakeHost.queue.add(media)
+
+        engine.load(media, 0L)
+
+        assertEquals(YouTubeStreamExtractor.USER_AGENT, fakePort.recordedProperties["user-agent"])
+        assertEquals("https://www.youtube.com/", fakePort.recordedProperties["referrer"])
     }
 }

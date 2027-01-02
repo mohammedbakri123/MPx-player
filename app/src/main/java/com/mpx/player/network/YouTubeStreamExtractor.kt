@@ -7,6 +7,7 @@ import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.VideoStream
 import java.io.IOException
@@ -43,18 +44,51 @@ object YouTubeStreamExtractor {
         "m.youtube.com",
         "music.youtube.com",
         "youtu.be",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com",
     )
 
     @Volatile
     private var initialized = false
 
     fun isYouTubeUrl(url: String): Boolean {
-        val host = url.substringAfter("://", "")
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return false
+        val withoutScheme = if ("://" in trimmed) trimmed.substringAfter("://") else trimmed
+        val host = withoutScheme
             .substringBefore("/")
+            .substringBefore("?")
+            .substringBefore("#")
             .substringBefore(":")
             .lowercase()
             .trim()
         return host in YOUTUBE_HOSTS
+    }
+
+    internal fun normalizeUrl(url: String): String {
+        val trimmed = url.trim()
+        return if ("://" in trimmed) trimmed else "https://$trimmed"
+    }
+
+    internal fun isVisionOsStreamUrl(uri: String): Boolean =
+        YoutubeParsingHelper.isVisionOsStreamingUrl(uri) ||
+            uri.contains("c=VISIONOS", ignoreCase = true) ||
+            uri.contains("/c/VISIONOS", ignoreCase = true)
+
+    internal fun streamUserAgentFor(uri: String): String? {
+        if (!uri.contains(".googlevideo.com", ignoreCase = true)) return null
+        return if (isVisionOsStreamUrl(uri)) {
+            YoutubeParsingHelper.getVisionOsUserAgent(null)
+        } else {
+            USER_AGENT
+        }
+    }
+
+    internal fun streamReferrerFor(uri: String): String? {
+        if (!uri.contains(".googlevideo.com", ignoreCase = true)) return null
+        // Native visionOS client requests must not send a web Referer;
+        // web client streams expect youtube.com as Referer.
+        return if (isVisionOsStreamUrl(uri)) "" else "https://www.youtube.com/"
     }
 
     private fun ensureInit() {
@@ -69,13 +103,13 @@ object YouTubeStreamExtractor {
 
     fun extract(url: String): Result<ExtractedYouTubeMedia> = runCatching {
         ensureInit()
-        val info = StreamInfo.getInfo(ServiceList.YouTube, url)
+        val info = StreamInfo.getInfo(ServiceList.YouTube, normalizeUrl(url))
         val title = info.name?.ifBlank { null } ?: "YouTube Video"
         val uploader = info.uploaderName?.ifBlank { null } ?: "YouTube"
         val durationMs = if (info.duration > 0L) info.duration * 1000L else 0L
 
         val bestAudio = info.audioStreams
-            .filter { !it.content.isNullOrBlank() }
+            .filter { it.isUrl && !it.content.isNullOrBlank() }
             .sortedWith(
                 compareByDescending<org.schabi.newpipe.extractor.stream.AudioStream> {
                     it.format?.suffix.equals("m4a", ignoreCase = true) ||
@@ -90,7 +124,7 @@ object YouTubeStreamExtractor {
         // 1. Prefer high-resolution adaptive video-only streams paired with best audio
         if (!bestAudioUrl.isNullOrBlank()) {
             info.videoOnlyStreams
-                .filter { !it.content.isNullOrBlank() && !it.resolution.isNullOrBlank() }
+                .filter { it.isUrl && !it.content.isNullOrBlank() && !it.resolution.isNullOrBlank() }
                 .sortedWith(
                     compareByDescending<VideoStream> { parseResolutionHeight(it.resolution) }
                         .thenByDescending { it.fps }
@@ -111,7 +145,7 @@ object YouTubeStreamExtractor {
 
         // 2. Include muxed streams (fallback / 360p-720p single-URL streams)
         info.videoStreams
-            .filter { !it.content.isNullOrBlank() && !it.resolution.isNullOrBlank() }
+            .filter { it.isUrl && !it.content.isNullOrBlank() && !it.resolution.isNullOrBlank() }
             .sortedByDescending { parseResolutionHeight(it.resolution) }
             .forEach { vs ->
                 val label = formatResolutionLabel(vs)
@@ -190,7 +224,8 @@ object YouTubeStreamExtractor {
                 setRequestProperty("User-Agent", USER_AGENT)
                 request.headers().forEach { (key, values) ->
                     if (values.isNotEmpty()) {
-                        setRequestProperty(key, values.joinToString(", "))
+                        val sep = if (key.equals("Cookie", ignoreCase = true)) "; " else ", "
+                        setRequestProperty(key, values.joinToString(sep))
                     }
                 }
             }
