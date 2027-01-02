@@ -262,6 +262,8 @@ fun MusicCollectionDetailView(
                         text = metaText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MpxTheme.colors.textSecondary.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp),
                     )
 
                     if (tracks.isNotEmpty()) {
