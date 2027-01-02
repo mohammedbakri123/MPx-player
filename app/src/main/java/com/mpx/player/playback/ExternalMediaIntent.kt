@@ -35,6 +35,7 @@ object ExternalMediaIntent {
         "audio/mpegurl",
         "application/vnd.apple.mpegurl",
         "application/x-mpegurl",
+        "application/mpegurl",
     )
 
     internal val AUDIO_EXTENSIONS = setOf(
@@ -58,11 +59,25 @@ object ExternalMediaIntent {
     fun resolve(context: Context, intent: Intent?): Resolution? {
         if (intent == null || intent.action != Intent.ACTION_VIEW) return null
         val uri = intent.data ?: return null
+        return resolveUri(context, uri, intentMimeType = intent.type)
+    }
+
+    /**
+     * Resolves a local `content://` or `file://` [uri] (from either an external
+     * `ACTION_VIEW` intent or the in-app document picker) into a [Resolution].
+     * `.m3u`/`.m3u8` playlists are read and parsed into real [PlayableMedia]
+     * queue items; single media files become a 1-item queue.
+     */
+    fun resolveUri(
+        context: Context,
+        uri: Uri,
+        intentMimeType: String? = null,
+    ): Resolution? {
         val scheme = uri.scheme?.lowercase(Locale.US) ?: return null
         if (scheme != "content" && scheme != "file") return null
 
         val displayName = resolveDisplayName(context, uri, scheme)
-        val mimeType = intent.type
+        val mimeType = intentMimeType
             ?.takeIf { it.isNotBlank() && it != "*/*" }
             ?: runCatching { context.contentResolver.getType(uri) }.getOrNull()
 
@@ -118,6 +133,7 @@ object ExternalMediaIntent {
         return entries.mapIndexed { index, entry ->
             val ext = extractExtension(entry.uri)
             val isVideo = ext !in AUDIO_EXTENSIONS
+            val isNestedM3uUrl = ext == "m3u" && isNetworkUrl(entry.uri)
             val filePath = when {
                 entry.uri.startsWith("/") -> entry.uri
                 entry.uri.startsWith("file://", ignoreCase = true) ->
@@ -132,7 +148,9 @@ object ExternalMediaIntent {
                 isVideo = isVideo,
                 durationMs = entry.durationMs,
                 filePath = filePath,
-                isPlaylist = false,
+                isPlaylist = isNestedM3uUrl,
+                httpUserAgent = entry.httpUserAgent,
+                httpReferrer = entry.httpReferrer,
             )
         }
     }
@@ -220,8 +238,19 @@ object ExternalMediaIntent {
             if (total > maxBytes) return null
             out.write(buffer, 0, read)
         }
-        return out.toString(Charsets.UTF_8.name())
+        val bytes = out.toByteArray()
+        return when {
+            bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() ->
+                String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+            bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() ->
+                String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+            else -> String(bytes, Charsets.UTF_8)
+        }
     }
+
+    private fun isNetworkUrl(uri: String): Boolean =
+        uri.startsWith("http://", ignoreCase = true) ||
+            uri.startsWith("https://", ignoreCase = true)
 
     private fun resolveLocalFileToContentUri(context: Context, path: String): Uri? {
         val projection = arrayOf(MediaStore.MediaColumns._ID)

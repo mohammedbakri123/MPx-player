@@ -72,6 +72,9 @@ class PlaybackQueueStore(context: Context) : QueueStore {
                 obj.put(FIELD_URI, item.uri)
                 obj.put(FIELD_IS_VIDEO, item.isVideo)
                 if (item.playAsAudioOnly) obj.put(FIELD_PLAY_AS_AUDIO_ONLY, true)
+                if (item.isPlaylist) obj.put(FIELD_IS_PLAYLIST, true)
+                item.httpUserAgent?.takeIf { it.isNotBlank() }?.let { obj.put(FIELD_HTTP_USER_AGENT, it) }
+                item.httpReferrer?.takeIf { it.isNotBlank() }?.let { obj.put(FIELD_HTTP_REFERRER, it) }
                 obj.put(FIELD_DURATION_MS, item.durationMs)
                 item.subtitleUri?.let { obj.put(FIELD_SUBTITLE_URI, it) }
                 item.filePath?.takeIf { it.isNotBlank() }?.let { obj.put(FIELD_FILE_PATH, it) }
@@ -144,7 +147,10 @@ class PlaybackQueueStore(context: Context) : QueueStore {
                         widthPx = obj.optInt(FIELD_WIDTH_PX, 0),
                         heightPx = obj.optInt(FIELD_HEIGHT_PX, 0),
                         rotationDegrees = obj.optInt(FIELD_ROTATION_DEGREES, 0),
+                        isPlaylist = obj.optBoolean(FIELD_IS_PLAYLIST, false),
                         playAsAudioOnly = obj.optBoolean(FIELD_PLAY_AS_AUDIO_ONLY, false),
+                        httpUserAgent = obj.optString(FIELD_HTTP_USER_AGENT, "").ifBlank { null },
+                        httpReferrer = obj.optString(FIELD_HTTP_REFERRER, "").ifBlank { null },
                     )
                 )
             }
@@ -171,6 +177,9 @@ class PlaybackQueueStore(context: Context) : QueueStore {
         private const val FIELD_URI = "uri"
         private const val FIELD_IS_VIDEO = "isVideo"
         private const val FIELD_PLAY_AS_AUDIO_ONLY = "playAsAudioOnly"
+        private const val FIELD_IS_PLAYLIST = "isPlaylist"
+        private const val FIELD_HTTP_USER_AGENT = "httpUserAgent"
+        private const val FIELD_HTTP_REFERRER = "httpReferrer"
         private const val FIELD_DURATION_MS = "durationMs"
         private const val FIELD_SUBTITLE_URI = "subtitleUri"
         private const val FIELD_FILE_PATH = "filePath"

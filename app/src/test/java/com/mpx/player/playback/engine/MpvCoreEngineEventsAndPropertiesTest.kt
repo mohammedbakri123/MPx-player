@@ -549,4 +549,23 @@ class MpvCoreEngineEventsAndPropertiesTest {
         assertEquals(PlayerEngine.STATE_READY, fakeListener.playbackState)
         assertEquals(1, fakeHost.fileLoadedEvents.size)
     }
+
+    @Test
+    fun `stream item with custom HTTP headers applies user-agent and referrer on load`() {
+        val engine = createEngine()
+        engine.attachSurface(surface)
+        val media = PlayableMedia(
+            id = "stream_hdr",
+            uri = "https://cdn.example.com/live.m3u8",
+            title = "Channel 1",
+            httpUserAgent = "CustomAgent/1.0",
+            httpReferrer = "https://origin.example.com/",
+        )
+        fakeHost.queue.add(media)
+
+        engine.load(media, 0L)
+
+        assertEquals("CustomAgent/1.0", fakePort.recordedProperties["user-agent"])
+        assertEquals("https://origin.example.com/", fakePort.recordedProperties["referrer"])
+    }
 }

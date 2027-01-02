@@ -146,4 +146,58 @@ class ExternalMediaIntentTest {
         val tooBig = ByteArrayInputStream("0123456789!".toByteArray(Charsets.UTF_8))
         assertNull(ExternalMediaIntent.readStreamBounded(tooBig, maxBytes = 10))
     }
+
+    @Test
+    fun `readStreamBounded decodes UTF-16 BOM playlists without NUL corruption`() {
+        val text = "#EXTM3U\nhttps://example.com/live.m3u8\n"
+        val utf16LeWithBom = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE)
+        val decoded = ExternalMediaIntent.readStreamBounded(ByteArrayInputStream(utf16LeWithBom), maxBytes = 1024)
+        assertEquals(text, decoded)
+        val entries = M3uPlaylistParser.parse(decoded!!)
+        assertEquals(1, entries.size)
+        assertEquals("https://example.com/live.m3u8", entries[0].uri)
+    }
+
+    @Test
+    fun `buildPlaylistQueue propagates HTTP headers and marks nested m3u URLs as playlists`() {
+        val m3u = """
+            #EXTM3U
+            #EXTINF:-1,Nested M3U
+            https://example.com/sub.m3u
+            #EXTINF:-1,HLS Stream
+            https://example.com/live.m3u8|User-Agent=TestUA&Referer=https://example.com/
+        """.trimIndent()
+
+        val queue = ExternalMediaIntent.buildPlaylistQueue(
+            entries = M3uPlaylistParser.parse(m3u),
+            playlistTitle = "urls.m3u",
+            idPrefix = "external_2000",
+        )
+
+        assertEquals(2, queue.size)
+        assertTrue(queue[0].isPlaylist)
+        assertNull(queue[0].httpUserAgent)
+
+        assertFalse(queue[1].isPlaylist)
+        assertEquals("https://example.com/live.m3u8", queue[1].uri)
+        assertEquals("TestUA", queue[1].httpUserAgent)
+        assertEquals("https://example.com/", queue[1].httpReferrer)
+    }
+
+    @Test
+    fun `classify recognizes application mpegurl and text plain with m3u extension`() {
+        val appMpegUrl = ExternalMediaIntent.classify(
+            uriPath = "/document/123",
+            displayName = "streams",
+            mimeType = "application/mpegurl",
+        )
+        assertTrue(appMpegUrl.isPlaylist)
+
+        val textPlainM3u = ExternalMediaIntent.classify(
+            uriPath = "/document/primary:Download/urls.m3u",
+            displayName = "urls.m3u",
+            mimeType = "text/plain",
+        )
+        assertTrue(textPlainM3u.isPlaylist)
+    }
 }

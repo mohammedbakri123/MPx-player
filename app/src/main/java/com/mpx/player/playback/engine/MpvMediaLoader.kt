@@ -126,8 +126,23 @@ internal class MpvMediaLoader(
             surfaceManager.restoreVoIfNull("before loadfile")
         }
 
-        pendingAudioUri = resolvedTarget.audioUri
-        issueLoadFileCommand(resolvedTarget.uri, resumeMs, isPlaylist = resolvedTarget.isPlaylist)
+        if (YouTubeStreamExtractor.isYouTubeUrl(resolvedTarget.uri)) {
+            core.loadIssued = true
+            extractAndLoadYouTube(
+                targetItem = resolvedTarget,
+                resumeMs = resumeMs,
+                expectedGen = gen,
+            )
+        } else {
+            pendingAudioUri = resolvedTarget.audioUri
+            issueLoadFileCommand(
+                uri = resolvedTarget.uri,
+                resumeMs = resumeMs,
+                isPlaylist = resolvedTarget.isPlaylist,
+                httpUserAgent = resolvedTarget.httpUserAgent,
+                httpReferrer = resolvedTarget.httpReferrer,
+            )
+        }
 
         mainHandler.post {
             core.listener?.onMediaItemTransition(targetIndex)
@@ -185,24 +200,86 @@ internal class MpvMediaLoader(
         }
     }
 
-    private fun applyStreamHttpHeaders(uri: String) {
+    private fun extractAndLoadYouTube(
+        targetItem: PlayableMedia,
+        resumeMs: Long,
+        expectedGen: Long,
+    ) {
+        val thread = Thread(
+            {
+                val result = YouTubeStreamExtractor.extract(targetItem.uri)
+                if (core.isReleased || core.loadGeneration != expectedGen) return@Thread
+                result.onSuccess { media ->
+                    val selected = if (targetItem.isAudioPlayback) {
+                        media.options.firstOrNull { it.isAudioOnly } ?: media.options.firstOrNull()
+                    } else {
+                        media.options.firstOrNull { !it.isAudioOnly } ?: media.options.firstOrNull()
+                    }
+                    if (selected == null) {
+                        reportLoadFailure("No playable streams found for this YouTube link")
+                        return@onSuccess
+                    }
+                    if (core.isReleased || core.loadGeneration != expectedGen) return@onSuccess
+                    core.activeMediaUri = selected.videoUrl
+                    pendingAudioUri = selected.audioUrl
+                    issueLoadFileCommand(
+                        uri = selected.videoUrl,
+                        resumeMs = resumeMs,
+                        isPlaylist = false,
+                        httpUserAgent = targetItem.httpUserAgent,
+                        httpReferrer = targetItem.httpReferrer,
+                    )
+                }.onFailure { err ->
+                    if (core.isReleased || core.loadGeneration != expectedGen) return@onFailure
+                    reportLoadFailure(err.message ?: "Failed to extract YouTube stream")
+                }
+            },
+            "mpx-yt-extract-$expectedGen",
+        )
+        thread.isDaemon = true
+        thread.start()
+    }
+
+    private fun reportLoadFailure(message: String) {
+        core.lastMpvEvent = "loadfile-failed"
+        core.loadIssued = false
+        core.loadFailedForCurrentItem = true
+        metricsTracker.recordHardError()
+        mainHandler.post {
+            if (core.isReleased) return@post
+            core.listener?.onError(
+                MpvPlaybackException("MPV could not load this file: $message${core.rejectedOptionsText()}")
+            )
+        }
+    }
+
+    private fun applyStreamHttpHeaders(
+        uri: String,
+        customUserAgent: String? = null,
+        customReferrer: String? = null,
+    ) {
         val isGoogleVideo = uri.contains(".googlevideo.com", ignoreCase = true)
+        val userAgent = customUserAgent?.takeIf { it.isNotBlank() }
+            ?: if (isGoogleVideo) YouTubeStreamExtractor.USER_AGENT else ""
+        val referrer = customReferrer?.takeIf { it.isNotBlank() }
+            ?: if (isGoogleVideo) "https://www.youtube.com/" else ""
         try {
-            if (isGoogleVideo) {
-                port.setPropertyString("user-agent", YouTubeStreamExtractor.USER_AGENT)
-                port.setPropertyString("referrer", "https://www.youtube.com/")
-            } else {
-                port.setPropertyString("user-agent", "")
-                port.setPropertyString("referrer", "")
-            }
+            port.setPropertyString("user-agent", userAgent)
+            port.setPropertyString("referrer", referrer)
         } catch (_: Exception) {
             // Non-fatal on mocked/uninitialized ports
         }
     }
 
-    private fun issueLoadFileCommand(uri: String, resumeMs: Long, isPlaylist: Boolean = false) {
+    private fun issueLoadFileCommand(
+        uri: String,
+        resumeMs: Long,
+        isPlaylist: Boolean = false,
+        httpUserAgent: String? = null,
+        httpReferrer: String? = null,
+    ) {
         try {
-            applyStreamHttpHeaders(uri)
+            applyStreamHttpHeaders(uri, customUserAgent = httpUserAgent, customReferrer = httpReferrer)
             port.command("playlist-clear")
             if (isPlaylist) {
                 core.activeLoadRedirected = true
