@@ -351,6 +351,15 @@ class MusicViewModel(
         selectionHandler.playlistPlayableMedia(playlist)
     fun selectedPlaylistsInView(): List<Playlist> = selectionHandler.selectedPlaylistsInView()
     fun folderTracks(folder: AudioFolder): List<AudioTrack> = selectionHandler.folderTracks(folder)
+    fun folderSubfolders(folder: AudioFolder): List<AudioFolder> = audioSubfoldersOf(
+        folders = sortedAllFolders.value,
+        parentPath = folder.path,
+        comparator = MediaSortComparator.audioFolderComparator(
+            primary = sortField.value,
+            secondary = SortField.NAME,
+            reverse = settings.value.sortReverse,
+        ),
+    )
     fun selectedFoldersInView(): List<AudioFolder> = selectionHandler.selectedFoldersInView()
     fun selectedFolderTracks(): List<AudioTrack> = selectionHandler.selectedFolderTracks()
 

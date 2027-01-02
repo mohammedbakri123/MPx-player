@@ -128,7 +128,8 @@ fun MusicScreen(
     var selectedCustomPlaylist by remember { mutableStateOf<CustomPlaylist?>(null) }
     var playlistItemsForDialog by remember { mutableStateOf<List<PlaylistItem>>(emptyList()) }
     var showManageTabsDialog by remember { mutableStateOf(false) }
-    var activeCollectionDetail by remember { mutableStateOf<MusicCollectionDetail?>(null) }
+    var collectionDetailStack by remember { mutableStateOf<List<MusicCollectionDetail>>(emptyList()) }
+    val activeCollectionDetail = collectionDetailStack.lastOrNull()
 
     val showAddToPlaylistDialog by viewModel.showAddToPlaylistDialog.collectAsState()
     val showCreatePlaylistDialog by viewModel.showCreatePlaylistDialog.collectAsState()
@@ -165,7 +166,7 @@ fun MusicScreen(
         selectedTab = selectedTab,
         onSelectTab = { selectedTab = it },
         hasActiveCollectionDetail = activeCollectionDetail != null,
-        onCloseCollectionDetail = { activeCollectionDetail = null },
+        onCloseCollectionDetail = { collectionDetailStack = collectionDetailStack.dropLast(1) },
         isAnySelectionMode = isAnySelectionMode,
         isSearching = isSearching,
         isLoading = isLoading,
@@ -201,6 +202,7 @@ fun MusicScreen(
     val sortedPlaylists by viewModel.sortedPlaylists.collectAsState()
     val filteredFolders by viewModel.filteredFolders.collectAsState()
     val sortedFolders by viewModel.sortedFolders.collectAsState()
+    val sortedAllFolders by viewModel.sortedAllFolders.collectAsState()
 
     val playingTrackUriFlow = remember(playbackCoordinator) {
         playbackCoordinator?.playbackState
@@ -273,13 +275,28 @@ fun MusicScreen(
                     is MusicCollectionDetail.Folder -> actions.folderTracks(detail.folder)
                 }
             }
+            val detailSubfolders = remember(detail, sortedAllFolders, sortField, appSettings.sortReverse) {
+                when (detail) {
+                    is MusicCollectionDetail.Folder -> actions.folderSubfolders(detail.folder)
+                    else -> emptyList()
+                }
+            }
             MusicCollectionDetailView(
                 detail = detail,
                 tracks = detailTracks,
+                subfolders = detailSubfolders,
                 showThumbnails = appSettings.showThumbnails,
                 favourites = favourites,
                 playingTrackUri = playingTrackUri,
-                onBack = { activeCollectionDetail = null },
+                onBack = { collectionDetailStack = collectionDetailStack.dropLast(1) },
+                onOpenSubfolder = { subfolder ->
+                    val top = collectionDetailStack.lastOrNull()
+                    val isSameFolder = top is MusicCollectionDetail.Folder &&
+                        top.folder.path == subfolder.path
+                    if (!isSameFolder) {
+                        collectionDetailStack = collectionDetailStack + MusicCollectionDetail.Folder(subfolder)
+                    }
+                },
                 onPlayTrack = { list, idx -> actions.playTrack(list, idx) },
                 onShuffleTracks = actions::shuffleVisibleTracks,
                 onToggleFavourite = actions::toggleTrackFavourite,
@@ -431,7 +448,7 @@ fun MusicScreen(
                                     onToggleAlbumSelection = viewModel::toggleAlbumSelection,
                                     listState = albumsListState,
                                     gridState = albumsGridState,
-                                    onAlbumClick = { album -> activeCollectionDetail = MusicCollectionDetail.Album(album) },
+                                    onAlbumClick = { album -> collectionDetailStack = listOf(MusicCollectionDetail.Album(album)) },
                                 )
                             }
                             MusicTab.ARTISTS -> MusicTabBody(
@@ -455,7 +472,7 @@ fun MusicScreen(
                                     onToggleArtistSelection = viewModel::toggleArtistSelection,
                                     listState = artistsListState,
                                     gridState = artistsGridState,
-                                    onArtistClick = { artist -> activeCollectionDetail = MusicCollectionDetail.Artist(artist) },
+                                    onArtistClick = { artist -> collectionDetailStack = listOf(MusicCollectionDetail.Artist(artist)) },
                                 )
                             }
                             MusicTab.FOLDERS -> MusicTabBody(
@@ -480,7 +497,7 @@ fun MusicScreen(
                                     onToggleFolderSelection = viewModel::toggleFolderSelection,
                                     listState = foldersListState,
                                     gridState = foldersGridState,
-                                    onFolderClick = { folder -> activeCollectionDetail = MusicCollectionDetail.Folder(folder) },
+                                    onFolderClick = { folder -> collectionDetailStack = listOf(MusicCollectionDetail.Folder(folder)) },
                                 )
                             }
                         }

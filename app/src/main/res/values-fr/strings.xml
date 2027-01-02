@@ -429,6 +429,7 @@
     <string name="music_favourites_title">Favoris</string>
     <string name="music_recently_played_title">Lus récemment</string>
     <string name="music_songs_count">%d chansons</string>
+    <string name="music_folders_count">%d dossiers</string>
     <string name="music_playlist_songs_subtitle">%1$d chansons • %2$s</string>
     <string name="music_album_tracks_format">%1$s • %2$d pistes</string>
     <string name="music_artist_details_format">%1$d pistes • %2$d album</string>
