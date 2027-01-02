@@ -242,8 +242,7 @@ class MpvLifecycleManagerTest {
         assertEquals("200MiB", standardEffective["demuxer-max-bytes"])
         assertEquals("150MiB", standardEffective["demuxer-max-back-bytes"])
 
-        val customConf = "demuxer-max-bytes=120MiB
-demuxer-max-back-bytes=60MiB"
+        val customConf = "demuxer-max-bytes=120MiB\ndemuxer-max-back-bytes=60MiB"
         val customParsed = MpvConfigSync.parseMpvConf(customConf)
         val customEffective = MpvLifecycleManager.resolveEffectiveUserOptions(
             userConfText = customConf,
