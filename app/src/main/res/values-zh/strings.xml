@@ -549,6 +549,7 @@
     <string name="view_mode_list">列表视图</string>
     <string name="view_mode_grid">网格视图</string>
     <string name="sort_field_name">标题 / 名称</string>
+    <string name="sort_field_filename">文件名</string>
     <string name="sort_field_date">修改日期</string>
     <string name="sort_field_size">文件大小</string>
     <string name="sort_field_count">视频数量</string>
@@ -1013,6 +1014,7 @@
     <string name="sort_popup_title">排序和查看选项</string>
     <string name="sort_popup_sort_by">排序方式</string>
     <string name="sort_popup_sort_title">标题</string>
+    <string name="sort_popup_sort_filename">文件名</string>
     <string name="sort_popup_sort_date">日期</string>
     <string name="sort_popup_sort_size">大小</string>
     <string name="sort_order_az">A-Z</string>

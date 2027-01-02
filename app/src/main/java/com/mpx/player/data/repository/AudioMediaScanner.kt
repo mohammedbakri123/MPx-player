@@ -58,6 +58,8 @@ internal class AudioMediaScanner(
             // Issue #317: BUCKET_ID, so a content://-pathed track can
             // be resolved to its real folder (see bucketId below).
             MediaStore.Audio.Media.BUCKET_ID,
+            // Issue #682: DISPLAY_NAME for Sort by Filename even when DATA is blank.
+            MediaStore.Audio.Media.DISPLAY_NAME,
         )
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val uris = helper.getAudioContentUris()
@@ -79,6 +81,7 @@ internal class AudioMediaScanner(
                     val dataCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
                     val dateModifiedCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_MODIFIED)
                     val bucketIdCol = cursor.getColumnIndex(MediaStore.Audio.Media.BUCKET_ID)
+                    val displayNameCol = cursor.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
 
                     while (cursor.moveToNext()) {
                         val path = if (dataCol >= 0) cursor.getString(dataCol).orEmpty() else ""
@@ -137,6 +140,7 @@ internal class AudioMediaScanner(
                         val contentUri = if (idCol >= 0) {
                             ContentUris.withAppendedId(uri, cursor.getLong(idCol)).toString()
                         } else ""
+                        val displayName = if (displayNameCol >= 0) cursor.getString(displayNameCol).orEmpty() else ""
 
                         tracks.add(
                             AudioTrack(
@@ -149,6 +153,7 @@ internal class AudioMediaScanner(
                                 contentUri = contentUri,
                                 dateModified = dateModified,
                                 bucketId = bucketId,
+                                displayName = displayName,
                             )
                         )
                     }

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.playback.engine.MpvConfigSync
+import com.mpx.player.ui.screens.local.MUSIC_SORT_OPTIONS
 import com.mpx.player.ui.screens.local.MX_SORT_FIELDS
 import com.mpx.player.ui.screens.local.SortAdvancedOptionsSection
 import com.mpx.player.ui.screens.local.SortByAndDirectionSection
@@ -274,6 +275,7 @@ fun ListCategorySection(
                     sortReverse = settings.sortReverse,
                     onSortReverseChange = { reversed -> onUpdate(settings.copy(sortReverse = reversed), true) },
                     showDirection = false,
+                    sortOptions = MUSIC_SORT_OPTIONS,
                 )
             }
             SettingsGroupDivider()

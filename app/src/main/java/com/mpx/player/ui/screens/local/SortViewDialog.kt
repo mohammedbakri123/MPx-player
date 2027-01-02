@@ -34,6 +34,7 @@ import com.mpx.player.ui.theme.mpxFocusHighlight
 enum class SortField(val labelRes: Int, val label: String) {
     NONE(R.string.sort_field_none, "None"),
     NAME(R.string.sort_field_name, "Title / Name"),
+    FILENAME(R.string.sort_field_filename, "Filename"),
     DATE(R.string.sort_field_date, "Date modified"),
     SIZE(R.string.sort_field_size, "File size"),
     COUNT(R.string.sort_field_count, "Video count"),

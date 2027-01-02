@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.GridView
@@ -44,8 +45,22 @@ import com.mpx.player.R
 import com.mpx.player.ui.theme.MpxHairline
 import com.mpx.player.ui.theme.MpxTheme
 
+val DEFAULT_SORT_OPTIONS: List<SortField> = listOf(
+    SortField.NAME,
+    SortField.DATE,
+    SortField.SIZE,
+)
+
+val MUSIC_SORT_OPTIONS: List<SortField> = listOf(
+    SortField.NAME,
+    SortField.FILENAME,
+    SortField.DATE,
+    SortField.SIZE,
+)
+
 private fun sortFieldIcon(field: SortField): ImageVector = when (field) {
     SortField.NAME -> Icons.Filled.Title
+    SortField.FILENAME -> Icons.Filled.Description
     SortField.DATE, SortField.DATE_DURATION -> Icons.Filled.DateRange
     SortField.SIZE -> Icons.Filled.Sort
     SortField.COUNT -> Icons.Filled.FormatListNumbered
@@ -68,6 +83,7 @@ fun SortByAndDirectionSection(
     onSortReverseChange: (Boolean) -> Unit,
     title: String = stringResource(R.string.sort_popup_sort_by),
     showDirection: Boolean = true,
+    sortOptions: List<SortField> = DEFAULT_SORT_OPTIONS,
 ) {
     val ascending = isSortAscending(currentSort, sortReverse)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -77,17 +93,18 @@ fun SortByAndDirectionSection(
             fontWeight = FontWeight.Medium,
             color = MpxTheme.colors.textPrimary,
         )
-        val standard = listOf(SortField.NAME, SortField.DATE, SortField.SIZE)
-        val sortTilesToShow = if (currentSort in standard) standard else standard + currentSort
+        val sortTilesToShow = if (currentSort in sortOptions) sortOptions else sortOptions + currentSort
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             sortTilesToShow.forEach { field ->
                 SortTile(
                     icon = sortFieldIcon(field),
                     label = when (field) {
                         SortField.NAME -> stringResource(R.string.sort_popup_sort_title)
+                        SortField.FILENAME -> stringResource(R.string.sort_popup_sort_filename)
                         SortField.DATE -> stringResource(R.string.sort_popup_sort_date)
                         SortField.SIZE -> stringResource(R.string.sort_popup_sort_size)
                         else -> stringResource(field.labelRes)

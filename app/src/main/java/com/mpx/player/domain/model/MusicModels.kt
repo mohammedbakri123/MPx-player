@@ -29,6 +29,9 @@ data class AudioTrack(
     // folders DATE sort via each group's latest track date; the track
     // DATE sort itself still uses id recency (see MediaSortComparator).
     val dateModified: Long = 0L,
+    // Issue #682: actual file name (MediaStore DISPLAY_NAME or SAF document name)
+    // for Sort by Filename; empty falls back to the last segment of [path] or [title].
+    val displayName: String = "",
 ) {
     /**
      * Volume-scoped stable identity for this row (see [mediaStableKey]):

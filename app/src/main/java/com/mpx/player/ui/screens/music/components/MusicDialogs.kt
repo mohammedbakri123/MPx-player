@@ -48,6 +48,7 @@ import com.mpx.player.ui.components.persistence.PlaybackHistoryDialog
 import com.mpx.player.ui.components.persistence.PlaylistDetailsDialog
 import com.mpx.player.ui.screens.local.CreatePlaylistOutcome
 import com.mpx.player.ui.screens.local.LocalSortPopup
+import com.mpx.player.ui.screens.local.MUSIC_SORT_OPTIONS
 import com.mpx.player.ui.screens.local.SortField
 import com.mpx.player.ui.screens.local.ViewMode
 import com.mpx.player.ui.screens.music.MusicViewModel
@@ -499,6 +500,7 @@ fun MusicDialogs(
             showTreeMode = false,
             showGridColumns = false,
             showFieldsSection = false,
+            sortOptions = MUSIC_SORT_OPTIONS,
             onDismiss = onDismissSortPopup,
         )
     }
