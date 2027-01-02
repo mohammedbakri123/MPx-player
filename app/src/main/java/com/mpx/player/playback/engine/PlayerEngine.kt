@@ -124,6 +124,12 @@ interface PlayerEngine {
          * confirmation timeout. Always delivered on the main thread.
          */
         fun onExternalSubtitleConfirmed(mediaId: String, success: Boolean) {}
+
+        /** Current decoded primary subtitle text from mpv `sub-text` (empty when none). */
+        fun onSubtitleTextChanged(text: String) {}
+
+        /** Current decoded secondary subtitle text from mpv `secondary-sub-text` (empty when none). */
+        fun onSecondarySubtitleTextChanged(text: String) {}
     }
 
     /**

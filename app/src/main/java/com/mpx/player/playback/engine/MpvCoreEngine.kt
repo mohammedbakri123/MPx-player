@@ -195,6 +195,25 @@ internal class MpvCoreEngine(
     @Volatile
     internal var lastMpvEvent: String = "none"
 
+    @Volatile
+    internal var cachedSubtitleText: String = ""
+
+    @Volatile
+    internal var cachedSecondarySubtitleText: String = ""
+
+    internal fun clearCachedSubtitleText() {
+        val hadPrimary = cachedSubtitleText.isNotEmpty()
+        val hadSecondary = cachedSecondarySubtitleText.isNotEmpty()
+        cachedSubtitleText = ""
+        cachedSecondarySubtitleText = ""
+        if (hadPrimary || hadSecondary) {
+            mainHandler.post {
+                if (hadPrimary) listener?.onSubtitleTextChanged("")
+                if (hadSecondary) listener?.onSecondarySubtitleTextChanged("")
+            }
+        }
+    }
+
     internal val firstFrameRecorded: Boolean
         get() = metricsTracker.firstFrameRecorded
 

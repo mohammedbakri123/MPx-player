@@ -73,6 +73,74 @@ fun resolvedSubtitleMarginY(
     return if (isLandscape && controlsVisible) maxOf(base, 115) else base
 }
 
+/** True when the user selected a non-transparent subtitle background box. */
+fun hasSubtitleBackground(settings: AppSettings): Boolean =
+    !settings.subtitleBackgroundColor.equals("Transparent", ignoreCase = true)
+
+/**
+ * True when subtitles should be rendered by the Compose overlay so the
+ * background box gets rounded corners (libass `BorderStyle=4` only draws sharp
+ * 90-degree rectangles). Bitmap/image subtitle tracks (e.g. PGS/VOBSUB) always
+ * stay on native mpv rendering.
+ */
+fun shouldRenderRoundedSubtitleOverlay(
+    settings: AppSettings,
+    isImageSubtitle: Boolean = false,
+): Boolean = hasSubtitleBackground(settings) && !isImageSubtitle
+
+/**
+ * Vertical edge margin in dp for the Compose rounded-background subtitle
+ * overlay, mirroring [resolvedSubtitleMarginY] and clearing the floating
+ * transport dock when controls are visible in landscape.
+ */
+fun resolvedSubtitleOverlayVerticalMarginDp(
+    bottomPadding: String,
+    isLandscape: Boolean,
+    controlsVisible: Boolean,
+    isInPipMode: Boolean = false,
+): Int {
+    if (isInPipMode) return 6
+    val base = if (isLandscape) {
+        when (bottomPadding.lowercase()) {
+            "small" -> 12
+            "large" -> 44
+            else -> 22
+        }
+    } else {
+        when (bottomPadding.lowercase()) {
+            "small" -> 16
+            "large" -> 56
+            else -> 32
+        }
+    }
+    return if (isLandscape && controlsVisible) maxOf(base, 88) else base
+}
+
+/**
+ * Text size in sp for the Compose rounded-background subtitle overlay, scaled
+ * by [AppSettings.subtitleSize], [AppSettings.subtitleScale], and container mode.
+ */
+fun resolvedSubtitleOverlayFontSp(
+    subtitleSize: String,
+    subtitleScale: String,
+    isLandscape: Boolean,
+    isInPipMode: Boolean = false,
+): Float {
+    val baseSp = when (subtitleSize.lowercase()) {
+        "small" -> 15f
+        "large" -> 24f
+        else -> 19f
+    }
+    val orientationFactor = when {
+        isInPipMode -> 0.55f
+        isLandscape -> 1.0f
+        else -> 0.9f
+    }
+    val minSp = if (isInPipMode) 9f else 12f
+    val maxSp = if (isInPipMode) 16f else 36f
+    return (baseSp * subtitleScaleFactor(subtitleScale) * orientationFactor).coerceIn(minSp, maxSp)
+}
+
 /**
  * Restores all visual subtitle style fields in [settings] to their defaults while leaving audio/subtitle
  * track selection and sync timing untouched.
@@ -144,7 +212,7 @@ fun subtitleMpvOptions(settings: AppSettings): Map<String, String> {
     options["sub-back-color"] = subtitleColorMpv(settings.subtitleBackgroundColor)
     // Always emit: omitting the key would latch background-box in the live
     // mpv instance when the user toggles back to Transparent.
-    options["sub-border-style"] = if (!settings.subtitleBackgroundColor.equals("Transparent", ignoreCase = true)) {
+    options["sub-border-style"] = if (hasSubtitleBackground(settings)) {
         "background-box"
     } else {
         "outline-and-shadow"

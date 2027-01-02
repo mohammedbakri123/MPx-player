@@ -153,6 +153,8 @@ class PlaybackStateStore(
                 abLoopBMs = null,
                 selectedSecondarySubtitleTrackIndex = -1,
                 hasVideoTrack = false,
+                activeSubtitleText = "",
+                activeSecondarySubtitleText = "",
             )
         }
     }
@@ -270,6 +272,8 @@ class PlaybackStateStore(
                 videoWidth = 0,
                 videoHeight = 0,
                 hasVideoTrack = if (it.currentItem?.uri != item?.uri) false else it.hasVideoTrack,
+                activeSubtitleText = if (it.currentItem?.uri != item?.uri) "" else it.activeSubtitleText,
+                activeSecondarySubtitleText = if (it.currentItem?.uri != item?.uri) "" else it.activeSecondarySubtitleText,
             )
         }
     }
@@ -280,6 +284,14 @@ class PlaybackStateStore(
 
     override fun publishVideoSize(width: Int, height: Int) {
         update { it.copy(videoWidth = width, videoHeight = height) }
+    }
+
+    override fun publishSubtitleText(text: String) {
+        update { if (it.activeSubtitleText == text) it else it.copy(activeSubtitleText = text) }
+    }
+
+    override fun publishSecondarySubtitleText(text: String) {
+        update { if (it.activeSecondarySubtitleText == text) it else it.copy(activeSecondarySubtitleText = text) }
     }
 
     override fun publishDecoderInitialized(decoderName: String, fallbackNote: String?) {

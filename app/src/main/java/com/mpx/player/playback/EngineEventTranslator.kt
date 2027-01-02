@@ -111,6 +111,12 @@ interface EngineEventHost {
     /** Publish the video's display size (issue #260). */
     fun publishVideoSize(width: Int, height: Int)
 
+    /** Publish the active decoded primary subtitle text (empty when hidden/none). */
+    fun publishSubtitleText(text: String) = Unit
+
+    /** Publish the active decoded secondary subtitle text (empty when hidden/none). */
+    fun publishSecondarySubtitleText(text: String) = Unit
+
     /**
      * Publish a decoder initialisation: the active decoder name and
      * the fallback note (already computed by the caller, or null when
@@ -343,6 +349,14 @@ class EngineEventTranslator(
         // video unloaded) — publish them as state so the PiP params
         // effect re-runs with the real aspect.
         host.publishVideoSize(width, height)
+    }
+
+    override fun onSubtitleTextChanged(text: String) {
+        host.publishSubtitleText(text)
+    }
+
+    override fun onSecondarySubtitleTextChanged(text: String) {
+        host.publishSecondarySubtitleText(text)
     }
 
     override fun onVideoDecoderInitialized(decoderName: String) {

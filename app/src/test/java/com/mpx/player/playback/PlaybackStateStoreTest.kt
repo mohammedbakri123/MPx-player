@@ -181,6 +181,19 @@ class PlaybackStateStoreTest {
     }
 
     @Test
+    fun `publishSubtitleText and publishSecondarySubtitleText update active subtitle text`() {
+        val store = PlaybackStateStore()
+        store.publishSubtitleText("Hello world")
+        store.publishSecondarySubtitleText("Bonjour le monde")
+        assertEquals("Hello world", store.state.activeSubtitleText)
+        assertEquals("Bonjour le monde", store.state.activeSecondarySubtitleText)
+
+        store.publishSubtitleText("")
+        assertEquals("", store.state.activeSubtitleText)
+        assertEquals("Bonjour le monde", store.state.activeSecondarySubtitleText)
+    }
+
+    @Test
     fun `publishDecoderInitialized updates decoder info`() {
         val store = PlaybackStateStore()
         store.publishDecoderInitialized("mediacodec", "fallback to sw")

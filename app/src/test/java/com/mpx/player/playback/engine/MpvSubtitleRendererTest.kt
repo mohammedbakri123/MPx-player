@@ -645,4 +645,42 @@ class MpvSubtitleRendererTest {
         assertTrue(fakePort.propertyHistory.any { it.first == "sub-font-size" && it.second == "70" })
         assertTrue(fakePort.propertyHistory.any { it.first == "sub-ass-override" && it.second == "scale" })
     }
+
+    @Test
+    fun `applySubtitleSettings hides native mpv rendering for rounded background overlay on text tracks only`() {
+        fakePort.recordedProperties["track-list/count"] = 1
+        fakePort.recordedProperties["track-list/0/type"] = "sub"
+        fakePort.recordedProperties["track-list/0/id"] = 1
+        fakePort.recordedProperties["track-list/0/selected"] = true
+        fakePort.recordedProperties["track-list/0/image"] = false
+
+        renderer.applySubtitleSettings(AppSettings(subtitleBackgroundColor = "SemiBlack"))
+        assertEquals("no", fakePort.recordedProperties["sub-visibility"])
+        assertEquals("no", fakePort.recordedProperties["secondary-sub-visibility"])
+
+        renderer.applySubtitleSettings(AppSettings(subtitleBackgroundColor = "Transparent"))
+        assertEquals("yes", fakePort.recordedProperties["sub-visibility"])
+        assertEquals("yes", fakePort.recordedProperties["secondary-sub-visibility"])
+
+        // Bitmap/image subtitle tracks stay visible on mpv even when a background color is active
+        fakePort.recordedProperties["track-list/0/image"] = true
+        renderer.applySubtitleSettings(AppSettings(subtitleBackgroundColor = "Black"))
+        assertEquals("yes", fakePort.recordedProperties["sub-visibility"])
+        assertEquals("no", fakePort.recordedProperties["secondary-sub-visibility"])
+    }
+
+    @Test
+    fun `onTrackListChanged resyncs sub-visibility when switching to an image subtitle track`() {
+        renderer.applySubtitleSettings(AppSettings(subtitleBackgroundColor = "SemiBlack"))
+        assertEquals("no", fakePort.recordedProperties["sub-visibility"])
+
+        fakePort.recordedProperties["track-list/count"] = 1
+        fakePort.recordedProperties["track-list/0/type"] = "sub"
+        fakePort.recordedProperties["track-list/0/id"] = 1
+        fakePort.recordedProperties["track-list/0/selected"] = true
+        fakePort.recordedProperties["track-list/0/image"] = true
+
+        renderer.onTrackListChanged()
+        assertEquals("yes", fakePort.recordedProperties["sub-visibility"])
+    }
 }

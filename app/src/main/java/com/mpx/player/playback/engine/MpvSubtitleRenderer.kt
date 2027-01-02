@@ -7,6 +7,7 @@ import com.mpx.player.domain.settings.matchesPreferredLanguage
 import com.mpx.player.playback.ExternalSubtitle
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.SubtitleTrackInfo
+import com.mpx.player.playback.shouldRenderRoundedSubtitleOverlay
 import com.mpx.player.playback.subtitleMpvOptions
 import com.mpx.player.util.SubtitleUtils
 import java.io.File
@@ -27,16 +28,37 @@ internal class MpvSubtitleRenderer(
         private const val TAG = "MpvPlayerEngine"
         private const val SUBTITLE_CONFIRMATION_TIMEOUT_MS = 5_000L
 
-        internal fun applySubtitleSettingsTo(core: MpvCoreEngine, settings: AppSettings) {
+        internal fun applySubtitleSettingsTo(
+            core: MpvCoreEngine,
+            settings: AppSettings,
+            primaryIsImage: Boolean = false,
+            secondaryIsImage: Boolean = false,
+        ) {
             if (!core.mpvInitialized || core.isReleased) return
             try {
                 val options = subtitleMpvOptions(settings)
-                options.forEach { (key, value) ->
-                    core.setRuntimeProperty(key, value)
+                val primaryVisibility = if (shouldRenderRoundedSubtitleOverlay(settings, isImageSubtitle = primaryIsImage)) {
+                    "no"
+                } else {
+                    "yes"
                 }
+                val secondaryVisibility = if (shouldRenderRoundedSubtitleOverlay(settings, isImageSubtitle = secondaryIsImage)) {
+                    "no"
+                } else {
+                    "yes"
+                }
+                options.forEach { (key, value) ->
+                    if (key == "sub-visibility") {
+                        core.setRuntimeProperty(key, primaryVisibility)
+                    } else {
+                        core.setRuntimeProperty(key, value)
+                    }
+                }
+                core.setRuntimeProperty("secondary-sub-visibility", secondaryVisibility)
                 Log.d(
                     TAG,
-                    "Applied subtitle settings: sub-visibility=${options["sub-visibility"]}, " +
+                    "Applied subtitle settings: sub-visibility=$primaryVisibility, " +
+                        "secondary-sub-visibility=$secondaryVisibility, " +
                         "sub-font=${options["sub-font"]}, sub-font-size=${options["sub-font-size"]}, " +
                         "sub-color=${options["sub-color"]}, sub-border-color=${options["sub-border-color"]}, " +
                         "sub-border-size=${options["sub-border-size"]}, sub-back-color=${options["sub-back-color"]}, " +
@@ -90,7 +112,12 @@ internal class MpvSubtitleRenderer(
 
     fun applySubtitleSettings(settings: AppSettings) {
         lastSubtitleSettings = settings
-        applySubtitleSettingsTo(core, settings)
+        applySubtitleSettingsTo(
+            core = core,
+            settings = settings,
+            primaryIsImage = trackSelection.isSelectedSubtitleImage(secondary = false),
+            secondaryIsImage = trackSelection.isSelectedSubtitleImage(secondary = true),
+        )
     }
 
     /**
@@ -101,7 +128,37 @@ internal class MpvSubtitleRenderer(
     fun reapplySubtitleSettings() {
         if (!core.mpvInitialized || core.isReleased) return
         val settings = lastSubtitleSettings ?: core.loadSavedSubtitleSettings()
-        applySubtitleSettingsTo(core, settings)
+        applySubtitleSettingsTo(
+            core = core,
+            settings = settings,
+            primaryIsImage = trackSelection.isSelectedSubtitleImage(secondary = false),
+            secondaryIsImage = trackSelection.isSelectedSubtitleImage(secondary = true),
+        )
+    }
+
+    private fun syncSubtitleVisibilityForActiveTracks() {
+        if (!core.mpvInitialized || core.isReleased) return
+        val settings = lastSubtitleSettings ?: core.loadSavedSubtitleSettings()
+        val primaryVisibility = if (shouldRenderRoundedSubtitleOverlay(
+                settings = settings,
+                isImageSubtitle = trackSelection.isSelectedSubtitleImage(secondary = false),
+            )
+        ) {
+            "no"
+        } else {
+            "yes"
+        }
+        val secondaryVisibility = if (shouldRenderRoundedSubtitleOverlay(
+                settings = settings,
+                isImageSubtitle = trackSelection.isSelectedSubtitleImage(secondary = true),
+            )
+        ) {
+            "no"
+        } else {
+            "yes"
+        }
+        core.setRuntimeProperty("sub-visibility", primaryVisibility)
+        core.setRuntimeProperty("secondary-sub-visibility", secondaryVisibility)
     }
 
     private fun armSubtitleConfirmation(mediaId: String) {
@@ -142,6 +199,7 @@ internal class MpvSubtitleRenderer(
             pendingExternalPin = false
             confirmPendingSubtitle(true)
         }
+        syncSubtitleVisibilityForActiveTracks()
         core.mainHandler.post {
             core.listener?.onTracksChanged()
         }
@@ -403,6 +461,7 @@ internal class MpvSubtitleRenderer(
         rememberedExternalPick = null
         pendingSubtitleConfirmation = null
         core.mainHandler.removeCallbacks(subtitleConfirmationTimeout)
+        core.clearCachedSubtitleText()
         codepageHelper.deleteTranscodedTempFiles()
     }
 }
