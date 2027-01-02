@@ -226,8 +226,8 @@ internal class MpvMediaLoader(
                         uri = selected.videoUrl,
                         resumeMs = resumeMs,
                         isPlaylist = false,
-                        httpUserAgent = targetItem.httpUserAgent,
-                        httpReferrer = targetItem.httpReferrer,
+                        httpUserAgent = null,
+                        httpReferrer = null,
                     )
                 }.onFailure { err ->
                     if (core.isReleased || core.loadGeneration != expectedGen) return@onFailure
@@ -258,11 +258,12 @@ internal class MpvMediaLoader(
         customUserAgent: String? = null,
         customReferrer: String? = null,
     ) {
-        val isGoogleVideo = uri.contains(".googlevideo.com", ignoreCase = true)
         val userAgent = customUserAgent?.takeIf { it.isNotBlank() }
-            ?: if (isGoogleVideo) YouTubeStreamExtractor.USER_AGENT else ""
+            ?: YouTubeStreamExtractor.streamUserAgentFor(uri)
+            ?: ""
         val referrer = customReferrer?.takeIf { it.isNotBlank() }
-            ?: if (isGoogleVideo) "https://www.youtube.com/" else ""
+            ?: YouTubeStreamExtractor.streamReferrerFor(uri)
+            ?: ""
         try {
             port.setPropertyString("user-agent", userAgent)
             port.setPropertyString("referrer", referrer)
