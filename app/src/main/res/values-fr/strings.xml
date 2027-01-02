@@ -954,6 +954,7 @@
     <string name="player_bg_desc_video">L\'audio continue lorsque l\'application est réduite ; le rendu vidéo est mis en pause</string>
     <string name="player_bg_desc_audio">L\'audio continue lorsque l\'écran est éteint ou l\'application réduite</string>
     <string name="player_menu_speed">Vitesse de lecture : %1$s</string>
+    <string name="player_toast_audio_track">Piste audio : %1$s</string>
     <string name="player_menu_aspect">Format d\'image : %1$s</string>
     <string name="player_menu_rotation">Rotation de l\'écran (%1$s)</string>
     <string name="player_menu_add_playlist">Ajouter à une playlist...</string>

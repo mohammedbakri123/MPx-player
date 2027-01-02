@@ -1,7 +1,9 @@
 package com.mpx.player.ui.screens.player.components
 
 import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
@@ -160,6 +163,8 @@ fun PlayerTopBarActionItem(
             contentDescription = stringResource(R.string.playback_sheet_audio_track),
             active = false,
             onClick = { onOpenSheet(PlaybackSheetPage.AudioTracks) },
+            onDoubleClick = { cycleAudioTrack(context, state.audioTracks, playbackController) },
+            onLongClick = { resetAudioTrackToDefault(context, state.audioTracks, playbackController) },
         )
         "subtitles" -> if (state.currentItem?.isVideoPlayback == true) PlayerTopBarActionButton(
             icon = Icons.Filled.Subtitles,
@@ -204,6 +209,8 @@ fun PlayerTopBarActionItem(
             contentDescription = stringResource(R.string.playback_sheet_speed_title),
             active = kotlin.math.abs(state.speed - 1.0f) > 0.01f,
             onClick = { onOpenSheet(PlaybackSheetPage.Speed) },
+            onDoubleClick = { cycleQuickSpeed(context, state.speed, playbackController) },
+            onLongClick = { resetQuickSpeed(context, playbackController) },
         )
         "aspect" -> if (state.currentItem?.isVideoPlayback == true) PlayerTopBarActionButton(
             icon = Icons.Filled.AspectRatio,
@@ -242,19 +249,37 @@ fun PlayerTopBarActionItem(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlayerTopBarActionButton(
     icon: ImageVector,
     contentDescription: String,
     active: Boolean,
     onClick: () -> Unit,
+    onDoubleClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
+    val clickModifier = if (onDoubleClick != null || onLongClick != null) {
+        Modifier.combinedClickable(
+            role = Role.Button,
+            onClickLabel = contentDescription,
+            onClick = onClick,
+            onDoubleClick = onDoubleClick,
+            onLongClick = onLongClick,
+        )
+    } else {
+        Modifier.clickable(
+            role = Role.Button,
+            onClickLabel = contentDescription,
+            onClick = onClick,
+        )
+    }
     Box(
         modifier = Modifier
             .size(44.dp)
             .clip(CircleShape)
             .mpxFocusHighlight(CircleShape)
-            .clickable(onClick = onClick),
+            .then(clickModifier),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

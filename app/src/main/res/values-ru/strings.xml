@@ -954,6 +954,7 @@
     <string name="player_bg_desc_video">Звук продолжается при свёрнутом приложении; рендеринг видео приостанавливается</string>
     <string name="player_bg_desc_audio">Звук продолжается при выключенном экране или свёрнутом приложении</string>
     <string name="player_menu_speed">Скорость воспроизведения: %1$s</string>
+    <string name="player_toast_audio_track">Аудиодорожка: %1$s</string>
     <string name="player_menu_aspect">Соотношение сторон: %1$s</string>
     <string name="player_menu_rotation">Поворот экрана (%1$s)</string>
     <string name="player_menu_add_playlist">Добавить в плейлист...</string>

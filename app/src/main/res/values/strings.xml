@@ -1059,6 +1059,7 @@
     <string name="player_bg_desc_video">Audio continues when app minimized; video rendering pauses</string>
     <string name="player_bg_desc_audio">Audio continues when screen is off or app minimized</string>
     <string name="player_menu_speed">Playback Speed: %1$s</string>
+    <string name="player_toast_audio_track">Audio track: %1$s</string>
     <string name="player_menu_aspect">Aspect Ratio: %1$s</string>
     <string name="player_menu_rotation">Screen Rotation (%1$s)</string>
     <string name="player_menu_add_playlist">Add to Playlist...</string>

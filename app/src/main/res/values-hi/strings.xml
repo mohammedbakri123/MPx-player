@@ -954,6 +954,7 @@
     <string name="player_bg_desc_video">ऐप छोटा करने पर ऑडियो जारी रहता है; वीडियो रेंडरिंग रुक जाती है</string>
     <string name="player_bg_desc_audio">स्क्रीन बंद होने या ऐप छोटा होने पर ऑडियो जारी रहता है</string>
     <string name="player_menu_speed">प्लेबैक गति: %1$s</string>
+    <string name="player_toast_audio_track">ऑडियो ट्रैक: %1$s</string>
     <string name="player_menu_aspect">पहलू अनुपात: %1$s</string>
     <string name="player_menu_rotation">स्क्रीन रोटेशन (%1$s)</string>
     <string name="player_menu_add_playlist">प्लेलिस्ट में जोड़ें...</string>
