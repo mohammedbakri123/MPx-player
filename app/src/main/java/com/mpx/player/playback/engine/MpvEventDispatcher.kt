@@ -141,6 +141,24 @@ internal class MpvEventDispatcher(
                 "track-list" -> {
                     host.onTrackListChanged()
                 }
+                "sub-text" -> {
+                    val text = port.getPropertyString("sub-text").orEmpty()
+                    if (core.cachedSubtitleText != text) {
+                        core.cachedSubtitleText = text
+                        mainHandler.post {
+                            core.listener?.onSubtitleTextChanged(text)
+                        }
+                    }
+                }
+                "secondary-sub-text" -> {
+                    val text = port.getPropertyString("secondary-sub-text").orEmpty()
+                    if (core.cachedSecondarySubtitleText != text) {
+                        core.cachedSecondarySubtitleText = text
+                        mainHandler.post {
+                            core.listener?.onSecondarySubtitleTextChanged(text)
+                        }
+                    }
+                }
                 "eof-reached" -> {
                     val eof = port.getPropertyBoolean("eof-reached") ?: false
                     if (eof) {
@@ -168,6 +186,7 @@ internal class MpvEventDispatcher(
             when (eventId) {
                 MpvPort.MPV_EVENT_START_FILE -> {
                     core.lastMpvEvent = "START_FILE"
+                    core.clearCachedSubtitleText()
                 }
                 MpvPort.MPV_EVENT_SHUTDOWN -> {
                     core.lastMpvEvent = "SHUTDOWN"
@@ -270,6 +289,7 @@ internal class MpvEventDispatcher(
     private fun handleEndFile(endFile: MpvPort.EndFile?) {
         core.lastMpvEvent = "END_FILE"
         core.loadIssued = false
+        core.clearCachedSubtitleText()
         if (!core.fileLoadedForCurrentItem) {
             val reason = endFile?.reason
             val errCode = endFile?.error

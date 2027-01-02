@@ -175,6 +175,8 @@ internal class MpvLifecycleManager(
         port.observeProperty("video-out-params/dw", MpvPort.PropertyFormat.INT64)
         port.observeProperty("video-out-params/dh", MpvPort.PropertyFormat.INT64)
         port.observeProperty("track-list", MpvPort.PropertyFormat.NONE)
+        port.observeProperty("sub-text", MpvPort.PropertyFormat.STRING)
+        port.observeProperty("secondary-sub-text", MpvPort.PropertyFormat.STRING)
     }
 
     fun setOption(key: String, value: String): Int {

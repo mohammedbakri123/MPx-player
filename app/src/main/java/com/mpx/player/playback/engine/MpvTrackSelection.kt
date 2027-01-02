@@ -196,6 +196,25 @@ internal class MpvTrackSelection(
         }
     }
 
+    /**
+     * Returns true when the currently selected primary (or secondary) subtitle
+     * track is an image/bitmap track (e.g. PGS/VOBSUB) that must stay on mpv's
+     * native renderer.
+     */
+    fun isSelectedSubtitleImage(secondary: Boolean = false): Boolean {
+        return try {
+            val tracks = getSubtitleTracks()
+            if (secondary) {
+                val secId = getSecondarySubtitleTrackId() ?: return false
+                tracks.firstOrNull { it.trackIndex == secId }?.isImage == true
+            } else {
+                tracks.firstOrNull { it.isSelected }?.isImage == true
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun getSecondarySubtitleTrackId(): Int? {
         return try {
             val raw = port.getPropertyString("secondary-sid")
@@ -273,6 +292,7 @@ internal class MpvTrackSelection(
                 val selected = port.getPropertyBoolean("track-list/$i/selected") ?: false
                 val external = port.getPropertyBoolean("track-list/$i/external") ?: false
                 val isDefault = port.getPropertyBoolean("track-list/$i/default") ?: false
+                val isImage = port.getPropertyBoolean("track-list/$i/image") ?: false
                 val label = title?.ifBlank { null } ?: "Subtitle $id ($lang)"
                 subtitleList.add(
                     SubtitleTrackInfo(
@@ -283,6 +303,7 @@ internal class MpvTrackSelection(
                         isSelected = selected,
                         isExternal = external,
                         isDefault = isDefault,
+                        isImage = isImage,
                     )
                 )
                 subGroup++

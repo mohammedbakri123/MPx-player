@@ -63,6 +63,7 @@ import com.mpx.player.ui.screens.player.components.PlayerBottomChrome
 import com.mpx.player.ui.screens.player.components.PlayerChromeLayoutMetrics
 import com.mpx.player.ui.screens.player.components.PlayerDialogs
 import com.mpx.player.ui.screens.player.components.PlayerOverlays
+import com.mpx.player.ui.screens.player.components.PlayerSubtitleOverlay
 import com.mpx.player.ui.screens.player.components.PlayerTopChrome
 import com.mpx.player.ui.screens.player.components.PlayerTutorialOverlay
 import com.mpx.player.ui.screens.player.components.PlayerVideoSurface
@@ -476,6 +477,14 @@ fun PlayerScreen(
                         )
                     }
                 }
+
+                PlayerSubtitleOverlay(
+                    state = state,
+                    settings = currentSettings,
+                    isLandscapeOrientation = isLandscapeOrientation,
+                    controlsVisible = controlsVisible,
+                    isInPipMode = isInPipMode,
+                )
 
                 PlayerOverlays(
                     state = state,

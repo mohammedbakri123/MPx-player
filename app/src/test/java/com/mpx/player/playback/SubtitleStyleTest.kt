@@ -201,4 +201,41 @@ class SubtitleStyleTest {
             subtitleMpvOptions(AppSettings(subtitleAssOverride = "default"))["sub-ass-override"],
         )
     }
+
+    @Test
+    fun `shouldRenderRoundedSubtitleOverlay activates only for non-transparent text subtitles`() {
+        assertFalse(hasSubtitleBackground(AppSettings(subtitleBackgroundColor = "Transparent")))
+        assertFalse(hasSubtitleBackground(AppSettings(subtitleBackgroundColor = "transparent")))
+        assertTrue(hasSubtitleBackground(AppSettings(subtitleBackgroundColor = "SemiBlack")))
+        assertTrue(hasSubtitleBackground(AppSettings(subtitleBackgroundColor = "Black")))
+        assertTrue(hasSubtitleBackground(AppSettings(subtitleBackgroundColor = "White")))
+
+        assertFalse(shouldRenderRoundedSubtitleOverlay(AppSettings(subtitleBackgroundColor = "Transparent"), isImageSubtitle = false))
+        assertTrue(shouldRenderRoundedSubtitleOverlay(AppSettings(subtitleBackgroundColor = "SemiBlack"), isImageSubtitle = false))
+        assertTrue(shouldRenderRoundedSubtitleOverlay(AppSettings(subtitleBackgroundColor = "Black"), isImageSubtitle = false))
+        assertTrue(shouldRenderRoundedSubtitleOverlay(AppSettings(subtitleBackgroundColor = "White"), isImageSubtitle = false))
+        assertFalse(shouldRenderRoundedSubtitleOverlay(AppSettings(subtitleBackgroundColor = "SemiBlack"), isImageSubtitle = true))
+    }
+
+    @Test
+    fun `resolvedSubtitleOverlayVerticalMarginDp lifts above landscape controls and shrinks in PiP`() {
+        assertEquals(6, resolvedSubtitleOverlayVerticalMarginDp("Large", isLandscape = true, controlsVisible = true, isInPipMode = true))
+        assertEquals(16, resolvedSubtitleOverlayVerticalMarginDp("Small", isLandscape = false, controlsVisible = false))
+        assertEquals(32, resolvedSubtitleOverlayVerticalMarginDp("Medium", isLandscape = false, controlsVisible = true))
+        assertEquals(56, resolvedSubtitleOverlayVerticalMarginDp("Large", isLandscape = false, controlsVisible = false))
+        assertEquals(22, resolvedSubtitleOverlayVerticalMarginDp("Medium", isLandscape = true, controlsVisible = false))
+        assertEquals(88, resolvedSubtitleOverlayVerticalMarginDp("Small", isLandscape = true, controlsVisible = true))
+        assertEquals(88, resolvedSubtitleOverlayVerticalMarginDp("Large", isLandscape = true, controlsVisible = true))
+    }
+
+    @Test
+    fun `resolvedSubtitleOverlayFontSp scales by size, scale factor, orientation, and PiP`() {
+        val mediumLandscape = resolvedSubtitleOverlayFontSp("Medium", "100", isLandscape = true, isInPipMode = false)
+        val largeLandscape = resolvedSubtitleOverlayFontSp("Large", "100", isLandscape = true, isInPipMode = false)
+        val smallLandscape = resolvedSubtitleOverlayFontSp("Small", "100", isLandscape = true, isInPipMode = false)
+        val pipMedium = resolvedSubtitleOverlayFontSp("Medium", "100", isLandscape = true, isInPipMode = true)
+        assertTrue(smallLandscape < mediumLandscape)
+        assertTrue(mediumLandscape < largeLandscape)
+        assertTrue(pipMedium < smallLandscape)
+    }
 }

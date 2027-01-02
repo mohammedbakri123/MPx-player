@@ -121,6 +121,7 @@ data class SubtitleTrackInfo(
     val isSelected: Boolean,
     val isExternal: Boolean = false,
     val isDefault: Boolean = false,
+    val isImage: Boolean = false,
 )
 
 /** A chapter marker in the current video (issue #178). [timeMs] is the
@@ -256,4 +257,6 @@ data class PlaybackState(
     val abLoopBMs: Long? = null,
     val volumeBoostPercent: Int = 100,
     val hasVideoTrack: Boolean = false,
+    val activeSubtitleText: String = "",
+    val activeSecondarySubtitleText: String = "",
 )
