@@ -463,6 +463,37 @@ class MusicViewModelTest {
         )
     }
 
+    @Test
+    fun `folderTracks normalizes aliases and case while keeping usb exact and direct only`() = runTest {
+        setTestMainDispatcher()
+        val usbParent = "content://com.android.externalstorage.documents/tree/1234/document/1234%3AMusic"
+        media.tracks = listOf(
+            AudioTrack(id = "1", title = "Direct", artist = "A", album = "B", path = "/sdcard/Music/direct.mp3"),
+            AudioTrack(id = "2", title = "Case", artist = "A", album = "B", path = "/storage/emulated/0/music/case.mp3"),
+            AudioTrack(id = "3", title = "Nested", artist = "A", album = "B", path = "/storage/emulated/0/Music/Rock/nested.mp3"),
+            AudioTrack(id = "4", title = "Usb", artist = "A", album = "B", path = "$usbParent/usb.mp3", bucketId = "usb:$usbParent"),
+        )
+        val viewModel = createViewModel()
+        viewModel.refreshLibrary(hasPermission = true)
+
+        val musicFolder = AudioFolder(id = "f1", name = "Music", path = "/storage/emulated/0/Music/", trackCount = 2)
+        assertEquals(listOf("Direct", "Case"), viewModel.folderTracks(musicFolder).map { it.title })
+
+        val rockFolder = AudioFolder(id = "f2", name = "Rock", path = "/storage/emulated/0/Music/Rock", trackCount = 1)
+        assertEquals(listOf("Nested"), viewModel.folderTracks(rockFolder).map { it.title })
+
+        val intermediateFolder = AudioFolder(
+            id = "tree:/storage/emulated/0/Music/EmptyParent",
+            name = "EmptyParent",
+            path = "/storage/emulated/0/Music/EmptyParent",
+            trackCount = 0,
+        )
+        assertEquals(emptyList<String>(), viewModel.folderTracks(intermediateFolder).map { it.title })
+
+        val usbFolder = AudioFolder(id = "u1", name = "USB", path = usbParent, trackCount = 1, isStorageRemovable = true)
+        assertEquals(listOf("Usb"), viewModel.folderTracks(usbFolder).map { it.title })
+    }
+
     /** Fake media repository: canned library lists the test controls. */
     private class FakeMediaRepository : MediaRepository {
         var tracks: List<AudioTrack> = listOf(

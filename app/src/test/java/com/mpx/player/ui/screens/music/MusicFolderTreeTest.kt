@@ -125,4 +125,36 @@ class MusicFolderTreeTest {
         )
         assertEquals(listOf("Alpha", "Zebra"), sorted.map { it.name })
     }
+
+    @Test
+    fun `ignores blank or root parent paths and avoids expanding-case slice mismatch`() {
+        val folders = listOf(
+            folder("1", "Rock", "/storage/emulated/0/Music/Rock", trackCount = 2),
+            folder("2", "Blank", "   ", trackCount = 1),
+            folder("3", "Dotted", "/storage/emulated/0/mi\u0307sic/Sub", trackCount = 1),
+        )
+
+        assertTrue(audioSubfoldersOf(folders, "").isEmpty())
+        assertTrue(audioSubfoldersOf(folders, "/").isEmpty())
+        assertTrue(audioSubfoldersOf(folders, "/storage/emulated/0/M\u0130sic").isEmpty())
+    }
+
+    @Test
+    fun `drills through multiple synthetic intermediate levels`() {
+        val folders = listOf(
+            folder("1", "Album", "/storage/emulated/0/Music/Genre/Artist/Album", trackCount = 4),
+        )
+
+        val level1 = audioSubfoldersOf(folders, "/storage/emulated/0/Music")
+        assertEquals(listOf("Genre"), level1.map { it.name })
+        assertEquals(4, level1.single().trackCount)
+
+        val level2 = audioSubfoldersOf(folders, level1.single().path)
+        assertEquals(listOf("Artist"), level2.map { it.name })
+        assertEquals(4, level2.single().trackCount)
+
+        val level3 = audioSubfoldersOf(folders, level2.single().path)
+        assertEquals(listOf("Album"), level3.map { it.name })
+        assertEquals("1", level3.single().id)
+    }
 }

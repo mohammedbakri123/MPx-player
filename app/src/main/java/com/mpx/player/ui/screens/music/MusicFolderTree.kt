@@ -29,7 +29,6 @@ internal fun audioSubfoldersOf(
     val target = normalizedTreePath(parentPath)
     if (target.isBlank()) return emptyList()
     val targetPrefix = "$target/"
-    val targetLowerPrefix = targetPrefix.lowercase(Locale.US)
 
     val seenNormalizedLower = mutableSetOf<String>()
     val orderedChildKeys = LinkedHashSet<String>()
@@ -43,9 +42,7 @@ internal fun audioSubfoldersOf(
         val normLower = normPath.lowercase(Locale.US)
         if (!seenNormalizedLower.add(normLower)) continue
         if (normPath.length <= targetPrefix.length) continue
-        val matchesPrefix = normPath.startsWith(targetPrefix) ||
-            normLower.startsWith(targetLowerPrefix)
-        if (!matchesPrefix) continue
+        if (!normPath.startsWith(targetPrefix, ignoreCase = true)) continue
 
         val relative = normPath.substring(targetPrefix.length)
         if (relative.isEmpty()) continue
