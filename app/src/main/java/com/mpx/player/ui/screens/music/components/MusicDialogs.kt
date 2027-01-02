@@ -201,8 +201,12 @@ fun MusicDialogs(
                             .clip(MpxShapes.small)
                             .clickable {
                                 onDismissTrackOptions()
-                                val idx = sortedTracks.indexOfFirst { it.stableKey == targetTrack.stableKey }.coerceAtLeast(0)
-                                playbackCoordinator?.playAudioQueue(sortedTracks, startIndex = idx)
+                                if (appSettings.musicPlaySingleFile) {
+                                    playbackCoordinator?.playAudioQueue(listOf(targetTrack), startIndex = 0)
+                                } else {
+                                    val idx = sortedTracks.indexOfFirst { it.stableKey == targetTrack.stableKey }.coerceAtLeast(0)
+                                    playbackCoordinator?.playAudioQueue(sortedTracks, startIndex = idx)
+                                }
                                 onOpenPlayer()
                             }
                             .padding(vertical = 10.dp, horizontal = 8.dp),
@@ -354,25 +358,45 @@ fun MusicDialogs(
                 }
             },
             onPlayItem = { item ->
-                val playable = playlistItemsForDialog.map { entry ->
-                    PlayableMedia(
-                        id = entry.mediaId,
-                        title = entry.title,
-                        subtitle = entry.subtitle,
-                        uri = entry.mediaUri,
-                        isVideo = entry.isVideo,
-                        durationMs = entry.durationMs,
-                        filePath = entry.mediaUri.takeIf { it.startsWith("/") },
-                        playAsAudioOnly = true,
+                if (appSettings.musicPlaySingleFile) {
+                    playbackCoordinator?.playQueue(
+                        listOf(
+                            PlayableMedia(
+                                id = item.mediaId,
+                                title = item.title,
+                                subtitle = item.subtitle,
+                                uri = item.mediaUri,
+                                isVideo = item.isVideo,
+                                durationMs = item.durationMs,
+                                filePath = item.mediaUri.takeIf { it.startsWith("/") },
+                                playAsAudioOnly = true,
+                            ),
+                        ),
+                        startIndex = 0,
                     )
-                }
-                val startIndex = playlistItemsForDialog
-                    .indexOfFirst { it.id == item.id }
-                    .coerceAtLeast(0)
-                if (playable.isNotEmpty()) {
-                    playbackCoordinator?.playQueue(playable, startIndex = startIndex)
                     onDismissCustomPlaylist()
                     onOpenPlayer()
+                } else {
+                    val playable = playlistItemsForDialog.map { entry ->
+                        PlayableMedia(
+                            id = entry.mediaId,
+                            title = entry.title,
+                            subtitle = entry.subtitle,
+                            uri = entry.mediaUri,
+                            isVideo = entry.isVideo,
+                            durationMs = entry.durationMs,
+                            filePath = entry.mediaUri.takeIf { it.startsWith("/") },
+                            playAsAudioOnly = true,
+                        )
+                    }
+                    val startIndex = playlistItemsForDialog
+                        .indexOfFirst { it.id == item.id }
+                        .coerceAtLeast(0)
+                    if (playable.isNotEmpty()) {
+                        playbackCoordinator?.playQueue(playable, startIndex = startIndex)
+                        onDismissCustomPlaylist()
+                        onOpenPlayer()
+                    }
                 }
             },
             onRemoveItem = { itemId ->

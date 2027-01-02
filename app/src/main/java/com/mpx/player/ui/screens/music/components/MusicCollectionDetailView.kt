@@ -76,6 +76,7 @@ fun MusicCollectionDetailView(
     playingTrackUri: String?,
     onBack: () -> Unit,
     onPlayTrack: (List<AudioTrack>, Int) -> Unit,
+    onPlayAll: (List<AudioTrack>) -> Unit = { onPlayTrack(it, 0) },
     onShuffleTracks: (List<AudioTrack>) -> Unit,
     onToggleFavourite: (AudioTrack) -> Unit,
     onTrackOptionsClick: (AudioTrack) -> Unit,
@@ -281,7 +282,7 @@ fun MusicCollectionDetailView(
                                     .clip(pillShape)
                                     .background(MpxTheme.colors.primary)
                                     .mpxFocusHighlight(pillShape)
-                                    .clickable { onPlayTrack(tracks, 0) }
+                                    .clickable { onPlayAll(tracks) }
                                     .padding(vertical = 12.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,

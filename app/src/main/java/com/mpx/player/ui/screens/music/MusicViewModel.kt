@@ -109,6 +109,10 @@ class MusicViewModel(
         updateSettings(_settings.value.copy(sortReverse = reversed), commit = true)
     }
 
+    fun setPlaySingleFile(enabled: Boolean) {
+        updateSettings(_settings.value.copy(musicPlaySingleFile = enabled), commit = true)
+    }
+
     fun toggleMusicTab(tabId: String, currentValue: Boolean): Boolean {
         val updated = _settings.value.withMusicTabToggled(tabId, !currentValue)
         if (updated == _settings.value) return false

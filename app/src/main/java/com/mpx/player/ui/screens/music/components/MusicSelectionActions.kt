@@ -268,9 +268,23 @@ class MusicSelectionActions(
         }
     }
 
+    fun playAllTracks(tracks: List<AudioTrack>) {
+        if (tracks.isNotEmpty()) {
+            playbackCoordinator?.playAudioQueue(tracks, startIndex = 0)
+            onOpenPlayer()
+        }
+    }
+
     fun playTrack(sortedTracks: List<AudioTrack>, index: Int) {
-        playbackCoordinator?.playAudioQueue(sortedTracks, startIndex = index)
-        onOpenPlayer()
+        val (queue, startIndex) = resolveMusicTrackQueue(
+            tracks = sortedTracks,
+            index = index,
+            playSingleFile = viewModel.settings.value.musicPlaySingleFile,
+        )
+        if (queue.isNotEmpty()) {
+            playbackCoordinator?.playAudioQueue(queue, startIndex = startIndex)
+            onOpenPlayer()
+        }
     }
 
     fun playAlbum(album: AudioAlbum) {
@@ -350,4 +364,23 @@ fun rememberMusicSelectionActions(
         playbackCoordinator = playbackCoordinator,
         onOpenPlayer = onOpenPlayer,
     )
+}
+
+/**
+ * Resolves the playback queue and starting index when tapping a single music
+ * track in a list or folder (issue #681). When [playSingleFile] is true, only
+ * the tapped track is queued so playback stops at its end without advancing.
+ */
+internal fun resolveMusicTrackQueue(
+    tracks: List<AudioTrack>,
+    index: Int,
+    playSingleFile: Boolean,
+): Pair<List<AudioTrack>, Int> {
+    if (tracks.isEmpty()) return emptyList<AudioTrack>() to 0
+    val safeIndex = index.coerceIn(0, tracks.lastIndex)
+    return if (playSingleFile) {
+        listOf(tracks[safeIndex]) to 0
+    } else {
+        tracks to safeIndex
+    }
 }

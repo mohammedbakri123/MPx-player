@@ -247,6 +247,10 @@ fun MusicScreen(
                 onOpenSortPopup = { showSortPopup = true },
                 onRefresh = ::refreshMusic,
                 onOpenManageTabs = { showManageTabsDialog = true },
+                playSingleFile = appSettings.musicPlaySingleFile,
+                onTogglePlaySingleFile = {
+                    viewModel.setPlaySingleFile(!appSettings.musicPlaySingleFile)
+                },
             )
         },
         bottomBar = {
@@ -298,6 +302,7 @@ fun MusicScreen(
                     }
                 },
                 onPlayTrack = { list, idx -> actions.playTrack(list, idx) },
+                onPlayAll = actions::playAllTracks,
                 onShuffleTracks = actions::shuffleVisibleTracks,
                 onToggleFavourite = actions::toggleTrackFavourite,
                 onTrackOptionsClick = { track -> trackForOptions = track },
@@ -368,7 +373,7 @@ fun MusicScreen(
                                     playingTrackUri = playingTrackUri,
                                     listState = tracksListState,
                                     gridState = tracksGridState,
-                                    onPlayAll = { actions.playTrack(sortedTracks, 0) },
+                                    onPlayAll = { actions.playAllTracks(sortedTracks) },
                                     onShuffleAll = { actions.shuffleVisibleTracks(sortedTracks) },
                                     onOpenSortPopup = { showSortPopup = true },
                                     onToggleTrackFavourite = actions::toggleTrackFavourite,

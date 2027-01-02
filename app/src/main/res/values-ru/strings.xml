@@ -402,6 +402,7 @@
     <string name="settings_tab_min_one_required">Как минимум одна вкладка должна оставаться видимой.</string>
     <string name="settings_tab_last_active_sub">Должна оставаться видимой (требуется минимум одна вкладка)</string>
     <string name="music_menu_manage_tabs">Управление вкладками</string>
+    <string name="music_menu_play_single_file">Воспроизводить один файл</string>
     <string name="music_dialog_tabs_title">Видимые музыкальные вкладки</string>
     <string name="music_dialog_tabs_desc">Выберите, какие вкладки отображаются на экране «Музыка»:</string>
 

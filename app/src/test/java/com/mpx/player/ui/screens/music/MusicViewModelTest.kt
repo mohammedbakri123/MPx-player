@@ -20,6 +20,7 @@ import com.mpx.player.fakes.FakeSettingsRepository
 import com.mpx.player.ui.screens.local.AddToPlaylistResult
 import com.mpx.player.ui.screens.local.CreatePlaylistOutcome
 import com.mpx.player.ui.screens.local.SortField
+import com.mpx.player.ui.screens.music.components.resolveMusicTrackQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -222,6 +223,44 @@ class MusicViewModelTest {
             listOf("Alpha Title", "Beta Title", "Gamma Title"),
             viewModel.sortedTracks.value.map { it.title },
         )
+    }
+
+    @Test
+    fun `setPlaySingleFile persists toggle and defaults to false`() = runTest {
+        setTestMainDispatcher()
+        val viewModel = createViewModel()
+
+        assertFalse(viewModel.settings.value.musicPlaySingleFile)
+        assertFalse(settingsRepo.stored.musicPlaySingleFile)
+
+        viewModel.setPlaySingleFile(true)
+        assertTrue(viewModel.settings.value.musicPlaySingleFile)
+        assertTrue(settingsRepo.stored.musicPlaySingleFile)
+
+        viewModel.setPlaySingleFile(false)
+        assertFalse(viewModel.settings.value.musicPlaySingleFile)
+        assertFalse(settingsRepo.stored.musicPlaySingleFile)
+    }
+
+    @Test
+    fun `resolveMusicTrackQueue returns single track when playSingleFile is enabled`() {
+        val tracks = listOf(
+            track("1", "First", "Artist", "Album", "/storage/emulated/0/Music/1.mp3"),
+            track("2", "Second", "Artist", "Album", "/storage/emulated/0/Music/2.mp3"),
+            track("3", "Third", "Artist", "Album", "/storage/emulated/0/Music/3.mp3"),
+        )
+
+        val (defaultQueue, defaultIndex) = resolveMusicTrackQueue(tracks, index = 1, playSingleFile = false)
+        assertEquals(listOf("First", "Second", "Third"), defaultQueue.map { it.title })
+        assertEquals(1, defaultIndex)
+
+        val (singleQueue, singleIndex) = resolveMusicTrackQueue(tracks, index = 1, playSingleFile = true)
+        assertEquals(listOf("Second"), singleQueue.map { it.title })
+        assertEquals(0, singleIndex)
+
+        val (emptyQueue, emptyIndex) = resolveMusicTrackQueue(emptyList(), index = 0, playSingleFile = true)
+        assertTrue(emptyQueue.isEmpty())
+        assertEquals(0, emptyIndex)
     }
 
     @Test

@@ -254,6 +254,8 @@ data class AppSettings(
     val musicEqEnabled: Boolean = false,
     val musicEqPreset: String = MusicEqPreset.FLAT.id,
     val musicEqBands: String = DEFAULT_MUSIC_EQ_BANDS,
+    // Issue #681: Play only the tapped music file instead of queuing the whole list/directory.
+    val musicPlaySingleFile: Boolean = false,
 ) {
     /**
      * Total number of currently visible music tabs.

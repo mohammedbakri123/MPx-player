@@ -28,6 +28,7 @@ class MusicPlayerPreferencesTest {
         assertEquals(DEFAULT_MUSIC_EQ_BANDS, defaults.musicEqBands)
         assertEquals(ReplayGainMode.OFF.id, defaults.replayGainMode)
         assertEquals(ReplayGainMode.OFF, ReplayGainMode.fromId(defaults.replayGainMode))
+        assertFalse(defaults.musicPlaySingleFile)
     }
 
     @Test

@@ -402,6 +402,7 @@
     <string name="settings_tab_min_one_required">Pelo menos uma aba deve permanecer visível.</string>
     <string name="settings_tab_last_active_sub">Deve permanecer visível (mínimo de uma aba exigido)</string>
     <string name="music_menu_manage_tabs">Gerenciar abas</string>
+    <string name="music_menu_play_single_file">Reproduzir apenas um arquivo</string>
     <string name="music_dialog_tabs_title">Abas de música visíveis</string>
     <string name="music_dialog_tabs_desc">Escolha quais abas aparecem na tela Música:</string>
 

@@ -402,6 +402,7 @@
     <string name="settings_tab_min_one_required">Au moins un onglet doit rester visible.</string>
     <string name="settings_tab_last_active_sub">Doit rester visible (un onglet minimum requis)</string>
     <string name="music_menu_manage_tabs">Gérer les onglets</string>
+    <string name="music_menu_play_single_file">Lire un seul fichier</string>
     <string name="music_dialog_tabs_title">Onglets de musique visibles</string>
     <string name="music_dialog_tabs_desc">Choisissez les onglets qui apparaissent sur l’écran Musique :</string>
 

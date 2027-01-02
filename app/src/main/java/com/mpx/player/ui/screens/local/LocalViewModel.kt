@@ -471,6 +471,9 @@ class LocalViewModel(
         video: VideoFile,
         displayedFolderVideos: List<VideoFile> = emptyList(),
     ): Pair<List<com.mpx.player.playback.PlayableMedia>, Int> = withContext(ioDispatcher) {
+        if (settings.value.musicPlaySingleFile) {
+            return@withContext listOf(video.toAudioOnlyPlayableMedia()) to 0
+        }
         val folderVideos = when {
             displayedFolderVideos.isNotEmpty() -> displayedFolderVideos
             video.bucketId.isNotBlank() -> media.getVideosInFolder(video.bucketId).ifEmpty { listOf(video) }

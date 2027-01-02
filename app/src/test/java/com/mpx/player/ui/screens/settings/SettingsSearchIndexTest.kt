@@ -34,6 +34,8 @@ class SettingsSearchIndexTest {
         "musicEqEnabled",
         "musicEqPreset",
         "musicEqBands",
+        // Music overflow-menu toggle (issue #681, not exposed in Settings screens)
+        "musicPlaySingleFile",
     )
 
     private fun appSettingsFieldNames(): Set<String> =
