@@ -1319,4 +1319,9 @@
     <string name="pref_layout_dropdown_tutorial">Anleitung</string>
     <string name="action_play_in_music_player">Im Musikplayer abspielen</string>
     <string name="multiselect_play_in_music_player">Musikplayer</string>
+    <string name="pref_replaygain_title">ReplayGain</string>
+    <string name="pref_replaygain_desc">Passt die Lautstärke anhand von ReplayGain-Tags an. Der Album-Modus fällt auf Titel-Gain zurück, wenn kein Album-Tag vorhanden ist.</string>
+    <string name="pref_replaygain_off">Aus</string>
+    <string name="pref_replaygain_album">Album</string>
+    <string name="pref_replaygain_track">Titel</string>
 </resources>

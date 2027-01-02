@@ -1264,4 +1264,9 @@
     <string name="pref_layout_dropdown_tutorial">Tutoriel</string>
     <string name="action_play_in_music_player">Lire dans le lecteur de musique</string>
     <string name="multiselect_play_in_music_player">Musique</string>
+    <string name="pref_replaygain_title">ReplayGain</string>
+    <string name="pref_replaygain_desc">Normalise le volume à l\'aide des balises ReplayGain. Le mode Album bascule sur le gain de piste si aucune balise d\'album n\'est présente.</string>
+    <string name="pref_replaygain_off">Désactivé</string>
+    <string name="pref_replaygain_album">Album</string>
+    <string name="pref_replaygain_track">Piste</string>
 </resources>

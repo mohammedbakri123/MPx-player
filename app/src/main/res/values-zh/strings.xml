@@ -1264,4 +1264,9 @@
     <string name="pref_layout_dropdown_tutorial">使用教程</string>
     <string name="action_play_in_music_player">在音乐播放器中播放</string>
     <string name="multiselect_play_in_music_player">音乐播放器</string>
+    <string name="pref_replaygain_title">ReplayGain</string>
+    <string name="pref_replaygain_desc">使用 ReplayGain 标签平衡音量。若文件缺少专辑标签，专辑模式会自动回退到曲目增益。</string>
+    <string name="pref_replaygain_off">关闭</string>
+    <string name="pref_replaygain_album">专辑</string>
+    <string name="pref_replaygain_track">曲目</string>
 </resources>

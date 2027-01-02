@@ -75,6 +75,30 @@ val MUSIC_EQ_FREQUENCY_LABELS: List<String> = listOf(
     "31Hz", "62Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz",
 )
 
+/**
+ * ReplayGain loudness normalization mode mapped to mpv's `replaygain` option.
+ *
+ * In mpv, `replaygain=album` applies album gain when present and automatically
+ * falls back to track gain when a file has no album gain tag.
+ */
+enum class ReplayGainMode(
+    val id: String,
+    val mpvValue: String,
+) {
+    OFF("off", "no"),
+    ALBUM("album", "album"),
+    TRACK("track", "track"),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): ReplayGainMode =
+            entries.firstOrNull {
+                it.id.equals(raw, ignoreCase = true) ||
+                    it.mpvValue.equals(raw, ignoreCase = true)
+            } ?: OFF
+    }
+}
+
 const val DEFAULT_MUSIC_EQ_BANDS = "0,0,0,0,0,0,0,0,0,0"
 
 enum class MusicEqPreset(val id: String, val bandsDb: List<Float>) {

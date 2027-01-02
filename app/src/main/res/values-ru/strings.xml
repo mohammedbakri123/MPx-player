@@ -1264,4 +1264,9 @@
     <string name="pref_layout_dropdown_tutorial">Обучение</string>
     <string name="action_play_in_music_player">Воспроизвести в музыкальном плеере</string>
     <string name="multiselect_play_in_music_player">Музыка</string>
+    <string name="pref_replaygain_title">ReplayGain</string>
+    <string name="pref_replaygain_desc">Выравнивает громкость по тегам ReplayGain. Режим альбома переключается на усиление трека, если тег альбома отсутствует.</string>
+    <string name="pref_replaygain_off">Выкл.</string>
+    <string name="pref_replaygain_album">Альбом</string>
+    <string name="pref_replaygain_track">Трек</string>
 </resources>

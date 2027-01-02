@@ -1264,4 +1264,9 @@
     <string name="pref_layout_dropdown_tutorial">Tutorial</string>
     <string name="action_play_in_music_player">Reproducir en el reproductor de música</string>
     <string name="multiselect_play_in_music_player">Música</string>
+    <string name="pref_replaygain_title">ReplayGain</string>
+    <string name="pref_replaygain_desc">Normaliza el volumen usando etiquetas ReplayGain. El modo Álbum usa la ganancia de pista si no hay etiqueta de álbum.</string>
+    <string name="pref_replaygain_off">Desactivado</string>
+    <string name="pref_replaygain_album">Álbum</string>
+    <string name="pref_replaygain_track">Pista</string>
 </resources>

@@ -205,6 +205,8 @@ data class AppSettings(
     // Tier 1: Volume boost, pitch correction, gestures & lock enhancements
     val volumeBoostEnabled: Boolean = true,
     val audioPitchCorrection: Boolean = true,
+    // Issue #685: ReplayGain loudness normalization (off, album, track).
+    val replayGainMode: String = ReplayGainMode.OFF.id,
     val rememberBrightness: Boolean = true,
     val savedBrightness: Float = -1f, // -1f = unset (follow system), 0.01f..1.0f = saved level
     val swapVolumeBrightness: Boolean = false,
