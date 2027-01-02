@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.GestureSliderSize
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.player.formatTimeMs
 import com.mpx.player.ui.screens.player.state.PlayerGestureState
@@ -133,12 +134,16 @@ fun GestureHud(
     iconDescription: String,
     modifier: Modifier = Modifier,
     accentColor: Color = MpxTheme.colors.textPrimary,
+    sliderSize: GestureSliderSize = GestureSliderSize.SMALL,
 ) {
     Box(
         modifier = modifier
-            .width(36.dp)
+            .width(sliderSize.pillWidthDp.dp)
             .minimalHudSurface(CircleShape)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(
+                vertical = sliderSize.verticalPaddingDp.dp,
+                horizontal = sliderSize.horizontalPaddingDp.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -146,21 +151,21 @@ fun GestureHud(
                 imageVector = icon,
                 contentDescription = iconDescription,
                 tint = accentColor,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(sliderSize.iconSizeDp.dp),
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(sliderSize.spacerHeightDp.dp))
             VerticalIndicatorBar(
                 fraction = fraction,
-                height = 80.dp,
-                width = 4.dp,
+                height = sliderSize.barHeightDp.dp,
+                width = sliderSize.barWidthDp.dp,
                 trackColor = MpxTheme.colors.textPrimary.copy(alpha = 0.16f),
                 progressColor = accentColor,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(sliderSize.spacerHeightDp.dp))
             Text(
                 text = percentText,
                 color = MpxTheme.colors.textPrimary,
-                fontSize = 10.sp,
+                fontSize = sliderSize.textSizeSp.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -180,6 +185,7 @@ internal fun BoxScope.PlayerGestureHuds(
     seekPreviewBitmap: Bitmap?,
     swapVolumeBrightness: Boolean,
     defaultDoubleTapSeekSeconds: Int,
+    gestureSliderSize: GestureSliderSize = GestureSliderSize.SMALL,
 ) {
     val currentMedia = state.currentItem
 
@@ -260,6 +266,7 @@ internal fun BoxScope.PlayerGestureHuds(
             fraction = gestureState.appliedBrightness,
             icon = icon,
             iconDescription = stringResource(R.string.player_cd_brightness),
+            sliderSize = gestureSliderSize,
         )
     }
 
@@ -298,6 +305,7 @@ internal fun BoxScope.PlayerGestureHuds(
             icon = icon,
             iconDescription = stringResource(R.string.player_cd_volume),
             accentColor = if (isBoosted) VolumeBoostAmber else MpxTheme.colors.textPrimary,
+            sliderSize = gestureSliderSize,
         )
     }
 

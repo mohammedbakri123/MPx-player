@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mpx.player.R
+import com.mpx.player.domain.settings.GestureSliderSize
 import com.mpx.player.playback.PlaybackState
 import com.mpx.player.ui.components.MpxLoadingIndicator
 import com.mpx.player.ui.components.player.formatTimeMs
@@ -116,6 +117,7 @@ fun BoxScope.PlayerOverlays(
         seekPreviewBitmap = seekPreviewBitmap,
         swapVolumeBrightness = viewModel.settings.value.swapVolumeBrightness,
         defaultDoubleTapSeekSeconds = viewModel.settings.value.doubleTapSeekSeconds,
+        gestureSliderSize = GestureSliderSize.fromId(viewModel.settings.value.gestureSliderSize),
     )
 
     if (!isInPipMode && state.abLoopAMs != null && !gestureState.isLongPress2x) {

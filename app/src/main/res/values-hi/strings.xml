@@ -1280,4 +1280,8 @@
     <string name="badge_audio">ऑडियो</string>
     <string name="folder_item_files_count">%1$d फ़ाइलें</string>
     <string name="local_status_strip_files">%1$d फ़ोल्डर • %2$d फ़ाइलें</string>
+    <string name="pref_gesture_slider_size_title">वॉल्यूम और ब्राइटनेस स्लाइडर का आकार</string>
+    <string name="pref_gesture_slider_size_small">छोटा</string>
+    <string name="pref_gesture_slider_size_medium">मध्यम</string>
+    <string name="pref_gesture_slider_size_large">बड़ा</string>
 </resources>

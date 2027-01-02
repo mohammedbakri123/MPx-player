@@ -1280,4 +1280,8 @@
     <string name="badge_audio">音频</string>
     <string name="folder_item_files_count">%1$d 个文件</string>
     <string name="local_status_strip_files">%1$d 个文件夹 • %2$d 个文件</string>
+    <string name="pref_gesture_slider_size_title">音量与亮度滑块大小</string>
+    <string name="pref_gesture_slider_size_small">小</string>
+    <string name="pref_gesture_slider_size_medium">中</string>
+    <string name="pref_gesture_slider_size_large">大</string>
 </resources>

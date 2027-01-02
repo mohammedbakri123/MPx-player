@@ -2,6 +2,7 @@ package com.mpx.player.data.settings
 
 import android.content.Context
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.GestureSliderSize
 import com.mpx.player.domain.settings.AppSettingsRepository
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_HEADER_LAYOUT
 import com.mpx.player.domain.settings.DEFAULT_PLAYER_MENU_LAYOUT
@@ -196,6 +197,9 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             rememberBrightness = prefs.getBoolean("remember_brightness", true),
             savedBrightness = prefs.getFloat("saved_brightness", -1f),
             swapVolumeBrightness = prefs.getBoolean("swap_volume_brightness", false),
+            gestureSliderSize = GestureSliderSize.fromId(
+                prefs.getString("gesture_slider_size", GestureSliderSize.SMALL.id),
+            ).id,
             doubleBackToUnlock = prefs.getBoolean("double_back_to_unlock", true),
             videoBrightness = prefs.getInt("video_brightness", 0).coerceIn(-100, 100),
             videoContrast = prefs.getInt("video_contrast", 0).coerceIn(-100, 100),
@@ -390,6 +394,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("remember_brightness", settings.rememberBrightness)
             .putFloat("saved_brightness", settings.savedBrightness)
             .putBoolean("swap_volume_brightness", settings.swapVolumeBrightness)
+            .putString("gesture_slider_size", GestureSliderSize.fromId(settings.gestureSliderSize).id)
             .putBoolean("double_back_to_unlock", settings.doubleBackToUnlock)
             .putInt("video_brightness", settings.videoBrightness.coerceIn(-100, 100))
             .putInt("video_contrast", settings.videoContrast.coerceIn(-100, 100))

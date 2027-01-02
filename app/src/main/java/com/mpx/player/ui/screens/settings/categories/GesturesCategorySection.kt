@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.GestureSliderSize
 import com.mpx.player.ui.screens.settings.components.SettingsChoicePillRow
 import com.mpx.player.ui.screens.settings.components.SettingsGroupCard
 import com.mpx.player.ui.screens.settings.components.SettingsGroupDivider
@@ -74,6 +75,20 @@ fun GesturesCategorySection(
                 },
                 selected = selectedHoldSpeed,
                 onSelect = { speed -> onUpdate(settings.copy(holdForMultipleSpeed = speed)) },
+            )
+        }
+
+        val activeSliderSize = GestureSliderSize.fromId(settings.gestureSliderSize)
+        SettingsSubheader(text = stringResource(R.string.pref_gesture_slider_size_title))
+        SettingsGroupCard {
+            SettingsChoicePillRow(
+                options = listOf(
+                    GestureSliderSize.SMALL.id to stringResource(R.string.pref_gesture_slider_size_small),
+                    GestureSliderSize.MEDIUM.id to stringResource(R.string.pref_gesture_slider_size_medium),
+                    GestureSliderSize.LARGE.id to stringResource(R.string.pref_gesture_slider_size_large),
+                ),
+                selected = activeSliderSize.id,
+                onSelect = { sizeId -> onUpdate(settings.copy(gestureSliderSize = sizeId)) },
             )
         }
 
