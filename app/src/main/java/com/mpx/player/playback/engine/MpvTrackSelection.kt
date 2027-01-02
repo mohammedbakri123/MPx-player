@@ -262,6 +262,7 @@ internal class MpvTrackSelection(
                 val title = port.getPropertyString("track-list/$i/title")
                 val lang = port.getPropertyString("track-list/$i/lang") ?: "und"
                 val selected = port.getPropertyBoolean("track-list/$i/selected") ?: false
+                val isDefault = port.getPropertyBoolean("track-list/$i/default") ?: false
                 val label = title?.ifBlank { null } ?: "Audio $id ($lang)"
                 audioList.add(
                     AudioTrackInfo(
@@ -271,6 +272,7 @@ internal class MpvTrackSelection(
                         language = lang,
                         isSelected = selected,
                         mimeType = port.getPropertyString("track-list/$i/codec"),
+                        isDefault = isDefault,
                     )
                 )
                 audioGroup++

@@ -954,6 +954,7 @@
     <string name="player_bg_desc_video">El audio continúa con la aplicación minimizada; la renderización de vídeo se pausa</string>
     <string name="player_bg_desc_audio">El audio continúa con la pantalla apagada o la aplicación minimizada</string>
     <string name="player_menu_speed">Velocidad de reproducción: %1$s</string>
+    <string name="player_toast_audio_track">Pista de audio: %1$s</string>
     <string name="player_menu_aspect">Relación de aspecto: %1$s</string>
     <string name="player_menu_rotation">Rotación de pantalla (%1$s)</string>
     <string name="player_menu_add_playlist">Añadir a lista de reproducción...</string>

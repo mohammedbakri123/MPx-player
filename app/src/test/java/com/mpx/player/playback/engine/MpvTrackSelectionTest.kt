@@ -91,6 +91,7 @@ class MpvTrackSelectionTest {
         fakePort.recordedProperties["track-list/1/title"] = "English Commentary"
         fakePort.recordedProperties["track-list/1/lang"] = "eng"
         fakePort.recordedProperties["track-list/1/selected"] = true
+        fakePort.recordedProperties["track-list/1/default"] = true
         fakePort.recordedProperties["track-list/1/codec"] = "aac"
 
         // Track 2: audio (group 1, fallback title and und lang)
@@ -110,6 +111,7 @@ class MpvTrackSelectionTest {
         assertEquals("English Commentary", tracks[0].label)
         assertEquals("eng", tracks[0].language)
         assertTrue(tracks[0].isSelected)
+        assertTrue(tracks[0].isDefault)
         assertEquals("aac", tracks[0].mimeType)
 
         // Second audio track: groupIndex 1, trackIndex 3
@@ -118,6 +120,7 @@ class MpvTrackSelectionTest {
         assertEquals("Audio 3 (und)", tracks[1].label)
         assertEquals("und", tracks[1].language)
         assertFalse(tracks[1].isSelected)
+        assertFalse(tracks[1].isDefault)
         assertEquals("opus", tracks[1].mimeType)
     }
 

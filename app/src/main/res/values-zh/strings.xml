@@ -954,6 +954,7 @@
     <string name="player_bg_desc_video">应用最小化时音频继续；视频渲染暂停</string>
     <string name="player_bg_desc_audio">屏幕关闭或应用最小化时音频继续</string>
     <string name="player_menu_speed">播放速度：%1$s</string>
+    <string name="player_toast_audio_track">音轨：%1$s</string>
     <string name="player_menu_aspect">宽高比：%1$s</string>
     <string name="player_menu_rotation">屏幕旋转（%1$s）</string>
     <string name="player_menu_add_playlist">添加到播放列表...</string>

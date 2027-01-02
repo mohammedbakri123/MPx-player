@@ -207,6 +207,8 @@ internal fun MusicTitleAndMetadataBlock(
     showLyricsSheet: Boolean,
     accentColor: Color,
     onOpenSpeed: () -> Unit,
+    onCycleSpeed: () -> Unit,
+    onResetSpeed: () -> Unit,
     onCycleAbLoop: () -> Unit,
     onClearAbLoop: () -> Unit,
     onOpenLyrics: () -> Unit,
@@ -308,10 +310,12 @@ internal fun MusicTitleAndMetadataBlock(
                     color = if (state.speed != 1f) accentColor else MpxTheme.colors.textSecondary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable(
+                        .combinedClickable(
                             role = Role.Button,
-                            onClickLabel = stringResource(R.string.player_menu_speed),
+                            onClickLabel = stringResource(R.string.playback_sheet_speed_title),
                             onClick = onOpenSpeed,
+                            onDoubleClick = onCycleSpeed,
+                            onLongClick = onResetSpeed,
                         )
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                 )

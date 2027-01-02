@@ -111,6 +111,7 @@ data class AudioTrackInfo(
     val isSelected: Boolean,
     /** Codec string from mpv's track-list (e.g. "aac", "ac3"), null when unknown. */
     val mimeType: String? = null,
+    val isDefault: Boolean = false,
 )
 
 data class SubtitleTrackInfo(

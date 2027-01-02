@@ -965,6 +965,7 @@
     <string name="player_bg_desc_video">يستمر الصوت عند تصغير التطبيق؛ يتوقف عرض الفيديو مؤقتًا</string>
     <string name="player_bg_desc_audio">يستمر الصوت عند إطفاء الشاشة أو تصغير التطبيق</string>
     <string name="player_menu_speed">سرعة التشغيل: %1$s</string>
+    <string name="player_toast_audio_track">المسار الصوتي: %1$s</string>
     <string name="player_menu_aspect">نسبة العرض إلى الارتفاع: %1$s</string>
     <string name="player_menu_rotation">تدوير الشاشة (%1$s)</string>
     <string name="player_menu_add_playlist">إضافة إلى قائمة تشغيل...</string>

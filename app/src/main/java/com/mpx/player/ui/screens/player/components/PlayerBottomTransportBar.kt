@@ -3,8 +3,10 @@ package com.mpx.player.ui.screens.player.components
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,8 +45,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
@@ -60,6 +64,7 @@ import com.mpx.player.ui.screens.settings.parsePlayerTransportLayout
 import com.mpx.player.ui.theme.LocalIsTv
 import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
+import kotlin.math.abs
 
 @Composable
 internal fun PlayerTransportBarRow(
@@ -80,6 +85,7 @@ internal fun PlayerTransportBarRow(
     onToggleRotation: (() -> Unit)?,
 ) {
     val isTv = LocalIsTv.current
+    val context = LocalContext.current
     val density = LocalDensity.current
 
     val visibleTransportIds = remember(
@@ -154,9 +160,14 @@ internal fun PlayerTransportBarRow(
                     bleedEnd = bleedEnd,
                     isLandscapeOrientation = isLandscapeOrientation,
                     hasSelectedSubtitle = state.subtitleTracks.any { it.isSelected },
+                    isSpeedModified = abs(state.speed - 1.0f) > 0.01f,
                     onLock = { viewModel.setLocked(true) },
                     onToggleRotation = onToggleRotation,
                     onOpenSheet = onOpenSheet,
+                    onCycleSpeed = { cycleQuickSpeed(context, state.speed, viewModel) },
+                    onResetSpeed = { resetQuickSpeed(context, viewModel) },
+                    onCycleAudio = { cycleAudioTrack(context, state.audioTracks, viewModel) },
+                    onResetAudio = { resetAudioTrackToDefault(context, state.audioTracks, viewModel) },
                     onEnterPip = onEnterPip,
                     onTakeScreenshot = onTakeScreenshot,
                 )
@@ -290,9 +301,12 @@ private data class UtilityButtonSpec(
     val contentDescriptionRes: Int,
     val tint: Color,
     val iconSizeDp: Int = 21,
+    val onDoubleClick: (() -> Unit)? = null,
+    val onLongClick: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TransportUtilityButton(
     id: String,
@@ -302,9 +316,14 @@ private fun TransportUtilityButton(
     bleedEnd: Boolean,
     isLandscapeOrientation: Boolean,
     hasSelectedSubtitle: Boolean,
+    isSpeedModified: Boolean,
     onLock: () -> Unit,
     onToggleRotation: (() -> Unit)?,
     onOpenSheet: (PlaybackSheetPage) -> Unit,
+    onCycleSpeed: () -> Unit,
+    onResetSpeed: () -> Unit,
+    onCycleAudio: () -> Unit,
+    onResetAudio: () -> Unit,
     onEnterPip: () -> Unit,
     onTakeScreenshot: () -> Unit,
 ) {
@@ -324,13 +343,25 @@ private fun TransportUtilityButton(
             R.string.playback_sheet_subtitle_track,
             if (hasSelectedSubtitle) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
         ) { onOpenSheet(PlaybackSheetPage.SubtitleTracks) }
-        "audio" -> UtilityButtonSpec(Icons.Filled.Audiotrack, R.string.playback_sheet_audio_track, MpxTheme.colors.textPrimary) {
+        "audio" -> UtilityButtonSpec(
+            icon = Icons.Filled.Audiotrack,
+            contentDescriptionRes = R.string.playback_sheet_audio_track,
+            tint = MpxTheme.colors.textPrimary,
+            onDoubleClick = onCycleAudio,
+            onLongClick = onResetAudio,
+        ) {
             onOpenSheet(PlaybackSheetPage.AudioTracks)
         }
         "aspect" -> UtilityButtonSpec(Icons.Filled.AspectRatio, R.string.playback_sheet_aspect, MpxTheme.colors.textPrimary) {
             onOpenSheet(PlaybackSheetPage.AspectRatio)
         }
-        "speed" -> UtilityButtonSpec(Icons.Filled.Speed, R.string.playback_sheet_speed_title, MpxTheme.colors.textPrimary) {
+        "speed" -> UtilityButtonSpec(
+            icon = Icons.Filled.Speed,
+            contentDescriptionRes = R.string.playback_sheet_speed_title,
+            tint = if (isSpeedModified) MpxTheme.colors.primary else MpxTheme.colors.textPrimary,
+            onDoubleClick = onCycleSpeed,
+            onLongClick = onResetSpeed,
+        ) {
             onOpenSheet(PlaybackSheetPage.Speed)
         }
         "pip" -> UtilityButtonSpec(Icons.Filled.PictureInPictureAlt, R.string.player_menu_popup_play, MpxTheme.colors.textPrimary, onClick = onEnterPip)
@@ -347,7 +378,7 @@ private fun TransportUtilityButton(
             iconSize = spec.iconSizeDp.dp,
         )
     }
-    val pillMod = Modifier
+    val baseMod = Modifier
         .chromeEdgeOpticalBleed(
             start = if (bleedStart) opticalBleed else 0.dp,
             end = if (bleedEnd) opticalBleed else 0.dp,
@@ -360,14 +391,40 @@ private fun TransportUtilityButton(
                 Modifier
             },
         )
-        .mpxFocusHighlight(CircleShape)
-    IconButton(onClick = spec.onClick, modifier = pillMod) {
-        Icon(
-            imageVector = spec.icon,
-            contentDescription = stringResource(spec.contentDescriptionRes),
-            tint = spec.tint,
-            modifier = Modifier.size(spec.iconSizeDp.dp),
-        )
+    val description = stringResource(spec.contentDescriptionRes)
+    if (spec.onDoubleClick != null || spec.onLongClick != null) {
+        Box(
+            modifier = baseMod
+                .clip(CircleShape)
+                .mpxFocusHighlight(CircleShape)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = description,
+                    onClick = spec.onClick,
+                    onDoubleClick = spec.onDoubleClick,
+                    onLongClick = spec.onLongClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = spec.icon,
+                contentDescription = description,
+                tint = spec.tint,
+                modifier = Modifier.size(spec.iconSizeDp.dp),
+            )
+        }
+    } else {
+        IconButton(
+            onClick = spec.onClick,
+            modifier = baseMod.mpxFocusHighlight(CircleShape),
+        ) {
+            Icon(
+                imageVector = spec.icon,
+                contentDescription = description,
+                tint = spec.tint,
+                modifier = Modifier.size(spec.iconSizeDp.dp),
+            )
+        }
     }
 }
 
