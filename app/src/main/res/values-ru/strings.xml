@@ -1280,4 +1280,8 @@
     <string name="badge_audio">АУДИО</string>
     <string name="folder_item_files_count">%1$d файлов</string>
     <string name="local_status_strip_files">%1$d папок • %2$d файлов</string>
+    <string name="pref_gesture_slider_size_title">Размер ползунков громкости и яркости</string>
+    <string name="pref_gesture_slider_size_small">Малый</string>
+    <string name="pref_gesture_slider_size_medium">Средний</string>
+    <string name="pref_gesture_slider_size_large">Крупный</string>
 </resources>

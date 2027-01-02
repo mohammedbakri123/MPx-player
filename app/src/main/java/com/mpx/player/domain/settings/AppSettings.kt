@@ -210,6 +210,9 @@ data class AppSettings(
     val rememberBrightness: Boolean = true,
     val savedBrightness: Float = -1f, // -1f = unset (follow system), 0.01f..1.0f = saved level
     val swapVolumeBrightness: Boolean = false,
+    // Issue #664: On-screen volume & brightness gesture slider size ("small", "medium", "large").
+    // Default "small" keeps today's compact pill unchanged for existing users.
+    val gestureSliderSize: String = GestureSliderSize.SMALL.id,
     val doubleBackToUnlock: Boolean = true,
     // Tier 2: Video enhancements (mpv EQ, deband, HDR tone mapping, mirror/flip) & refresh rate
     val videoBrightness: Int = 0, // -100..100
@@ -353,6 +356,59 @@ data class AppSettings(
         } else {
             updated
         }
+    }
+}
+
+/** On-screen volume & brightness gesture slider size presets (#664). */
+enum class GestureSliderSize(
+    val id: String,
+    val pillWidthDp: Int,
+    val verticalPaddingDp: Int,
+    val horizontalPaddingDp: Int,
+    val iconSizeDp: Int,
+    val spacerHeightDp: Int,
+    val barHeightDp: Int,
+    val barWidthDp: Int,
+    val textSizeSp: Int,
+) {
+    SMALL(
+        id = "small",
+        pillWidthDp = 36,
+        verticalPaddingDp = 10,
+        horizontalPaddingDp = 4,
+        iconSizeDp = 16,
+        spacerHeightDp = 8,
+        barHeightDp = 80,
+        barWidthDp = 4,
+        textSizeSp = 10,
+    ),
+    MEDIUM(
+        id = "medium",
+        pillWidthDp = 48,
+        verticalPaddingDp = 12,
+        horizontalPaddingDp = 6,
+        iconSizeDp = 20,
+        spacerHeightDp = 10,
+        barHeightDp = 116,
+        barWidthDp = 7,
+        textSizeSp = 12,
+    ),
+    LARGE(
+        id = "large",
+        pillWidthDp = 60,
+        verticalPaddingDp = 14,
+        horizontalPaddingDp = 8,
+        iconSizeDp = 24,
+        spacerHeightDp = 12,
+        barHeightDp = 152,
+        barWidthDp = 10,
+        textSizeSp = 14,
+    ),
+    ;
+
+    companion object {
+        fun fromId(raw: String?): GestureSliderSize =
+            entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: SMALL
     }
 }
 

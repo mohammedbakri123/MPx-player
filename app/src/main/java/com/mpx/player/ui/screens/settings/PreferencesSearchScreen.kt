@@ -504,6 +504,13 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         settingFields = setOf("swapVolumeBrightness"),
     ),
     SettingsSearchEntry(
+        titleRes = R.string.pref_gesture_slider_size_title,
+        subtitleRes = null,
+        keywords = "volume,brightness,slider,bar,hud,size,small,medium,large,bigger,gesture",
+        targetCategory = SettingsDestination.GESTURES,
+        settingFields = setOf("gestureSliderSize"),
+    ),
+    SettingsSearchEntry(
         titleRes = R.string.pref_double_back_unlock_title,
         subtitleRes = null,
         keywords = "double,back,unlock,lock,controls,screen",

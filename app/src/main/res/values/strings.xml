@@ -1650,4 +1650,8 @@
     <string name="badge_audio">AUDIO</string>
     <string name="folder_item_files_count">%1$d files</string>
     <string name="local_status_strip_files">%1$d folders • %2$d files</string>
+    <string name="pref_gesture_slider_size_title">Volume &amp; brightness slider size</string>
+    <string name="pref_gesture_slider_size_small">Small</string>
+    <string name="pref_gesture_slider_size_medium">Medium</string>
+    <string name="pref_gesture_slider_size_large">Large</string>
 </resources>

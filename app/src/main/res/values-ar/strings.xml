@@ -1317,4 +1317,8 @@
     <string name="badge_audio">صوت</string>
     <string name="folder_item_files_count">%1$d ملفات</string>
     <string name="local_status_strip_files">%1$d مجلدات • %2$d ملفات</string>
+    <string name="pref_gesture_slider_size_title">حجم شريط الصوت والسطوع</string>
+    <string name="pref_gesture_slider_size_small">صغير</string>
+    <string name="pref_gesture_slider_size_medium">متوسط</string>
+    <string name="pref_gesture_slider_size_large">كبير</string>
 </resources>

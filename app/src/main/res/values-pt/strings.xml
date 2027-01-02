@@ -1280,4 +1280,8 @@
     <string name="badge_audio">ÁUDIO</string>
     <string name="folder_item_files_count">%1$d arquivos</string>
     <string name="local_status_strip_files">%1$d pastas • %2$d arquivos</string>
+    <string name="pref_gesture_slider_size_title">Tamanho dos controles de volume e brilho</string>
+    <string name="pref_gesture_slider_size_small">Pequeno</string>
+    <string name="pref_gesture_slider_size_medium">Médio</string>
+    <string name="pref_gesture_slider_size_large">Grande</string>
 </resources>

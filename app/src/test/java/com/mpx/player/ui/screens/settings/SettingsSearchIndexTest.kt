@@ -137,6 +137,7 @@ class SettingsSearchIndexTest {
             "videoGridColumns" to SettingsDestination.LIST,
             "folderGridColumns" to SettingsDestination.LIST,
             "showAudioWithVideo" to SettingsDestination.LIST,
+            "gestureSliderSize" to SettingsDestination.GESTURES,
         )
 
         expectedDestinations.forEach { (field, expectedTarget) ->

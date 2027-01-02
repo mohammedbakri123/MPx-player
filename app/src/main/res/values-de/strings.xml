@@ -1335,4 +1335,8 @@
     <string name="badge_audio">AUDIO</string>
     <string name="folder_item_files_count">%1$d Dateien</string>
     <string name="local_status_strip_files">%1$d Ordner • %2$d Dateien</string>
+    <string name="pref_gesture_slider_size_title">Größe der Lautstärke- &amp; Helligkeitsregler</string>
+    <string name="pref_gesture_slider_size_small">Klein</string>
+    <string name="pref_gesture_slider_size_medium">Mittel</string>
+    <string name="pref_gesture_slider_size_large">Groß</string>
 </resources>
