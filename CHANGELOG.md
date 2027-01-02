@@ -4,6 +4,21 @@ All notable changes to MPx Player will be documented in this file.
 
 ## Unreleased
 
+## v2.9.6
+
+- **No-Audio Video Fix:** A video with no audio track no longer errors after playing another video — it now plays normally instead of failing with no streams selected
+- **YouTube Playback Restored:** YouTube videos play again instead of loading forever — stream headers now match the extraction client and companion audio attaches without blocking playback
+- **URL Playlists (.m3u):** Playlists of stream URLs now play — .m3u/.m3u8 files open through the file picker and their entries queue as real items with their HTTP headers
+- **Music Subfolders:** Music > Folders > Folder now lists subfolders above the tracks, so deep collections can be browsed level by level
+- **ReplayGain:** New ReplayGain setting (Off / Album / Track) in the Player settings — Album falls back to track gain when a file has no album gain tag, and Off keeps any manual replaygain override in mpv.conf
+- **Older-Phone Optimizations:** Low-end devices get lighter memory use and smoother playback — hardware-tier detection trims thumbnail caches, disables live blur, paces visualizers, and caps the mpv cache, while modern phones stay unchanged
+- **Sort by Filename:** Music > View & Sort now offers Filename alongside Title, Date, and Size, with natural numeric ordering
+- **Play Single File:** New "Play single file" toggle in the Music overflow menu — tapping a track plays just that file with no whole-directory queue; Play All, Shuffle, and multi-select still queue everything
+- **Audio and Video Together:** New optional setting (off by default) to show audio and video files together in one list, like MX Player — audio entries open in the music player, video entries in the video player
+- **Rounded Subtitle Backgrounds:** Text subtitle backgrounds now have rounded corners instead of sharp rectangles, in the same color and opacity as before
+- **Multifunction Speed & Audio Buttons:** Double-tap the speed button to cycle 1.25x → 1.5x → 1.75x and hold it to reset to 1.0x — the audio button does the same for tracks (double-tap cycles, hold restores the default track)
+- **Bigger Volume & Brightness Sliders:** New slider size option (Small / Medium / Large) in Settings > Gestures for the on-screen volume and brightness indicators — Small keeps today's size
+
 ## v2.9.5
 
 - **Visualizer Size Balance:** The Blob ball is calmer (about half the spin and ripple speed) and capped on Large, while the other visualizer styles are boosted on Small and Medium — one size setting now fits all styles
