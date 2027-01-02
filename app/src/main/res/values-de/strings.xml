@@ -424,6 +424,7 @@
     <string name="settings_tab_min_one_required">Mindestens ein Tab muss sichtbar bleiben.</string>
     <string name="settings_tab_last_active_sub">Muss sichtbar bleiben (mindestens ein Tab erforderlich)</string>
     <string name="music_menu_manage_tabs">Tabs verwalten</string>
+    <string name="music_menu_play_single_file">Nur eine Datei abspielen</string>
     <string name="music_dialog_tabs_title">Sichtbare Musik-Tabs</string>
     <string name="music_dialog_tabs_desc">Wählen Sie, welche Tabs auf dem Musik-Bildschirm erscheinen:</string>
 

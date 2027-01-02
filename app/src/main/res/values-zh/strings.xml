@@ -402,6 +402,7 @@
     <string name="settings_tab_min_one_required">至少必须保持一个标签页可见。</string>
     <string name="settings_tab_last_active_sub">必须保持可见（至少需要一个标签页）</string>
     <string name="music_menu_manage_tabs">管理标签页</string>
+    <string name="music_menu_play_single_file">仅播放单个文件</string>
     <string name="music_dialog_tabs_title">可见的音乐标签页</string>
     <string name="music_dialog_tabs_desc">选择在音乐屏幕上显示哪些标签页：</string>
 

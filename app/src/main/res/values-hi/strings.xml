@@ -402,6 +402,7 @@
     <string name="settings_tab_min_one_required">कम से कम एक टैब दिखाई देना चाहिए।</string>
     <string name="settings_tab_last_active_sub">दिखाई देना चाहिए (कम से कम एक टैब आवश्यक)</string>
     <string name="music_menu_manage_tabs">टैब प्रबंधित करें</string>
+    <string name="music_menu_play_single_file">केवल एक फ़ाइल चलाएँ</string>
     <string name="music_dialog_tabs_title">दिखाई देने वाले संगीत टैब</string>
     <string name="music_dialog_tabs_desc">चुनें कि संगीत स्क्रीन पर कौन से टैब दिखें:</string>
 

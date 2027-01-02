@@ -402,6 +402,7 @@
     <string name="settings_tab_min_one_required">يجب أن تظل علامة تبويب واحدة على الأقل مرئية.</string>
     <string name="settings_tab_last_active_sub">يجب أن تظل مرئية (يلزم وجود علامة تبويب واحدة على الأقل)</string>
     <string name="music_menu_manage_tabs">إدارة علامات التبويب</string>
+    <string name="music_menu_play_single_file">تشغيل ملف واحد فقط</string>
     <string name="music_dialog_tabs_title">علامات تبويب الموسيقى المرئية</string>
     <string name="music_dialog_tabs_desc">اختر علامات التبويب التي ترغب في عرضها في شاشة الموسيقى:</string>
 

@@ -402,6 +402,7 @@
     <string name="settings_tab_min_one_required">Debe mantenerse visible al menos una pestaña.</string>
     <string name="settings_tab_last_active_sub">Debe mantenerse visible (se requiere un mínimo de una pestaña)</string>
     <string name="music_menu_manage_tabs">Gestionar pestañas</string>
+    <string name="music_menu_play_single_file">Reproducir solo un archivo</string>
     <string name="music_dialog_tabs_title">Pestañas de música visibles</string>
     <string name="music_dialog_tabs_desc">Elige qué pestañas aparecen en la pantalla Música:</string>
 

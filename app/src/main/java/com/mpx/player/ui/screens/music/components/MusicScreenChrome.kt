@@ -128,6 +128,8 @@ internal fun MusicScreenTopBarHost(
     onOpenSortPopup: () -> Unit,
     onRefresh: () -> Unit,
     onOpenManageTabs: () -> Unit,
+    playSingleFile: Boolean = false,
+    onTogglePlaySingleFile: () -> Unit = {},
 ) {
     if (hasActiveDetail) return
     if (isAnySelectionMode) {
@@ -161,6 +163,8 @@ internal fun MusicScreenTopBarHost(
                 }
             },
             onManageTabsClick = onOpenManageTabs,
+            playSingleFile = playSingleFile,
+            onTogglePlaySingleFile = onTogglePlaySingleFile,
         )
     }
 }

@@ -9,9 +9,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tab
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,6 +91,8 @@ fun MusicTopBar(
     onOpenSortPopup: () -> Unit,
     onRefresh: () -> Unit,
     onManageTabsClick: () -> Unit,
+    playSingleFile: Boolean = false,
+    onTogglePlaySingleFile: () -> Unit = {},
 ) {
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(isSearching) {
@@ -227,6 +231,31 @@ fun MusicTopBar(
                             onClick = {
                                 menuExpanded = false
                                 onManageTabsClick()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(R.string.music_menu_play_single_file),
+                                    color = MpxTheme.colors.textPrimary,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Filled.MusicNote,
+                                    contentDescription = null,
+                                    tint = MpxTheme.colors.primary,
+                                )
+                            },
+                            trailingIcon = {
+                                Checkbox(
+                                    checked = playSingleFile,
+                                    onCheckedChange = null,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onTogglePlaySingleFile()
                             },
                         )
                     }
