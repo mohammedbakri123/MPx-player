@@ -435,6 +435,34 @@ class MusicViewModelTest {
         assertEquals(listOf(MusicTab.TRACKS), viewModel.visibleTabs.value)
     }
 
+    @Test
+    fun `folderSubfolders returns nested folders sorted and respects blacklist`() = runTest {
+        setTestMainDispatcher()
+        media.folders = listOf(
+            AudioFolder(id = "f1", name = "Music", path = "/storage/emulated/0/Music", trackCount = 2),
+            AudioFolder(id = "f2", name = "Zebra", path = "/storage/emulated/0/Music/Zebra", trackCount = 1),
+            AudioFolder(id = "f3", name = "Alpha", path = "/storage/emulated/0/Music/Alpha", trackCount = 1),
+            AudioFolder(id = "f4", name = "Hidden", path = "/storage/emulated/0/Music/Hidden", trackCount = 1),
+        )
+        settingsRepo.stored = settingsRepo.stored.copy(
+            blacklistedFolders = setOf("/storage/emulated/0/Music/Hidden"),
+        )
+        val viewModel = createViewModel()
+        viewModel.refreshLibrary(hasPermission = true)
+
+        val musicFolder = viewModel.folders.value.first { it.name == "Music" }
+        assertEquals(
+            listOf("Alpha", "Zebra"),
+            viewModel.folderSubfolders(musicFolder).map { it.name },
+        )
+
+        viewModel.setSortReverse(true)
+        assertEquals(
+            listOf("Zebra", "Alpha"),
+            viewModel.folderSubfolders(musicFolder).map { it.name },
+        )
+    }
+
     /** Fake media repository: canned library lists the test controls. */
     private class FakeMediaRepository : MediaRepository {
         var tracks: List<AudioTrack> = listOf(

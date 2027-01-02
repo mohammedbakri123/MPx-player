@@ -10,6 +10,7 @@ import com.mpx.player.domain.model.customPlaylistId
 import com.mpx.player.domain.repository.MediaPersistenceRepository
 import com.mpx.player.domain.repository.MediaRepository
 import com.mpx.player.playback.PlayableMedia
+import com.mpx.player.ui.screens.local.normalizedTreePath
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -135,8 +136,17 @@ internal class MusicSelectionHandler(
     fun selectedPlaylistsInView(): List<Playlist> =
         currentSortedAllPlaylists().filter { _selectedPlaylistIds.value.contains(it.selectionKey()) }
 
-    fun folderTracks(folder: AudioFolder): List<AudioTrack> =
-        currentTracks().filter { track -> audioFolderPath(track) == folder.path }
+    fun folderTracks(folder: AudioFolder): List<AudioTrack> {
+        if (folder.path.startsWith("content://")) {
+            return currentTracks().filter { track -> audioFolderPath(track) == folder.path }
+        }
+        val targetPath = normalizedTreePath(folder.path)
+        return currentTracks().filter { track ->
+            val trackFolder = audioFolderPath(track)
+            !trackFolder.startsWith("content://") &&
+                normalizedTreePath(trackFolder).equals(targetPath, ignoreCase = true)
+        }
+    }
 
     fun selectedFoldersInView(): List<AudioFolder> =
         currentSortedAllFolders().filter { _selectedFolderIds.value.contains(it.selectionKey()) }

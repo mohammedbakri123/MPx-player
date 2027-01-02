@@ -220,6 +220,8 @@ class MusicSelectionActions(
 
     fun folderTracks(folder: AudioFolder): List<AudioTrack> = viewModel.folderTracks(folder)
 
+    fun folderSubfolders(folder: AudioFolder): List<AudioFolder> = viewModel.folderSubfolders(folder)
+
     fun selectedFoldersInView(): List<AudioFolder> = viewModel.selectedFoldersInView()
 
     fun selectedFolderTracks(): List<AudioTrack> = viewModel.selectedFolderTracks()

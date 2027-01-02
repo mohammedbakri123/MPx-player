@@ -429,6 +429,7 @@
     <string name="music_favourites_title">收藏</string>
     <string name="music_recently_played_title">最近播放</string>
     <string name="music_songs_count">%d 首歌曲</string>
+    <string name="music_folders_count">%d 个文件夹</string>
     <string name="music_playlist_songs_subtitle">%1$d 首歌曲 • %2$s</string>
     <string name="music_album_tracks_format">%1$s • %2$d 首曲目</string>
     <string name="music_artist_details_format">%1$d 首曲目 • %2$d 张专辑</string>

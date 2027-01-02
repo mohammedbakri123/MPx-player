@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +51,7 @@ import com.mpx.player.domain.model.AudioFolder
 import com.mpx.player.domain.model.AudioTrack
 import com.mpx.player.domain.model.FavouriteItem
 import com.mpx.player.ui.components.AsyncAlbumThumbnail
+import com.mpx.player.ui.screens.local.AudioFolderRow
 import com.mpx.player.ui.screens.local.AudioTrackRow
 import com.mpx.player.ui.screens.local.artistMonogramColor
 import com.mpx.player.ui.screens.local.artistMonogramInitials
@@ -75,6 +79,8 @@ fun MusicCollectionDetailView(
     onShuffleTracks: (List<AudioTrack>) -> Unit,
     onToggleFavourite: (AudioTrack) -> Unit,
     onTrackOptionsClick: (AudioTrack) -> Unit,
+    subfolders: List<AudioFolder> = emptyList(),
+    onOpenSubfolder: (AudioFolder) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val favouriteUris = remember(favourites) { favourites.map { it.mediaUri }.toSet() }
@@ -100,7 +106,15 @@ fun MusicCollectionDetailView(
         is MusicCollectionDetail.Folder -> stringResource(R.string.music_tab_folders)
     }
 
+    val detailKey = when (detail) {
+        is MusicCollectionDetail.Album -> "album:${detail.album.id.ifBlank { detail.album.title }}"
+        is MusicCollectionDetail.Artist -> "artist:${detail.artist.id.ifBlank { detail.artist.name }}"
+        is MusicCollectionDetail.Folder -> "folder:${detail.folder.id.ifBlank { detail.folder.path }}"
+    }
+    val listState = key(detailKey) { rememberLazyListState() }
+
     LazyColumn(
+        state = listState,
         modifier = modifier
             .fillMaxSize()
             .background(MpxTheme.colors.black),
@@ -232,12 +246,18 @@ fun MusicCollectionDetailView(
                         modifier = Modifier.padding(horizontal = 24.dp),
                     )
                     Spacer(Modifier.height(4.dp))
-                    val countText = stringResource(R.string.music_songs_count, tracks.size)
-                    val metaText = if (totalDurationMs > 0L) {
-                        "$countText • ${formatTimeMs(totalDurationMs)}"
+                    val folderCountText = if (detail is MusicCollectionDetail.Folder && subfolders.isNotEmpty()) {
+                        stringResource(R.string.music_folders_count, subfolders.size)
                     } else {
-                        countText
+                        null
                     }
+                    val trackCountText = if (tracks.isNotEmpty() || folderCountText == null) {
+                        stringResource(R.string.music_songs_count, tracks.size)
+                    } else {
+                        null
+                    }
+                    val durationText = if (totalDurationMs > 0L) formatTimeMs(totalDurationMs) else null
+                    val metaText = listOfNotNull(folderCountText, trackCountText, durationText).joinToString(" • ")
                     Text(
                         text = metaText,
                         style = MaterialTheme.typography.bodySmall,
@@ -306,6 +326,24 @@ fun MusicCollectionDetailView(
                         }
                     }
                 }
+            }
+        }
+
+        if (detail is MusicCollectionDetail.Folder && subfolders.isNotEmpty()) {
+            items(
+                items = subfolders,
+                key = { folder -> "subfolder:${folder.id.ifBlank { folder.path }}" },
+                contentType = { "detail_subfolder_row" },
+            ) { subfolder ->
+                AudioFolderRow(
+                    folder = subfolder,
+                    onClick = { onOpenSubfolder(subfolder) },
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 82.dp),
+                    color = MpxTheme.colors.border,
+                    thickness = MpxHairline,
+                )
             }
         }
 
