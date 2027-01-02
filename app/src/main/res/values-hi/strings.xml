@@ -549,6 +549,7 @@
     <string name="view_mode_list">सूची दृश्य</string>
     <string name="view_mode_grid">ग्रिड दृश्य</string>
     <string name="sort_field_name">शीर्षक / नाम</string>
+    <string name="sort_field_filename">फ़ाइल का नाम</string>
     <string name="sort_field_date">संशोधन तिथि</string>
     <string name="sort_field_size">फ़ाइल आकार</string>
     <string name="sort_field_count">वीडियो संख्या</string>
@@ -1013,6 +1014,7 @@
     <string name="sort_popup_title">क्रमबद्ध करें और देखें विकल्प</string>
     <string name="sort_popup_sort_by">इसके अनुसार क्रमबद्ध करें</string>
     <string name="sort_popup_sort_title">शीर्षक</string>
+    <string name="sort_popup_sort_filename">फ़ाइल का नाम</string>
     <string name="sort_popup_sort_date">तारीख</string>
     <string name="sort_popup_sort_size">आकार</string>
     <string name="sort_order_az">अ-ज्ञ</string>

@@ -95,6 +95,17 @@ object MediaSortComparator {
         return if (dot > 0) name.substring(dot + 1).lowercase(Locale.US) else ""
     }
 
+    internal fun fileNameOf(path: String, fallback: String): String {
+        if (path.isNotBlank() && !path.startsWith("content://")) {
+            val segment = path.substringAfterLast('/').substringAfterLast('\\')
+            if (segment.isNotBlank()) return segment
+        }
+        return fallback
+    }
+
+    internal fun audioTrackFileName(track: AudioTrack): String =
+        track.displayName.ifBlank { fileNameOf(track.path, track.title) }
+
     private inline fun <T> buildMediaComparator(
         primary: SortField,
         secondary: SortField,
@@ -144,6 +155,13 @@ object MediaSortComparator {
         ignoreExtension: Boolean,
     ): Int = when (field) {
         SortField.NAME -> compareNames(a.title, b.title, numeric, caseSensitive, ignoreExtension)
+        SortField.FILENAME -> compareNames(
+            fileNameOf(a.path, a.title),
+            fileNameOf(b.path, b.title),
+            numeric,
+            caseSensitive,
+            ignoreExtension,
+        )
         SortField.DATE -> b.dateModified.compareTo(a.dateModified)
         SortField.DATE_DURATION -> {
             val dateCmp = b.dateModified.compareTo(a.dateModified)
@@ -197,7 +215,7 @@ object MediaSortComparator {
         numeric: Boolean,
         caseSensitive: Boolean,
     ): Int = when (field) {
-        SortField.NAME -> compareNames(a.name, b.name, numeric, caseSensitive)
+        SortField.NAME, SortField.FILENAME -> compareNames(a.name, b.name, numeric, caseSensitive)
         SortField.DATE -> b.lastModified.compareTo(a.lastModified)
         SortField.DATE_DURATION -> {
             val dateCmp = b.lastModified.compareTo(a.lastModified)
@@ -266,7 +284,7 @@ object MediaSortComparator {
         caseSensitive: Boolean,
         ignoreExtension: Boolean,
     ): Int = when (field) {
-        SortField.NAME -> compareNames(a.title, b.title, numeric, caseSensitive, ignoreExtension)
+        SortField.NAME, SortField.FILENAME -> compareNames(a.title, b.title, numeric, caseSensitive, ignoreExtension)
         SortField.DATE -> b.latestTrackDateModified.compareTo(a.latestTrackDateModified)
         SortField.DATE_DURATION -> {
             val dateCmp = b.latestTrackDateModified.compareTo(a.latestTrackDateModified)
@@ -306,7 +324,7 @@ object MediaSortComparator {
         caseSensitive: Boolean,
         ignoreExtension: Boolean,
     ): Int = when (field) {
-        SortField.NAME -> compareNames(a.name, b.name, numeric, caseSensitive, ignoreExtension)
+        SortField.NAME, SortField.FILENAME -> compareNames(a.name, b.name, numeric, caseSensitive, ignoreExtension)
         SortField.DATE -> b.latestTrackDateModified.compareTo(a.latestTrackDateModified)
         SortField.DATE_DURATION -> {
             val dateCmp = b.latestTrackDateModified.compareTo(a.latestTrackDateModified)
@@ -369,7 +387,7 @@ object MediaSortComparator {
         caseSensitive: Boolean,
         ignoreExtension: Boolean,
     ): Int = when (field) {
-        SortField.NAME -> compareNames(a.title, b.title, numeric, caseSensitive, ignoreExtension)
+        SortField.NAME, SortField.FILENAME -> compareNames(a.title, b.title, numeric, caseSensitive, ignoreExtension)
         SortField.DATE -> comparePlaylistIdsByDate(a.id, b.id)
         SortField.DATE_DURATION -> {
             val idCmp = comparePlaylistIdsByDate(a.id, b.id)
@@ -409,7 +427,7 @@ object MediaSortComparator {
         caseSensitive: Boolean,
         ignoreExtension: Boolean,
     ): Int = when (field) {
-        SortField.NAME -> compareNames(a.name, b.name, numeric, caseSensitive, ignoreExtension)
+        SortField.NAME, SortField.FILENAME -> compareNames(a.name, b.name, numeric, caseSensitive, ignoreExtension)
         SortField.DATE -> b.latestTrackDateModified.compareTo(a.latestTrackDateModified)
         SortField.DATE_DURATION -> {
             val dateCmp = b.latestTrackDateModified.compareTo(a.latestTrackDateModified)
@@ -430,6 +448,13 @@ object MediaSortComparator {
         ignoreExtension: Boolean,
     ): Int = when (field) {
         SortField.NAME -> compareNames(a.title, b.title, numeric, caseSensitive, ignoreExtension)
+        SortField.FILENAME -> compareNames(
+            audioTrackFileName(a),
+            audioTrackFileName(b),
+            numeric,
+            caseSensitive,
+            ignoreExtension,
+        )
         SortField.DATE -> compareIds(b.id, a.id)
         SortField.DATE_DURATION -> {
             val idCmp = compareIds(b.id, a.id)

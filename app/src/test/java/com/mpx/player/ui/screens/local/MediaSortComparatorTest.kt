@@ -103,6 +103,59 @@ class MediaSortComparatorTest {
     }
 
     @Test
+    fun `audioTrackComparator sorts by actual filename with natural numeric order and displayName fallback`() {
+        val t10 = AudioTrack(
+            id = "1",
+            title = "Alpha",
+            artist = "Artist",
+            album = "Album",
+            path = "/storage/emulated/0/Music/10 - Finale.mp3",
+        )
+        val t2 = AudioTrack(
+            id = "2",
+            title = "Zebra",
+            artist = "Artist",
+            album = "Album",
+            path = "/storage/emulated/0/Music/2 - Intro.flac",
+        )
+        val tUsb = AudioTrack(
+            id = "3",
+            title = "Middle",
+            artist = "Artist",
+            album = "Album",
+            path = "content://com.android.externalstorage.documents/document/usb:track",
+            displayName = "1 - Prelude.ogg",
+        )
+        val list = listOf(t10, t2, tUsb)
+
+        val asc = list.sortedWith(
+            MediaSortComparator.audioTrackComparator(SortField.FILENAME, SortField.NAME, reverse = false),
+        )
+        assertEquals(listOf("Middle", "Zebra", "Alpha"), asc.map { it.title })
+
+        val desc = list.sortedWith(
+            MediaSortComparator.audioTrackComparator(SortField.FILENAME, SortField.NAME, reverse = true),
+        )
+        assertEquals(listOf("Alpha", "Zebra", "Middle"), desc.map { it.title })
+    }
+
+    @Test
+    fun `sort direction helpers treat FILENAME as ascending-first like NAME`() {
+        assertEquals(true, isSortAscending(SortField.FILENAME, sortReverse = false))
+        assertEquals(false, isSortAscending(SortField.FILENAME, sortReverse = true))
+        assertEquals(false, sortReverseFor(SortField.FILENAME, ascending = true))
+        assertEquals(true, sortReverseFor(SortField.FILENAME, ascending = false))
+        assertEquals(
+            orderLabelRes(SortField.NAME, ascending = true),
+            orderLabelRes(SortField.FILENAME, ascending = true),
+        )
+        assertEquals(
+            orderLabelRes(SortField.NAME, ascending = false),
+            orderLabelRes(SortField.FILENAME, ascending = false),
+        )
+    }
+
+    @Test
     fun `audioPlaylistComparator orders device playlists numerically before custom playlists`() {
         val p1 = Playlist(id = "10", title = "Device 10", itemCount = 2)
         val p2 = Playlist(id = "2", title = "Device 2", itemCount = 5)

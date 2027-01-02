@@ -549,6 +549,7 @@
     <string name="view_mode_list">عرض كقائمة</string>
     <string name="view_mode_grid">عرض كشبكة</string>
     <string name="sort_field_name">العنوان / الاسم</string>
+    <string name="sort_field_filename">اسم الملف</string>
     <string name="sort_field_date">تاريخ التعديل</string>
     <string name="sort_field_size">حجم الملف</string>
     <string name="sort_field_count">عدد مقاطع الفيديو</string>
@@ -1024,6 +1025,7 @@
     <string name="sort_popup_title">خيارات الفرز والعرض</string>
     <string name="sort_popup_sort_by">فرز حسب</string>
     <string name="sort_popup_sort_title">العنوان</string>
+    <string name="sort_popup_sort_filename">اسم الملف</string>
     <string name="sort_popup_sort_date">التاريخ</string>
     <string name="sort_popup_sort_size">الحجم</string>
     <string name="sort_order_az">أ-ي</string>

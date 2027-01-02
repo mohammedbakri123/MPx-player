@@ -303,6 +303,7 @@ internal fun AudioTrack.toAudioOnlyPlayableMedia(): PlayableMedia =
 private data class FolderSongEntry(
     val media: PlayableMedia,
     val title: String,
+    val fileName: String,
     val dateModified: Long,
     val durationMs: Long,
 )
@@ -355,6 +356,7 @@ internal fun buildFolderAudioOnlyQueue(
             FolderSongEntry(
                 media = v.toAudioOnlyPlayableMedia(),
                 title = v.title,
+                fileName = MediaSortComparator.fileNameOf(v.path, v.title),
                 dateModified = v.dateModified,
                 durationMs = v.durationMs,
             )
@@ -362,11 +364,16 @@ internal fun buildFolderAudioOnlyQueue(
             FolderSongEntry(
                 media = a.toAudioOnlyPlayableMedia(),
                 title = a.title,
+                fileName = MediaSortComparator.audioTrackFileName(a),
                 dateModified = a.dateModified,
                 durationMs = a.durationMs,
             )
         }
         val baseComparator = when (sortField) {
+            SortField.FILENAME ->
+                Comparator<FolderSongEntry> { a, b ->
+                    MediaSortComparator.naturalCompare(a.fileName, b.fileName, ignoreExtension = true)
+                }.thenComparing { a, b -> a.title.compareTo(b.title, ignoreCase = true) }
             SortField.DATE, SortField.DATE_DURATION ->
                 compareBy<FolderSongEntry> { it.dateModified }
                     .thenComparing { a, b -> a.title.compareTo(b.title, ignoreCase = true) }

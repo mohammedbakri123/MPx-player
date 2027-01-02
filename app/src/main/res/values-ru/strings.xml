@@ -549,6 +549,7 @@
     <string name="view_mode_list">Вид списком</string>
     <string name="view_mode_grid">Вид сеткой</string>
     <string name="sort_field_name">Название</string>
+    <string name="sort_field_filename">Имя файла</string>
     <string name="sort_field_date">Дата изменения</string>
     <string name="sort_field_size">Размер файла</string>
     <string name="sort_field_count">Количество видео</string>
@@ -1013,6 +1014,7 @@
     <string name="sort_popup_title">Параметры сортировки и вида</string>
     <string name="sort_popup_sort_by">Сортировать по</string>
     <string name="sort_popup_sort_title">Название</string>
+    <string name="sort_popup_sort_filename">Имя файла</string>
     <string name="sort_popup_sort_date">Дата</string>
     <string name="sort_popup_sort_size">Размер</string>
     <string name="sort_order_az">А–Я</string>

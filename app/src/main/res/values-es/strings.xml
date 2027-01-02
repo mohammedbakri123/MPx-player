@@ -549,6 +549,7 @@
     <string name="view_mode_list">Vista de lista</string>
     <string name="view_mode_grid">Vista de cuadrícula</string>
     <string name="sort_field_name">Título / Nombre</string>
+    <string name="sort_field_filename">Nombre de archivo</string>
     <string name="sort_field_date">Fecha de modificación</string>
     <string name="sort_field_size">Tamaño de archivo</string>
     <string name="sort_field_count">Recuento de vídeos</string>
@@ -1013,6 +1014,7 @@
     <string name="sort_popup_title">Opciones de orden y vista</string>
     <string name="sort_popup_sort_by">Ordenar por</string>
     <string name="sort_popup_sort_title">Título</string>
+    <string name="sort_popup_sort_filename">Nombre de archivo</string>
     <string name="sort_popup_sort_date">Fecha</string>
     <string name="sort_popup_sort_size">Tamaño</string>
     <string name="sort_order_az">A-Z</string>

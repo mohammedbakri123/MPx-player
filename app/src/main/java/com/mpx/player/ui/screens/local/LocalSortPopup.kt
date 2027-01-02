@@ -38,13 +38,13 @@ import com.mpx.player.ui.theme.MpxTheme
 import com.mpx.player.ui.theme.mpxFocusHighlight
 
 internal fun isSortAscending(field: SortField, sortReverse: Boolean): Boolean =
-    if (field == SortField.NAME) !sortReverse else sortReverse
+    if (field == SortField.NAME || field == SortField.FILENAME) !sortReverse else sortReverse
 
 internal fun sortReverseFor(field: SortField, ascending: Boolean): Boolean =
-    if (field == SortField.NAME) !ascending else ascending
+    if (field == SortField.NAME || field == SortField.FILENAME) !ascending else ascending
 
 internal fun orderLabelRes(field: SortField, ascending: Boolean): Int = when (field) {
-    SortField.NAME -> if (ascending) R.string.sort_order_az else R.string.sort_order_za
+    SortField.NAME, SortField.FILENAME -> if (ascending) R.string.sort_order_az else R.string.sort_order_za
     SortField.DATE, SortField.DATE_DURATION -> if (ascending) R.string.sort_order_oldest else R.string.sort_order_newest
     SortField.SIZE -> if (ascending) R.string.sort_order_smallest else R.string.sort_order_largest
     else -> if (ascending) R.string.sort_direction_ascending else R.string.sort_direction_descending
@@ -87,6 +87,7 @@ fun LocalSortPopup(
     showFieldsSection: Boolean = true,
     showFolderGridColumns: Boolean = true,
     showFieldCountChip: Boolean = true,
+    sortOptions: List<SortField> = DEFAULT_SORT_OPTIONS,
     onOpenFullSortDialog: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
@@ -114,6 +115,7 @@ fun LocalSortPopup(
                     onSortChange = onSortChange,
                     sortReverse = sortReverse,
                     onSortReverseChange = onSortReverseChange,
+                    sortOptions = sortOptions,
                 )
 
                 SortViewModeAndLayoutSection(

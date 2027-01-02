@@ -642,6 +642,7 @@
     <string name="view_mode_list">List view</string>
     <string name="view_mode_grid">Grid view</string>
     <string name="sort_field_name">Title / Name</string>
+    <string name="sort_field_filename">Filename</string>
     <string name="sort_field_date">Date modified</string>
     <string name="sort_field_size">File size</string>
     <string name="sort_field_count">Video count</string>
@@ -1118,6 +1119,7 @@
     <string name="sort_popup_title">Sort &amp; View Options</string>
     <string name="sort_popup_sort_by">Sort by</string>
     <string name="sort_popup_sort_title">Title</string>
+    <string name="sort_popup_sort_filename">Filename</string>
     <string name="sort_popup_sort_date">Date</string>
     <string name="sort_popup_sort_size">Size</string>
     <string name="sort_order_az">A-Z</string>

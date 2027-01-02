@@ -577,6 +577,7 @@
     <string name="view_mode_list">Listenansicht</string>
     <string name="view_mode_grid">Rasteransicht</string>
     <string name="sort_field_name">Titel / Name</string>
+    <string name="sort_field_filename">Dateiname</string>
     <string name="sort_field_date">Änderungsdatum</string>
     <string name="sort_field_size">Dateigröße</string>
     <string name="sort_field_count">Videoanzahl</string>
@@ -1042,6 +1043,7 @@
     <string name="sort_popup_title">Sortier- und Ansichtsoptionen</string>
     <string name="sort_popup_sort_by">Sortieren nach</string>
     <string name="sort_popup_sort_title">Titel</string>
+    <string name="sort_popup_sort_filename">Dateiname</string>
     <string name="sort_popup_sort_date">Datum</string>
     <string name="sort_popup_sort_size">Größe</string>
     <string name="sort_order_az">A–Z</string>

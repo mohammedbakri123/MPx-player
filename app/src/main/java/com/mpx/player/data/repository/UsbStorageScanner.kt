@@ -183,6 +183,7 @@ internal class UsbStorageScanner(
                     contentUri = file.documentUri.toString(),
                     bucketId = usbBucketId(file.parentDocumentUri),
                     dateModified = file.lastModifiedMs / 1000L,
+                    displayName = file.displayName,
                 )
             }
         } finally {

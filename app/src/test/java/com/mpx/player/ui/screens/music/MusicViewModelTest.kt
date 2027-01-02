@@ -197,6 +197,34 @@ class MusicViewModelTest {
     }
 
     @Test
+    fun `sort by filename orders tracks by actual file name and persists selection`() = runTest {
+        setTestMainDispatcher()
+        media.tracks = listOf(
+            track("1", "Alpha Title", "Artist", "Album", "/storage/emulated/0/Music/03_coda.mp3"),
+            track("2", "Gamma Title", "Artist", "Album", "/storage/emulated/0/Music/01_intro.mp3"),
+            track("3", "Beta Title", "Artist", "Album", "/storage/emulated/0/Music/02_verse.mp3"),
+        )
+        val viewModel = createViewModel()
+        viewModel.refreshLibrary(hasPermission = true)
+
+        viewModel.setSortField(SortField.FILENAME)
+
+        assertEquals(SortField.FILENAME, viewModel.sortField.value)
+        assertEquals("FILENAME", settingsRepo.stored.musicPrimarySortField)
+        assertEquals(
+            listOf("Gamma Title", "Beta Title", "Alpha Title"),
+            viewModel.sortedTracks.value.map { it.title },
+        )
+
+        viewModel.setSortReverse(true)
+
+        assertEquals(
+            listOf("Alpha Title", "Beta Title", "Gamma Title"),
+            viewModel.sortedTracks.value.map { it.title },
+        )
+    }
+
+    @Test
     fun `album grouping respects artist and selection plays only its tracks`() = runTest {
         setTestMainDispatcher()
         media.tracks = listOf(
