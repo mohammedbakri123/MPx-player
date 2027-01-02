@@ -3,6 +3,7 @@ package com.mpx.player.playback.engine
 import android.util.Log
 import com.mpx.player.domain.settings.AppSettings
 import com.mpx.player.domain.settings.buildMpvAudioFilterChain
+import com.mpx.player.domain.settings.ReplayGainMode
 import com.mpx.player.domain.settings.SUBTITLE_LANGUAGE_OFF
 import com.mpx.player.playback.DecoderMode
 import com.mpx.player.playback.MPV_VISUALIZER_FILTER_LABEL
@@ -129,6 +130,13 @@ internal class MpvEngineConfig(
                 val userKeys = MpvConfigSync.parseMpvConf(settings.mpvConf)
                     .map { it.first.lowercase() }
                     .toSet()
+                val replayGain = replayGainValueFor(
+                    mode = settings.replayGainMode,
+                    userKeys = userKeys,
+                )
+                if (replayGain != null) {
+                    core.setRuntimeProperty("replaygain", replayGain)
+                }
                 if (settings.videoDeband || "deband" !in userKeys) {
                     core.setRuntimeProperty("deband", if (settings.videoDeband) "yes" else "no")
                 }
@@ -231,6 +239,26 @@ internal class MpvEngineConfig(
                 if (visFilter.isNotEmpty()) add(visFilter)
             }
             return parts.joinToString(",")
+        }
+
+        /**
+         * Computes the mpv `replaygain` option value (`"no"`, `"album"`, or
+         * `"track"`), or `null` when the user's `mpv.conf` explicitly sets
+         * `replaygain` and the in-app ReplayGain setting is left at its default
+         * ([ReplayGainMode.OFF]).
+         *
+         * In mpv, `replaygain=album` applies album gain when present and
+         * automatically falls back to track gain when a file has no album gain tag.
+         */
+        internal fun replayGainValueFor(
+            mode: String,
+            userKeys: Set<String> = emptySet(),
+        ): String? {
+            val parsed = ReplayGainMode.fromId(mode)
+            if (parsed == ReplayGainMode.OFF && "replaygain" in userKeys) {
+                return null
+            }
+            return parsed.mpvValue
         }
 
         internal fun mpvVideoZoom(mpxZoom: Float): Double =

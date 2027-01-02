@@ -120,6 +120,7 @@ class SettingsSearchIndexTest {
             "dimWatchedVideos" to SettingsDestination.LIST,
             "markNewVideos" to SettingsDestination.LIST,
             "volumeBoostEnabled" to SettingsDestination.PLAYER,
+            "replayGainMode" to SettingsDestination.PLAYER,
             "preferredAudioLanguage" to SettingsDestination.SUBTITLE,
             "preferredSubtitleLanguage" to SettingsDestination.SUBTITLE,
             "appUpdateAutoCheck" to SettingsDestination.ADVANCED,

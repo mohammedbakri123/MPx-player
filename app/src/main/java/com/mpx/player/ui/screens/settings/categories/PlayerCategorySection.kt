@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mpx.player.R
 import com.mpx.player.domain.settings.AppSettings
+import com.mpx.player.domain.settings.ReplayGainMode
 import com.mpx.player.domain.settings.SeekBarStyle
 import com.mpx.player.domain.settings.SeekBarThickness
 import com.mpx.player.domain.settings.SeekBarThumbStyle
@@ -196,6 +197,29 @@ fun PlayerCategorySection(
             ) {
                 onUpdate(settings.copy(audioPitchCorrection = it))
             }
+            SettingsGroupDivider()
+            Text(
+                text = stringResource(R.string.pref_replaygain_title),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MpxTheme.colors.textPrimary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            )
+            Text(
+                text = stringResource(R.string.pref_replaygain_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpxTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp),
+            )
+            val activeReplayGain = ReplayGainMode.fromId(settings.replayGainMode)
+            SettingsChoicePillRow(
+                options = listOf(
+                    ReplayGainMode.OFF to stringResource(R.string.pref_replaygain_off),
+                    ReplayGainMode.ALBUM to stringResource(R.string.pref_replaygain_album),
+                    ReplayGainMode.TRACK to stringResource(R.string.pref_replaygain_track),
+                ),
+                selected = activeReplayGain,
+                onSelect = { mode -> onUpdate(settings.copy(replayGainMode = mode.id)) },
+            )
             SettingsGroupDivider()
             ToggleRow(
                 label = stringResource(R.string.pref_match_refresh_rate_title),

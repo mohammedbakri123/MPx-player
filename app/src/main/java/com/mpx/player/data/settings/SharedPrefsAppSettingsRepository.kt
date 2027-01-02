@@ -20,6 +20,7 @@ import com.mpx.player.domain.settings.DEFAULT_MUSIC_EQ_BANDS
 import com.mpx.player.domain.settings.MusicEqPreset
 import com.mpx.player.domain.settings.MusicVisualizerSize
 import com.mpx.player.domain.settings.MusicVisualizerStyle
+import com.mpx.player.domain.settings.ReplayGainMode
 
 /**
  * SharedPreferences implementation. Simple, real persistence with no
@@ -191,6 +192,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             hidePlayerControlsBackground = prefs.getBoolean("hide_player_controls_background", false),
             volumeBoostEnabled = prefs.getBoolean("volume_boost_enabled", true),
             audioPitchCorrection = prefs.getBoolean("audio_pitch_correction", true),
+            replayGainMode = ReplayGainMode.fromId(prefs.getString("replay_gain_mode", ReplayGainMode.OFF.id)).id,
             rememberBrightness = prefs.getBoolean("remember_brightness", true),
             savedBrightness = prefs.getFloat("saved_brightness", -1f),
             swapVolumeBrightness = prefs.getBoolean("swap_volume_brightness", false),
@@ -382,6 +384,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putBoolean("hide_player_controls_background", settings.hidePlayerControlsBackground)
             .putBoolean("volume_boost_enabled", settings.volumeBoostEnabled)
             .putBoolean("audio_pitch_correction", settings.audioPitchCorrection)
+            .putString("replay_gain_mode", ReplayGainMode.fromId(settings.replayGainMode).id)
             .putBoolean("remember_brightness", settings.rememberBrightness)
             .putFloat("saved_brightness", settings.savedBrightness)
             .putBoolean("swap_volume_brightness", settings.swapVolumeBrightness)

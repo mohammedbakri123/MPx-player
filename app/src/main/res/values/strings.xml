@@ -1634,4 +1634,9 @@
     <string name="file_error_invalid_name">That file name isn’t valid.</string>
     <string name="file_error_generic">Couldn’t change the file.</string>
     <string name="multiselect_delete">Delete</string>
+    <string name="pref_replaygain_title">ReplayGain</string>
+    <string name="pref_replaygain_desc">Normalize audio loudness using ReplayGain tags. Album mode falls back to Track gain when no album tag is present.</string>
+    <string name="pref_replaygain_off">Off</string>
+    <string name="pref_replaygain_album">Album</string>
+    <string name="pref_replaygain_track">Track</string>
 </resources>

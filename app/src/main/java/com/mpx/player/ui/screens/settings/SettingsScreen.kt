@@ -172,6 +172,9 @@ fun SettingsScreen(
             val decMode = DecoderMode.values().find { it.label == next.decoderMode } ?: DecoderMode.HW
             playbackCoordinator.setDecoderMode(decMode)
         }
+        if (next.replayGainMode != prev.replayGainMode) {
+            playbackCoordinator.applyPlaybackTweaks(next)
+        }
     }
 
     // USB OTG storage: the picker result — persist the read AND write

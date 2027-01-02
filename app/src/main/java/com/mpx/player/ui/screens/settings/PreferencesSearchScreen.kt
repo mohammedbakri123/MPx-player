@@ -369,6 +369,13 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         settingFields = setOf("audioPitchCorrection"),
     ),
     SettingsSearchEntry(
+        titleRes = R.string.pref_replaygain_title,
+        subtitleRes = R.string.pref_replaygain_desc,
+        keywords = "replaygain,replay,gain,loudness,normalize,normalization,volume,album,track,audio,music",
+        targetCategory = SettingsDestination.PLAYER,
+        settingFields = setOf("replayGainMode"),
+    ),
+    SettingsSearchEntry(
         titleRes = R.string.pref_match_refresh_rate_title,
         subtitleRes = R.string.pref_match_refresh_rate_desc,
         keywords = "refresh,rate,fps,hz,display,frame,smooth,judder",

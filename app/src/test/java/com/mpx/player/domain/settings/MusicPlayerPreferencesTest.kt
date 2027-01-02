@@ -26,6 +26,8 @@ class MusicPlayerPreferencesTest {
         assertFalse(defaults.musicEqEnabled)
         assertEquals(MusicEqPreset.FLAT.id, defaults.musicEqPreset)
         assertEquals(DEFAULT_MUSIC_EQ_BANDS, defaults.musicEqBands)
+        assertEquals(ReplayGainMode.OFF.id, defaults.replayGainMode)
+        assertEquals(ReplayGainMode.OFF, ReplayGainMode.fromId(defaults.replayGainMode))
     }
 
     @Test
@@ -73,6 +75,21 @@ class MusicPlayerPreferencesTest {
         }
         assertTrue(MusicVisualizerSize.SMALL.effectiveScale(MusicVisualizerStyle.BLOB) < MusicVisualizerSize.MEDIUM.effectiveScale(MusicVisualizerStyle.BLOB))
         assertTrue(MusicVisualizerSize.MEDIUM.effectiveScale(MusicVisualizerStyle.BLOB) < MusicVisualizerSize.LARGE.effectiveScale(MusicVisualizerStyle.BLOB))
+    }
+
+    @Test
+    fun `ReplayGainMode parses all modes and mpv values and falls back to OFF`() {
+        assertEquals(ReplayGainMode.OFF, ReplayGainMode.fromId("off"))
+        assertEquals(ReplayGainMode.OFF, ReplayGainMode.fromId("no"))
+        assertEquals(ReplayGainMode.ALBUM, ReplayGainMode.fromId("album"))
+        assertEquals(ReplayGainMode.ALBUM, ReplayGainMode.fromId("ALBUM"))
+        assertEquals(ReplayGainMode.TRACK, ReplayGainMode.fromId("track"))
+        assertEquals(ReplayGainMode.TRACK, ReplayGainMode.fromId("Track"))
+        assertEquals(ReplayGainMode.OFF, ReplayGainMode.fromId("unknown"))
+        assertEquals(ReplayGainMode.OFF, ReplayGainMode.fromId(null))
+        assertEquals("no", ReplayGainMode.OFF.mpvValue)
+        assertEquals("album", ReplayGainMode.ALBUM.mpvValue)
+        assertEquals("track", ReplayGainMode.TRACK.mpvValue)
     }
 
     @Test

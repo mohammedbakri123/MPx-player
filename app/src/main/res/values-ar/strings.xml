@@ -1301,4 +1301,9 @@
     <string name="pref_layout_dropdown_tutorial">دليل الاستخدام</string>
     <string name="action_play_in_music_player">تشغيل في مشغّل الموسيقى</string>
     <string name="multiselect_play_in_music_player">مشغّل الموسيقى</string>
+    <string name="pref_replaygain_title">ReplayGain</string>
+    <string name="pref_replaygain_desc">موازنة مستوى الصوت باستخدام وسوم ReplayGain. يعود وضع الألبوم إلى كسب المقطع عند عدم توفر وسم الألبوم.</string>
+    <string name="pref_replaygain_off">إيقاف</string>
+    <string name="pref_replaygain_album">الألبوم</string>
+    <string name="pref_replaygain_track">المقطع</string>
 </resources>

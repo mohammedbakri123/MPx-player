@@ -178,4 +178,43 @@ class MpvEngineConfigTest {
             ),
         )
     }
+
+    // --- replayGainValueFor ---
+
+    @Test
+    fun `replayGainValueFor maps off, album, track, and unknown modes`() {
+        assertEquals("no", MpvEngineConfig.replayGainValueFor("off"))
+        assertEquals("album", MpvEngineConfig.replayGainValueFor("album"))
+        assertEquals("track", MpvEngineConfig.replayGainValueFor("track"))
+        assertEquals("no", MpvEngineConfig.replayGainValueFor("invalid"))
+        assertEquals("no", MpvEngineConfig.replayGainValueFor(""))
+    }
+
+    @Test
+    fun `replayGainValueFor respects mpv conf replaygain when in-app setting is off`() {
+        assertNull(
+            MpvEngineConfig.replayGainValueFor(
+                mode = "off",
+                userKeys = setOf("replaygain"),
+            ),
+        )
+    }
+
+    @Test
+    fun `replayGainValueFor lets explicit album or track selection override mpv conf`() {
+        assertEquals(
+            "album",
+            MpvEngineConfig.replayGainValueFor(
+                mode = "album",
+                userKeys = setOf("replaygain"),
+            ),
+        )
+        assertEquals(
+            "track",
+            MpvEngineConfig.replayGainValueFor(
+                mode = "track",
+                userKeys = setOf("replaygain"),
+            ),
+        )
+    }
 }
