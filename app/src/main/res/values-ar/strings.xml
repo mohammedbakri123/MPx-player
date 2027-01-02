@@ -1309,4 +1309,11 @@
     <string name="pref_replaygain_off">إيقاف</string>
     <string name="pref_replaygain_album">الألبوم</string>
     <string name="pref_replaygain_track">المقطع</string>
+
+    <!-- Issue #680: Show audio and video files together -->
+    <string name="list_show_audio_with_video">عرض الصوت والفيديو معًا</string>
+    <string name="list_show_audio_with_video_desc">عرض ملفات الصوت مع الفيديوهات في المحلي وفتح كل ملف في مشغله</string>
+    <string name="badge_audio">صوت</string>
+    <string name="folder_item_files_count">%1$d ملفات</string>
+    <string name="local_status_strip_files">%1$d مجلدات • %2$d ملفات</string>
 </resources>

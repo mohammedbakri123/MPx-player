@@ -1272,4 +1272,11 @@
     <string name="pref_replaygain_off">बंद</string>
     <string name="pref_replaygain_album">एल्बम</string>
     <string name="pref_replaygain_track">ट्रैक</string>
+
+    <!-- Issue #680: Show audio and video files together -->
+    <string name="list_show_audio_with_video">ऑडियो और वीडियो साथ दिखाएँ</string>
+    <string name="list_show_audio_with_video_desc">लोकल में वीडियो के साथ ऑडियो फ़ाइलें दिखाएँ और प्रत्येक को उसके प्लेयर में खोलें</string>
+    <string name="badge_audio">ऑडियो</string>
+    <string name="folder_item_files_count">%1$d फ़ाइलें</string>
+    <string name="local_status_strip_files">%1$d फ़ोल्डर • %2$d फ़ाइलें</string>
 </resources>

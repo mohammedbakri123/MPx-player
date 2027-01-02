@@ -365,7 +365,7 @@ class PlaybackQueue(
         playQueue(items, startIndex.coerceIn(0, items.lastIndex), autoPlay = true)
     }
 
-    /** Play real video files from a MediaStore folder. Empty list = no-op. */
+    /** Play real video (and combined audio, #680) files from a MediaStore folder. Empty list = no-op. */
     fun playVideoFiles(videos: List<VideoFile>, startIndex: Int = 0) {
         if (videos.isEmpty()) return
         val items = videos.map { video ->
@@ -375,22 +375,26 @@ class PlaybackQueue(
                 // repeats across volumes.
                 id = video.stableKey,
                 title = video.title,
-                subtitle = "",
+                subtitle = if (video.isAudio) {
+                    listOf(video.artist, video.album).filter { it.isNotBlank() }.joinToString(" • ")
+                } else {
+                    ""
+                },
                 // Local playback fix: play via the MediaStore content:// URI
                 // (MpvFdOpener turns it into fd:// at load time). The raw
                 // DATA path is denied to native code under scoped storage.
                 uri = video.contentUri.ifBlank { video.path },
-                isVideo = true,
+                isVideo = !video.isAudio,
                 durationMs = video.durationMs,
                 // Subtitle auto-detect + in-app browser: keep the raw
                 // filesystem path so the player can look for same-name
                 // subtitle files in the video's folder (see
                 // SubtitleSiblingFinder). The content:// uri above stays
                 // the playback source.
-                filePath = video.path,
-                widthPx = video.widthPx,
-                heightPx = video.heightPx,
-                rotationDegrees = video.rotationDegrees,
+                filePath = video.path.takeIf { it.isNotBlank() && !it.startsWith("content://") },
+                widthPx = if (video.isAudio) 0 else video.widthPx,
+                heightPx = if (video.isAudio) 0 else video.heightPx,
+                rotationDegrees = if (video.isAudio) 0 else video.rotationDegrees,
             )
         }
         playQueue(items, startIndex, autoPlay = true)

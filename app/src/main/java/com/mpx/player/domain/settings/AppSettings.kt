@@ -256,6 +256,8 @@ data class AppSettings(
     val musicEqBands: String = DEFAULT_MUSIC_EQ_BANDS,
     // Issue #681: Play only the tapped music file instead of queuing the whole list/directory.
     val musicPlaySingleFile: Boolean = false,
+    // Issue #680: Show audio and video files together in one combined Local list (off by default).
+    val showAudioWithVideo: Boolean = false,
 ) {
     /**
      * Total number of currently visible music tabs.

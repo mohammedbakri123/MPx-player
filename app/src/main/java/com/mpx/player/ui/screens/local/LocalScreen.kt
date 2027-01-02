@@ -17,6 +17,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,6 +137,7 @@ fun LocalScreen(
     var fabExpanded by remember { mutableStateOf(false) }
     var showOpenLinkDialog by remember { mutableStateOf(false) }
     var extractedYouTube by remember { mutableStateOf<ExtractedYouTubeMedia?>(null) }
+    var requestedAudioPermission by rememberSaveable { mutableStateOf(false) }
 
     val openFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -204,13 +206,34 @@ fun LocalScreen(
         snackbarHostState = snackbarHostState,
         onLibraryChanged = {
             actions.refreshFolders(appSettings.showAllFolders)
-            currentFolder?.let { actions.refreshFolderVideos(it.id) }
+            currentFolder?.let { actions.refreshFolderVideos(it.id, it.path) }
         },
         onAfterDelete = { viewModel.clearSelection() },
         moveFoldersFor = { ref ->
             moveFolderOptionsFor(sortedFolders.map { it.name to it.path }, ref)
         },
     )
+
+    // Issue #680: on Android 13+, READ_MEDIA_AUDIO is separate from READ_MEDIA_VIDEO.
+    // Request it once when the combined audio+video setting is enabled so audio files appear.
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            actions.refreshFolders(appSettings.showAllFolders)
+            currentFolder?.let { actions.refreshFolderVideos(it.id, it.path) }
+        }
+    }
+    LaunchedEffect(appSettings.showAudioWithVideo, hasPermission) {
+        if (appSettings.showAudioWithVideo &&
+            hasPermission &&
+            !requestedAudioPermission &&
+            !MediaPermissions.hasAudioPermission(context)
+        ) {
+            requestedAudioPermission = true
+            audioPermissionLauncher.launch(MediaPermissions.audioPermission())
+        }
+    }
 
     LocalScreenEffects(
         context = context,
@@ -351,7 +374,7 @@ fun LocalScreen(
                     isRefreshing = true
                     val folder = currentFolder
                     if (folder != null) {
-                        actions.refreshFolderVideos(folder.id)
+                        actions.refreshFolderVideos(folder.id, folder.path)
                     } else {
                         actions.refreshFolders(appSettings.showAllFolders)
                     }
@@ -423,6 +446,7 @@ fun LocalScreen(
                                 newFolderKeys = newFolderKeys,
                                 dimWatchedVideos = appSettings.dimWatchedVideos,
                                 markNewVideos = appSettings.markNewVideos,
+                                showCombinedMedia = appSettings.showAudioWithVideo,
                                 onToggleVideoFavourite = actions::toggleVideoFavourite,
                                 onPlayVideoInMusicPlayer = { video -> actions.playVideoInMusicPlayer(video) },
                                 onAddVideoToPlaylist = actions::addVideoToPlaylist,
@@ -468,7 +492,12 @@ fun LocalScreen(
                                 onToggleVideoFavourite = actions::toggleVideoFavourite,
                                 onToggleVideoSelection = actions::toggleVideoSelection,
                                 onPlayVideo = { vids, startIndex ->
-                                    playbackCoordinator?.playVideoFiles(vids, startIndex = startIndex)
+                                    val clicked = vids.getOrNull(startIndex)
+                                    if (clicked?.isAudio == true && appSettings.musicPlaySingleFile) {
+                                        playbackCoordinator?.playVideoFiles(listOf(clicked), startIndex = 0)
+                                    } else {
+                                        playbackCoordinator?.playVideoFiles(vids, startIndex = startIndex)
+                                    }
                                     onOpenPlayer()
                                 },
                                 onPlayVideoInMusicPlayer = { video, vids ->

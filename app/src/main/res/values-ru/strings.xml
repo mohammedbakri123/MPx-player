@@ -1272,4 +1272,11 @@
     <string name="pref_replaygain_off">Выкл.</string>
     <string name="pref_replaygain_album">Альбом</string>
     <string name="pref_replaygain_track">Трек</string>
+
+    <!-- Issue #680: Show audio and video files together -->
+    <string name="list_show_audio_with_video">Показывать аудио и видео вместе</string>
+    <string name="list_show_audio_with_video_desc">Отображать аудиофайлы вместе с видео в Локальных и открывать каждый в своём плеере</string>
+    <string name="badge_audio">АУДИО</string>
+    <string name="folder_item_files_count">%1$d файлов</string>
+    <string name="local_status_strip_files">%1$d папок • %2$d файлов</string>
 </resources>

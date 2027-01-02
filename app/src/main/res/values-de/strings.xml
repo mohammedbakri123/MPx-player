@@ -1327,4 +1327,11 @@
     <string name="pref_replaygain_off">Aus</string>
     <string name="pref_replaygain_album">Album</string>
     <string name="pref_replaygain_track">Titel</string>
+
+    <!-- Issue #680: Show audio and video files together -->
+    <string name="list_show_audio_with_video">Audio und Video gemeinsam anzeigen</string>
+    <string name="list_show_audio_with_video_desc">Audiodateien zusammen mit Videos unter Lokal anzeigen und im jeweiligen Player öffnen</string>
+    <string name="badge_audio">AUDIO</string>
+    <string name="folder_item_files_count">%1$d Dateien</string>
+    <string name="local_status_strip_files">%1$d Ordner • %2$d Dateien</string>
 </resources>

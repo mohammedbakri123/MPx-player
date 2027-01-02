@@ -300,6 +300,53 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun `playVideoFiles routes combined audio items to audio playback and video items to video playback`() = runTest {
+        val engine = FakePlayerEngine()
+        val host = FakeQueueHost()
+        val queue = createQueue(this, engine = engine, host = host)
+        val items = listOf(
+            VideoFile(
+                id = "v1",
+                title = "Movie",
+                path = "/media/movie.mp4",
+                contentUri = "content://media/video/1",
+                widthPx = 1920,
+                heightPx = 1080,
+                rotationDegrees = 90,
+                isAudio = false,
+            ),
+            VideoFile(
+                id = "a1",
+                title = "Track",
+                path = "/media/track.mp3",
+                contentUri = "content://media/audio/2",
+                widthPx = 1920,
+                heightPx = 1080,
+                rotationDegrees = 90,
+                isAudio = true,
+                artist = "Artist",
+                album = "Album",
+            ),
+        )
+
+        queue.playVideoFiles(items, startIndex = 1)
+
+        val loaded = engine.loadCalls.single().first
+        assertTrue(loaded[0].isVideo)
+        assertFalse(loaded[0].isAudioPlayback)
+        assertEquals("", loaded[0].subtitle)
+        assertEquals(1920, loaded[0].widthPx)
+
+        assertFalse(loaded[1].isVideo)
+        assertTrue(loaded[1].isAudioPlayback)
+        assertEquals("Artist • Album", loaded[1].subtitle)
+        assertEquals(0, loaded[1].widthPx)
+        assertEquals(0, loaded[1].heightPx)
+        assertEquals(0, loaded[1].rotationDegrees)
+        assertEquals(loaded[1], host.state.currentItem)
+    }
+
+    @Test
     fun `skipNext and skipPrevious delegate to the engine`() = runTest {
         val engine = FakePlayerEngine()
         val queue = createQueue(this, engine = engine)

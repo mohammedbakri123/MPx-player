@@ -241,17 +241,19 @@ class LocalViewModel(
         scanHandler.reloadFolders(showAll)
 
     /** Single entry point for folder-videos scans (#277). */
-    fun loadFolderVideos(folderId: String) = scanHandler.loadFolderVideos(folderId)
+    fun loadFolderVideos(folderId: String, folderPath: String = "") =
+        scanHandler.loadFolderVideos(folderId, folderPath)
 
     /** Reloads current folder videos while keeping existing list visible. */
-    fun refreshFolderVideos(folderId: String) = scanHandler.loadFolderVideos(folderId)
+    fun refreshFolderVideos(folderId: String, folderPath: String = "") =
+        scanHandler.loadFolderVideos(folderId, folderPath)
 
     /** Opens a folder, clearing selection, folder search, and previous folder videos. */
     fun openFolder(folder: MediaFolder) {
         clearSelection()
         resetFolderSearch()
         scanHandler.clearFolderVideosSync()
-        scanHandler.loadFolderVideos(folder.id)
+        scanHandler.loadFolderVideos(folder.id, folder.path)
     }
 
     /** Clears folder search and selection when navigating back to root. */
@@ -450,17 +452,40 @@ class LocalViewModel(
             sortedFolders = sortedFolders.value,
         )
 
-    /** Videos inside the given folders — the folder half of a
+    /** Videos (and combined audio, #680) inside the given folders — the folder half of a
      * multi-select. Call only from an IO coroutine: it scans
      * MediaStore buckets. */
     suspend fun videosInFolders(folders: List<MediaFolder>): List<VideoFile> =
         withContext(ioDispatcher) {
-            folders.flatMap { media.getVideosInFolder(it.id) }
+            val includeAudio = settings.value.showAudioWithVideo
+            val audioTracks = if (includeAudio) {
+                runCatching { media.getAudioTracks() }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+            folders.flatMap { folder ->
+                val vids = media.getVideosInFolder(folder.id)
+                if (includeAudio) {
+                    val audio = audioTracksInFolder(audioTracks, folder.id, folder.path, folder.name)
+                    (vids + audio).distinctBy { it.stableKey }
+                } else {
+                    vids
+                }
+            }
         }
 
-    /** Videos inside one folder, by bucket id. */
-    suspend fun videosInFolder(folderId: String): List<VideoFile> =
-        withContext(ioDispatcher) { media.getVideosInFolder(folderId) }
+    /** Videos (and combined audio, #680) inside one folder, by bucket id. */
+    suspend fun videosInFolder(folderId: String, folderPath: String = ""): List<VideoFile> =
+        withContext(ioDispatcher) {
+            val vids = media.getVideosInFolder(folderId)
+            if (!settings.value.showAudioWithVideo) return@withContext vids
+            val resolvedFolder = folders.value.firstOrNull { it.id == folderId }
+            val effectivePath = folderPath.ifBlank { resolvedFolder?.path.orEmpty() }
+            val effectiveName = resolvedFolder?.name.orEmpty()
+            val audioTracks = runCatching { media.getAudioTracks() }.getOrDefault(emptyList())
+            val audio = audioTracksInFolder(audioTracks, folderId, effectivePath, effectiveName)
+            (vids + audio).distinctBy { it.stableKey }
+        }
 
     /**
      * Builds an audio-only Now Playing queue for [video]'s folder containing
@@ -644,8 +669,9 @@ class LocalViewModel(
     // the most recent one. Matches on the MediaStore id first, the
     // path as a fallback — both are recorded by PlaybackCoordinator.
     fun lastPlayedIn(videos: List<VideoFile>): VideoFile? {
+        val allowAudio = settings.value.showAudioWithVideo
         for (entry in history.value) {
-            if (!entry.isVideo) continue
+            if (!entry.isVideo && !allowAudio) continue
             val match = videos.firstOrNull { entry.matchesVideo(it) }
             if (match != null) return match
         }

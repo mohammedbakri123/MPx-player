@@ -305,7 +305,12 @@ fun LocalRootContent(
                 segments = listOf(
                     PathSegment(label = stringResource(R.string.nav_local)),
                 ),
-                trailingText = stringResource(R.string.local_status_strip, filteredFolders.size, totalVideos),
+                trailingText = stringResource(
+                    if (appSettings.showAudioWithVideo) R.string.local_status_strip_files
+                    else R.string.local_status_strip,
+                    filteredFolders.size,
+                    totalVideos,
+                ),
                 badgeText = if (appSettings.showAllFolders) stringResource(R.string.local_badge_show_all) else null,
             )
             if (appSettings.showContinueWatching && lastPlayedVideo != null && !isSelectionMode) {
@@ -359,6 +364,7 @@ fun LocalRootContent(
                         lastPlayedFolderKey = lastPlayedFolderKey,
                         newFolderKeys = newFolderKeys,
                         markNewVideos = appSettings.markNewVideos,
+                        showCombinedMedia = appSettings.showAudioWithVideo,
                         showSize = appSettings.showFieldSize,
                         showDate = appSettings.showFieldDate,
                         showCount = appSettings.showFieldCount,
@@ -395,6 +401,7 @@ fun LocalRootContent(
                                     isSelected = selectedFolderIds.contains(folderKey),
                                     isLastPlayed = lastPlayedFolderKey != null && folderKey == lastPlayedFolderKey,
                                     isNew = appSettings.markNewVideos && folderKey in newFolderKeys,
+                                    showCombinedMedia = appSettings.showAudioWithVideo,
                                     onLongClick = { onToggleFolderSelection(folder) },
                                     showCount = appSettings.showFieldCount,
                                     showFullName = appSettings.showFullName,
@@ -441,6 +448,7 @@ fun LocalRootContent(
                                     isSelected = selectedFolderIds.contains(folderKey),
                                     isLastPlayed = lastPlayedFolderKey != null && folderKey == lastPlayedFolderKey,
                                     isNew = appSettings.markNewVideos && folderKey in newFolderKeys,
+                                    showCombinedMedia = appSettings.showAudioWithVideo,
                                     onLongClick = { onToggleFolderSelection(folder) },
                                     showCount = appSettings.showFieldCount,
                                     showFullName = appSettings.showFullName,

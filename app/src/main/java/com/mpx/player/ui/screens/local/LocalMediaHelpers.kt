@@ -8,6 +8,7 @@ import com.mpx.player.domain.model.PlaybackResumePosition
 import com.mpx.player.domain.model.PlaylistItem
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.repository.MediaPersistenceRepository
+import com.mpx.player.data.repository.usbFolderDisplayName
 import com.mpx.player.playback.PlayableMedia
 import java.io.File
 import java.util.Locale
@@ -277,14 +278,18 @@ internal fun VideoFile.toAudioOnlyPlayableMedia(): PlayableMedia =
     PlayableMedia(
         id = stableKey,
         title = title,
-        subtitle = folderName,
+        subtitle = if (isAudio) {
+            listOf(artist, album).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { folderName }
+        } else {
+            folderName
+        },
         uri = contentUri.ifBlank { path },
-        isVideo = true,
+        isVideo = !isAudio,
         durationMs = durationMs,
         filePath = path.takeIf { it.isNotBlank() && !it.startsWith("content://") },
-        widthPx = widthPx,
-        heightPx = heightPx,
-        rotationDegrees = rotationDegrees,
+        widthPx = if (isAudio) 0 else widthPx,
+        heightPx = if (isAudio) 0 else heightPx,
+        rotationDegrees = if (isAudio) 0 else rotationDegrees,
         playAsAudioOnly = true,
     )
 
@@ -394,4 +399,196 @@ internal fun buildFolderAudioOnlyQueue(
     }.coerceAtLeast(0)
 
     return combined to startIndex
+}
+
+private const val FALLBACK_AUDIO_FOLDER_PATH = "/storage/emulated/0/Music"
+
+internal fun audioTrackFolderPath(track: AudioTrack): String = when {
+    track.bucketId.startsWith("usb:") -> track.bucketId.removePrefix("usb:")
+    track.path.isNotBlank() && !track.path.startsWith("content://") ->
+        File(track.path).parent.orEmpty()
+    else -> ""
+}
+
+internal fun audioTrackFolderName(folderPath: String): String {
+    if (folderPath.isBlank()) return "Music"
+    if (folderPath.startsWith("content://")) {
+        return usbFolderDisplayName(folderPath).ifBlank { "Music" }
+    }
+    return File(folderPath).name.ifBlank { "Music" }
+}
+
+internal fun AudioTrack.toCombinedVideoFile(
+    bucketId: String = this.bucketId,
+    folderName: String = audioTrackFolderName(audioTrackFolderPath(this)),
+    isRemovable: Boolean = this.bucketId.startsWith("usb:"),
+): VideoFile = VideoFile(
+    id = id,
+    title = title,
+    path = path,
+    contentUri = contentUri,
+    durationMs = durationMs,
+    sizeBytes = sizeBytes,
+    dateModified = dateModified,
+    bucketId = bucketId,
+    folderName = folderName,
+    isRemovable = isRemovable,
+    isNew = isNew,
+    isAudio = true,
+    artist = artist,
+    album = album,
+)
+
+private class MutableCombinedFolder(
+    val id: String,
+    val name: String,
+    val path: String,
+    var count: Int,
+    var totalSizeBytes: Long,
+    var isNew: Boolean,
+    var lastModified: Long,
+    var isStorageRemovable: Boolean,
+    var totalDurationMs: Long,
+) {
+    fun toMediaFolder(): MediaFolder = MediaFolder(
+        id = id,
+        name = name,
+        path = path,
+        videoCount = count,
+        totalSizeBytes = totalSizeBytes,
+        isNew = isNew,
+        lastModified = lastModified,
+        isStorageRemovable = isStorageRemovable,
+        totalDurationMs = totalDurationMs,
+    )
+}
+
+/**
+ * Issue #680: merges [audioTracks] into [videoFolders] and [videos] when the user
+ * enables "Show audio and video together". Folders containing both videos and audio
+ * merge into one entry with combined counts/sizes/durations; audio-only folders are
+ * appended so every audio file is reachable in both Folder view and File view.
+ */
+internal fun mergeAudioWithLocalLibrary(
+    videoFolders: List<MediaFolder>,
+    videos: List<VideoFile>,
+    audioTracks: List<AudioTrack>,
+): Pair<List<MediaFolder>, List<VideoFile>> {
+    if (audioTracks.isEmpty()) return videoFolders to videos
+
+    val folders = ArrayList<MutableCombinedFolder>(videoFolders.size + 8)
+    val indexById = HashMap<String, Int>(videoFolders.size * 2)
+    val indexByPath = HashMap<String, Int>(videoFolders.size * 2)
+
+    for (folder in videoFolders) {
+        val idx = folders.size
+        folders.add(
+            MutableCombinedFolder(
+                id = folder.id,
+                name = folder.name,
+                path = folder.path,
+                count = folder.videoCount,
+                totalSizeBytes = folder.totalSizeBytes,
+                isNew = folder.isNew,
+                lastModified = folder.lastModified,
+                isStorageRemovable = folder.isStorageRemovable,
+                totalDurationMs = folder.totalDurationMs,
+            ),
+        )
+        if (folder.id.isNotBlank()) {
+            indexById[folder.id] = idx
+        }
+        if (folder.path.isNotBlank()) {
+            indexByPath[normalizedTreePath(folder.path).lowercase(Locale.US)] = idx
+        }
+    }
+
+    val convertedAudio = ArrayList<VideoFile>(audioTracks.size)
+    for (track in audioTracks) {
+        val rawFolderPath = audioTrackFolderPath(track)
+        val effectivePath = rawFolderPath.ifBlank { FALLBACK_AUDIO_FOLDER_PATH }
+        val normalizedPath = normalizedTreePath(effectivePath).lowercase(Locale.US)
+
+        val matchedIdx = track.bucketId.takeIf { it.isNotBlank() }?.let { indexById[it] }
+            ?: indexByPath[normalizedPath]
+
+        val folder = if (matchedIdx != null) {
+            folders[matchedIdx].also { existing ->
+                existing.count += 1
+                existing.totalSizeBytes += track.sizeBytes
+                existing.totalDurationMs += track.durationMs
+                if (track.dateModified > existing.lastModified) {
+                    existing.lastModified = track.dateModified
+                }
+                if (track.isNew) {
+                    existing.isNew = true
+                }
+            }
+        } else {
+            val newId = track.bucketId.ifBlank { effectivePath.lowercase(Locale.US).hashCode().toString() }
+            val created = MutableCombinedFolder(
+                id = newId,
+                name = audioTrackFolderName(effectivePath),
+                path = effectivePath,
+                count = 1,
+                totalSizeBytes = track.sizeBytes,
+                isNew = track.isNew,
+                lastModified = track.dateModified,
+                isStorageRemovable = track.bucketId.startsWith("usb:"),
+                totalDurationMs = track.durationMs,
+            )
+            val newIdx = folders.size
+            folders.add(created)
+            if (newId.isNotBlank()) {
+                indexById[newId] = newIdx
+            }
+            if (normalizedPath.isNotBlank()) {
+                indexByPath[normalizedPath] = newIdx
+            }
+            created
+        }
+
+        convertedAudio.add(
+            track.toCombinedVideoFile(
+                bucketId = folder.id,
+                folderName = folder.name,
+                isRemovable = folder.isStorageRemovable || track.bucketId.startsWith("usb:"),
+            ),
+        )
+    }
+
+    val mergedFolders = folders.map { it.toMediaFolder() }
+    val mergedFiles = (videos + convertedAudio).distinctBy { it.stableKey }
+    return mergedFolders to mergedFiles
+}
+
+/**
+ * Issue #680: extracts audio tracks belonging to the folder identified by [folderId] / [folderPath]
+ * as combined [VideoFile] entries with `isAudio = true`.
+ */
+internal fun audioTracksInFolder(
+    audioTracks: List<AudioTrack>,
+    folderId: String,
+    folderPath: String = "",
+    folderName: String = "",
+): List<VideoFile> {
+    if (audioTracks.isEmpty()) return emptyList()
+    val normalizedTarget = folderPath
+        .takeIf { it.isNotBlank() }
+        ?.let { normalizedTreePath(it).lowercase(Locale.US) }
+    return audioTracks.mapNotNull { track ->
+        val rawFolderPath = audioTrackFolderPath(track)
+        val effectivePath = rawFolderPath.ifBlank { FALLBACK_AUDIO_FOLDER_PATH }
+        val sameBucket = folderId.isNotBlank() &&
+            track.bucketId.isNotBlank() &&
+            track.bucketId == folderId
+        val samePath = normalizedTarget != null &&
+            normalizedTreePath(effectivePath).lowercase(Locale.US) == normalizedTarget
+        if (!sameBucket && !samePath) return@mapNotNull null
+        track.toCombinedVideoFile(
+            bucketId = folderId.ifBlank { track.bucketId },
+            folderName = folderName.ifBlank { audioTrackFolderName(effectivePath) },
+            isRemovable = track.bucketId.startsWith("usb:"),
+        )
+    }
 }

@@ -156,12 +156,31 @@ fun AsyncAudioTrackThumbnail(
     iconSize: Dp = 24.dp,
     showThumbnails: Boolean = true,
 ) {
+    AsyncAudioTrackThumbnail(
+        trackId = track.id,
+        trackPath = track.path,
+        title = track.title,
+        modifier = modifier,
+        iconSize = iconSize,
+        showThumbnails = showThumbnails,
+    )
+}
+
+@Composable
+fun AsyncAudioTrackThumbnail(
+    trackId: String,
+    trackPath: String,
+    title: String,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 24.dp,
+    showThumbnails: Boolean = true,
+) {
     val context = LocalContext.current
     // Issue #278: the key must match ThumbnailLoader.loadAudioTrackThumbnail's
     // volume-scoped key, or the synchronous cache check below misses.
     // The key also carries the 160px decode size, matching the load below.
-    val cacheKey = remember(context, track.id, track.path) {
-        ThumbnailLoader.audioTrackCacheKey(context, track.id, track.path, 160, 160)
+    val cacheKey = remember(context, trackId, trackPath) {
+        ThumbnailLoader.audioTrackCacheKey(context, trackId, trackPath, 160, 160)
     }
 
     AsyncThumbnail(
@@ -169,8 +188,8 @@ fun AsyncAudioTrackThumbnail(
         loadBitmap = {
             ThumbnailLoader.loadAudioTrackThumbnail(
                 context = context,
-                trackId = track.id,
-                trackPath = track.path,
+                trackId = trackId,
+                trackPath = trackPath,
                 width = 160,
                 height = 160,
             )
@@ -178,7 +197,7 @@ fun AsyncAudioTrackThumbnail(
         placeholderIcon = Icons.Filled.MusicNote,
         modifier = modifier,
         iconSize = iconSize,
-        contentDescription = "Track ${track.title}",
+        contentDescription = "Track $title",
         showThumbnails = showThumbnails,
     )
 }

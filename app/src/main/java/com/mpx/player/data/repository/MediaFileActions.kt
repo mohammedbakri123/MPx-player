@@ -74,7 +74,7 @@ fun mediaFileRef(video: VideoFile): MediaFileRef = MediaFileRef(
     contentUri = video.contentUri,
     path = video.path,
     bucketId = video.bucketId,
-    isVideo = true,
+    isVideo = !video.isAudio,
 )
 
 fun mediaFileRef(track: AudioTrack): MediaFileRef = MediaFileRef(

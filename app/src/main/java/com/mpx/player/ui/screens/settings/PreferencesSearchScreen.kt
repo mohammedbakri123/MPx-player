@@ -603,6 +603,13 @@ fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
         settingFields = setOf("fileView"),
     ),
     SettingsSearchEntry(
+        titleRes = R.string.list_show_audio_with_video,
+        subtitleRes = R.string.list_show_audio_with_video_desc,
+        keywords = "audio,video,together,combined,mixed,music,songs,files,list,mx",
+        targetCategory = SettingsDestination.LIST,
+        settingFields = setOf("showAudioWithVideo"),
+    ),
+    SettingsSearchEntry(
         titleRes = R.string.appearance_continue_watching_label,
         subtitleRes = R.string.appearance_continue_watching_desc,
         keywords = "continue,watching,panel,resume,recent,home,local",

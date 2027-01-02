@@ -72,6 +72,7 @@ fun FolderItemRow(
     isSelected: Boolean = false,
     isLastPlayed: Boolean = false,
     isNew: Boolean = false,
+    showCombinedMedia: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -190,7 +191,8 @@ fun FolderItemRow(
                     if (showCount && folder.videoCount > 0) {
                         Text(
                             text = stringResource(
-                                R.string.folder_item_videos_count,
+                                if (showCombinedMedia) R.string.folder_item_files_count
+                                else R.string.folder_item_videos_count,
                                 folder.videoCount,
                             ),
                             style = MaterialTheme.typography.bodySmall,
@@ -247,6 +249,7 @@ fun FolderItemGridCard(
     isSelected: Boolean = false,
     isLastPlayed: Boolean = false,
     isNew: Boolean = false,
+    showCombinedMedia: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -359,7 +362,8 @@ fun FolderItemGridCard(
                     if (showCount && folder.videoCount > 0) {
                         Text(
                             text = stringResource(
-                                R.string.folder_item_videos_count,
+                                if (showCombinedMedia) R.string.folder_item_files_count
+                                else R.string.folder_item_videos_count,
                                 folder.videoCount,
                             ),
                             style = MaterialTheme.typography.bodySmall,
