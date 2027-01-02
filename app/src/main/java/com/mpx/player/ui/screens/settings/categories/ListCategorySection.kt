@@ -303,6 +303,14 @@ fun ListCategorySection(
             ToggleRow(stringResource(R.string.list_show_thumbnails), settings.showThumbnails) {
                 onUpdate(settings.copy(showThumbnails = it), false)
             }
+            SettingsGroupDivider()
+            ToggleRow(
+                label = stringResource(R.string.list_show_audio_with_video),
+                subtitle = stringResource(R.string.list_show_audio_with_video_desc),
+                checked = settings.showAudioWithVideo,
+            ) {
+                onUpdate(settings.copy(showAudioWithVideo = it), true)
+            }
         }
 
         Spacer(Modifier.height(14.dp))

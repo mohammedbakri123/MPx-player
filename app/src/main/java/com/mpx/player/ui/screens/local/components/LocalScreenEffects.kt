@@ -116,7 +116,7 @@ internal fun LocalScreenEffects(
                     actions.clearMediaStateOnPermissionLoss()
                 }
                 currentFolder?.let { cf ->
-                    viewModel.refreshFolderVideos(cf.id)
+                    viewModel.refreshFolderVideos(cf.id, cf.path)
                 }
             }
         }

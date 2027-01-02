@@ -232,6 +232,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             musicEqPreset = prefs.getString("music_eq_preset", MusicEqPreset.FLAT.id) ?: MusicEqPreset.FLAT.id,
             musicEqBands = prefs.getString("music_eq_bands", DEFAULT_MUSIC_EQ_BANDS) ?: DEFAULT_MUSIC_EQ_BANDS,
             musicPlaySingleFile = prefs.getBoolean("music_play_single_file", false),
+            showAudioWithVideo = prefs.getBoolean("show_audio_with_video", false),
         )
 
         // One-time migration for users on the legacy 6-item dropdown default
@@ -425,6 +426,7 @@ class SharedPrefsAppSettingsRepository(context: Context) : AppSettingsRepository
             .putString("music_eq_preset", settings.musicEqPreset)
             .putString("music_eq_bands", settings.musicEqBands)
             .putBoolean("music_play_single_file", settings.musicPlaySingleFile)
+            .putBoolean("show_audio_with_video", settings.showAudioWithVideo)
         // Issue #191: commit = true writes synchronously (layout saves
         // only — see the interface KDoc). apply() only queues the disk
         // write, and a swipe-away right after a layout change could kill

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.mpx.player.R
 import com.mpx.player.domain.model.VideoFile
 import com.mpx.player.domain.settings.ThumbnailSize
+import com.mpx.player.ui.components.AsyncAudioTrackThumbnail
 import com.mpx.player.ui.components.AsyncVideoThumbnail
 import com.mpx.player.ui.screens.local.components.formatDuration
 import com.mpx.player.ui.screens.local.components.formatSize
@@ -159,16 +160,29 @@ fun VideoItemRow(
                 .background(MpxTheme.colors.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
-            AsyncVideoThumbnail(
-                video = video,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(contentAlpha),
-                iconSize = iconSize,
-                showThumbnails = showThumbnails,
-                decodeWidth = decodeW,
-                decodeHeight = decodeH,
-            )
+            if (video.isAudio) {
+                AsyncAudioTrackThumbnail(
+                    trackId = video.id,
+                    trackPath = video.path,
+                    title = video.title,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(contentAlpha),
+                    iconSize = iconSize,
+                    showThumbnails = showThumbnails,
+                )
+            } else {
+                AsyncVideoThumbnail(
+                    video = video,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(contentAlpha),
+                    iconSize = iconSize,
+                    showThumbnails = showThumbnails,
+                    decodeWidth = decodeW,
+                    decodeHeight = decodeH,
+                )
+            }
 
             if (isSelected) {
                 Box(
@@ -244,6 +258,11 @@ fun VideoItemRow(
                     modifier = Modifier.weight(1f, fill = false),
                 )
 
+                if (video.isAudio) {
+                    Spacer(Modifier.width(6.dp))
+                    MpxItemBadgePill(text = stringResource(R.string.badge_audio))
+                }
+
                 if (isNew) {
                     Spacer(Modifier.width(6.dp))
                     MpxItemBadgePill(text = stringResource(R.string.badge_new))
@@ -257,7 +276,12 @@ fun VideoItemRow(
             }
 
             val metaParts = mutableListOf<String>()
-            if (showSize) {
+            if (video.isAudio && video.artist.isNotBlank()) {
+                metaParts.add(video.artist)
+            }
+            if (showSize && video.sizeBytes > 0L) {
+                metaParts.add(formatSize(video.sizeBytes))
+            } else if (showSize && !video.isAudio) {
                 metaParts.add(formatSize(video.sizeBytes))
             }
             if (showDate) {
@@ -282,7 +306,7 @@ fun VideoItemRow(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = video.folderName.ifBlank { "Videos" },
+                            text = video.folderName.ifBlank { if (video.isAudio) "Music" else "Videos" },
                             style = MaterialTheme.typography.bodySmall,
                             color = MpxTheme.colors.textSecondary,
                             maxLines = 1,
@@ -305,7 +329,7 @@ fun VideoItemRow(
 
         if (!isSelectionMode && !isSelected) {
             VideoItemOverflowMenu(
-                onPlayInMusicPlayer = onPlayInMusicPlayer,
+                onPlayInMusicPlayer = if (video.isAudio) null else onPlayInMusicPlayer,
                 onAddToPlaylist = onAddToPlaylist,
                 onRename = onRename,
                 onMove = onMove,
@@ -368,16 +392,29 @@ fun VideoItemGridCard(
                     .background(MpxTheme.colors.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
-                AsyncVideoThumbnail(
-                    video = video,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(contentAlpha),
-                    iconSize = if (thumbnailSize == ThumbnailSize.LARGE || gridColumns <= 1) 44.dp else 36.dp,
-                    showThumbnails = showThumbnails,
-                    decodeWidth = decodeW,
-                    decodeHeight = decodeH,
-                )
+                if (video.isAudio) {
+                    AsyncAudioTrackThumbnail(
+                        trackId = video.id,
+                        trackPath = video.path,
+                        title = video.title,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(contentAlpha),
+                        iconSize = if (thumbnailSize == ThumbnailSize.LARGE || gridColumns <= 1) 44.dp else 36.dp,
+                        showThumbnails = showThumbnails,
+                    )
+                } else {
+                    AsyncVideoThumbnail(
+                        video = video,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(contentAlpha),
+                        iconSize = if (thumbnailSize == ThumbnailSize.LARGE || gridColumns <= 1) 44.dp else 36.dp,
+                        showThumbnails = showThumbnails,
+                        decodeWidth = decodeW,
+                        decodeHeight = decodeH,
+                    )
+                }
 
                 val hasResumeProgress = resumeProgress != null && resumeProgress > 0f
 
@@ -427,13 +464,19 @@ fun VideoItemGridCard(
                     }
                 }
 
-                if (isNew || video.isRemovable) {
+                if (video.isAudio || isNew || video.isRemovable) {
                     Column(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        if (video.isAudio) {
+                            MpxItemBadgePill(
+                                text = stringResource(R.string.badge_audio),
+                                onThumbnail = true,
+                            )
+                        }
                         if (isNew) {
                             MpxItemBadgePill(
                                 text = stringResource(R.string.badge_new),
@@ -467,7 +510,10 @@ fun VideoItemGridCard(
             )
 
             val metaParts = mutableListOf<String>()
-            if (showSize) {
+            if (video.isAudio && video.artist.isNotBlank()) {
+                metaParts.add(video.artist)
+            }
+            if (showSize && (video.sizeBytes > 0L || !video.isAudio)) {
                 metaParts.add(formatSize(video.sizeBytes))
             }
             if (showDate) {
@@ -492,7 +538,7 @@ fun VideoItemGridCard(
                     )
                     Spacer(Modifier.width(3.dp))
                     Text(
-                        text = video.folderName.ifBlank { "Videos" },
+                        text = video.folderName.ifBlank { if (video.isAudio) "Music" else "Videos" },
                         style = MaterialTheme.typography.bodySmall,
                         color = MpxTheme.colors.textSecondary,
                         fontSize = 11.sp,
@@ -514,7 +560,7 @@ fun VideoItemGridCard(
                 Spacer(Modifier.weight(1f))
                 if (!isSelected) {
                     VideoItemOverflowMenu(
-                        onPlayInMusicPlayer = onPlayInMusicPlayer,
+                        onPlayInMusicPlayer = if (video.isAudio) null else onPlayInMusicPlayer,
                         onAddToPlaylist = onAddToPlaylist,
                         onRename = onRename,
                         onMove = onMove,

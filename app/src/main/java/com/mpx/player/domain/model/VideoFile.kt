@@ -27,6 +27,10 @@ data class VideoFile(
     val heightPx: Int = 0,
     val rotationDegrees: Int = 0,
     val frameRateFps: Float = 0f,
+    // Issue #680: true when this entry represents an audio file shown in the combined Local list.
+    val isAudio: Boolean = false,
+    val artist: String = "",
+    val album: String = "",
 ) {
     /**
      * Volume-scoped stable identity for this row (see [mediaStableKey]):

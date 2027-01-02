@@ -184,6 +184,8 @@ internal class UsbStorageScanner(
                     bucketId = usbBucketId(file.parentDocumentUri),
                     dateModified = file.lastModifiedMs / 1000L,
                     displayName = file.displayName,
+                    sizeBytes = file.sizeBytes,
+                    isNew = isVideoWithinNewWindow(0L, file.lastModifiedMs / 1000L),
                 )
             }
         } finally {

@@ -50,14 +50,23 @@ internal class LocalMediaScanHandler(
     private var pendingRefreshShowAll: Boolean? = null
 
     init {
-        val cachedFolders = media.cachedFolders(
-            initialSettings.showAllFolders,
-            initialSettings.showHiddenFiles,
-        )
-        val cachedVideos = media.cachedVideos(
-            initialSettings.showAllFolders,
-            initialSettings.showHiddenFiles,
-        )
+        val useVideoOnlyCache = !initialSettings.showAudioWithVideo
+        val cachedFolders = if (useVideoOnlyCache) {
+            media.cachedFolders(
+                initialSettings.showAllFolders,
+                initialSettings.showHiddenFiles,
+            )
+        } else {
+            null
+        }
+        val cachedVideos = if (useVideoOnlyCache) {
+            media.cachedVideos(
+                initialSettings.showAllFolders,
+                initialSettings.showHiddenFiles,
+            )
+        } else {
+            null
+        }
         _folders = MutableStateFlow(cachedFolders ?: emptyList())
         _allVideos = MutableStateFlow(cachedVideos ?: emptyList())
         _isLoading = MutableStateFlow(cachedFolders == null)
@@ -98,9 +107,17 @@ internal class LocalMediaScanHandler(
                 val scannedVideos = withContext(ioDispatcher) {
                     media.getAllVideos(showAll)
                 }
+                val (combinedFolders, combinedFiles) = if (settingsSnapshot.showAudioWithVideo) {
+                    val audioTracks = withContext(ioDispatcher) {
+                        runCatching { media.getAudioTracks() }.getOrDefault(emptyList())
+                    }
+                    mergeAudioWithLocalLibrary(scanned, scannedVideos, audioTracks)
+                } else {
+                    scanned to scannedVideos
+                }
                 val (visibleFolders, visibleVideos) = applyFolderBlacklist(
-                    scanned,
-                    scannedVideos,
+                    combinedFolders,
+                    combinedFiles,
                     settingsSnapshot.blacklistedFolders,
                 )
                 _folders.value = visibleFolders
@@ -119,14 +136,30 @@ internal class LocalMediaScanHandler(
         }
     }
 
-    fun loadFolderVideos(folderId: String) {
+    fun loadFolderVideos(folderId: String, folderPath: String = "") {
         folderVideosJob?.cancel()
         loadingFolderId = folderId
         _isFolderLoading.value = true
+        val settingsSnapshot = currentSettings()
+        val resolvedFolder = _folders.value.firstOrNull { it.id == folderId }
+        val effectivePath = folderPath.ifBlank { resolvedFolder?.path.orEmpty() }
+        val effectiveName = resolvedFolder?.name.orEmpty()
         folderVideosJob = scope.launch {
             try {
                 val vids = withContext(ioDispatcher) {
-                    media.getVideosInFolder(folderId)
+                    val folderVids = media.getVideosInFolder(folderId)
+                    if (settingsSnapshot.showAudioWithVideo) {
+                        val audioTracks = runCatching { media.getAudioTracks() }.getOrDefault(emptyList())
+                        val folderAudio = audioTracksInFolder(
+                            audioTracks = audioTracks,
+                            folderId = folderId,
+                            folderPath = effectivePath,
+                            folderName = effectiveName,
+                        )
+                        (folderVids + folderAudio).distinctBy { it.stableKey }
+                    } else {
+                        folderVids
+                    }
                 }
                 if (loadingFolderId == folderId) {
                     _folderVideos.value = vids

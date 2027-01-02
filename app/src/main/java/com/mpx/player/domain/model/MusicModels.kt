@@ -32,6 +32,9 @@ data class AudioTrack(
     // Issue #682: actual file name (MediaStore DISPLAY_NAME or SAF document name)
     // for Sort by Filename; empty falls back to the last segment of [path] or [title].
     val displayName: String = "",
+    // Issue #680: file size in bytes and recency flag for combined Local list display/sorting.
+    val sizeBytes: Long = 0L,
+    val isNew: Boolean = false,
 ) {
     /**
      * Volume-scoped stable identity for this row (see [mediaStableKey]):

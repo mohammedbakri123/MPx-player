@@ -18,9 +18,13 @@ internal fun VideoFile.toFavouriteItem(): FavouriteItem =
     FavouriteItem(
         mediaId = stableKey,
         title = title,
-        subtitle = folderName,
+        subtitle = if (isAudio) {
+            listOf(artist, album).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { folderName }
+        } else {
+            folderName
+        },
         mediaUri = path,
-        isVideo = true,
+        isVideo = !isAudio,
         durationMs = durationMs,
     )
 
@@ -30,8 +34,12 @@ internal fun VideoFile.toPlaylistItem(playlistId: Long): PlaylistItem =
         mediaUri = path,
         mediaId = stableKey,
         title = title,
-        subtitle = folderName,
-        isVideo = true,
+        subtitle = if (isAudio) {
+            listOf(artist, album).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { folderName }
+        } else {
+            folderName
+        },
+        isVideo = !isAudio,
         durationMs = durationMs,
     )
 

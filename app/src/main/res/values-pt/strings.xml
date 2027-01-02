@@ -1272,4 +1272,11 @@
     <string name="pref_replaygain_off">Desativado</string>
     <string name="pref_replaygain_album">Álbum</string>
     <string name="pref_replaygain_track">Faixa</string>
+
+    <!-- Issue #680: Show audio and video files together -->
+    <string name="list_show_audio_with_video">Mostrar áudio e vídeo juntos</string>
+    <string name="list_show_audio_with_video_desc">Listar arquivos de áudio junto com vídeos em Local e abrir cada um no seu reprodutor</string>
+    <string name="badge_audio">ÁUDIO</string>
+    <string name="folder_item_files_count">%1$d arquivos</string>
+    <string name="local_status_strip_files">%1$d pastas • %2$d arquivos</string>
 </resources>

@@ -81,8 +81,8 @@ class LocalActions(
         viewModel.openFolder(folder)
     }
 
-    fun refreshFolderVideos(folderId: String) {
-        viewModel.refreshFolderVideos(folderId)
+    fun refreshFolderVideos(folderId: String, folderPath: String = "") {
+        viewModel.refreshFolderVideos(folderId, folderPath)
     }
 
     fun refreshFolders(showAll: Boolean) {
@@ -106,7 +106,7 @@ class LocalActions(
     // other caller (tile taps, Play all) keeps the from-the-start behaviour.
     fun playFolder(folder: MediaFolder, startEntry: PlaybackHistoryItem? = null) {
         scope.launch(Dispatchers.IO) {
-            val videos = viewModel.videosInFolder(folder.id)
+            val videos = viewModel.videosInFolder(folder.id, folder.path)
             withContext(Dispatchers.Main) {
                 if (videos.isEmpty()) {
                     scope.launch {
@@ -126,10 +126,20 @@ class LocalActions(
     }
 
     fun playVideoWithFolder(video: VideoFile) {
+        if (video.isAudio && viewModel.settings.value.musicPlaySingleFile) {
+            playbackCoordinator?.playVideoFiles(listOf(video), 0)
+            onOpenPlayer()
+            return
+        }
         scope.launch(Dispatchers.IO) {
             val vids = if (video.bucketId.isNotBlank()) {
-                val found = viewModel.videosInFolder(video.bucketId)
-                if (found.isNotEmpty()) found else listOf(video)
+                val folderPath = viewModel.folders.value.firstOrNull { it.id == video.bucketId }?.path.orEmpty()
+                val found = viewModel.videosInFolder(video.bucketId, folderPath)
+                if (found.isNotEmpty() && found.any { it.stableKey == video.stableKey }) {
+                    found
+                } else {
+                    listOf(video)
+                }
             } else {
                 listOf(video)
             }

@@ -417,6 +417,7 @@ fun LocalFolderTree(
     lastPlayedFolderKey: String? = null,
     newFolderKeys: Set<String> = emptySet(),
     markNewVideos: Boolean = true,
+    showCombinedMedia: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // Issue #173: the primary storage root is labelled Home (localized);
@@ -494,6 +495,7 @@ fun LocalFolderTree(
                             isSelected = isSelected(row.folder),
                             isLastPlayed = lastPlayedFolderKey != null && rowFolderKey == lastPlayedFolderKey,
                             isNew = markNewVideos && rowFolderKey in newFolderKeys,
+                            showCombinedMedia = showCombinedMedia,
                             onLongClick = { onLongClick(row.folder) },
                             showCount = showCount,
                             showFullName = showFullName,

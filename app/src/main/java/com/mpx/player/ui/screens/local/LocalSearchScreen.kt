@@ -117,6 +117,7 @@ fun LocalSearchScreen(
     newFolderKeys: Set<String> = emptySet(),
     dimWatchedVideos: Boolean = true,
     markNewVideos: Boolean = true,
+    showCombinedMedia: Boolean = false,
     onToggleVideoFavourite: (VideoFile) -> Unit = {},
     onPlayVideoInMusicPlayer: (VideoFile) -> Unit = {},
     onAddVideoToPlaylist: (VideoFile) -> Unit = {},
@@ -277,6 +278,7 @@ fun LocalSearchScreen(
                                     showCount = showFieldCount,
                                     showFullName = showFullName,
                                     isNew = markNewVideos && (folder.id.ifBlank { folder.path }) in newFolderKeys,
+                                    showCombinedMedia = showCombinedMedia,
                                     // #144: tap toggles while selecting,
                                     // long-press enters selection mode.
                                     isSelected = selectedFolderIds.contains(
