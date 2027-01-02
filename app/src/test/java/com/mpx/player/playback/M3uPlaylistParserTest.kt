@@ -133,4 +133,34 @@ class M3uPlaylistParserTest {
         assertEquals("aac-128", M3uPlaylistParser.fallbackTitle("http://stream.radioparadise.com/aac-128?token=abc#top"))
         assertEquals("song.mp3", M3uPlaylistParser.fallbackTitle("/storage/emulated/0/Music/song.mp3"))
     }
+
+    @Test
+    fun `parse extracts EXTVLCOPT and Kodi pipe HTTP headers and encodes spaces in URLs`() {
+        val m3u = """
+            #EXTM3U
+            #EXTINF:-1,VLC Header Channel
+            #EXTVLCOPT:http-user-agent=CustomAgent/1.0
+            #EXTVLCOPT:http-referrer=https://origin.example.com/
+            https://cdn.example.com/my stream.m3u8
+            #EXTINF:-1,Kodi Pipe Channel
+            https://cdn.example.com/live.m3u8|User-Agent=PipeAgent%2F2.0&Referer=https%3A%2F%2Fref.example.com%2F
+            #EXTINF:-1,Plain Next Channel
+            https://cdn.example.com/plain.mp4
+        """.trimIndent()
+
+        val entries = M3uPlaylistParser.parse(m3u)
+
+        assertEquals(3, entries.size)
+        assertEquals("https://cdn.example.com/my%20stream.m3u8", entries[0].uri)
+        assertEquals("CustomAgent/1.0", entries[0].httpUserAgent)
+        assertEquals("https://origin.example.com/", entries[0].httpReferrer)
+
+        assertEquals("https://cdn.example.com/live.m3u8", entries[1].uri)
+        assertEquals("PipeAgent/2.0", entries[1].httpUserAgent)
+        assertEquals("https://ref.example.com/", entries[1].httpReferrer)
+
+        assertEquals("https://cdn.example.com/plain.mp4", entries[2].uri)
+        assertNull(entries[2].httpUserAgent)
+        assertNull(entries[2].httpReferrer)
+    }
 }

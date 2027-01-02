@@ -35,6 +35,7 @@ import com.mpx.player.data.repository.MediaFileActions
 import com.mpx.player.data.repository.mediaFileRef
 import com.mpx.player.domain.model.MediaFolder
 import com.mpx.player.network.ExtractedYouTubeMedia
+import com.mpx.player.playback.ExternalMediaIntent
 import com.mpx.player.playback.PlayableMedia
 import com.mpx.player.playback.PlaybackCoordinator
 import com.mpx.player.ui.ActivityResultHandler
@@ -147,20 +148,38 @@ fun LocalScreen(
                 )
             } catch (_: Exception) {
             }
-            val displayName = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "Video"
-            playbackCoordinator?.playQueue(
-                listOf(
-                    PlayableMedia(
-                        id = "picked_${System.currentTimeMillis()}",
-                        title = displayName,
-                        subtitle = "",
-                        uri = uri.toString(),
-                        isVideo = true,
-                        durationMs = 0L,
-                    ),
-                ),
-            )
-            onOpenPlayer()
+            scope.launch {
+                val resolved = withContext(Dispatchers.IO) {
+                    ExternalMediaIntent.resolveUri(context, uri)
+                }
+                when (resolved) {
+                    is ExternalMediaIntent.Resolution.Queue -> {
+                        playbackCoordinator?.playQueue(resolved.items, startIndex = 0, autoPlay = true)
+                        onOpenPlayer()
+                    }
+                    is ExternalMediaIntent.Resolution.Error -> {
+                        playbackCoordinator?.reportLoadError(resolved.message)
+                        val notification = playbackCoordinator?.state?.userNotification ?: resolved.message
+                        snackbarHostState.showSnackbar(notification)
+                    }
+                    null -> {
+                        val displayName = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "Video"
+                        playbackCoordinator?.playQueue(
+                            listOf(
+                                PlayableMedia(
+                                    id = "picked_${System.currentTimeMillis()}",
+                                    title = displayName,
+                                    subtitle = "",
+                                    uri = uri.toString(),
+                                    isVideo = true,
+                                    durationMs = 0L,
+                                ),
+                            ),
+                        )
+                        onOpenPlayer()
+                    }
+                }
+            }
         }
     }
 

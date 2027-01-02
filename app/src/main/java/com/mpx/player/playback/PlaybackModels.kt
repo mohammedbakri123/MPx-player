@@ -91,6 +91,10 @@ data class PlayableMedia(
      * Normal video playback leaves this false.
      */
     val playAsAudioOnly: Boolean = false,
+    /** Optional HTTP User-Agent header (e.g. from `#EXTVLCOPT` or Kodi pipe options in `.m3u` playlists). */
+    val httpUserAgent: String? = null,
+    /** Optional HTTP Referer header (e.g. from `#EXTVLCOPT` or Kodi pipe options in `.m3u` playlists). */
+    val httpReferrer: String? = null,
 ) {
     /** True when this item plays in audio-only (Now Playing / music player) mode. */
     val isAudioPlayback: Boolean get() = !isVideo || playAsAudioOnly
