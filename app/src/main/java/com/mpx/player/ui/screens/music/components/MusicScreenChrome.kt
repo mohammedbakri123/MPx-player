@@ -81,7 +81,7 @@ internal fun MusicScreenEffects(
         viewModel.clearSelectionsExcept(selectedTab)
     }
 
-    BackHandler(enabled = isSearching && !isAnySelectionMode) {
+    BackHandler(enabled = isSearching && !isAnySelectionMode && !hasActiveCollectionDetail) {
         viewModel.resetSearch()
     }
 

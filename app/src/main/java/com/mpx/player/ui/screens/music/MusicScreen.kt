@@ -290,7 +290,12 @@ fun MusicScreen(
                 playingTrackUri = playingTrackUri,
                 onBack = { collectionDetailStack = collectionDetailStack.dropLast(1) },
                 onOpenSubfolder = { subfolder ->
-                    collectionDetailStack = collectionDetailStack + MusicCollectionDetail.Folder(subfolder)
+                    val top = collectionDetailStack.lastOrNull()
+                    val isSameFolder = top is MusicCollectionDetail.Folder &&
+                        top.folder.path == subfolder.path
+                    if (!isSameFolder) {
+                        collectionDetailStack = collectionDetailStack + MusicCollectionDetail.Folder(subfolder)
+                    }
                 },
                 onPlayTrack = { list, idx -> actions.playTrack(list, idx) },
                 onShuffleTracks = actions::shuffleVisibleTracks,
